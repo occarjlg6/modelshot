@@ -80,7 +80,7 @@ impl App {
         );
         if reset {
             self.interface.reset();
-            self.status = Some((t!("The interface is back to its defaults.").into(), false));
+            self.status = Some((restored().into(), false));
         }
         scroll_page(ui, "settings", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -112,7 +112,8 @@ impl App {
                 t!("Menus, help and results. What a model receives stays the same."),
                 |ui| {
                     let chosen = language(interface);
-                    let list = combo("language").selected_text(chosen.name());
+                    // All six at once. Nobody looks for a language below the others.
+                    let list = combo("language").height(260.).selected_text(chosen.name());
                     list.show_ui(ui, |ui| {
                         for language in Language::ALL {
                             if ui
@@ -273,6 +274,10 @@ impl App {
             self.status = Some((t!("Path copied.").into(), false));
         }
     }
+}
+
+pub(super) fn restored() -> &'static str {
+    t!("The interface is back to its defaults.")
 }
 
 /// Smaller, larger, or whatever suits the display.

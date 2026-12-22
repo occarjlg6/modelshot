@@ -1119,7 +1119,7 @@
   "Scripted answers produced on this computer. Nothing is sent and nothing is billed.": "Respuestas predefinidas, generadas en este ordenador. No se envía ni se cobra nada.",
   "Scripted answers. Nothing is sent and nothing is billed.": "Respuestas predefinidas. No se envía ni se cobra nada.",
   "Scripted answers. They say nothing about a real model.": "Respuestas predefinidas. No dicen nada sobre un modelo real.",
-  "Scroll a page": "Avanzar o retroceder una página",
+  "Scroll a page": "Desplazarse por una página",
   "Search all answers": "Buscar en todas las respuestas",
   "Search answers": "Buscar respuestas",
   "Search benchmarks": "Buscar benchmarks",
@@ -1705,7 +1705,7 @@
   "another profile has the same name": "otro perfil tiene el mismo nombre",
   "answers|unit": "respuestas",
   "answer|unit": "respuesta",
-  "appearance colors": "apariencia aspecto colores modo",
+  "appearance colors": "apariencia aspecto colores modo claro oscuro",
   "at most {n} requests": {
     "one": "1 solicitud como máximo",
     "other": "{n} solicitudes como máximo"
@@ -1865,7 +1865,7 @@
   "no saved model has the name or ID \"{name}\". Run modelshot saved model list to see them": "ningún modelo guardado tiene el nombre o el ID \"{name}\". Ejecuta modelshot saved model list para verlos",
   "no saved profile is called \"{name}\". Run modelshot saved profile list to see them": "ningún perfil guardado se llama \"{name}\". Ejecuta modelshot saved profile list para verlos",
   "no score yet": "aún sin puntuación",
-  "now": "ya",
+  "now": "ahora",
   "odd ascending|operation": "impares, ascendente",
   "odd descending|operation": "impares, descendente",
   "one every {duration}": "una cada {duration}",
@@ -1925,7 +1925,7 @@
   "request cap maximum limit spending": "solicitudes peticiones máximo límite tope gasto",
   "requests at most": "solicitudes como máximo",
   "requests|unit": "solicitudes",
-  "reset interface preferences": "reiniciar restaurar interfaz preferencias predeterminados",
+  "reset interface preferences": "reiniciar restaurar interfaz preferencias predeterminados configuración opciones",
   "retries": "reintentos",
   "retries must be between 0 and 3": "los reintentos deben estar entre 0 y 3",
   "returned unknown": "modelo devuelto desconocido",
@@ -2321,8 +2321,8 @@
     "other": "{n} ejecuciones, {one_every_6_hours}"
   },
   "{n} saved on this computer": {
-    "one": "1 guardada en este ordenador",
-    "other": "{n} guardadas en este ordenador"
+    "one": "1 en este ordenador",
+    "other": "{n} en este ordenador"
   },
   "{n} scored higher": {
     "one": "1 ha subido de puntuación",
@@ -2379,10 +2379,10 @@
   "{provider} did not answer in time. Try again.": "{provider} no ha respondido a tiempo. Vuelve a intentarlo.",
   "{provider} does not let this key list models. You can still type the exact ID.": "{provider} no permite consultar la lista de modelos con esta clave. Aun así, puedes escribir el ID exacto.",
   "{provider} is limiting requests. Wait a moment and try again.": "{provider} está limitando las solicitudes. Espera un momento y vuelve a intentarlo.",
-  "{provider} needs no key.": "Con «{provider}» no hace falta una clave.",
-  "{provider} needs no model.": "Con «{provider}» no hace falta un modelo.",
+  "{provider} needs no key.": "No hace falta una clave con «{provider}».",
+  "{provider} needs no model.": "No hace falta un modelo con «{provider}».",
   "{provider} sends no requests, so a profile changes nothing there. Choose another provider to use it.": "Con «{provider}» no se envían solicitudes, así que un perfil no cambia nada. Elige otro proveedor para usarlo.",
-  "{provider} sends no requests.": "Con «{provider}» no se envían solicitudes.",
+  "{provider} sends no requests.": "No se envían solicitudes con «{provider}».",
   "{provider} sent no readable model list. You can still type the exact ID.": "{provider} no ha enviado una lista de modelos legible. Aun así, puedes escribir el ID exacto.",
   "{provider} takes no reasoning effort, so it is left out.": "{provider} no admite esfuerzo de razonamiento, así que se omite.",
   "{provider} takes no reasoning effort.": "{provider} no admite esfuerzo de razonamiento.",

@@ -423,7 +423,7 @@ impl App {
         let form = (scheduling, paired);
         if scheduling && let Some((text, failed)) = &self.schedule_end {
             let tone = if *failed { Tone::Bad } else { Tone::Neutral };
-            if shell::message(ui, tone, text) {
+            if shell::message(ui, tone, &text()) {
                 self.schedule_end = None;
             }
             ui.add_space(space::S);

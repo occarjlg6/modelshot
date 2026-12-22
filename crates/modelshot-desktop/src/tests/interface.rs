@@ -322,6 +322,41 @@ fn the_language_is_english_until_somebody_chooses_another() {
     assert_eq!(current(), Language::English);
 }
 
+#[test]
+fn what_stays_on_screen_follows_the_language() {
+    let w = Workspace::new("language-said");
+    let ctx = test_context();
+    let mut app = w.app();
+    let desk = Desk::new(WINDOW);
+    app.interface.language = Some("es".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    // Why a schedule ended has to be read, however long it takes.
+    app.page = Page::Schedule;
+    app.end_schedule(broken(&modelshot_engine::Error::CheckpointBusy), true);
+    let said = |app: &App| app.schedule_end.as_ref().map(|(why, _)| why());
+    let spanish = said(&app);
+    app.interface.language = Some("de".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    let german = said(&app);
+    assert!(german.is_some() && german != spanish, "{german:?}");
+
+    // The defaults are English, and so is the message about them.
+    app.page = Page::Settings;
+    click(&mut app, &ctx, t!("Restore defaults"));
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
+    let back = "The interface is back to its defaults.";
+    assert_eq!(app.status, Some((back.to_owned(), false)));
+
+    // An English name still finds a setting.
+    app.interface.language = Some("de".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    let seeds = crate::find::PLACES
+        .iter()
+        .filter(|place| place.matches("seed"));
+    assert!(seeds.count() > 0);
+}
+
 /// The least size asked for, in points of the interface.
 fn least(commands: &[ViewportCommand]) -> Option<Vec2> {
     commands.iter().find_map(|c| match c {

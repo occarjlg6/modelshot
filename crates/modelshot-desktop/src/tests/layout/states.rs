@@ -985,7 +985,8 @@ fn forms_and_plans() -> Vec<Screen> {
         }),
         screen("schedule, ended early", "Review schedule", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
-            app.end_schedule("The schedule stopped. A long reason. ".repeat(6), true);
+            let why = || "The schedule stopped. A long reason. ".repeat(6);
+            app.end_schedule(Box::new(why), true);
             app.page = Page::Schedule;
         }),
         screen(

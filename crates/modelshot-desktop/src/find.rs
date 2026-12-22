@@ -457,8 +457,11 @@ impl Place {
 
     pub fn matches(&self, word: &str) -> bool {
         let word = folded(word);
+        // Its English words too, which the web and other people use.
+        let english = [self.name.into(), self.also.into()];
         [self.shown(), say(self.also)]
             .iter()
+            .chain(&english)
             .any(|text| folded(text).contains(&word))
     }
 

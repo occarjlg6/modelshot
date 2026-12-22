@@ -1705,7 +1705,7 @@
   "another profile has the same name": "outro perfil tem o mesmo nome",
   "answers|unit": "respostas",
   "answer|unit": "resposta",
-  "appearance colors": "aparência cores",
+  "appearance colors": "aparência cores modo claro escuro",
   "at most {n} requests": {
     "one": "no máximo 1 solicitação",
     "other": "no máximo {n} solicitações"
@@ -1925,7 +1925,7 @@
   "request cap maximum limit spending": "limite teto máximo solicitações requisições gasto",
   "requests at most": "solicitações no máximo",
   "requests|unit": "solicitações",
-  "reset interface preferences": "redefinir interface preferências",
+  "reset interface preferences": "redefinir interface preferências ajustes opções",
   "retries": "reenvios",
   "retries must be between 0 and 3": "o número de reenvios precisa estar entre 0 e 3",
   "returned unknown": "modelo não informado",
@@ -2321,8 +2321,8 @@
     "other": "{n} execuções, {one_every_6_hours}"
   },
   "{n} saved on this computer": {
-    "one": "1 salvo neste computador",
-    "other": "{n} salvos neste computador"
+    "one": "1 neste computador",
+    "other": "{n} neste computador"
   },
   "{n} scored higher": {
     "one": "1 com nota maior",

@@ -328,7 +328,8 @@ impl App {
         let matches = |e: &Entry| {
             query.is_empty() || {
                 let names = [model_name(e), &e.model, &e.provider, &editor::asked(e)];
-                folded(&names.join(" ")).contains(&query)
+                let names = folded(&names.join(" "));
+                query.split_whitespace().all(|word| names.contains(word))
             }
         };
         let baseline = self.baseline.as_ref().map(|b| &b.entry);

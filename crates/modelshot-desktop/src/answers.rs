@@ -447,16 +447,15 @@ impl App {
 /// The answers that the filter and the search leave. The engine searches the
 /// recorded names, which are English. The names on screen count as well.
 fn listed<'a>(view: &'a View, filter: Filter, search: &str) -> Vec<&'a Row> {
-    let found = view.listed(filter, search);
-    if found.len() == view.count(filter) {
-        return found;
-    }
-    let search = folded(search.trim());
-    let shown = |key: &str| folded(&readable(key)).contains(&search);
     let mut rows = view.listed(filter, "");
+    if search.trim().is_empty() {
+        return rows;
+    }
     rows.retain(|row| {
-        let recorded = found.binary_search_by_key(&row.index, |row| row.index);
-        recorded.is_ok() || shown(&row.category) || shown(&row.skill)
+        let shown = [readable(&row.category), readable(&row.skill)].join(" ");
+        let shown = folded(&shown);
+        let holds = |word: &str| row.named(word) || shown.contains(&folded(word));
+        search.split_whitespace().all(holds)
     });
     rows
 }

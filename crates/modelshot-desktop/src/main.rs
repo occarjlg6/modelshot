@@ -73,6 +73,16 @@ fn main() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
+/// A message that has to outlive a change of the language, so it is worded
+/// anew whenever it is shown.
+type Told = Box<dyn Fn() -> String>;
+
+/// Why a schedule ended with an error.
+fn broken(error: &dyn std::error::Error) -> Told {
+    let error = error.to_string();
+    Box::new(move || t!("The schedule stopped. {reason}", reason = sentence(&error)))
+}
+
 fn launch() -> Result<()> {
     let first = std::env::args_os().nth(1);
     match first.as_deref().and_then(std::ffi::OsStr::to_str) {
@@ -418,7 +428,7 @@ struct App {
     job: Option<Job>,
     timer: Option<Timer>,
     /// How the last schedule ended, and whether that was a failure.
-    schedule_end: Option<(String, bool)>,
+    schedule_end: Option<(Told, bool)>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
     /// The keyboard is on a control of the file dialog that takes no text.
@@ -667,11 +677,7 @@ impl App {
                     && (self.timer.as_ref()).is_none_or(|timer| timer.clock.running());
                 if let Err(e) = self.finish(job, result) {
                     if ends {
-                        let why = t!(
-                            "The schedule stopped. {reason}",
-                            reason = sentence(&e.to_string())
-                        );
-                        self.end_schedule(why, true);
+                        self.end_schedule(broken(&*e), true);
                         return Ok(());
                     }
                     return Err(e);
@@ -679,18 +685,14 @@ impl App {
             }
         }
         if let Err(e) = self.start_due(ctx) {
-            let why = t!(
-                "The schedule stopped. {reason}",
-                reason = sentence(&e.to_string())
-            );
-            self.end_schedule(why, true);
+            self.end_schedule(broken(&*e), true);
         }
         Ok(())
     }
 
     /// The reason stays on the Schedule page until the next one starts,
     /// because the message above the page goes with the next step.
-    fn end_schedule(&mut self, why: String, failed: bool) {
+    fn end_schedule(&mut self, why: Told, failed: bool) {
         self.timer = None;
         if failed {
             // Nobody would see it in a window that closes.
@@ -698,7 +700,7 @@ impl App {
         }
         // Its own page already says it. Said twice it reads as two problems.
         if self.page != Page::Schedule {
-            self.status = Some((why.clone(), failed));
+            self.status = Some((why(), failed));
         }
         self.schedule_end = Some((why, failed));
     }
@@ -736,17 +738,19 @@ impl App {
                 let runs = timer.clock.count();
                 match timer.clock.stop_reason() {
                     Some(schedule::COMPLETE) => {
-                        let text = plural!(
-                            runs,
-                            "The schedule is complete. Its run is saved in {snapshots}.",
-                            "The schedule is complete. Its {n} runs are saved in {snapshots}.",
-                            snapshots = t!("Snapshots")
-                        );
-                        self.end_schedule(text, false);
+                        let text = move || {
+                            plural!(
+                                runs,
+                                "The schedule is complete. Its run is saved in {snapshots}.",
+                                "The schedule is complete. Its {n} runs are saved in {snapshots}.",
+                                snapshots = t!("Snapshots")
+                            )
+                        };
+                        self.end_schedule(Box::new(text), false);
                     }
                     Some(why) => {
-                        let why = t!("The schedule stopped. {reason}", reason = say(why));
-                        self.end_schedule(why, true);
+                        let why = move || t!("The schedule stopped. {reason}", reason = say(why));
+                        self.end_schedule(Box::new(why), true);
                     }
                     None => {}
                 }
@@ -795,16 +799,18 @@ impl App {
         } else if let Some(why) = opened.study().and_then(|run| {
             modelshot_engine::failure(run).or_else(|| modelshot_engine::gave_up(run))
         }) {
-            let text = t!(
-                "{reason} The evidence is saved in {snapshots}.",
-                reason = say(&why),
-                snapshots = t!("Snapshots")
-            );
+            let text = move || {
+                t!(
+                    "{reason} The evidence is saved in {snapshots}.",
+                    reason = say(&why),
+                    snapshots = t!("Snapshots")
+                )
+            };
             if scheduled && self.timer.is_none() {
-                let why = t!("The schedule stopped. {reason}", reason = text);
-                self.end_schedule(why, true);
+                let why = move || t!("The schedule stopped. {reason}", reason = text());
+                self.end_schedule(Box::new(why), true);
             } else {
-                self.status = Some((text, true));
+                self.status = Some((text(), true));
             }
         }
         Ok(())

@@ -5,7 +5,10 @@
 //! costs a few clicks, so a value that cannot be read falls back to its default
 //! instead of stopping the application. It never holds a key, a permission or
 //! consent.
-use crate::{Error, storage::Home};
+use crate::{
+    Error,
+    storage::{Home, unwritable},
+};
 use modelshot_core::study::{now_ms, read_bounded, write_new};
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::{fs, path::PathBuf};
@@ -182,7 +185,7 @@ impl Home {
             )?;
         }
         let temp = self.0.join(format!("interface-{stamp}.tmp"));
-        write_new(&temp, &serde_json::to_vec_pretty(&merged)?)?;
+        write_new(&temp, &serde_json::to_vec_pretty(&merged)?).map_err(|e| unwritable(&temp, e))?;
         if let Err(error) = fs::rename(&temp, path) {
             let _ = fs::remove_file(temp);
             return Err(error.into());

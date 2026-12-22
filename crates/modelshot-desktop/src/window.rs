@@ -203,10 +203,12 @@ impl App {
         if chosen == current() {
             return;
         }
+        // To restore the defaults can change the language as well.
+        let restored = |status: &(String, bool)| status.0 == settings::restored();
+        let restored = self.status.as_ref().is_some_and(restored);
         speak_from_now(chosen);
-        self.status = None;
+        self.status = restored.then(|| (settings::restored().into(), false));
         self.shell.caution = None;
-        self.schedule_end = None;
         self.shell.jump = None;
         self.shell.book.turn();
     }

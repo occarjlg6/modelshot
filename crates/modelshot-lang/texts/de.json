@@ -1705,7 +1705,7 @@
   "another profile has the same name": "ein anderes Profil hat denselben Namen",
   "answers|unit": "Antworten",
   "answer|unit": "Antwort",
-  "appearance colors": "darstellung aussehen farben thema",
+  "appearance colors": "darstellung aussehen farben thema modus hell dunkel",
   "at most {n} requests": {
     "one": "höchstens 1 Anfrage",
     "other": "höchstens {n} Anfragen"
@@ -1925,7 +1925,7 @@
   "request cap maximum limit spending": "anfragelimit maximum limit grenze kosten",
   "requests at most": "Anfragen höchstens",
   "requests|unit": "Anfragen",
-  "reset interface preferences": "zurücksetzen oberfläche einstellungen",
+  "reset interface preferences": "zurücksetzen oberfläche einstellungen konfiguration optionen",
   "retries": "Retries",
   "retries must be between 0 and 3": "der Wert für „Retries“ muss zwischen 0 und 3 liegen",
   "returned unknown": "gemeldetes Modell unbekannt",
@@ -2321,8 +2321,8 @@
     "other": "{n} Durchläufe, {one_every_6_hours}"
   },
   "{n} saved on this computer": {
-    "one": "1 auf diesem Computer gespeichert",
-    "other": "{n} auf diesem Computer gespeichert"
+    "one": "1 auf diesem Computer",
+    "other": "{n} auf diesem Computer"
   },
   "{n} scored higher": {
     "one": "1 mit höherem Score",
