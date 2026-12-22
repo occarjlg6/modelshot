@@ -62,10 +62,10 @@ pub(super) struct Book {
     pub contents: bool,
     /// The section at the top of what is in view.
     passing: Option<usize>,
-    /// How much of that section lies above the view, and the width and the
-    /// size of text it was laid out for.
+    /// How much of that section lies above the view, and the width, the size
+    /// of text and the place in the window it was laid out for.
     read: f32,
-    laid: Vec2,
+    laid: Option<(Vec2, Id)>,
     /// For how many frames the place is put back after either has changed.
     hold: u8,
     /// The entry that the contents bring into view, and since when.
@@ -643,19 +643,19 @@ impl Book {
             ui.ctx().request_repaint();
         }
         let view = ui.available_rect_before_wrap();
-        // Larger text or another width moves everything below. The words that
-        // are being read stay where they are.
-        let laid = vec2(
-            view.width() - edges.left - edges.right,
-            ui.ctx().zoom_factor(),
-        );
+        // Larger text or another width moves everything below, and a panel
+        // that no longer fits beside the page starts anew over it. The words
+        // that are being read stay where they are.
+        let width = view.width() - edges.left - edges.right;
+        let laid = Some((vec2(width, ui.ctx().zoom_factor()), ui.scope_id()));
+        if self.laid != laid {
+            self.hold = if self.laid.is_some() { 3 } else { 0 };
+            self.marked = None;
+            self.laid = laid;
+        }
         if arriving {
             self.hold = 0;
-        } else if self.laid != laid && self.laid != Vec2::ZERO {
-            self.hold = 3;
-            self.marked = None;
         }
-        self.laid = laid;
         let held = (self.hold > 0).then_some((self.passing, self.read));
         self.hold = self.hold.saturating_sub(1);
         if held.is_some() {

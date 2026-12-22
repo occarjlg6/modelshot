@@ -55,10 +55,13 @@ fn telling(text: &str, fillers: &[&str]) -> Vec<String> {
 
 /// What to look for. The plural finds the singular as well.
 fn wanted(query: &str, fillers: &[&str]) -> Vec<String> {
-    let mut wanted = telling(query, fillers);
-    for word in &mut wanted {
+    let mut wanted: Vec<String> = Vec::new();
+    for mut word in telling(query, fillers) {
         if word.chars().count() > 3 && word.ends_with('s') {
             word.pop();
+        }
+        if wanted.len() < MOST && !wanted.contains(&word) {
+            wanted.push(word);
         }
     }
     wanted
@@ -86,8 +89,12 @@ fn says(text: &[String], phrase: &[String]) -> bool {
             .any(|part| part.iter().zip(phrase).all(|(a, b)| matches(a, b)))
 }
 
-/// So many telling words in a row are no chance. Somebody copied them.
-const MESSAGE: usize = 3;
+/// So many telling words in a row are no chance. Somebody copied them. With
+/// fewer it has to be the whole message, because "set API key" is a question.
+const MESSAGE: usize = 4;
+
+/// More words than this say nothing new about what somebody looks for.
+const MOST: usize = 40;
 
 /// The words of a section, taken apart once for all searches.
 #[derive(Debug, PartialEq, Eq)]
@@ -101,6 +108,8 @@ pub(crate) struct Indexed {
     lines: Vec<String>,
     /// The telling words of each line.
     read: Vec<Vec<String>>,
+    /// The words of every message between quotation marks.
+    quoted: Vec<Vec<String>>,
 }
 
 impl Manual {
@@ -119,6 +128,10 @@ impl Manual {
                     summary: words(&section.summary()),
                     name: telling(&section.title, fillers),
                     read: lines.iter().map(|line| telling(line, fillers)).collect(),
+                    quoted: lines
+                        .iter()
+                        .flat_map(|line| line.split('"').skip(1).step_by(2).map(words))
+                        .collect(),
                     lines,
                 }
             });
@@ -135,6 +148,7 @@ impl Manual {
         let fillers = self.language.fillers;
         let wanted = wanted(query, fillers);
         let phrase = telling(query, fillers);
+        let message = words(query);
         let mut found = Vec::new();
         for section in self.indexed() {
             let Indexed {
@@ -142,6 +156,7 @@ impl Manual {
                 chapter,
                 summary,
                 read,
+                quoted,
                 ..
             } = section;
             let mut held = 0;
@@ -165,7 +180,8 @@ impl Manual {
             if held == 0 {
                 continue;
             }
-            let bonus = if phrase.len() >= MESSAGE {
+            let copied = message.len() >= MESSAGE && quoted.contains(&message);
+            let bonus = if copied || phrase.len() >= MESSAGE {
                 9 * phrase.len() as i32
             } else {
                 5

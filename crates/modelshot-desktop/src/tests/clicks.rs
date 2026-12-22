@@ -73,6 +73,19 @@ fn clicks_in_a_row_belong_to_the_first_control() {
     }
 }
 
+/// Somebody who clicks steadily, as to remove one row after the other, is not
+/// held up for good.
+#[test]
+fn a_steady_row_of_clicks_goes_on() {
+    let mut desk = Desk::new(true);
+    desk.draw(0., vec![]);
+    for _ in 0..5 {
+        desk.click(0.4, SPOT.center());
+    }
+    // The second one came as soon as a slow double click.
+    assert_eq!(desk.pressed, [1, 3]);
+}
+
 /// The toolkit takes a click a few points beside a button, so every one of a
 /// quick row has to count there as well.
 #[test]
