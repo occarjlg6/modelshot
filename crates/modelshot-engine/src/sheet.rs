@@ -7,7 +7,9 @@
 //! and saved again without a change is the same benchmark.
 use crate::{
     Error,
-    draft::{CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Question, label},
+    draft::{
+        CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Problem, Question, label,
+    },
     ensure_private,
     library::{self, KINDS, decode, kind},
     load_pack, read_file, read_input, require_new,
@@ -454,6 +456,7 @@ impl Sheet {
         let mut questions = asked
             .map(|(i, asked)| asked.question(i + 1))
             .collect::<Result<Vec<_>, _>>()?;
+        let placed = questions.iter().any(|q| q.id.trim().is_empty());
         name(&mut questions);
         // The only draft that takes a sampling seed is that of a benchmark
         // which already has one.
@@ -468,6 +471,7 @@ impl Sheet {
         });
         draft.existing = false;
         draft.parent = None;
+        draft.placed = placed;
         draft.content = Content {
             name: self.name.0,
             version: self.version.0,
@@ -516,8 +520,10 @@ short reads the answer at the end of a reply. With ask_to_finish, the model is a
 exact wants the whole reply letter by letter, and json an object with the same fields.
 written is for a person, who scores each reply against criteria, a list of what a good answer must do.
 Long text can be a list of its lines, like this one. The model never reads the explanation.
-To add a question, copy one from its {{ to its }} and put a comma between the two.
-A question needs its text and its answer. The rest can be left out, and an id is then chosen for you."
+To add a question, copy one from its {{ to its }}, put a comma between the two, and remove the id of the copy if it has one.
+A question needs its text and its answer. The rest can be left out, and an id is then chosen for you.
+level is 1 for easy, 2 for medium or 3 for hard. topic and skill are words of your own, and the results are grouped by them.
+With rotating true, every question has versions in place of its question, answer and explanation: a list of 3 or more, each with a question, an answer and an explanation between {{ and }}."
     ))
 }
 
@@ -597,20 +603,38 @@ pub enum Opened {
     Rows(Rows),
 }
 
-/// Tells a sheet from a finished benchmark without reading the rest.
-#[derive(Deserialize)]
+/// Tells a sheet from a finished benchmark, and both from the file of a
+/// marketplace, without reading the rest.
+#[derive(Default, Deserialize)]
 struct Peek {
     families: Option<IgnoredAny>,
     questions: Option<IgnoredAny>,
+    schema: Option<IgnoredAny>,
+    pack: Option<IgnoredAny>,
 }
 
-fn peek(path: &Path) -> Option<Peek> {
-    serde_json::from_slice(&read_file(path, MOST).ok()?).ok()
+impl Peek {
+    fn of(path: &Path) -> Self {
+        let text = read_file(path, MOST).map(|bytes| decode(&bytes));
+        let text = text.unwrap_or_default();
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        serde_json::from_str(text).unwrap_or_default()
+    }
+
+    /// A benchmark inside of the description that a marketplace shows.
+    fn listed(&self) -> bool {
+        self.schema.is_some() && self.pack.is_some()
+    }
 }
 
-/// Whether a file is a sheet that somebody takes for a finished benchmark.
-pub(crate) fn unfinished(path: &Path) -> bool {
-    peek(path).is_some_and(|file| file.questions.is_some() && file.families.is_none())
+/// What a file is that somebody takes for a finished benchmark.
+pub(crate) fn unfinished(path: &Path) -> Option<Error> {
+    let file = Peek::of(path);
+    if file.listed() {
+        return Some(Error::Listed(path.into()));
+    }
+    let sheet = file.questions.is_some() && file.families.is_none();
+    sheet.then(|| Error::Unfinished(path.into()))
 }
 
 pub fn open(path: &Path) -> Result<Opened, Error> {
@@ -619,7 +643,11 @@ pub fn open(path: &Path) -> Result<Opened, Error> {
         let (_, rows) = library::questions(path)?;
         return Ok(Opened::Rows(rows));
     }
-    if kind == KINDS[0] || peek(path).is_some_and(|file| file.families.is_some()) {
+    let finished = || {
+        let file = Peek::of(path);
+        file.families.is_some() || file.listed()
+    };
+    if kind == KINDS[0] || finished() {
         load_pack(path).map(Opened::Benchmark)
     } else {
         read(path).map(|draft| Opened::Sheet(Box::new(draft)))
@@ -667,7 +695,20 @@ pub fn told(gap: &Gap) -> String {
         },
         _ => "",
     };
-    format!("{}{field}: {}", gap.whose, gap.problem)
+    let next = match &gap.problem {
+        Problem::Credits(names) => {
+            let each = if names.len() == 1 { "this" } else { "each" };
+            let names = names.join(", ");
+            return format!("{names}: Fill {each} in, on one line of up to 4 KiB.");
+        }
+        Problem::RepeatsId(_) => " Remove this id or write another one.",
+        Problem::Unmatched => " In a sheet that is the rule exact.",
+        Problem::Versions => {
+            r#" In a sheet they are a list: "versions": [{"question": "...", "answer": "..."}, ...]"#
+        }
+        _ => "",
+    };
+    format!("{}{field}: {}{next}", gap.whose, gap.problem)
 }
 
 /// What an author should know although it keeps nobody from saving, or from
@@ -887,6 +928,7 @@ mod tests {
             ids,
             ["question-2", "question-1", "question-3", "question-4"]
         );
+        assert!(draft.placed, "an ID depends on the place of its question");
         let first = &pack.families[0];
         assert_eq!((first.difficulty, &*first.category), (2, "general"));
         assert!(first.variants[0].prompt.ends_with(crate::draft::FINISH));
@@ -988,6 +1030,36 @@ mod tests {
     }
 
     #[test]
+    fn a_gap_names_the_fields_of_the_sheet_and_what_to_do() {
+        let folder = Folder::new("gaps");
+        let told = |text: &str| -> Vec<String> {
+            let draft = folder.typed(text).unwrap();
+            draft.gaps().iter().map(super::told).collect()
+        };
+        let twice = r#"{"question": "A?", "answer": "1", "id": "a"},
+            {"question": "B?", "answer": "2", "id": "a"}"#;
+        assert_eq!(
+            told(&format!(
+                r#"{{"name": "Q", "author": ["Me", "You"], "selection": "", "questions": [{twice}]}}"#
+            )),
+            [
+                "Question 2, id: Question 1 has the same ID. Remove this id or write another one.",
+                "author, selection: Fill each in, on one line of up to 4 KiB.",
+            ]
+        );
+        let one =
+            r#"{"name": "Q", "rotating": true, "questions": [{"question": "A?", "answer": "1"}]}"#;
+        assert!(
+            told(one)[0].ends_with(r#""versions": [{"question": "...", "answer": "..."}, ...]"#)
+        );
+        // Whoever has only the file reads there what each field means.
+        let about = about(Path::new("quiz.json")).0;
+        for field in ["level", "topic", "skill", "rotating", "versions", "id"] {
+            assert!(about.contains(field), "{field}");
+        }
+    }
+
+    #[test]
     fn a_file_is_told_from_the_others_by_what_it_holds() {
         let folder = Folder::new("kinds");
         let draft = Draft::example();
@@ -1006,6 +1078,21 @@ mod tests {
         let mut pack = pack(true);
         std::fs::write(&done, serde_json::to_vec(&pack).unwrap()).unwrap();
         assert!(matches!(open(&done), Ok(Opened::Benchmark(_))));
+        // Some editors put a mark in front of the text.
+        let marked = folder.0.join("marked.json");
+        let text = serde_json::to_string(&pack).unwrap();
+        std::fs::write(&marked, format!("\u{feff}{text}")).unwrap();
+        assert!(matches!(open(&marked), Ok(Opened::Benchmark(_))));
+        assert_eq!(load_pack(&marked).unwrap(), pack);
+        // The file for a marketplace has a benchmark inside of it.
+        let listed = folder.0.join("listed.json");
+        std::fs::write(
+            &listed,
+            format!(r#"{{"schema":1,"title":"T","pack":{text}}}"#),
+        )
+        .unwrap();
+        assert!(matches!(open(&listed), Err(Error::Listed(_))));
+        assert!(matches!(load_pack(&listed), Err(Error::Listed(_))));
         // Its flaws have a place, unlike the error of the file.
         pack.families[2].variants[0].reference.clear();
         std::fs::write(&done, serde_json::to_vec(&pack).unwrap()).unwrap();

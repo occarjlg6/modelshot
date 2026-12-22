@@ -835,8 +835,12 @@ fn the_list_always_matches_the_files() {
     assert!(message(shelf.check()).contains("Rename it to small-sums@1.json"));
     fs::remove_file(&wrong).unwrap();
     fs::write(root.join("listings/note.txt"), "hello").unwrap();
-    assert!(shelf.check().is_err());
+    assert!(message(shelf.check()).contains("Remove this file, it does not belong here"));
     fs::remove_file(root.join("listings/note.txt")).unwrap();
+    // One that has only been damaged is not thrown away.
+    fs::write(&wrong, &bytes[..99]).unwrap();
+    assert!(message(shelf.check()).contains("It is not a listing, see line 1"));
+    fs::remove_file(&wrong).unwrap();
     // A file manager leaves its own notes in a folder.
     fs::write(root.join("listings/.DS_Store"), "Bud1").unwrap();
     assert_eq!(shelf.check().unwrap().len(), 1);
@@ -860,6 +864,15 @@ fn a_folder_that_is_no_marketplace_stays_as_it_is() {
     assert!(message(Shelf(&wrong).rebuild(DAY)).contains("no folder with the name listings"));
     assert!(message(Shelf(&wrong).check()).contains("no folder with the name listings"));
     assert_eq!(fs::read_dir(&wrong).unwrap().count(), 0);
+    // The folder inside of a marketplace is none of its own.
+    let inside = folder.shelf().join("listings");
+    let file = folder.0.join("sent.json");
+    let sent = listing("small-sums", "1", "Small sums");
+    folder.publish(&sent).unwrap();
+    catalog::save(&sent, &file).unwrap();
+    assert!(message(Shelf(&inside).accept(&file, DAY)).contains("Use the folder above this one"));
+    assert!(message(Shelf(&inside).rebuild(DAY)).contains("Use the folder above this one"));
+    assert_eq!(fs::read_dir(&inside).unwrap().count(), 1);
     let source = Source::parse(wrong.to_str().unwrap()).unwrap();
     assert!(message(source.list(&folder.home())).contains("no index.json"));
 }

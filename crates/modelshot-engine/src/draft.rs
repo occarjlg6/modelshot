@@ -84,6 +84,9 @@ pub struct Draft {
     pub existing: bool,
     /// The fingerprint of that benchmark.
     pub parent: Option<String>,
+    /// Its sheet has a question without an ID, which then gets one for its
+    /// place in the list.
+    pub placed: bool,
     /// The content when it was opened, to know if anything would be lost.
     before: Content,
     seed: Option<u64>,
@@ -190,8 +193,9 @@ pub enum Problem {
     NoVersion,
     #[error("Your library already has this version. Write another one.")]
     TakenVersion,
+    /// The names of those that are empty, too long or on several lines.
     #[error("Fill in the four credits, each on one line.")]
-    Credits,
+    Credits(Vec<&'static str>),
     #[error(r#"Write the answer as JSON, such as {{"city": "Paris"}}."#)]
     NotJson,
     #[error("Use 1 to 12 fields.")]
@@ -483,6 +487,7 @@ impl Draft {
             content,
             existing,
             parent: None,
+            placed: false,
             seed,
             saved: Vec::new(),
             removed: Vec::new(),
@@ -791,20 +796,29 @@ impl Draft {
             gap(Place::Version, Whose::Version, Problem::TakenVersion);
         }
         let c = &content.credits;
-        if [&c.author, &c.source, &c.license, &c.selection]
-            .iter()
-            .any(|s| s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control))
-        {
-            gap(Place::Credits, Whose::Credits, Problem::Credits);
+        let mut wrong = vec![
+            ("author", &c.author),
+            ("source", &c.source),
+            ("license", &c.license),
+            ("selection", &c.selection),
+        ];
+        wrong.retain(|(_, s)| {
+            s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control)
+        });
+        if !wrong.is_empty() {
+            let names = wrong.into_iter().map(|(name, _)| name).collect();
+            gap(Place::Credits, Whose::Credits, Problem::Credits(names));
         }
         found
     }
 
-    /// The library holds another benchmark with this name and version. The
-    /// file would be kept beside it and nobody could tell the two apart.
+    /// The library holds another benchmark with this name, in any capitals,
+    /// and this version. The file would be kept beside it and nobody could
+    /// tell the two apart.
     fn taken(&self) -> bool {
         let (name, version) = (label(&self.content.name), label(&self.content.version));
-        self.saved.iter().any(|(n, v)| *n == name && *v == version)
+        let mut saved = self.saved.iter();
+        saved.any(|(n, v)| n.eq_ignore_ascii_case(&name) && *v == version)
     }
 
     /// The finished benchmark, or what is missing.
@@ -1251,7 +1265,8 @@ mod tests {
             assert_eq!(following(version), next);
         }
         let pack = written(Draft::new(Grading::Final)).pack().unwrap();
-        let saved = ["1", "2"].map(|v| ("Quiz".to_owned(), v.to_owned()));
+        // The same name in other capitals is the same name.
+        let saved = [("Quiz", "1"), ("QUIZ", "2")].map(|(n, v)| (n.to_owned(), v.to_owned()));
         let mut copy = Draft::edit(pack).beside(saved.to_vec());
         assert_eq!(copy.content.version, "3");
         assert!(!copy.written());

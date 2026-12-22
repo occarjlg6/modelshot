@@ -2,12 +2,14 @@
 //! example, and questions that were written in a spreadsheet. Reading a file
 //! never adds it to the library or runs it.
 use crate::{
-    Error, display, load_pack, names,
+    Error,
+    catalog::numbered,
+    display, load_pack, names, read_file,
     rows::{self, Rows},
     sheet,
     storage::Home,
 };
-use modelshot_core::{bench::Pack, study::read_bounded};
+use modelshot_core::bench::Pack;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -46,7 +48,7 @@ pub(crate) fn not_yet(path: &Path) -> Option<Error> {
     match KINDS.iter().position(|k| *k == kind(path)) {
         Some(4..) => Some(Error::Spreadsheet),
         Some(1..) => Some(Error::Rows(path.into())),
-        _ => sheet::unfinished(path).then(|| Error::Unfinished(path.into())),
+        _ => sheet::unfinished(path),
     }
 }
 
@@ -116,8 +118,10 @@ impl Saved {
 }
 
 impl Home {
-    /// What the library folder holds, the newest first and each with its
-    /// earlier versions right after it.
+    /// What the library folder holds, the last change first and each with its
+    /// other versions right after it. Of one name, in any capitals, the
+    /// highest version is the newest. The time of a file changes when the
+    /// folder is copied, so it only decides between equal ones.
     pub fn benchmarks(&self) -> Result<Vec<Saved>, Error> {
         let files = self
             .library()
@@ -126,8 +130,12 @@ impl Home {
         found.sort_by_key(|s| std::cmp::Reverse(s.changed_ms));
         let mut sorted: Vec<Saved> = Vec::with_capacity(found.len());
         for saved in found {
-            let after = sorted.iter().rposition(|s| s.name == saved.name);
-            sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
+            let same = |s: &Saved| s.name.eq_ignore_ascii_case(&saved.name);
+            let first = sorted.iter().position(same).unwrap_or(sorted.len());
+            let number = numbered(&saved.version);
+            let newer = |s: &&Saved| same(s) && numbered(&s.version) >= number;
+            let place = first + sorted[first..].iter().take_while(newer).count();
+            sorted.insert(place, saved);
         }
         Ok(sorted)
     }
@@ -145,19 +153,52 @@ pub fn same<'a>(saved: &'a [Saved], pack: &Pack) -> Option<&'a Saved> {
     saved.iter().find(|s| s.fingerprint == fingerprint)
 }
 
+/// Another benchmark of the library with this name, in any capitals, and this
+/// version. A person could not tell the two apart by what they type.
+pub fn rival<'a>(
+    saved: &'a [Saved],
+    name: &str,
+    version: &str,
+    fingerprint: &str,
+) -> Option<&'a Saved> {
+    let mut usable = saved.iter().filter(|s| s.questions.is_some());
+    usable.find(|s| {
+        s.name.eq_ignore_ascii_case(name) && s.version == version && s.fingerprint != fingerprint
+    })
+}
+
+/// The name and the version in `NAME@VERSION`. A name has no @ of its own.
+pub(crate) fn parts(typed: &str) -> (&str, Option<&str>) {
+    match typed.split_once('@') {
+        Some((name, version)) => (name, Some(version)),
+        None => (typed, None),
+    }
+}
+
+/// The one that `NAME` or `NAME@VERSION` means, in the order of `benchmarks`.
+/// Other capitals count only when nobody has the name as it is typed, so that
+/// a benchmark never answers to the name of another.
+pub fn named<'a>(saved: &'a [Saved], typed: &str) -> Option<&'a Saved> {
+    let (name, version) = parts(typed);
+    let fits = |s: &&Saved| s.questions.is_some() && version.is_none_or(|v| s.version == v);
+    let mut all = saved.iter().filter(fits);
+    all.clone()
+        .find(|s| s.name == name)
+        .or_else(|| all.find(|s| s.name.eq_ignore_ascii_case(name)))
+}
+
 /// What to type for one of the library, in the order of `benchmarks`: its
 /// name, its name and version when a newer one has that name, or its path
-/// when even both lead to another file.
+/// when even both lead to another file or to an option of the command.
 pub fn typed(saved: &[Saved], wanted: &Saved) -> String {
-    let mut usable = saved.iter().filter(|s| s.questions.is_some());
-    let named = |s: &&Saved| s.name.eq_ignore_ascii_case(&wanted.name);
-    if usable.clone().find(named) == Some(wanted) {
-        return wanted.name.clone();
-    }
-    if usable.find(|s| named(s) && s.version == wanted.version) == Some(wanted) {
-        return format!("{}@{}", wanted.name, wanted.version);
-    }
-    display::path(&wanted.path)
+    let full = format!("{}@{}", wanted.name, wanted.version);
+    let leads = |typed: &String| {
+        named(saved, typed) == Some(wanted)
+            && !typed.starts_with('-')
+            && !Path::new(typed).is_file()
+    };
+    let found = [wanted.name.clone(), full].into_iter().find(leads);
+    found.unwrap_or_else(|| display::path(&wanted.path))
 }
 
 /// Questions and answers from a file of a spreadsheet: what it says, and the
@@ -169,8 +210,7 @@ pub fn questions(path: &Path) -> Result<(String, Rows), Error> {
     if path.metadata().is_ok_and(|file| file.len() > MOST) {
         return Err(Error::ManyRows);
     }
-    let bytes = read_bounded(path, MOST)?;
-    let text = decode(&bytes);
+    let text = text_of(&read_file(path, MOST)?)?;
     let found = rows::read(&text);
     Ok((text, found))
 }
@@ -182,14 +222,28 @@ pub fn pasted(input: impl Read) -> Result<Rows, Error> {
     if bytes.len() as u64 > MOST {
         return Err(Error::ManyRows);
     }
-    Ok(rows::read(&decode(&bytes)))
+    Ok(rows::read(&text_of(&bytes)?))
+}
+
+/// The text of a file with rows. Programs, pictures and text in an encoding
+/// without its mark hold zero bytes, and nobody types one.
+fn text_of(bytes: &[u8]) -> Result<String, Error> {
+    let text = decode(bytes);
+    if text.contains('\0') {
+        return Err(Error::NotText);
+    }
+    Ok(text)
 }
 
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 pub fn decode(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
-        let (pairs, _) = rest.as_chunks::<2>();
-        let units = pairs.iter().map(|pair| u16::from_le_bytes(*pair));
+    let little = bytes.starts_with(&[0xff, 0xfe]);
+    if little || bytes.starts_with(&[0xfe, 0xff]) {
+        let (pairs, _) = bytes[2..].as_chunks::<2>();
+        let units = pairs.iter().map(|pair| match little {
+            true => u16::from_le_bytes(*pair),
+            false => u16::from_be_bytes(*pair),
+        });
         return char::decode_utf16(units)
             .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
             .collect();
@@ -213,6 +267,7 @@ pub fn decode(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::{Duration, UNIX_EPOCH};
 
     #[test]
     fn a_file_from_any_spreadsheet_keeps_its_accents() {
@@ -223,8 +278,20 @@ mod tests {
                 .into_iter()
                 .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_le_bytes))
                 .collect(),
+            [0xfe, 0xff]
+                .into_iter()
+                .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_be_bytes))
+                .collect(),
         ] {
             assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");
+        }
+    }
+
+    #[test]
+    fn what_is_no_text_gives_no_questions() {
+        // A program, and UTF-16 without the mark that says so.
+        for bytes in [&b"\x7fELF\0,1\n"[..], b"O\0n\0e\0?\0,\0A\0"] {
+            assert!(matches!(pasted(bytes), Err(Error::NotText)), "{bytes:?}");
         }
     }
 
@@ -243,10 +310,41 @@ mod tests {
         let all = [
             saved("Quiz", "2", "/b"),
             saved("quiz", "1", "/a"),
-            // Somebody else's, which has the name and version of another.
             saved("Quiz", "1", "/c"),
+            // Somebody else's, which has the name and version of another.
+            saved("Quiz", "1", "/d"),
+            saved("-x", "1", "/e"),
         ];
         let names: Vec<_> = all.iter().map(|s| typed(&all, s)).collect();
-        assert_eq!(names, ["Quiz", "quiz@1", "\"/c\""]);
+        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "\"/d\"", "\"/e\""]);
+        // Other capitals are enough while nobody has that very name.
+        assert_eq!(named(&all, "QUIZ@1"), Some(&all[1]));
+        assert_eq!(named(&all, "quiz@2"), Some(&all[0]));
+        assert_eq!(rival(&all, "QUIZ", "2", "/z"), Some(&all[0]));
+        assert_eq!(rival(&all, "QUIZ", "2", "/b"), None);
+    }
+
+    #[test]
+    fn the_highest_version_is_the_newest_whatever_the_time_of_its_file() {
+        let folder = format!("modelshot-library-{}", std::process::id());
+        let home = Home(std::env::temp_dir().join(folder));
+        let mut pack = example().unwrap();
+        let all = [("Quiz", "10"), ("quiz", "2"), ("Other", "1"), ("Quiz", "9")];
+        for (second, (name, version)) in (1..).zip(all) {
+            pack.name = name.into();
+            pack.version = version.into();
+            pack.seal().unwrap();
+            let path = home.add_pack(&pack).unwrap();
+            let file = std::fs::File::options().write(true).open(path).unwrap();
+            let time = UNIX_EPOCH + Duration::from_secs(second);
+            file.set_modified(time).unwrap();
+        }
+        let found = home.benchmarks().unwrap();
+        std::fs::remove_dir_all(&home.0).unwrap();
+        let found: Vec<_> = found
+            .iter()
+            .map(|s| format!("{}@{}", s.name, s.version))
+            .collect();
+        assert_eq!(found, ["Quiz@10", "Quiz@9", "quiz@2", "Other@1"]);
     }
 }
