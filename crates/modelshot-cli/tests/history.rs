@@ -92,8 +92,10 @@ fn the_list_says_what_each_snapshot_is_and_can_be_narrowed() {
             "3 snapshots in",
         ],
     );
-    // The path is in the JSON, which keeps the recorded kind.
-    assert_eq!(all.matches("personal/snapshots").count(), 1, "{all}");
+    // The path of each file is in the JSON, which keeps the recorded kind.
+    let folder = PathBuf::from("personal").join("snapshots");
+    let named = all.matches(folder.to_str().unwrap()).count();
+    assert_eq!(named, 1, "{all}");
     let date = &modelshot_engine::storage::utc(now - 10 * DAY)[..10];
     for (args, count) in [
         (&["--search", "alpha"][..], 1),
