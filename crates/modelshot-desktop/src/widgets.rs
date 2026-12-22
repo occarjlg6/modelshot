@@ -1023,7 +1023,8 @@ pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R)
             for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
                 state.bg_stroke = bad;
             }
-            v.selection.stroke = bad;
+            // The outline of the field with the keyboard is wider, as usual.
+            v.selection.stroke = Stroke::new(2.5_f32, bad.color);
         }
         contents(ui)
     })
