@@ -2862,7 +2862,7 @@ Three backticks around the object, which many models add, also cost every point.
 
 **I judge it** gives no score by itself. Modelshot collects the replies, and you score each one afterwards with [Review an answer](#review-an-answer), or with the [AI judge](#ai-judge) from the command line. Until then the reply has no grade and is left out of the average. Under **What a good answer must do**, write one point in each field, such as `Names the two causes` or `Has fewer than 100 words`. **Add another point** adds a field, up to 12, and the cross removes one. Each point can have up to 1 KiB. Write points that a person can answer with yes or no, so that two people come to the same result.
 
-In the terminal, the field `rule` of the sheet says it, with `short`, `exact`, `json` or `written`. `modelshot benchmark new --rule exact` sets it for all questions.
+In the terminal, the field `rule` of the sheet says it, with `short`, `exact`, `json` or `written`. `modelshot benchmark new --rule exact --out quiz.json` writes a sheet with this rule. With `--from FILE` it sets the rule for all questions of the file.
 
 ### Try an answer
 
@@ -3566,7 +3566,7 @@ What you can do in the window, you can do here. Most sections of this manual hav
 - A result never replaces a file. For a name that is taken you read **already exists. Choose a new filename to preserve the original**.
 - The folder for a result has to exist. Only `demo` creates its folder.
 - A name with the ending of another kind of file, such as `answers.csv` for a snapshot, is refused.
-- Without `--out`, a new snapshot goes to your `snapshots` folder. It also goes there if the file of `--out` can no longer be written when the run ends. The message then names the place.
+- Without `--out`, a new snapshot goes to your `snapshots` folder. It also goes there if the folder of `--out` can no longer be written to when the run ends, and the message names the place. If another file took the name in the meantime, the answers stay in a file that ends in `.pending`, and the message names the command that saves them.
 
 **Output and exit codes**
 
@@ -3618,7 +3618,7 @@ modelshot baseline latest
 modelshot compare baseline latest
 ```
 
-`modelshot baseline SNAPSHOT` pins a snapshot, as **Set as baseline** does in the application. Without a name it shows the pinned one, and `--clear` unpins it.
+`modelshot baseline SNAPSHOT` pins a snapshot of your `snapshots` folder, as **Set as baseline** does in the application. Copy a file from another place there first. Without a name it shows the pinned one, and `--clear` unpins it.
 
 ### Setup commands
 
@@ -3696,7 +3696,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 
 **Model, for all three commands**
 
-`recheck` and `watch` take the values of the snapshot you name instead of your defaults. If you change the provider, give `--model` too. The limits move to the new provider, and the system prompt does not.
+`recheck` and `watch` take the values of the snapshot you name instead of your defaults. If you change the provider, give `--model` too. The settings and limits move to the new provider. The system prompt, the amount of `--stop-at` and a setting that the new provider does not know stay behind, and the program names them.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -3821,7 +3821,7 @@ modelshot verify latest
 
 `deterministic` means the automatic rules, `ai` a judge and `human` a person. See [How answers are graded](#how-answers-are-graded). An answer that has no such grade counts as ungraded then.
 
-If the questions of a benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
+If the questions of your own benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
 
 | Option of `compare` | Default | What it does |
 | --- | --- | --- |
@@ -3935,7 +3935,7 @@ The list shows the snapshots in your `snapshots` folder, the oldest first. Each 
 - **largest step** is the biggest move between two runs in a row.
 - **largest fall from an earlier high** is the most that a score lay below the best one before it.
 
-The last words compare them with `--threshold`: **abrupt change**, **gradual change**, **fall from an earlier high** or **below threshold**.
+The last words name the first of these that reaches `--threshold`: **abrupt change** for the largest step, **gradual change** for the change per run over all runs together, and **fall from an earlier high** for the largest fall. Otherwise you read **below threshold**.
 
 `recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file it makes a snapshot of it:
 
@@ -3943,7 +3943,7 @@ The last words compare them with `--threshold`: **abrupt change**, **gradual cha
 modelshot recover capture-1700000000000-4242.pending
 ```
 
-Nothing is sent again. The new snapshot is partial. The first question without an answer is **Interrupted**, the rest are **Cancelled**. A `.pending` file of your `snapshots` folder moves to the folder `recovered`, and `--keep` leaves it where it is. One beside a file of `--out` stays there. Delete it after you saved its answers, because no run can use that name before. `--out FILE` chooses where to save the snapshot. The request that was open at the end may still be charged. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Nothing is sent again. The new snapshot is partial. The first question without an answer is **Interrupted**, the rest are **Cancelled**. A `.pending` file of your `snapshots` folder moves to the folder `recovered`. With `--keep` or `--out` it stays where it is, and `modelshot recover` goes on listing it. One beside a file of `--out` stays there. Delete it after you saved its answers, because no run can use that name before. `--out FILE` chooses where to save the snapshot. The request that was open at the end may still be charged. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
 ### Benchmark commands
 
@@ -4000,7 +4000,7 @@ modelshot benchmark new --from questions.csv --out my-quiz.json
 | `--from FILE` | Takes questions from a table. `-` reads them from standard input. |
 | `--name TEXT` | The name of the benchmark |
 | `--rotating` | Gives each question [several versions](#several-versions-of-a-question) |
-| `--no-finish` | Does not add the line that asks the model to end with "The answer is: X" |
+| `--no-finish` | Does not add the line that asks the model to end with "The answer is: X". In `edit` it goes with `--from` and counts for those questions. For the others, change `ask_to_finish` in the sheet. |
 | `--example` | For `new`. Starts from three finished questions. |
 | `--rule RULE` | For `new`. [How replies are checked](#how-to-check-the-reply): `short`, `exact`, `json` or `written` |
 | `--dry-run` | For `new`. Shows what would be made and writes nothing. |
@@ -4093,7 +4093,7 @@ Both commands keep these rules:
 
 - A published version never changes. Give a corrected benchmark a new version in the [editor](#version-and-credits).
 - A short name belongs to its first author.
-- Two benchmarks with different short names cannot have the same title or the same questions.
+- Two benchmarks with different short names cannot have the same title, or the same questions and answers in the same order.
 
 > A published file holds every question and expected answer. Removing it from the folder does not reach the copies that people already have.
 
