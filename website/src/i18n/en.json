@@ -162,7 +162,6 @@
     "next": "Next",
     "inEnglish": "{title} (in English)",
     "untranslated": "This page has not been translated yet.",
-    "before": "This page describes the current source build, which reads the list from GitHub and has no accounts or ratings. The first release will use the marketplace on this website.",
     "partly": "Some topics have not been translated yet and open in English.",
     "englishOnly": "This page is available in English only.",
     "cards": {
@@ -272,8 +271,8 @@
     "publish": {
       "heading": "Publish a benchmark",
       "text": "Create a benchmark in Modelshot and publish it from the app. We review your first benchmark before it goes live.",
-      "soon": "Publishing from the app will be available with the first release. We review your first benchmark before it goes live.",
-      "link": "Create a benchmark"
+      "link": "Create a benchmark",
+      "guide": "Publishing guide"
     },
     "item": {
       "back": "All benchmarks",
@@ -308,7 +307,6 @@
       "ratings": "Ratings",
       "rate": "Rate it in the app, under Marketplace.",
       "report": "To report a problem with this benchmark, open it in the app under Marketplace or write to {contact}.",
-      "reportSoon": "To report a problem with this benchmark, write to {contact}.",
       "deleted": "Deleted account",
       "stars": "{count} of 5 stars"
     },
@@ -328,8 +326,7 @@
     "terms": "Marketplace terms",
     "privacy": "Privacy",
     "website": "On this website",
-    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer.",
-    "soon": "Accounts, publishing, ratings and reports in the application start with the first release of Modelshot. Until then, a copy that you build from the source code reads the list from GitHub, which sees your IP address, and its button “Report a problem” opens a public form there. To report something in private, write to {contact}."
+    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer."
   },
   "missing": {
     "title": "Page not found",

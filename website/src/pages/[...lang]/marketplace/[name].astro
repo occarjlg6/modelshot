@@ -32,7 +32,7 @@ const [easy, medium, hard] = item.levels;
 const readable = (key: string) => key.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const grading = (key: string) => t.gradings[key as keyof typeof t.gradings] ?? t.gradings.other;
 const [before, after] = (release ? i.install : i.installSoon).split('{link}') as [string, string];
-const [problem, end] = (release ? i.report : i.reportSoon).split('{contact}') as [string, string];
+const [problem, end] = i.report.split('{contact}') as [string, string];
 const history = versions.get(item.name.toLowerCase()) ?? [];
 Astro.response.headers.set('cache-control', 'public, max-age=120');
 ---
@@ -104,7 +104,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
               ))}
             </ul>
           )}
-          <p class="muted">{[!opinions.length && `${t.unrated}.`, release && i.rate].filter(Boolean).join(' ')}</p>
+          <p class="muted">{[!opinions.length && `${t.unrated}.`, i.rate].filter(Boolean).join(' ')}</p>
         </section>
       )}
     </div>
