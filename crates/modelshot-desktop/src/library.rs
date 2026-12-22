@@ -89,7 +89,7 @@ pub(super) fn detail(saved: &Saved) -> String {
     );
     match &saved.apart {
         None => detail,
-        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{} · {detail}", credit(own)),
         Some(Apart::File(mark)) => format!("{} · {detail}", t!("file {mark}", mark)),
     }
 }
@@ -310,7 +310,7 @@ impl App {
                 }
                 if let Some(draft) = &mut self.library.draft {
                     if draft.content.rotating {
-                        return Err(t!("A spreadsheet has one version of each question. Switch off “Write several versions of each question” to add it.").into());
+                        return Err(t!("A spreadsheet has one version of each question. To add it, turn off “Write several versions of each question”.").into());
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
@@ -461,7 +461,10 @@ impl App {
             ));
             if let Some(m) = &pack.manifest {
                 selectable(ui, |ui| {
-                    hint(ui, format!("{} · {}", m.author, credit(&m.license)))
+                    hint(
+                        ui,
+                        format!("{} · {}", credit(&m.author), credit(&m.license)),
+                    )
                 });
             }
             hint(

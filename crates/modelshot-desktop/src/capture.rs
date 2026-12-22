@@ -601,7 +601,7 @@ impl App {
                     {
                         self.every = COMMON[i].into();
                     }
-                    let valid = schedule::interval(&self.every).is_ok();
+                    let valid = interval(&self.every).is_ok();
                     ui.allocate_ui(vec2(82., CONTROL), |ui| {
                         checked(ui, valid, |ui| {
                             ui.add(input(&mut self.every).desired_width(64.))
@@ -620,7 +620,7 @@ impl App {
                 ui.checkbox(&mut self.start_now, now);
             });
         });
-        if schedule::interval(&self.every).is_ok() {
+        if interval(&self.every).is_ok() {
             hint(
                 ui,
                 t!(
@@ -638,7 +638,7 @@ impl App {
     /// What will be asked and where it goes, kept up to date with the form.
     fn capture_summary(&mut self, ui: &mut Ui, scheduling: bool, base: Option<&Record>) {
         let provider = self.editor.provider;
-        let every = schedule::interval(&self.every).ok();
+        let every = interval(&self.every).ok();
         let (runs, now) = (self.count, self.start_now);
         let mixed = self.mixed(base);
         let plan = if scheduling {
@@ -763,7 +763,7 @@ impl App {
             } else {
                 t!("Enter a model identifier to continue.")
             })
-        } else if scheduling && schedule::interval(&self.every).is_err() {
+        } else if scheduling && interval(&self.every).is_err() {
             Some(t!("Correct the interval to continue."))
         } else if scheduling && self.mixed(base) {
             Some(t!(
@@ -1452,6 +1452,22 @@ fn within(delay: Duration) -> String {
     }
 }
 
+/// An interval as it was typed, such as "6h". It takes the signs that the
+/// reader's own language has for a day and a minute as well.
+pub(super) fn interval(text: &str) -> std::result::Result<Duration, modelshot_engine::Error> {
+    let text: String = text.split_whitespace().collect();
+    let sign = |text: String| text.trim().to_owned();
+    let signs = [
+        (sign(t!("{days}d", days = "")), 'd'),
+        (sign(t!("{minutes}m", minutes = "")), 'm'),
+    ];
+    let own = signs.iter().find_map(|(sign, plain)| {
+        let number = text.strip_suffix(sign.as_str())?;
+        Some(format!("{number}{plain}"))
+    });
+    schedule::interval(&own.unwrap_or(text))
+}
+
 /// How often runs start, such as "one every 6 hours".
 fn frequency(every: Duration) -> String {
     match Span::of(every) {
@@ -1465,7 +1481,7 @@ fn frequency(every: Duration) -> String {
 
 /// The same for a typed interval, such as "6h".
 pub(super) fn typed_frequency(every: &str) -> String {
-    match schedule::interval(every) {
+    match interval(every) {
         Ok(interval) => frequency(interval),
         Err(_) => t!("one every {duration}", duration = every.trim()),
     }

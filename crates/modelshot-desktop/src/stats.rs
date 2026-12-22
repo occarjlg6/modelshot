@@ -105,7 +105,8 @@ pub(super) fn facts(ui: &mut Ui, rows: &[(&str, String)]) {
 /// What made a snapshot, in words. The record keeps the name of the variant.
 pub(super) fn kind(recorded: &str) -> &str {
     match recorded {
-        same!("Baseline") => t!("Baseline" as kind),
+        // The word on the screen is for the snapshot that somebody pinned.
+        same!("Baseline") => t!("First run"),
         same!("Recheck") => t!("Recheck" as kind),
         same!("Regrade") => t!("Regrade" as kind),
         same!("Review") => t!("Review" as kind),
@@ -410,7 +411,7 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
     if let Some(pack) = &plan.settings.pack {
         rows.push((t!("Benchmark"), benchmark(plan)));
         if let Some(m) = &pack.manifest {
-            rows.push((t!("Author"), m.author.clone()));
+            rows.push((t!("Author"), credit(&m.author).into_owned()));
             rows.push((t!("License"), credit(&m.license).into_owned()));
             rows.push((t!("Source"), credit(&m.source).into_owned()));
             rows.push((t!("Selection"), credit(&m.selection).into_owned()));

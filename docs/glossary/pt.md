@@ -7,7 +7,7 @@ Part of the [glossary of Modelshot](README.md).
 - Buttons, menu entries and links that act use the infinitive without a pronoun: Salvar, Abrir, Criar snapshot. Instructions in a sentence address você in the imperative: Escolha um modelo.
 - Leave out the article in buttons, labels and column titles (Criar snapshot, Exportar relatório). Use it in full sentences (Este snapshot é a referência).
 - Sentence case everywhere, only the first word and names have a capital. Months, languages and days are lower case.
-- Modelshot and the companies take an article in sentences: o Modelshot, a OpenAI, a Anthropic, o Google, o GitHub.
+- Modelshot and the companies take an article in sentences: o Modelshot, a OpenAI, a Anthropic, o Google, o GitHub. A short message that begins with a name in braces has none, because the program does not know its gender: {provider} aceitou esta chave. After a preposition write "ao provedor {provider}" or put the name in brackets.
 - Use você only where the sentence needs it, and never tu, o senhor or a gente. Prefer wording without gender for people: quem publica, sua conta. Leave out seu, sua, dele and dela where the article is enough.
 - Name a button inside a sentence with its exact text in curly quotes, because an infinitive without quotes reads as a verb: “Carregar modelos” pede a lista.
 - Keep these apart: avaliar and avaliação (stars in the marketplace), revisar and revisão (a person grades an answer, or looks over a plan before sending), nota (points of one answer), pontuação (percentage), verificar (files and automatic checks).

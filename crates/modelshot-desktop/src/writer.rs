@@ -400,7 +400,7 @@ impl Writing {
         let rotating = self.draft.content.rotating;
         if rotating {
             text += " ";
-            text += t!("Switch off “Write several versions of each question” to add them.");
+            text += t!("To add them, turn off “Write several versions of each question”.");
         }
         page_notice(ui, edges, |ui| {
             let answer = |ui: &mut Ui| {

@@ -299,6 +299,8 @@ impl App {
                 );
                 edit = quiet(ui, t!("Edit…")).clicked();
             }
+            // Modelshot never asks a model whose answers are imported.
+            None if now.provider == Provider::Manual => {}
             None => {
                 let named = !now.id.is_empty() && !modelshot_engine::keys::is_key(&now.id);
                 ui.add_enabled_ui(named, |ui| {

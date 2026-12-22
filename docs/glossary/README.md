@@ -358,7 +358,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 - es: Evaluar esta respuesta
 - fr: Juger cette réponse
-- de: Diese Antwort beurteilen
+- de: Antwort beurteilen
 - pt: Revisar esta resposta
 - it: Giudica questa risposta
 

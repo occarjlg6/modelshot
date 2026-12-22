@@ -1330,7 +1330,7 @@ impl App {
                 modelshot_engine::estimate(&model, &base.run().plan)?;
                 let clock = Schedule::new(
                     Instant::now(),
-                    schedule::interval(&self.every)?,
+                    capture::interval(&self.every)?,
                     Some(self.count),
                     &model,
                     self.start_now,

@@ -668,6 +668,8 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let taken = score.size().x;
     painter.galley(pos2(right - taken, upper - score.size().y / 2.), score, ink);
     let (note, tint) = match row.note {
+        // The place of the score says it already.
+        Some(Note::Ungraded) if row.ungraded => ("".into(), c.warn),
         Some(note) if row.ungraded => (noted(note), c.warn),
         Some(note) => (noted(note), c.muted),
         None if view.pair() && row.changed => {
@@ -687,7 +689,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     };
     let small = |text: &str, tint, room| truncated(ui, text, regular(size::TINY), tint, room);
     // The note takes what the detail does not need.
-    let detail = format!("{}{}", row.id, ends[0]);
+    let detail = format!("{}{}", row.id, ends[ends.len() - 1]);
     let spare = right - left - 10. - small(&detail, c.muted, f32::INFINITY).size().x;
     let note = small(&note, tint, spare.max(rect.width() * 0.6));
     let width = note.size().x;
@@ -705,10 +707,14 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let room = right - width - 10. - left;
     let ends = ends.iter().map(|end| small(end, c.muted, f32::INFINITY));
     let ends: Vec<_> = ends.collect();
-    let id = small(&row.id, c.muted, f32::INFINITY).size().x;
-    let whole = ends.iter().find(|end| id + end.size().x <= room);
+    let mut id = small(&row.id, c.muted, f32::INFINITY);
+    let whole = ends.iter().find(|end| id.size().x + end.size().x <= room);
     if let Some(end) = whole.or(ends.last()).cloned() {
-        let id = small(&row.id, c.muted, room - end.size().x);
+        // Its number at the end is what differs from the row above.
+        let mut rest = row.id.chars();
+        while id.size().x + end.size().x > room && rest.next().is_some() {
+            id = small(&format!("…{}", rest.as_str()), c.muted, f32::INFINITY);
+        }
         let at = pos2(left, lower - id.size().y / 2.);
         let next = at + vec2(id.size().x, 0.);
         painter.galley(at, id, c.muted);

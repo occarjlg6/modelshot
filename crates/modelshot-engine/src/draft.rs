@@ -269,6 +269,12 @@ fn blank() -> Example {
     }
 }
 
+/// Whether an apostrophe stands before a whole word and not before an ending.
+fn joins(rest: &str) -> bool {
+    let word = rest.chars().skip(1).take_while(|c| c.is_alphabetic());
+    word.take(3).count() == 3
+}
+
 /// Text as a benchmark file can hold it: letters without accents, digits and
 /// a few signs. What already fits stays as it is.
 pub fn label(text: &str) -> String {
@@ -279,9 +285,11 @@ pub fn label(text: &str) -> String {
     }
     let mut out = String::new();
     let mut letter = [0; 4];
-    for c in text.chars() {
+    for (at, c) in text.char_indices() {
         let folded = listing::plain(c);
         let plain: &str = match c.to_lowercase().next().unwrap_or(c) {
+            // Between two words, as in l'été and dell'arte, but not in don't.
+            '\'' | '’' if joins(&text[at..]) => "",
             // The accent of the letter before it.
             c if listing::mark(c) => continue,
             _ if folded.is_ascii_alphanumeric() => folded.encode_utf8(&mut letter),
@@ -1000,6 +1008,20 @@ mod tests {
     use modelshot_core::bench::{Plan, Settings};
 
     #[test]
+    fn an_apostrophe_between_two_words_keeps_them_apart() {
+        for (text, name) in [
+            ("Géographie de l'été", "Geographie-de-l-ete"),
+            ("Storia dell’arte", "Storia-dell-arte"),
+            ("What you don't know", "What-you-dont-know"),
+            ("The King's English", "The-Kings-English"),
+            ("'Quoted'", "Quoted"),
+            ("Straße", "Strasse"),
+        ] {
+            assert_eq!(label(text).trim_end_matches('-'), name, "{text}");
+        }
+    }
+
+    #[test]
     fn a_number_that_the_grader_would_round_is_refused() {
         let gap = |answer: &str| fields_gap(answer, answer);
         for fine in [
@@ -1039,7 +1061,7 @@ mod tests {
             ("Historia 1.º ESO", "Historia-1.-ESO"),
             ("Año Ñandú", "Ano-Nandu"),
             ("  spaced  out!  ", "spaced-out"),
-            ("l'été", "lete"),
+            ("l'été", "l-ete"),
             ("Straße", "Strasse"),
             ("Øre Łódź ıŞ Čz Œuvre", "Ore-Lodz-iS-Cz-Oeuvre"),
             // The same letters as macOS writes them in the name of a file.

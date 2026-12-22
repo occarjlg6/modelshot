@@ -25,7 +25,7 @@ pub struct Rows {
 const ASKED: [&str; 6] = [
     "question, questions, q, prompt, prompts, problem, problems",
     "pregunta, preguntas, enunciado, enunciados, problema, problemas",
-    "problème, problèmes",
+    "problème, problèmes, énoncé, énoncés, enonce, enonces, intitulé, intitulés, consigne, consignes, exercice, exercices",
     "frage, fragen, aufgabe, aufgaben",
     "pergunta, perguntas, questão, questões",
     "domanda, domande, problemi",
@@ -36,7 +36,7 @@ const ASKED: [&str; 6] = [
 const ANSWERED: [&str; 6] = [
     "input, answer, answers, a, correct, correct answer, correct answers, right answer, expected, expected answer, expected answers, expected output, output, reference, reference answer, solution, solutions, criterion, criteria",
     "respuesta, respuestas, correcta, respuesta correcta, respuestas correctas, respuesta esperada, solución, solucion, soluciones, criterio, criterios",
-    "réponse, réponses, reponse, reponses, bonne réponse, réponse correcte, réponse attendue, critère, critères",
+    "réponse, réponses, reponse, reponses, bonne réponse, bonnes réponses, réponse correcte, réponse exacte, réponse attendue, réponses attendues, corrigé, corrigés, critère, critères",
     "antwort, antworten, richtige antwort, korrekte antwort, erwartete antwort, lösung, lösungen, kriterium, kriterien",
     "resposta, respostas, resposta correta, resposta certa, resposta esperada, solução, critério, critérios",
     "risposta, risposte, risposta corretta, risposta esatta, risposta attesa, soluzione, soluzioni, criteri",
@@ -590,6 +590,14 @@ mod tests {
         let rows = read("Pregunta;Enunciado;Respuesta\n1;¿Capital de Francia?;París");
         assert_eq!(rows.numbers.as_deref(), Some("Pregunta"));
         assert_eq!(rows.found[0].question, "¿Capital de Francia?");
+        for heading in [
+            "Énoncé;Réponse",
+            "Consigne;Corrigé",
+            "ÉNONCÉ;Réponse exacte",
+        ] {
+            let rows = read(&format!("{heading}\nCapitale de la France ?;Paris"));
+            assert_eq!(rows.found.len(), 1, "{heading}");
+        }
         let rows = read("ID,Question,Answer\nspain,Capital of Spain?,Madrid\nno columns");
         assert_eq!(rows.numbers.as_deref(), Some("ID"));
         assert_eq!((rows.found.len(), rows.first.as_str()), (1, "no columns"));

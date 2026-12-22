@@ -909,7 +909,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
                 .max_rect(place)
                 .layout(Layout::left_to_right(Align::Center));
             ui.new_child(builder)
-                .add(egui::Label::new(words(text, weight, size::BODY, color)).truncate());
+                .add(egui::Label::new(words(text, weight, size::BODY, color)).wrap());
             left += room;
         }
         egui::Rect::from_min_max(pos2(left, row.top()), row.right_bottom())
@@ -933,8 +933,13 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
             (before.as_str(), Weight::Regular, ink),
             (after.as_str(), Weight::Regular, ink),
         ];
+        let height = cells.iter().zip([names, each, each]).map(|(cell, room)| {
+            let (text, font) = (cell.0.to_owned(), regular(size::BODY));
+            ui.painter().layout(text, font, ink, room - 10.).size().y
+        });
+        let height = height.fold(0., f32::max).max(18.) + 14.;
         let verdict = egui::UiBuilder::new()
-            .max_rect(row(ui, 32., cells))
+            .max_rect(row(ui, height, cells))
             .layout(Layout::right_to_left(Align::Center));
         let ui = &mut ui.new_child(verdict);
         if same {

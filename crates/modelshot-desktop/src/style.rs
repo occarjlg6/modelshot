@@ -9,7 +9,7 @@ use eframe::egui::{
     epaint::text::VariationCoords, vec2,
 };
 use modelshot_engine::names;
-use modelshot_lang::{decimal, name, percent, plural, same, t};
+use modelshot_lang::{Language, current, decimal, name, percent, plural, same, t, whole};
 use std::{
     borrow::Cow,
     sync::{Arc, LazyLock},
@@ -640,6 +640,24 @@ pub fn between(first: u64, second: u64) -> String {
     }
 }
 
+/// A number that may have a decimal sign, as it was typed. What could also be
+/// whole thousands stays as it is and is refused: `1,500` in English, and
+/// `1.500` in the languages that set thousands apart with a period.
+pub fn typed(text: &str) -> Cow<'_, str> {
+    let text = text.trim();
+    if current() == Language::English {
+        return modelshot_engine::numbers::decimal(text);
+    }
+    let thousands = whole(10_000_u32).contains('.');
+    match text.split_once('.') {
+        Some((before, after)) if thousands && before != "0" && after.len() == 3 => {
+            text.replace('.', ",").into()
+        }
+        Some(_) => text.into(),
+        None => text.replacen(',', ".", 1).into(),
+    }
+}
+
 /// How long ago something happened, which reads the same in every time zone.
 /// Older dates and clocks that disagree fall back to the date itself.
 pub fn ago(ms: u64, now: u64) -> String {
@@ -691,6 +709,8 @@ pub fn credit(text: &str) -> Cow<'_, str> {
         Some(hash) => t!("Manual selection or edit from SHA-256 {hash}", hash).into(),
         // The word is also the name of the book.
         None if text == same!("Manual") => t!("Manual" as selection).into(),
+        None if text == same!("Local author") => t!("Local author").into(),
+        None if text == same!("Unknown") => t!("Unknown" as author).into(),
         None => name(text),
     }
 }

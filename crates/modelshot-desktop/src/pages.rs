@@ -44,11 +44,14 @@ impl Columns {
         let count = t!("{graded}/{total} graded", graded = 99, total = 99);
         let those = t!("{score} of those", score = pct(Some(1.)));
         let those = truncated(ui, &those, regular(size::TINY), c.muted, f32::INFINITY);
+        let none = t!("no score yet");
+        let none = truncated(ui, none, regular(size::TINY), c.muted, f32::INFINITY);
         let widest = [
             name(t!("Replay" as short)),
             name(t!("Fresh" as short)),
             figures(ui, &count, &medium(size::SMALL), c.warn).size().x,
             those.size().x,
+            none.size().x,
         ];
         let widest = widest.into_iter().fold(0., f32::max) + 6.;
         let each = widest.max(if meters { 146. } else { 92. });
@@ -639,23 +642,31 @@ fn history_row(
 }
 
 /// What was asked, of whom and when, in one line. The name of a benchmark can
-/// be long and gives way to the other two.
+/// be long and gives way first, then the provider.
 fn asked_when(ui: &Ui, entry: &Entry, age: &str, width: f32) -> std::sync::Arc<egui::Galley> {
     let (font, ink) = (regular(size::SMALL), colors(ui).muted);
-    let mut line = format!("{}  ·  {age}", editor::asked(entry));
+    let fits = |line: &str| {
+        let text = line.to_owned();
+        let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
+        galley.size().x <= width
+    };
+    let mut asked = editor::asked(entry);
+    let whole = |asked: &str| format!("{asked}  ·  {age}");
     if let Some(name) = &entry.benchmark {
         let name = editor::benchmark_label(name);
-        let rest = line[name.len()..].to_owned();
-        let fits = |line: &str| {
-            let text = line.to_owned();
-            let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
-            galley.size().x <= width
-        };
+        let rest = asked[name.len()..].to_owned();
         let mut most = name.chars().count();
-        while most > 6 && !fits(&line) {
+        while most > 6 && !fits(&whole(&asked)) {
             most -= 1;
-            line = format!("{}{rest}", short(name, most));
+            asked = format!("{}{rest}", short(name, most));
         }
+    }
+    // Without its end nobody could tell minutes from days.
+    let mut most = asked.chars().count();
+    let mut line = whole(&asked);
+    while most > 6 && !fits(&line) {
+        most -= 1;
+        line = whole(&short(&asked, most));
     }
     truncated(ui, &line, font, ink, width)
 }
