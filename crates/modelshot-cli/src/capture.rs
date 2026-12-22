@@ -979,7 +979,7 @@ fn lasting_name(home: &Home, typed: &Path, record: &Record) -> Result<String> {
 
 fn partial_baseline(out: &mut impl Write, baseline: &Record) -> Result<()> {
     let coverage = analysis::summarize(baseline, None).coverage();
-    if coverage.partial() || baseline.run().kind == study::Kind::Recovery {
+    if coverage.partial() {
         writeln!(
             out,
             "Warning · PARTIAL baseline ({}/{} graded) · missing observations may bias comparisons.",

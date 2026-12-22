@@ -34,8 +34,10 @@
   if (redacted) label("Redacted","gold");
   if (report.method) label(report.method,"");
   for (const [name,r] of [["Baseline",old], [old?"Latest":"Snapshot",run]]) {
-    if (r?.summary.groups.some(g=>!g.category && g.scored_responses < g.responses) || r?.meta?.kind==="recovery") {
+    if (r?.summary.groups.some(g=>!g.category && g.scored_responses < g.responses)) {
       label(name+" partial","gold");
+    } else if (r?.meta?.kind==="recovery") {
+      label(name+" recovered","gold");
     }
   }
   $("print").onclick = () => window.print();

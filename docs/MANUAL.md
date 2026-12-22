@@ -27,7 +27,7 @@ You can use the benchmarks that come with the application, [write your own quest
 
 Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. There is no Modelshot account. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
 
-This manual describes the desktop application. Most of the same work can be done with typed commands. See [Command line basics](#command-line-basics).
+This manual describes the desktop application. Everything it does also works as a typed command. A line that begins with "In the terminal" names the command. See [Command line basics](#command-line-basics).
 
 ### Your first five minutes
 
@@ -405,6 +405,8 @@ The chart follows your newest snapshot that is not left out. If that one is the 
 
 Points are evenly spaced in the order of the runs. The distance between two points does not show how much time passed. A falling line is a reason to look closer. It is not proof that the model changed.
 
+In the terminal, `modelshot trend` lists the comparable runs of the newest snapshot, with both scores and what changed from run to run. `modelshot trend SNAPSHOT` does it for another one.
+
 ### Baseline
 
 The baseline is the snapshot that others are compared with. You have one at a time, and choosing it does not change its file.
@@ -470,6 +472,8 @@ To find the gaps, open the snapshot, choose **Answers** and then **Ungraded**. M
 The snapshot was put together from an interrupted run, and every answer has a grade. You can read and compare it like any other. If grades are missing, the tag is **Partial** instead.
 
 Partial and recovered snapshots do not appear in the [score history](#score-history).
+
+In the terminal, the lists and results carry the words `SIMULATED` and `PARTIAL` in the same places.
 
 ### Interrupted, damaged and duplicate files
 
@@ -781,7 +785,7 @@ You can keep up to 200 models. Editing or deleting one changes no snapshot.
 - **Another model of this provider has the same alias.** Choose another alias.
 - **This entry was changed in another window. Open the list again.** A second Modelshot changed it first.
 
-The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line does not use it.
+The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line uses the same file.
 
 If the file is damaged, you see **The saved models and profiles cannot be read.** Everything else works, and nothing writes over the file. **Details** explains it. **Keep old file and start over** moves the file into a folder whose name starts with `saved-before-reset-` and begins an empty list.
 
@@ -972,7 +976,7 @@ The lines below the list say what the choice does, for example **Partial: asks a
 
 **Manage…** opens the window **Settings profiles**. You also reach it from the [search](#find-anything). **New profile** starts one with empty fields. Select a profile to see its values. **Use this profile** puts them into the form, and **Edit**, **Duplicate** and **Delete** do what they say. **Undo** brings a deleted profile back until you do something else or close the window. If you edit a profile that is in use, the form follows.
 
-You can keep up to 200 profiles. They are in the file `saved.json` in your [data folder](#data-folder), as readable text. The command line does not use them. [Save defaults](#save-defaults) does not remember which profile you used. **Simulation** and **Manual import** send no requests, so a profile changes nothing there.
+You can keep up to 200 profiles. They are in the file `saved.json` in your [data folder](#data-folder), as readable text. The command line uses the same ones. [Save defaults](#save-defaults) does not remember which profile you used. **Simulation** and **Manual import** send no requests, so a profile changes nothing there.
 
 In the terminal, `modelshot saved profile list` shows them, and `modelshot snapshot --settings-profile NAME` uses one.
 
@@ -1176,7 +1180,7 @@ The model identifier must not be empty. Otherwise you see **Enter a model name b
 
 To keep several models, or settings such as the temperature, use [Saved models](#saved-models) and [Settings profiles](#settings-profiles). An API key is kept only with its own box. See [Remember a key](#remember-a-key).
 
-The choices go to the file `preferences.json` in your [data folder](#data-folder). The command line uses the same file, except for the server address and the extra tasks in it.
+The choices go to the file `preferences.json` in your [data folder](#data-folder). The command line uses the same file.
 
 The button is at the end of **Advanced settings**. It is missing when you use your own benchmark, on a recheck or schedule, and while the preferences file is damaged. See [Damaged preferences](#damaged-preferences).
 
@@ -1239,6 +1243,8 @@ Other requests hold no question:
 - For **OpenRouter**, Modelshot may ask a second time for the charge of a request.
 - For **Ollama**, it asks for the list of installed models before and after a question.
 - The [Marketplace](#marketplace-page) loads its public list, and a benchmark when you read or download it there. No key goes with it.
+
+In the terminal, add `--dry-run` to `modelshot snapshot` and read the line that starts with `Goes to`. Nothing is sent.
 
 ### Code execution
 
@@ -1751,6 +1757,8 @@ An answer that was graded by another method than before, for example by a person
 
 A small benchmark moves in big steps. With six Replay questions, one lost question is about 17 points. Read [How sure a comparison is](#how-sure-a-comparison-is) before you trust a difference.
 
+In the terminal, `modelshot inspect SNAPSHOT` and `modelshot compare BASELINE LATEST` print it, each time with the number of graded answers.
+
 ### Fresh score
 
 The average score on new questions of the same kind, chosen anew for each run. It shows whether a result also holds on questions that were not in the earlier snapshot.
@@ -1768,6 +1776,8 @@ What to expect:
 - A benchmark with fixed questions has no Fresh questions, so this score is absent.
 
 Without extra tasks, **Quick** has 6 Fresh questions, **Standard** has 25 and **Thorough** has 50. See [Benchmark size](#benchmark-size).
+
+In the terminal, it stands below the Replay score. `modelshot compare BASELINE LATEST --fresh` also shows the new answers.
 
 ### Graded coverage
 
@@ -1794,6 +1804,8 @@ An answer has no grade for one of three reasons:
 - It is a program that was not run, or that ran too long. See [Code execution](#code-execution).
 
 Missing answers are not asked again later. Fix the cause and take a new snapshot. Partial snapshots are left out of the [score history](#score-history).
+
+In the terminal, every score stands beside its graded and planned answers. `modelshot inspect SNAPSHOT --only ungraded --list` names the answers without a grade.
 
 ### How sure a comparison is
 
@@ -1825,6 +1837,8 @@ After **Unlikely if nothing changed** you may say that chance alone would rarely
 Questions of one kind can fail together, so the result can look more certain than it is. And if you compare often, up to one in 20 comparisons passes the line although nothing changed.
 
 The test ignores moves between partial scores, such as 75% to 50%. The interval counts them, so the two can disagree.
+
+In the terminal, `modelshot compare BASELINE LATEST` prints the same verdict with p and the counts behind it.
 
 ### Answer map
 
@@ -1981,6 +1995,8 @@ Modelshot gives up after a rejected key, a discarded reply or three equal failur
 
 A status in a saved file cannot be changed. Fix the cause, then recheck or take a new snapshot. [Requests fail](#requests-fail) goes through the causes in detail.
 
+In the terminal, `modelshot inspect SNAPSHOT --only ungraded` shows the status of each answer without a grade and the reason that the provider gave.
+
 ### How answers are graded
 
 Fixed rules check most answers, so the same answer always gets the same score. Only written answers need a person or another model to judge them.
@@ -2072,6 +2088,8 @@ The basic facts of one snapshot: who answered, when, how much was asked and what
 
 The **Overview** tab shows a short form of this under **This run**, with the name of the **Benchmark** and the number of **Questions**. Below the list, **Regrade offline** checks the scores again. See [Regrade offline](#regrade-offline).
 
+In the terminal, `modelshot inspect SNAPSHOT` starts with these facts. `modelshot verify SNAPSHOT` checks the content and the automatic grades.
+
 ### Regrade offline
 
 Grades the saved answers again on this computer and compares the result with the saved scores. It sends nothing and costs nothing.
@@ -2149,6 +2167,8 @@ Two notes can appear under a skill with at least 12 questions in one track, all 
 
 The built-in benchmark has fewer questions per skill, so you meet these notes only with a benchmark from a file. Harder or easier problems in that file can then show more. Simulated runs never get them.
 
+In the terminal, `modelshot inspect SNAPSHOT --skills` prints this table.
+
 ### Model and configuration
 
 What you asked for, what the provider says answered, and the settings sent with every request. Look here when two runs differ and you want to know why.
@@ -2194,6 +2214,8 @@ In a comparison, the **Analysis** tab names the differences under **Settings tha
 
 A provider can keep the name of a model and change what is behind it. An equal name, version or fingerprint does not prove that the same model answered.
 
+In the terminal, `modelshot inspect SNAPSHOT` lists what was requested and what the provider reported.
+
 ### Changes by task group
 
 The scores before and after for every category, with each change drawn on one scale. It shows which kinds of questions a difference comes from.
@@ -2218,6 +2240,8 @@ With several categories, one of them can pass the 5% line by luck. **Holm** is p
 An example from a simulated run with **Standard**: **Replay, all** fell by 36.0 pp with p = 0.0039. Programming lost all five of its questions, which gives p = 0.0625 and Holm 0.3125. So the overall drop would be rare by chance, but five questions are too few to be sure about programming alone.
 
 Pick your question before you look. If you search many rows for the largest change, luck alone will often show you one.
+
+In the terminal, `modelshot compare BASELINE LATEST --skills` prints the scores of every skill in both snapshots.
 
 ### Limits of a comparison
 
@@ -2253,6 +2277,8 @@ One more line counts lower scores in which only the form was wrong, for example 
 
 An empty list does not make a comparison safe. The files do not show everything that can differ, such as how busy the service was.
 
+In the terminal, `modelshot compare BASELINE LATEST --details` lists them.
+
 ### Fresh operations
 
 Counts how many new questions of each variety the two runs contained. If the mix differs, the Fresh score can move without any change in the model.
@@ -2269,6 +2295,8 @@ What to do with it:
 - Different numbers can occur in snapshots from an older version of Modelshot. Then **Fresh operation counts differ within design levels** also stands among the [limits](#limits-of-a-comparison). Trust the Replay score more in that case.
 
 Equal numbers do not prove that both sets were equally hard. The list covers only the built-in questions that have varieties. It is absent for a benchmark from a file.
+
+In the terminal, `modelshot compare BASELINE LATEST --details` prints these counts too.
 
 ### Export a report
 
@@ -2651,6 +2679,8 @@ Two things to know before you share:
 
 - The answers of a public benchmark can end up in the training of a model. The benchmark then measures memory. Do not publish a test that you want to trust for a long time.
 - A different author name or other terms make the shared copy a benchmark of its own. Its snapshots cannot be compared with snapshots of your first file. Download the shared copy and use that one from then on.
+
+In the terminal, `modelshot marketplace prepare BENCHMARK` describes a benchmark and writes the file that a list publishes. `modelshot marketplace accept` adds it to a folder.
 
 ## Write your own benchmark
 
