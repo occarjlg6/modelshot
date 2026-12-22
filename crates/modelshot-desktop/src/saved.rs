@@ -312,8 +312,7 @@ impl App {
         let mut chosen = None;
         let mut keep = false;
         let mut manage = false;
-        caption(ui, "Settings profile");
-        ui.horizontal_wrapped(|ui| {
+        let row = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing.x = space::S;
             combo("settings-profile")
                 .width(240.)
@@ -337,7 +336,8 @@ impl App {
                 });
             keep = secondary(ui, "Save as profile…").clicked();
             manage = quiet(ui, "Manage…").clicked();
-        });
+        };
+        field(ui, "Settings profile", |ui| ui.horizontal_wrapped(row));
         if let Some(profile) = chosen {
             self.editor.use_profile(profile.as_ref());
             self.status = None;
@@ -548,11 +548,11 @@ impl App {
                 self.shelf.leave_form();
             }
             Ask::UseModel(model) => {
-                self.to_form();
+                self.show_form();
                 self.editor.use_model(&model);
             }
             Ask::UseProfile(profile) => {
-                self.to_form();
+                self.show_form();
                 self.editor.use_profile(Some(&profile));
             }
             Ask::EditModel(old) => {
@@ -609,7 +609,7 @@ impl App {
     }
 
     /// Close the dialog over a form, and open one when there is none.
-    fn to_form(&mut self) {
+    fn show_form(&mut self) {
         self.shell.dialog = None;
         if !matches!(self.page, Page::New | Page::Schedule) {
             self.navigate(Page::New);
@@ -670,7 +670,8 @@ fn scrolling(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
 fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
     let c = colors(ui);
     let mut ask = None;
-    ui.horizontal(|ui| {
+    let spot = find::spot(ui, model.name());
+    let row = ui.horizontal(|ui| {
         ui.set_min_height(48.);
         ui.spacing_mut().item_spacing.x = space::S;
         ui.add_space(space::S);
@@ -709,6 +710,7 @@ fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
             });
         });
     });
+    find::reach(ui, spot, row.response.rect.shrink(5.));
     ask
 }
 
@@ -870,7 +872,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                     });
                 });
                 small(ui, "Retries count toward Max requests.");
-                ui.checkbox(&mut form.include, "Include a system prompt");
+                tick(ui, &mut form.include, "Include a system prompt");
                 if form.include {
                     ui.add(text_area(&mut form.system, 3));
                     small(

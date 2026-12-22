@@ -6,6 +6,7 @@ mod capture;
 mod charts;
 mod diff;
 mod editor;
+mod find;
 mod icons;
 mod library;
 mod map;

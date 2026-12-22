@@ -4,6 +4,7 @@ use crate::brands::Mark;
 use crate::overlay::Dialog;
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::saved::{Profile, SavedModel};
+use std::slice;
 
 fn saved(provider: Provider, id: &str, alias: Option<&str>) -> SavedModel {
     SavedModel {
@@ -107,21 +108,21 @@ fn a_saved_model_can_be_named_changed_deleted_and_brought_back() {
     let ctx = test_context();
     let mut app = w.app();
     let mini = saved(Provider::Openai, "example-mini", None);
-    keep(&mut app, std::slice::from_ref(&mini), &[]);
+    keep(&mut app, slice::from_ref(&mini), &[]);
     app.open_shelf(Dialog::Models);
     click(&mut app, &ctx, "Edit");
     fill(&mut app, &ctx, "A short name of your own", "Daily");
     fill(&mut app, &ctx, "example-mini", "example-mini-2");
     click(&mut app, &ctx, "Save changes");
     let kept = saved(Provider::Openai, "example-mini-2", Some("Daily"));
-    assert_eq!(app.home.saved().unwrap().models(), [kept.clone()]);
+    assert_eq!(app.home.saved().unwrap().models(), slice::from_ref(&kept));
 
     // A name that cannot be kept says why, and nothing is lost.
     click(&mut app, &ctx, "Edit");
     fill(&mut app, &ctx, "example-mini-2", " ");
     click(&mut app, &ctx, "Save changes");
     assert!(visible(&mut app, &ctx).contains("Model ID must be"));
-    assert_eq!(app.home.saved().unwrap().models(), [kept.clone()]);
+    assert_eq!(app.home.saved().unwrap().models(), slice::from_ref(&kept));
     key(&mut app, &ctx, egui::Key::Escape);
     assert!(app.shell.dialog.is_some(), "Escape leaves the entry first");
 
@@ -316,7 +317,10 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
         retries: Some(3),
         ..capped("Careful", 5)
     };
-    assert_eq!(app.home.saved().unwrap().profiles(), [careful.clone()]);
+    assert_eq!(
+        app.home.saved().unwrap().profiles(),
+        slice::from_ref(&careful)
+    );
 
     // The only profile opens by itself. Nothing is chosen by looking at it.
     let shown = visible(&mut app, &ctx);
@@ -348,7 +352,7 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
         [careful.clone(), copy.clone()]
     );
     click(&mut app, &ctx, "Delete");
-    assert_eq!(app.home.saved().unwrap().profiles(), [copy.clone()]);
+    assert_eq!(app.home.saved().unwrap().profiles(), slice::from_ref(&copy));
     click(&mut app, &ctx, "Undo");
     assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
     assert!(!app.editor.consent && app.job.is_none());

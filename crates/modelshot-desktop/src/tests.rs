@@ -4,6 +4,7 @@ use egui::{
 };
 use std::fs;
 
+mod find;
 mod forms;
 mod layout;
 mod reading;
@@ -980,7 +981,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     ] {
         assert_eq!(press(y), (name.to_owned(), page));
     }
-    assert_eq!(press(125.).0, "Jump to…");
+    assert_eq!(press(125.).0, "Search…");
     assert!(app.shell.jump.is_some() && app.job.is_none());
 }
 

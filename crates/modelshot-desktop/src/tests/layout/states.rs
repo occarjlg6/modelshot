@@ -370,7 +370,83 @@ pub fn screens() -> Vec<Screen> {
     all.extend(forms_and_plans());
     all.extend(lists_and_menus());
     all.extend(saved_things());
+    all.extend(searches());
     all
+}
+
+/// Go to a setting, as the search does.
+fn led(app: &mut App, ctx: &Context, name: &str) {
+    let mut places = crate::find::PLACES.iter();
+    let place = places.find(|place| place.name == name).unwrap();
+    app.go_to(ctx, place);
+}
+
+fn searches() -> Vec<Screen> {
+    vec![
+        dialog("search, answers", "", |f, app, _| {
+            open(app, &f.large[0]);
+            app.shell.jump = Some(overlay::Jump::new("the"));
+        }),
+        dialog("search, settings and saved entries", "", |f, app, _| {
+            open(app, &f.rare.written);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("e"));
+        }),
+        dialog("search, one long name", "", |f, app, _| {
+            open(app, &f.named[0]);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("very-long"));
+        }),
+        screen("found, a setting", "Review snapshot", |_, app, ctx| {
+            hosted(app);
+            led(app, ctx, "Reasoning effort");
+        }),
+        screen(
+            "found, what is missing",
+            "Capture snapshot",
+            |_, app, ctx| {
+                led(app, ctx, "Temperature");
+            },
+        ),
+        screen(
+            "found, a schedule without a baseline",
+            "Choose baseline…",
+            |_, app, ctx| {
+                led(app, ctx, "First run");
+            },
+        ),
+        screen(
+            "found, on the review page",
+            "Capture snapshot",
+            |_, app, ctx| {
+                hosted(app);
+                led(app, ctx, "Max requests");
+            },
+        ),
+        screen("found, a benchmark", "New collection", |_, app, ctx| {
+            app.go_to_entry(ctx, None, "Thorough");
+        }),
+        dialog("found, a saved model", "Saved models", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Models), "Main model");
+            keep(app);
+        }),
+        dialog("found, a profile", "New profile", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Profiles), "Everything");
+            keep(app);
+        }),
+        screen("found, words in an answer", "", |f, app, ctx| {
+            compare(app, &f.rare.mixed);
+            let needle = crate::find::Needle::new("not sure").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+        screen("found, an answer by its name", "", |f, app, ctx| {
+            open(app, &f.large[0]);
+            let needle = crate::find::Needle::new("replay-030").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+    ]
 }
 
 /// Models and profiles with the longest names and every setting there is.

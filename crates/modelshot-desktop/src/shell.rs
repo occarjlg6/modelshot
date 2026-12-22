@@ -13,6 +13,8 @@ use eframe::egui::{
 pub(super) const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 pub(super) const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 pub(super) const JUMP: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
+/// The key that other programs use for a search opens the same list.
+pub(super) const FIND: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
 pub(super) const GO_SNAPSHOTS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num1);
 pub(super) const GO_BENCHMARKS: KeyboardShortcut =
@@ -294,7 +296,7 @@ impl App {
             self.navigate(Page::New);
         } else if pressed(&OPEN_FILE) {
             self.action = Some(Action::Dialog(Picker::Open));
-        } else if pressed(&JUMP) {
+        } else if pressed(&JUMP) || pressed(&FIND) {
             self.shell.jump = Some(Jump::default());
         } else if pressed(&SHOW_KEYS) {
             self.shell.dialog = Some(Dialog::Keys);
@@ -357,7 +359,7 @@ impl App {
         let jump = key(ui, &JUMP);
         let search = Item {
             icon: Icon::Search,
-            text: "Jump to…",
+            text: "Search…",
             selected: false,
             rail,
             note: Some((&jump, c.muted)),
@@ -596,6 +598,7 @@ impl App {
         self.toast(&ctx, sheet);
         self.review_dialog(&ctx);
         self.overlays(&ctx);
+        find::settle(&ctx);
     }
 
     fn page(&mut self, ui: &mut Ui, blocked: bool) {

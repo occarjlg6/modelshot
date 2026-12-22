@@ -2,14 +2,17 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
+use crate::find::{Hit, Needle, PLACES, Place};
 use crate::icons::{self, Icon};
 use crate::shell::{
-    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
+    FIND, GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS,
+    keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
+use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Dialog {
@@ -37,12 +40,32 @@ impl Dialog {
     }
 }
 
-/// The quick jump list. It only navigates, opens saved snapshots and starts
-/// the same actions as the menus. It never captures or authorizes anything.
+/// The search over everything. It only navigates, opens saved snapshots and
+/// starts the same actions as the menus. It never captures or authorizes
+/// anything.
 #[derive(Default)]
 pub(super) struct Jump {
     query: String,
     index: usize,
+    answers: Answers,
+}
+
+#[cfg(test)]
+impl Jump {
+    pub fn new(query: &str) -> Self {
+        Self {
+            query: query.into(),
+            ..Default::default()
+        }
+    }
+}
+
+/// The answers found for one query, which are looked up once.
+#[derive(Default)]
+struct Answers {
+    query: String,
+    hits: Vec<Hit>,
+    more: bool,
 }
 
 enum Target {
@@ -50,6 +73,10 @@ enum Target {
     Act(Action),
     Dialog(Dialog),
     Theme(egui::ThemePreference),
+    Setting(&'static Place),
+    /// A row of the benchmarks page, or of the dialog that lists it.
+    Entry(Option<Dialog>, String),
+    Answer(usize),
 }
 
 struct Choice {
@@ -57,6 +84,8 @@ struct Choice {
     mark: Mark,
     name: String,
     detail: String,
+    /// Where the searched words stand in the detail.
+    marked: Option<Range<usize>>,
     target: Target,
 }
 
@@ -67,6 +96,7 @@ impl Choice {
             mark: mark.into(),
             name: name.into(),
             detail: String::new(),
+            marked: None,
             target,
         }
     }
@@ -149,8 +179,39 @@ impl App {
         }
     }
 
-    fn choices(&self) -> Vec<Choice> {
+    /// Everything that can be reached by its name. The settings and what is
+    /// saved apart from snapshots wait for a query, so the first list is short.
+    fn choices(&mut self, query: &str) -> Vec<Choice> {
         const ACTIONS: &str = "Actions";
+        let mut kept = Vec::new();
+        if !query.is_empty() {
+            let shelf = &self.shelf.data;
+            kept.extend(shelf.models().iter().map(|model| Choice {
+                detail: match model.alias {
+                    Some(_) => format!("{} · {}", editor::provider_label(model.provider), model.id),
+                    None => editor::provider_label(model.provider).into(),
+                },
+                ..Choice::new(
+                    "Saved models",
+                    model.provider,
+                    model.name(),
+                    Target::Entry(Some(Dialog::Models), model.name().into()),
+                )
+            }));
+            kept.extend(shelf.profiles().iter().map(|profile| {
+                let target = Target::Entry(Some(Dialog::Profiles), profile.name.clone());
+                Choice::new("Settings profiles", Icon::Format, &profile.name, target)
+            }));
+            kept.extend(self.benchmark_names().into_iter().map(|name| Choice {
+                detail: "Benchmark".into(),
+                ..Choice::new(
+                    "Benchmarks",
+                    Icon::Benchmarks,
+                    &name,
+                    Target::Entry(None, name.clone()),
+                )
+            }));
+        }
         let mut found: Vec<Choice> = [
             (Icon::Plus, "New snapshot", Page::New),
             (Icon::Snapshots, "Snapshots", Page::Snapshots),
@@ -161,6 +222,17 @@ impl App {
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
         .collect();
+        if !query.is_empty() {
+            let wanted = |place: &&Place| {
+                self.offers(place) && query.split_whitespace().all(|word| place.matches(word))
+            };
+            let mut places: Vec<_> = PLACES.iter().filter(wanted).collect();
+            places.sort_by_key(|place| !place.starts(query));
+            found.extend(places.into_iter().map(|place| Choice {
+                detail: self.place_note(place),
+                ..Choice::new("Settings", Icon::Tools, place.name, Target::Setting(place))
+            }));
+        }
         let now = now_ms().unwrap_or_default();
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
             detail: format!(
@@ -175,6 +247,7 @@ impl App {
                 Target::Act(Action::Open(entry.path.clone())),
             )
         }));
+        found.append(&mut kept);
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
         found.extend(
@@ -215,15 +288,37 @@ impl App {
 
     fn jump_list(&mut self, ctx: &egui::Context) {
         const ROW: f32 = 36.;
-        let mut choices = self.choices();
-        let Some(jump) = &mut self.shell.jump else {
+        let Some(mut jump) = self.shell.jump.take() else {
             return;
         };
-        let query = jump.query.to_lowercase();
+        let query = jump.query.trim().to_lowercase();
+        let mut choices = self.choices(&query);
         choices.retain(|choice| {
             let text = format!("{} {}", choice.name, choice.detail).to_lowercase();
-            query.split_whitespace().all(|word| text.contains(word))
+            matches!(choice.target, Target::Setting(_))
+                || query.split_whitespace().all(|word| text.contains(word))
         });
+        if jump.answers.query != query {
+            let needle = Needle::new(&query);
+            let found = needle.map(|needle| self.search_answers(&needle));
+            let (hits, more) = found.unwrap_or_default();
+            jump.answers = Answers {
+                query: query.clone(),
+                hits,
+                more,
+            };
+        }
+        let group = if jump.answers.more {
+            "Answers in the open snapshot, the first 50"
+        } else {
+            "Answers in the open snapshot"
+        };
+        let hits = jump.answers.hits.iter().enumerate();
+        choices.extend(hits.map(|(i, hit)| Choice {
+            detail: hit.quote.clone(),
+            marked: Some(hit.marked.clone()),
+            ..Choice::new(group, Icon::Sheet, &hit.name, Target::Answer(i))
+        }));
         let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let last = choices.len().saturating_sub(1);
         let mut moved = false;
@@ -261,7 +356,7 @@ impl App {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
-                        .hint_text("Jump to a page, a snapshot or an action")
+                        .hint_text("Search pages, settings, snapshots and answers")
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -338,18 +433,18 @@ impl App {
                         }
                     });
             });
-        if modal.should_close() {
-            self.shell.jump = None;
-        }
         let Some(index) = chosen.filter(|i| *i < choices.len()) else {
+            self.shell.jump = (!modal.should_close()).then_some(jump);
             return;
         };
-        self.shell.jump = None;
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => ctx.set_theme(theme),
+            Target::Setting(place) => self.go_to(ctx, place),
+            Target::Entry(dialog, name) => self.go_to_entry(ctx, dialog, &name),
+            Target::Answer(i) => self.go_to_answer(ctx, &jump.answers.hits[i]),
         }
     }
 
@@ -477,20 +572,31 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         pos2(rect.left() + 19., middle),
         if on { c.accent } else { c.secondary },
     );
-    let detail = painter.layout_no_wrap(choice.detail.clone(), regular(size::SMALL), c.muted);
-    let taken = detail.size().x;
+    let room = rect.width() - 60.;
+    let small = regular(size::SMALL);
+    let (detail, taken) = if let Some(marked) = &choice.marked {
+        // A line of an answer starts in a column of its own.
+        let taken = room * 0.62;
+        let mut job = egui::text::LayoutJob::default();
+        let (before, rest) = choice.detail.split_at(marked.start);
+        let (words, after) = rest.split_at(marked.len());
+        for (text, ink) in [(before, c.muted), (words, c.ink), (after, c.muted)] {
+            let format = egui::TextFormat::simple(small.clone(), ink);
+            job.append(text, 0., format);
+        }
+        job.wrap = egui::text::TextWrapping::truncate_at_width(taken);
+        (painter.layout_job(job), taken)
+    } else {
+        let detail = truncated(ui, &choice.detail, small, c.muted, room * 0.7);
+        let taken = detail.size().x;
+        (detail, taken)
+    };
     painter.galley(
         pos2(rect.right() - 12. - taken, middle - detail.size().y / 2.),
         detail,
         c.muted,
     );
-    let name = truncated(
-        ui,
-        &choice.name,
-        medium(size::BODY),
-        c.ink,
-        rect.width() - 60. - taken,
-    );
+    let name = truncated(ui, &choice.name, medium(size::BODY), c.ink, room - taken);
     painter.galley(
         pos2(rect.left() + 38., middle - name.size().y / 2.),
         name,
@@ -503,6 +609,9 @@ fn keys(ui: &mut Ui) {
         let label = keys_label(ui, shortcut);
         label.split('+').map(str::to_owned).collect()
     };
+    let either = |a: &KeyboardShortcut, b: &KeyboardShortcut| {
+        [combined(a), vec!["or".into()], combined(b)].concat()
+    };
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let command = combined(&JUMP).first().cloned().unwrap_or_default();
     let command = command.trim_end_matches('K');
@@ -511,7 +620,7 @@ fn keys(ui: &mut Ui) {
             "Anywhere",
             vec![
                 ("New snapshot", combined(&NEW_SNAPSHOT)),
-                ("Jump to a page, snapshot or action", combined(&JUMP)),
+                ("Search everything", either(&FIND, &JUMP)),
                 ("Snapshots", combined(&GO_SNAPSHOTS)),
                 ("Benchmarks", combined(&GO_BENCHMARKS)),
                 ("Schedule", combined(&GO_SCHEDULE)),

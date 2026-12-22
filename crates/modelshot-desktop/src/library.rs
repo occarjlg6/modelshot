@@ -17,6 +17,13 @@ pub(super) struct Library {
     pub review: Option<Pack>,
 }
 
+impl Library {
+    /// A draft takes the place of the list until it is finished.
+    pub fn drafting(&self) -> bool {
+        self.draft.is_some()
+    }
+}
+
 struct Draft {
     pack: Pack,
     checked: Vec<bool>,
@@ -456,6 +463,11 @@ fn rubric_name(rubric: &Rubric) -> String {
     }
 }
 
+fn file_name(path: &std::path::Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().into_owned()
+}
+
 /// A benchmark file that opens its preview.
 fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str) -> bool {
     let c = colors(ui);
@@ -532,7 +544,30 @@ fn pack_problems(ui: &mut Ui, pack: &Pack) {
     });
 }
 
+/// The benchmark that comes with the application as an example.
+const EXAMPLE: &str = "BBEH · Modelshot subset";
+
 impl App {
+    /// The benchmarks on the page, by the names of their rows.
+    pub(super) fn benchmark_names(&mut self) -> Vec<String> {
+        if self.library.files.is_none() {
+            self.library.files = self.home.library().ok();
+        }
+        let built_in = [Preset::Quick, Preset::Standard, Preset::Thorough];
+        let mut names: Vec<String> = built_in
+            .map(|preset| editor::preset_label(preset, 0).0.into())
+            .into();
+        names.push(EXAMPLE.into());
+        names.extend(
+            self.library
+                .files
+                .iter()
+                .flatten()
+                .map(|path| file_name(path)),
+        );
+        names
+    }
+
     pub(super) fn library_page(&mut self, ui: &mut Ui) {
         let shown = if self.library.review.is_some() {
             self.pack_preview(ui)
@@ -775,7 +810,7 @@ impl App {
                         if i > 0 {
                             list_divider(ui);
                         }
-                        let name = path.file_name().unwrap_or_default().to_string_lossy();
+                        let name = file_name(path);
                         let id = egui::Id::unique(("library-file", path));
                         if pack_row(ui, id, &name, "") {
                             open = Some(path.clone());
@@ -788,7 +823,7 @@ impl App {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
-                    "BBEH · Modelshot subset",
+                    EXAMPLE,
                     "30 problems",
                 );
             });

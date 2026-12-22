@@ -598,14 +598,11 @@ impl Editor {
             if !self.paired && self.settings.pack.is_none() {
                 caption(ui, "Extra tasks · each adds two questions");
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.settings.writing, "Written rubric");
-                    if ui
-                        .checkbox(&mut self.settings.code, "Rust submission")
-                        .changed()
-                    {
+                    tick(ui, &mut self.settings.writing, "Written rubric");
+                    if tick(ui, &mut self.settings.code, "Rust submission").changed() {
                         self.execute = false;
                     }
-                    ui.checkbox(&mut self.settings.repository, "Multi-file repair");
+                    tick(ui, &mut self.settings.repository, "Multi-file repair");
                 });
             }
             ui.horizontal_wrapped(|ui| {
@@ -683,8 +680,13 @@ impl Editor {
                     });
                 }
             });
-            caption(ui, "System prompt (optional, saved with the snapshot)");
-            ui.add(text_area(&mut self.system, 2));
+            field(
+                ui,
+                "System prompt (optional, saved with the snapshot)",
+                |ui| {
+                    ui.add(text_area(&mut self.system, 2));
+                },
+            );
         }
     }
 

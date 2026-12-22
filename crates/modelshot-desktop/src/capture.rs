@@ -512,7 +512,7 @@ impl App {
     }
 
     /// Whether a simulation and a real run would meet in one comparison.
-    fn mixed(&self, base: Option<&Record>) -> bool {
+    pub(super) fn mixed(&self, base: Option<&Record>) -> bool {
         let simulated = self.editor.provider == Provider::Mock;
         self.editor.paired && base.is_some_and(|r| r.run().simulated != simulated)
     }
