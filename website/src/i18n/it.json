@@ -52,13 +52,13 @@
       "heading": "Vedi che cosa invii prima di inviarlo",
       "text": "Una verifica mostra dove vanno le tue domande e quante richieste può fare al massimo un’esecuzione. Un provider cloud non riceve nulla finché non approvi l’invio.",
       "link": "Scopri come funziona la verifica",
-      "picture": "La verifica di uno snapshot, con il numero di richieste, i token e la destinazione."
+      "picture": "La verifica di uno snapshot, con il numero di richieste, i token e l’autorizzazione che ancora manca."
     },
     "own": {
       "heading": "Fai le domande che contano per te",
       "text": "Inizia con le domande incluse in Modelshot, scegli un benchmark condiviso da altri o scrivi il tuo.",
       "link": "Impara a scrivere un benchmark",
-      "picture": "Il modulo per un nuovo snapshot, con la scelta di un modello e di un benchmark."
+      "picture": "L’inizio di un nuovo benchmark, con i modi di controllare una risposta."
     },
     "models": {
       "heading": "Funziona con i modelli che usi",
@@ -173,6 +173,7 @@
       "setup": "Installa e aggiorna"
     },
     "pages": {
+      "tour": "Tour e primi passi",
       "window": "Finestra di Modelshot",
       "saved": "Trova e apri snapshot",
       "model": "Scegli un modello",
@@ -180,7 +181,6 @@
       "requests": "Impostazioni delle richieste",
       "sent": "Che cosa viene inviato",
       "review": "Verifica e limiti",
-      "authorize": "Chiave API e autorizzazione",
       "schedule": "Ricontrolla regolarmente",
       "read": "Leggi i risultati",
       "certainty": "Quanto è certo il risultato",
@@ -189,9 +189,10 @@
       "analysis": "Dettagli e analisi",
       "library": "Trova un benchmark",
       "import": "Importa ed esporta",
-      "editor": "Editor",
-      "problems": "Scrivi le domande",
-      "tools": "Strumenti e aspetto",
+      "market": "Trova e scarica",
+      "write": "Scrivi le domande",
+      "finish": "Versione, riconoscimenti e salvataggio",
+      "settings": "Impostazioni",
       "data": "Dove sono i tuoi dati",
       "runs": "Esecuzioni e richieste",
       "files": "File e confronti"

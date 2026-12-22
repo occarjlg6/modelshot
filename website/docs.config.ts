@@ -22,6 +22,7 @@ export const chapters: Chapter[] = [
     pages: [
       { slug: 'overview', from: 'What Modelshot does' },
       { slug: 'first-five-minutes', from: 'Your first five minutes' },
+      { slug: 'tour', from: 'The tour', title: 'tour' },
       { slug: 'window', from: 'The window', title: 'window' },
       { slug: 'words', from: 'Words used in the app' },
     ],
@@ -54,7 +55,7 @@ export const chapters: Chapter[] = [
       { slug: 'new-snapshot', from: 'New snapshot' },
       { slug: 'model', from: 'Provider', title: 'model' },
       { slug: 'questions', from: 'Benchmark size', title: 'questions' },
-      { slug: 'request-settings', from: 'Server address', title: 'requests' },
+      { slug: 'request-settings', from: 'Settings profiles', title: 'requests' },
       { slug: 'what-is-sent', from: 'Questions in a run', title: 'sent' },
       { slug: 'code-execution', from: 'Code execution' },
       { slug: 'manual-import', from: 'Manual import' },
@@ -65,7 +66,7 @@ export const chapters: Chapter[] = [
     group: 'Review and run',
     pages: [
       { slug: 'review', from: 'Review before sending', title: 'review' },
-      { slug: 'authorize', from: 'API key', title: 'authorize' },
+      { slug: 'authorize', from: 'Authorize a run' },
       { slug: 'in-progress', from: 'A run in progress' },
     ],
   },
@@ -98,19 +99,29 @@ export const chapters: Chapter[] = [
     ],
   },
   {
+    slug: 'marketplace',
+    group: 'Marketplace',
+    pages: [
+      { slug: 'find', from: 'Marketplace page', title: 'market' },
+      { slug: 'share', from: 'Share your own benchmark' },
+    ],
+  },
+  {
     slug: 'write',
     group: 'Write your own benchmark',
     pages: [
-      { slug: 'editor', from: 'Benchmark editor', title: 'editor' },
-      { slug: 'problems', from: 'Problems', title: 'problems' },
-      { slug: 'validate', from: 'Validate and preview' },
+      { slug: 'new-benchmark', from: 'New benchmark' },
+      { slug: 'editor', from: 'Benchmark editor' },
+      { slug: 'questions', from: 'Question and answer', title: 'write' },
+      { slug: 'finish', from: 'Version and credits', title: 'finish' },
     ],
   },
   {
     slug: 'settings',
-    group: 'Tools and settings',
+    group: 'Settings and tools',
     pages: [
-      { slug: 'tools', from: 'Tools menu', title: 'tools' },
+      { slug: 'settings', from: 'Settings page', title: 'settings' },
+      { slug: 'tools', from: 'Tools menu' },
       { slug: 'shortcuts', from: 'Keyboard shortcuts' },
       { slug: 'index', from: 'Rebuild index' },
     ],
@@ -134,6 +145,7 @@ export const chapters: Chapter[] = [
       { slug: 'read', from: 'Reading commands' },
       { slug: 'grade', from: 'Grading and review commands' },
       { slug: 'export', from: 'Export and history commands' },
+      { slug: 'marketplace', from: 'Marketplace commands' },
       { slug: 'studies', from: 'Study design commands' },
     ],
   },

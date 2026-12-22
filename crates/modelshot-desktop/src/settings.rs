@@ -77,7 +77,12 @@ impl App {
             setting(
                 ui,
                 ("Theme", Topic::Theme),
-                "System follows the light or dark setting of your computer.",
+                if cfg!(target_os = "linux") {
+                    // The toolkit does not report the setting there.
+                    "On Linux, System is always the light theme."
+                } else {
+                    "System follows the light or dark setting of your computer."
+                },
                 |ui| theme(ui, &mut interface.theme),
             );
             setting_divider(ui);

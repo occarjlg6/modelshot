@@ -165,11 +165,13 @@ export function assemble(language: string): Entry[] {
 /** Wide tables scroll on their own, and each heading links to itself. */
 export function finish(html: string): string {
   return html
-    // Lets a path in a narrow column break after a slash.
-    .replace(/<td>[\s\S]*?<\/td>/g, (cell) => cell.replace(/<code>[^<]*<\/code>/g, (code) =>
+    // Lets a path in a narrow column or a long command break after a slash.
+    .replace(/<td>[\s\S]*?<\/td>|<pre[\s\S]*?<\/pre>/g, (part) => part.replace(/<code[^>]*>[^<]*<\/code>/g, (code) =>
       code.replace(/(?<!<)([/\\])(?=[^<\s])/g, '$1<wbr>')))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>')
+    // An address on the reader's own computer is an example, not a link.
+    .replace(/<a href="http:\/\/(?:127\.0\.0\.1|localhost)[^"]*">([\s\S]*?)<\/a>/g, '$1')
     .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, '<$1 id="$2"><a class="anchor" href="#$2">$3</a></$1>');
 }
 

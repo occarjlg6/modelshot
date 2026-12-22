@@ -52,13 +52,13 @@
       "heading": "Voyez ce que vous envoyez avant de l’envoyer",
       "text": "Une page de vérification montre où vont vos questions et combien de requêtes une exécution peut utiliser au maximum. Un fournisseur dans le cloud ne reçoit rien tant que vous n’avez pas autorisé l’envoi.",
       "link": "En savoir plus sur la vérification",
-      "picture": "La vérification d’un instantané, avec le nombre de requêtes, les tokens et la destination."
+      "picture": "La vérification d’un instantané, avec le nombre de requêtes, les tokens et l’autorisation qui manque encore."
     },
     "own": {
       "heading": "Posez les questions qui comptent pour vous",
       "text": "Commencez par les questions fournies avec Modelshot, choisissez un benchmark partagé par quelqu’un d’autre ou écrivez le vôtre.",
       "link": "Apprendre à écrire un benchmark",
-      "picture": "Le formulaire d’un nouvel instantané, avec le choix d’un modèle et d’un benchmark."
+      "picture": "Le début d’un nouveau benchmark, avec les façons de vérifier une réponse."
     },
     "models": {
       "heading": "Fonctionne avec les modèles que vous utilisez",
@@ -173,6 +173,7 @@
       "setup": "Installer et mettre à jour"
     },
     "pages": {
+      "tour": "Visite guidée et premiers pas",
       "window": "Présentation de la fenêtre",
       "saved": "Trouver et ouvrir des instantanés",
       "model": "Choisir un modèle",
@@ -180,7 +181,6 @@
       "requests": "Paramètres des requêtes",
       "sent": "Ce qui est envoyé",
       "review": "Vérification et limites",
-      "authorize": "Clé API et autorisation",
       "schedule": "Retester régulièrement",
       "read": "Lire les résultats",
       "certainty": "Degré de certitude",
@@ -189,9 +189,10 @@
       "analysis": "Détails et analyse",
       "library": "Trouver un benchmark",
       "import": "Importer et exporter",
-      "editor": "Éditeur de benchmark",
-      "problems": "Écrire les questions",
-      "tools": "Outils et apparence",
+      "market": "Trouver et télécharger",
+      "write": "Écrire les questions",
+      "finish": "Version, crédits et enregistrement",
+      "settings": "Paramètres",
       "data": "Emplacement de vos données",
       "runs": "Exécutions et requêtes",
       "files": "Fichiers et comparaisons"

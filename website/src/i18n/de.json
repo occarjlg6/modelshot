@@ -52,13 +52,13 @@
       "heading": "Sehen Sie vorher, was Sie senden",
       "text": "Vor dem Senden prüfen Sie den Plan. Er zeigt, wohin Ihre Fragen gehen und wie viele Anfragen ein Durchlauf höchstens senden kann. Ein Cloud-Anbieter erhält nichts, bevor Sie es erlauben.",
       "link": "Mehr über die Prüfung erfahren",
-      "picture": "Der Plan eines Snapshots zeigt die Zahl der Anfragen, die Token und das Ziel."
+      "picture": "Die Prüfung eines Snapshots mit der Zahl der Anfragen, den Token und der Erlaubnis, die noch fehlt."
     },
     "own": {
       "heading": "Stellen Sie die Fragen, die Ihnen wichtig sind",
       "text": "Beginnen Sie mit den Fragen, die Modelshot mitbringt, wählen Sie einen Benchmark, den jemand geteilt hat, oder erstellen Sie einen eigenen.",
       "link": "Mehr über eigene Benchmarks erfahren",
-      "picture": "Das Formular für einen neuen Snapshot. Darin wählen Sie ein Modell und einen Benchmark aus."
+      "picture": "Der Anfang eines neuen Benchmarks mit den Arten, eine Antwort zu prüfen."
     },
     "models": {
       "heading": "Funktioniert mit den Modellen, die Sie nutzen",
@@ -173,6 +173,7 @@
       "setup": "Installieren und aktualisieren"
     },
     "pages": {
+      "tour": "Rundgang und erste Schritte",
       "window": "Das Fenster",
       "saved": "Snapshots finden und öffnen",
       "model": "Modell auswählen",
@@ -180,7 +181,6 @@
       "requests": "Einstellungen für Anfragen",
       "sent": "Was gesendet wird",
       "review": "Prüfung und Limits",
-      "authorize": "API-Schlüssel und Erlaubnis",
       "schedule": "Erneute Befragungen planen",
       "read": "Ergebnisse lesen",
       "certainty": "Wie sicher Sie sich sein können",
@@ -189,9 +189,10 @@
       "analysis": "Details und Analyse",
       "library": "Benchmark finden",
       "import": "Importieren und exportieren",
-      "editor": "Der Editor",
-      "problems": "Fragen schreiben",
-      "tools": "Extras und Darstellung",
+      "market": "Finden und herunterladen",
+      "write": "Fragen schreiben",
+      "finish": "Version, Herkunftsangaben und Speichern",
+      "settings": "Einstellungen",
       "data": "Wo Ihre Daten liegen",
       "runs": "Durchläufe und Anfragen",
       "files": "Dateien und Vergleiche"

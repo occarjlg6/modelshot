@@ -52,13 +52,13 @@
       "heading": "Veja o que será enviado antes de enviar",
       "text": "Uma revisão mostra para onde vão suas perguntas e quantas solicitações, no máximo, uma execução pode usar. Um provedor na nuvem não recebe nada até você autorizar.",
       "link": "Saber mais sobre a revisão",
-      "picture": "A revisão de um snapshot, com o número de solicitações, os tokens e o destino."
+      "picture": "A revisão de um snapshot, com o número de solicitações, os tokens e a autorização que ainda falta."
     },
     "own": {
       "heading": "Faça as perguntas que importam para você",
       "text": "Comece com as perguntas que vêm com o Modelshot, escolha um benchmark que alguém compartilhou ou escreva o seu.",
       "link": "Aprender a escrever um benchmark",
-      "picture": "O formulário de um novo snapshot, com a escolha de um modelo e de um benchmark."
+      "picture": "O início de um novo benchmark, com as formas de verificar uma resposta."
     },
     "models": {
       "heading": "Funciona com os modelos que você usa",
@@ -173,6 +173,7 @@
       "setup": "Instalar e atualizar"
     },
     "pages": {
+      "tour": "O tour e os primeiros passos",
       "window": "A janela",
       "saved": "Encontrar e abrir snapshots",
       "model": "Escolher um modelo",
@@ -180,7 +181,6 @@
       "requests": "Configurações das solicitações",
       "sent": "O que é enviado",
       "review": "Revisão e limites",
-      "authorize": "Chave de API e autorização",
       "schedule": "Agendar rechecagens",
       "read": "Ler os resultados",
       "certainty": "Quanta certeza você pode ter",
@@ -189,9 +189,10 @@
       "analysis": "Detalhes e análise",
       "library": "Encontrar um benchmark",
       "import": "Importar e exportar",
-      "editor": "O editor",
-      "problems": "Escrever as perguntas",
-      "tools": "Ferramentas e aparência",
+      "market": "Encontrar e baixar",
+      "write": "Escrever as perguntas",
+      "finish": "Versão, créditos e salvamento",
+      "settings": "Configurações",
       "data": "Onde ficam seus dados",
       "runs": "Execuções e solicitações",
       "files": "Arquivos e comparações"

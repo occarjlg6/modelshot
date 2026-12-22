@@ -60,7 +60,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 cargo run --release --locked -p modelshot-desktop
 ```
 
-Choose **Run offline example** to see two simulated changes. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
+Choose **Take the tour** to see two simulated changes and what each part of the screen means. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
 
 ## Find benchmarks that others share
 
@@ -74,6 +74,7 @@ Open **Marketplace** in the desktop app to search shared benchmarks, read their 
 | Write private benchmarks | [Author a pack](docs/BENCHMARK_PACKS.md) · [Example pack](examples/dispatch.json) |
 | Audit a score | [Snapshot format](docs/SNAPSHOT_FORMAT.md) · [Methodology](docs/METHODOLOGY.md) |
 | Understand the Rust design | [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/DECISIONS.md) |
+| Work on the website | [modelshot.dev](website/README.md) |
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 

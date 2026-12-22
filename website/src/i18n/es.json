@@ -52,13 +52,13 @@
       "heading": "Revisa lo que envías antes de enviarlo",
       "text": "La revisión muestra adónde van tus preguntas y cuántas solicitudes puede usar como máximo una ejecución. Un proveedor en la nube no recibe nada hasta que autorizas el envío.",
       "link": "Ver cómo funciona la revisión",
-      "picture": "La revisión de una instantánea, con el número de solicitudes, los tokens y el destino."
+      "picture": "La revisión de una instantánea, con el número de solicitudes, los tokens y el permiso que aún falta."
     },
     "own": {
       "heading": "Haz las preguntas que te importan",
       "text": "Empieza con las preguntas que vienen con Modelshot, elige un benchmark que alguien haya compartido o escribe el tuyo.",
       "link": "Aprender a escribir un benchmark",
-      "picture": "El formulario de una instantánea nueva, donde se eligen un modelo y un benchmark."
+      "picture": "El comienzo de un benchmark nuevo, con las formas de comprobar una respuesta."
     },
     "models": {
       "heading": "Funciona con los modelos que usas",
@@ -173,6 +173,7 @@
       "setup": "Instalar y actualizar"
     },
     "pages": {
+      "tour": "La visita guiada y los primeros pasos",
       "window": "La ventana",
       "saved": "Buscar y abrir instantáneas",
       "model": "Elegir un modelo",
@@ -180,7 +181,6 @@
       "requests": "Ajustes de las solicitudes",
       "sent": "Qué se envía",
       "review": "Revisión y límites",
-      "authorize": "Clave de API y permiso",
       "schedule": "Programar comprobaciones",
       "read": "Leer los resultados",
       "certainty": "Cuánta certeza puedes tener",
@@ -189,9 +189,10 @@
       "analysis": "Detalles y análisis",
       "library": "Buscar un benchmark",
       "import": "Importar y exportar",
-      "editor": "El editor",
-      "problems": "Escribir las preguntas",
-      "tools": "Herramientas y apariencia",
+      "market": "Buscar y descargar",
+      "write": "Escribir las preguntas",
+      "finish": "Versión, créditos y guardado",
+      "settings": "Ajustes",
       "data": "Dónde están tus datos",
       "runs": "Ejecuciones y solicitudes",
       "files": "Archivos y comparaciones"

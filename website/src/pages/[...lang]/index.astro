@@ -19,7 +19,7 @@ const features = [
   { key: 'answers', shot: 'answers', to: '/docs/results/answers/' },
   { key: 'sure', shot: 'analysis', to: '/docs/results/certainty/' },
   { key: 'review', shot: 'review', to: '/docs/run/review/' },
-  { key: 'own', shot: 'new', to: '/docs/write/editor/' },
+  { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/' },
 ] as const;
 const { listings } = arrange(catalog.entries, false);
 // Benchmarks in the language of the reader first, then the ones in English.
@@ -146,11 +146,11 @@ const terminal = [
   .window figcaption { margin-top: 14px; }
 
   .feature { padding-block: clamp(56px, 7vw, 104px); }
-  /* The part of the window that matters, without its sidebar of 225 of 1240 points. */
-  .part { aspect-ratio: 1015 / 800; }
-  .part.review { aspect-ratio: 1015 / 500; }
-  .part.own { aspect-ratio: 1015 / 520; }
-  .part :global(img) { width: 122.2%; max-width: none; margin: 0 0 0 -22.2%; }
+  /* The part of the window that matters, without its sidebar of 270 of 1440 points. */
+  .part { aspect-ratio: 1170 / 920; }
+  .part.review { aspect-ratio: 1170 / 560; }
+  .part.own { aspect-ratio: 1170 / 600; }
+  .part :global(img) { width: 123%; max-width: none; margin: 0 0 0 -23%; }
   .feature + .feature { border-top: 1px solid var(--line); }
   .feature:nth-of-type(even) { background: var(--sunken); }
   .feature .wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
@@ -203,6 +203,7 @@ const terminal = [
     /* A whole window is unreadable on a phone, so it shows its main part. */
     .part, .part.review, .part.own { aspect-ratio: 1 / 1; }
     .part :global(img) { width: 210%; margin-left: -39%; }
+    .part.own :global(img) { margin-left: -62%; }
     .window .frame :global(img) { width: 150%; max-width: none; margin-left: -28%; }
   }
   @media (max-width: 520px) {
