@@ -13,6 +13,8 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::numbers::{decimal, ungrouped};
+pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -783,28 +785,17 @@ pub fn disclosure<'a, R>(
         .map(|r| r.inner)
 }
 
-/// What happened to one answer. The same sign appears in the answer map, in
-/// lists and beside the evidence. A solid sign means the score changed and a
-/// soft one that it did not, so changes stand out before any color is read.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sign {
-    Lower,
-    Higher,
-    Full,
-    Below,
-    /// The content was right and only the required format was not met.
-    Format,
-    Ungraded,
-    /// Graded in the baseline and not any more.
-    Lost,
-    /// Not graded in the baseline, so there is no score to compare with.
-    Gained,
-    /// No change in a group score.
-    Same,
+/// How a sign of an answer looks and what it is called. A solid one means the
+/// score changed and a soft one that it did not, so changes stand out before
+/// any color is read.
+pub trait Drawn {
+    fn label(self) -> &'static str;
+    fn tone(self) -> Tone;
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette);
 }
 
-impl Sign {
-    pub fn label(self) -> &'static str {
+impl Drawn for Sign {
+    fn label(self) -> &'static str {
         match self {
             Self::Lower => "Scored lower",
             Self::Higher => "Scored higher",
@@ -818,7 +809,7 @@ impl Sign {
         }
     }
 
-    pub fn tone(self) -> Tone {
+    fn tone(self) -> Tone {
         match self {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
@@ -829,7 +820,7 @@ impl Sign {
 
     /// Paint the sign to fill `rect`. Small signs drop the icon and keep a
     /// distinct silhouette, so they never depend on color alone.
-    pub fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
         let side = rect.width();
         let radius = (side * 0.26).round() as u8;
         let large = side >= 14.;
@@ -1457,45 +1448,6 @@ pub fn combo(salt: impl std::hash::Hash + std::fmt::Debug) -> egui::ComboBox<'st
         let openness = if open { -1. } else { 1. };
         icons::chevron(ui.painter(), rect.center(), openness, tint);
     })
-}
-
-/// The digits of a whole number that was typed in groups of three, such as
-/// 4,096. The app writes them that way, and so does the manual. Anything else
-/// stays as it is.
-pub fn ungrouped(text: &str) -> std::borrow::Cow<'_, str> {
-    let text = text.trim();
-    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
-    let grouped = |mark: char| {
-        let mut parts = text.split(mark);
-        let first = parts.next().unwrap_or_default();
-        let mut rest = parts.peekable();
-        (1..=3).contains(&first.len())
-            && digits(first)
-            && rest.peek().is_some()
-            && rest.all(|part| part.len() == 3 && digits(part))
-    };
-    // A narrow space, a wide one and the marks of other languages.
-    match [',', '.', ' ', '\'', '\u{a0}', '\u{202f}']
-        .into_iter()
-        .find(|mark| grouped(*mark))
-    {
-        Some(mark) => text.replace(mark, "").into(),
-        None => text.into(),
-    }
-}
-
-/// A number with a comma as its decimal sign, as many languages write it.
-/// `1,500` could be either, so it stays as it is and is refused.
-pub fn decimal(text: &str) -> std::borrow::Cow<'_, str> {
-    let text = text.trim();
-    match text.split_once(',') {
-        Some((whole, rest))
-            if (rest.len() != 3 || whole == "0") && !text.contains('.') && !rest.contains(',') =>
-        {
-            format!("{whole}.{rest}").into()
-        }
-        _ => text.into(),
-    }
 }
 
 /// A numeric field with a button at each end, so it needs no explanation.

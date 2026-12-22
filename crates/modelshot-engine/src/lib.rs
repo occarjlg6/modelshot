@@ -1,20 +1,34 @@
 //! Local workflows for Modelshot clients. All provider access is opt-in.
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
+pub mod asking;
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
+pub mod diff;
 pub mod display;
+pub mod draft;
 pub mod interface;
+pub mod keys;
+pub mod library;
+pub mod lookup;
 pub mod manual;
 pub mod model_list;
+pub mod names;
+pub mod numbers;
 mod privacy;
 mod provider;
 pub mod report;
+pub mod rows;
 pub mod sandbox;
 pub mod saved;
 pub mod schedule;
+pub mod search;
+pub mod sheet;
 pub mod storage;
+pub mod told;
+pub mod vault;
+pub mod view;
 
 pub use budget::{Estimate, billing_note, estimate, sendable};
 use modelshot_core::{
@@ -23,27 +37,40 @@ use modelshot_core::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::{
-    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner, looks_like_key,
-    unusable_in_environment,
-};
+pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name};
 use provider::ClientSession;
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("snapshot was saved to {0:?}, but removal of its private checkpoint failed")]
+    #[error("the snapshot is saved in {path}, but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending", path = display::path(.0))]
     Cleanup(PathBuf),
-    #[error("invalid or damaged capture checkpoint")]
+    #[error(
+        "the answers in this file cannot be read. It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away"
+    )]
     Checkpoint,
-    #[error("checkpoint is busy or this filesystem cannot lock it")]
+    /// A person took a snapshot for the file of an interrupted run.
+    #[error("this is a finished snapshot, so there is nothing to recover. Run modelshot inspect {} to read it", display::typed_path(.0))]
+    Finished(PathBuf),
+    #[error("this run is still going on. Wait until it ends, or stop it")]
     CheckpointBusy,
+    #[error(
+        "files on this disk cannot be locked, so two programs could change one at the same time. Use a folder on a disk of this computer, not on a network disk"
+    )]
+    NoLock,
     #[error("incompatible snapshots for a paired report")]
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
     #[error("could not save {0}: {1}")]
     Kept(&'static str, std::io::Error),
+    /// No file can be made in this folder.
+    #[error("cannot save a file in the folder {path}. {1}. Check its permissions and the free space, or choose another folder", path = display::path(.0))]
+    Folder(PathBuf, std::io::Error),
+    /// A run or a judge that ended before its first request.
+    #[error("{0}. Nothing was sent")]
+    Unsent(Box<Self>),
     #[error("MODELSHOT_HOME must be an absolute path")]
     RelativeHome,
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
@@ -53,12 +80,12 @@ pub enum Error {
     )]
     Preferences,
     #[error(
-        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it"
+        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it. Correct the file, or use modelshot saved reset to put it aside and start with an empty list"
     )]
     SavedFile,
     #[error("{0}")]
     Saved(&'static str),
-    #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
+    #[error("could not write new defaults. Previous preferences are preserved at {path}", path = display::path(.0))]
     Reset(PathBuf),
     #[error("a schedule needs at least one run, and a finite number of runs for a hosted provider")]
     Schedule,
@@ -77,11 +104,13 @@ pub enum Error {
     #[error(transparent)]
     Bench(#[from] modelshot_core::bench::Error),
     #[error(
-        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
+        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot. Write it without \"models/\" in front"
     )]
     InvalidModel,
-    #[error("provider requires a valid {0} in the environment or temporary key field")]
+    #[error("this provider needs a key. Enter or save one, or set {0} in the environment")]
     MissingKey(&'static str),
+    #[error("the key in {0} cannot be used. {1}")]
+    KeyFlaw(&'static str, keys::Flaw),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
     #[error(transparent)]
@@ -90,14 +119,48 @@ pub enum Error {
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]
     Credential(&'static str),
-    #[error("output {0:?} already exists. Choose a new filename to preserve the original")]
+    #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
-        "a pending capture exists. Inspect it with modelshot recover {0:?} or choose another output filename"
+        "this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out",
+        path = display::path(.0),
+        file = display::typed_path(.0)
     )]
     Pending(PathBuf),
-    #[error("could not read {0:?}. {1}")]
+    /// The run was not saved as a snapshot. This checkpoint holds its answers.
+    #[error("{1}")]
+    Unsaved(PathBuf, Box<Self>),
+    /// Neither the checkpoint nor a snapshot took it. The answers before it
+    /// are in the checkpoint.
+    #[error(
+        "{0}. The last answer is lost, because the file for the answers did not take it either"
+    )]
+    LastLost(Box<Self>),
+    #[error(
+        "{0}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money"
+    )]
+    AllLost(Box<Self>),
+    /// What was paid for is in the history, because its own place failed.
+    #[error("the snapshot could not be saved in the file you named, so it is in your history, at {path}. {why}", path = display::path(.0), why = names::capital(&.1.to_string()))]
+    Elsewhere(PathBuf, Box<Self>),
+    #[error("the snapshot could not be saved, neither in the file you named nor in your history. {one}. {other}", one = names::capital(&.0.to_string()), other = names::capital(&.1.to_string()))]
+    Nowhere(Box<Self>, Box<Self>),
+    /// The checkpoint took no more answers, so nothing else was asked. What
+    /// had arrived is in this snapshot.
+    #[error("the run ended early, because the file for its answers took no more. {why}. The answers that had arrived are saved in {path}", path = display::path(.0), why = names::capital(&.1.to_string()))]
+    Ended(PathBuf, Box<Self>),
+    #[error("could not read {path}. {why}", why = names::capital(.1), path = display::path(.0))]
     Input(PathBuf, String),
+    #[error(
+        "the sheet {path} and the private file beside it do not belong together. Use the two files that were saved together",
+        path = display::path(.0)
+    )]
+    SheetPair(PathBuf),
+    #[error(
+        "the sheet {path} has {1} entries instead of {2}. Put back the entries that were removed, or take out those that were added",
+        path = display::path(.0)
+    )]
+    SheetEntries(PathBuf, usize, usize),
     #[error(
         "manual sheet entry {0} ({1}) has a mismatched task, prompt or attempt, or an answer over 32 KiB"
     )]
@@ -110,14 +173,53 @@ pub enum Error {
     Judge,
     #[error("invalid simulation or provider settings")]
     Options,
+    #[error(
+        "Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark."
+    )]
+    Spreadsheet,
+    #[error(
+        "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
+    )]
+    ManyRows,
+    #[error("This file is not plain text. Save the spreadsheet as CSV in UTF-8.")]
+    NotText,
+    #[error("your library cannot be read. Check that {path} is a folder that you can open", path = display::path(.0))]
+    Library(PathBuf),
+    #[error(
+        "{path} holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE",
+        path = display::path(.0)
+    )]
+    Rows(PathBuf),
+    #[error(
+        "{path} is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name",
+        path = display::path(.0)
+    )]
+    Unfinished(PathBuf),
+    #[error(
+        "{path} is a file for a marketplace. Add it to one with modelshot marketplace accept FILE --catalog FOLDER",
+        path = display::path(.0)
+    )]
+    Listed(PathBuf),
+    #[error("{path} has the ending of another kind of file. Use a name such as quiz.json", path = display::path(.0))]
+    SheetName(PathBuf),
+    #[error(transparent)]
+    Lost(#[from] lookup::Lost),
     #[error("could not read the marketplace. {0}")]
     Marketplace(&'static str),
     #[error(
-        "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
+        "a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000"
     )]
     MarketplaceSource,
+    #[error(
+        "MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #"
+    )]
+    MarketplaceVariable,
     #[error("this benchmark cannot be used: {0}")]
     Listing(#[from] modelshot_core::listing::Rejected),
+    #[error(
+        "this benchmark cannot be used: it differs from the one in the list. Refresh the list and try again"
+    )]
+    Differs,
 }
 
 /// Ephemeral permissions are never read from imported files.
@@ -131,7 +233,13 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     study::read_bounded(path, limit).map_err(|e| {
         let detail = match e {
             study::Error::TooLarge => {
-                format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
+                format!(
+                    "It is larger than the limit of {} MiB",
+                    limit / (1024 * 1024)
+                )
+            }
+            study::Error::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                "There is no file with this name. Check the name and the folder".into()
             }
             study::Error::Io(e) => e.to_string(),
             _ => e.to_string(),
@@ -143,7 +251,9 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
 /// Errors may include field names, but never arbitrary JSON values or raw text.
 fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
     let bytes = read_file(path, limit)?;
-    serde_json::from_slice(&bytes).map_err(|e| {
+    // Some editors put a mark in front of the text.
+    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    serde_json::from_slice(text).map_err(|e| {
         let text = e.to_string();
         let kind = ["unknown field", "missing field", "duplicate field"]
             .into_iter()
@@ -166,7 +276,8 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
 }
 
 pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
-    let pack: modelshot_core::bench::Pack = read_input(path, 4 * 1024 * 1024)?;
+    let pack: modelshot_core::bench::Pack =
+        read_input(path, 4 * 1024 * 1024).map_err(|e| library::not_yet(path).unwrap_or(e))?;
     pack.validate()
         .map_err(|e| Error::Input(path.into(), e.to_string()))?;
     ensure_private(&pack)?;
@@ -177,14 +288,83 @@ pub fn require_new(path: &Path) -> Result<(), Error> {
     match path.symlink_metadata() {
         Ok(_) => Err(Error::Exists(path.into())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e.into()),
+        Err(e) => Err(Error::Folder(storage::folder_of(path), e)),
     }
 }
 
-fn pending_name(path: &Path) -> PathBuf {
+/// The same for the name of a snapshot. The checkpoint of an earlier run
+/// under this name holds answers that somebody can still want.
+pub fn require_free(path: &Path) -> Result<(), Error> {
+    require_new(path)?;
+    let pending = pending_name(path);
+    match require_new(&pending) {
+        Err(Error::Exists(_)) => Err(Error::Pending(pending)),
+        result => result,
+    }
+}
+
+/// Where a run keeps its answers until this snapshot is saved.
+pub fn pending_name(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".pending");
     name.into()
+}
+
+/// What a client tells a run and hears from it. A function that says whether
+/// to stop is enough.
+pub trait Control {
+    /// Whether the next request has to stay unsent.
+    fn stopped(&self) -> bool;
+    /// This file exists from now on and gets every answer. Nothing was sent
+    /// before.
+    fn started(&self, _checkpoint: &Path) {}
+}
+
+impl<F: Fn() -> bool> Control for F {
+    fn stopped(&self) -> bool {
+        self()
+    }
+}
+
+/// The answers of a run.
+struct Answered {
+    record: Record,
+    journal: Option<checkpoint::Journal>,
+    /// Why the last answer is not in the checkpoint, only here. Nothing was
+    /// asked after it.
+    broken: Option<Error>,
+    /// How many observations the checkpoint took.
+    kept: usize,
+}
+
+impl Answered {
+    /// Why the run ended before its last question, if it did. The very last
+    /// answer is in the snapshot like the others.
+    fn ended(&mut self) -> Option<Error> {
+        let all = &self.record.run().observations;
+        let cut = all.iter().any(|o| o.response.status == Status::Cancelled);
+        self.broken.take().filter(|_| cut)
+    }
+
+    /// The error of a run that could not be saved, and what it lost with that.
+    /// `file` is its checkpoint, if there still is one.
+    fn unsaved(self, why: Error, file: Option<PathBuf>) -> Error {
+        let answer = |o: &Observation| o.response.raw.is_some();
+        let all = &self.record.run().observations;
+        let some = all[..self.kept].iter().any(answer);
+        let lost = self.broken.is_some() && all.get(self.kept).is_some_and(answer);
+        match file {
+            Some(file) if lost && some => Error::Unsaved(file, Error::LastLost(why.into()).into()),
+            Some(file) if !lost => Error::Unsaved(file, why.into()),
+            _ => {
+                // It has no answer and only keeps the name from the next run.
+                if let Some(log) = self.journal {
+                    let _ = log.finish();
+                }
+                Error::AllLost(why.into())
+            }
+        }
+    }
 }
 
 pub struct Capture {
@@ -194,24 +374,15 @@ pub struct Capture {
     pub answers: Option<Vec<Option<String>>>,
 }
 
-/// Whether a request to this model could be sent, before anybody waits for
-/// the first one. Contacts nobody.
-pub fn ready(model: &Model, allow_remote: bool) -> Result<(), Error> {
-    budget::sendable(model)?;
-    if model.provider.local() || model.provider.remote() {
-        ClientSession::with_key(model, allow_remote, None)?;
-    }
-    Ok(())
-}
-
 impl Capture {
     pub fn run(
         self,
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
     ) -> Result<Record, Error> {
-        self.execute(permissions, progress, || false, None, None)
-            .map(|(r, _)| r)
+        let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(None);
+        self.execute(permissions, progress, || false, start, None)
+            .map(|done| done.record)
     }
 
     /// The CLI and desktop use this path for durable captures. The in-memory
@@ -222,9 +393,9 @@ impl Capture {
         custom: Option<&Path>,
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
-        cancelled: impl Fn() -> bool,
+        control: impl Control,
     ) -> Result<(Record, PathBuf), Error> {
-        self.save_with_key(home, custom, permissions, progress, cancelled, None)
+        self.save_with_key(home, custom, permissions, progress, control, None)
     }
 
     pub fn save_with_key(
@@ -233,19 +404,15 @@ impl Capture {
         custom: Option<&Path>,
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
-        cancelled: impl Fn() -> bool,
+        control: impl Control,
         key: Option<&SessionKey>,
     ) -> Result<(Record, PathBuf), Error> {
-        if let Some(path) = custom {
-            require_new(path)?;
-            let pending = pending_name(path);
-            match require_new(&pending) {
-                Err(Error::Exists(_)) => return Err(Error::Pending(pending)),
-                result => result?,
-            }
-        } else {
-            home.init()?;
+        let unsent = |e| Error::Unsent(Box::new(e));
+        match custom {
+            Some(path) => require_free(path),
+            None => home.init(),
         }
+        .map_err(unsent)?;
         let pending = if self.model.provider.local() || self.model.provider.remote() {
             Some(if let Some(p) = custom {
                 pending_name(p)
@@ -259,13 +426,58 @@ impl Capture {
         } else {
             None
         };
-        let (record, journal) =
-            self.execute(permissions, progress, cancelled, pending.as_deref(), key)?;
-        let path = home.save(&record, custom)?;
-        if let Some(log) = journal {
+        // Another run can have made a file of that name a moment ago.
+        let own = Cell::new(false);
+        let start = |model: &Model, plan: &Plan, parent: Option<&str>| {
+            let Some(file) = &pending else {
+                return Ok(None);
+            };
+            let journal = checkpoint::Journal::start(file, model, plan, parent).map_err(unsent)?;
+            own.set(true);
+            control.started(file);
+            Ok(Some(journal))
+        };
+        let kept = || {
+            let there = |file: &&PathBuf| file.metadata().is_ok_and(|m| m.len() > 0);
+            pending.as_ref().filter(|_| own.get()).filter(there)
+        };
+        // Whoever reads the error has to learn that answers are waiting.
+        let unsaved = |e: Error| match kept() {
+            Some(file) => Error::Unsaved(file.clone(), Box::new(e)),
+            None => e,
+        };
+        let mut done = self
+            .execute(permissions, progress, || control.stopped(), start, key)
+            .map_err(unsaved)?;
+        // Only a checkpoint with every answer is as good as a snapshot.
+        let only_here = own.get() && (done.broken.is_some() || kept().is_none());
+        let saved = if only_here {
+            home.keep(&done.record, custom)
+        } else {
+            home.save(&done.record, custom)
+        };
+        let path = match saved {
+            Err(Error::Elsewhere(path, why)) => {
+                let ended = done.ended();
+                if let Some(log) = done.journal {
+                    let _ = log.finish();
+                }
+                return Err(match ended {
+                    Some(why) => Error::Ended(path, Box::new(why)),
+                    None => Error::Elsewhere(path, why),
+                });
+            }
+            Err(why) if own.get() => return Err(done.unsaved(why, kept().cloned())),
+            result => result?,
+        };
+        let ended = done.ended();
+        if let Some(log) = done.journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
         }
-        Ok((record, path))
+        match ended {
+            Some(why) => Err(Error::Ended(path, Box::new(why))),
+            None => Ok((done.record, path)),
+        }
     }
 
     fn execute(
@@ -273,9 +485,9 @@ impl Capture {
         permissions: Permissions,
         mut progress: impl FnMut(usize, usize, Status),
         cancelled: impl Fn() -> bool,
-        checkpoint: Option<&Path>,
+        start: impl FnOnce(&Model, &Plan, Option<&str>) -> Result<Option<checkpoint::Journal>, Error>,
         key: Option<&SessionKey>,
-    ) -> Result<(Record, Option<checkpoint::Journal>), Error> {
+    ) -> Result<Answered, Error> {
         let Self {
             model,
             plan,
@@ -304,9 +516,9 @@ impl Capture {
         } else {
             None
         };
-        let mut journal = checkpoint
-            .map(|path| checkpoint::Journal::start(path, &model, &plan, parent_id.as_deref()))
-            .transpose()?;
+        let mut journal = start(&model, &plan, parent_id.as_deref())?;
+        let mut broken = None;
+        let mut kept = 0;
         let execute = permissions.execute_code && plan.settings.code;
         let sandbox = sandbox::Sandbox::detect(execute);
         let replay_slots = plan
@@ -319,7 +531,9 @@ impl Capture {
         for (index, task) in plan.tasks.iter().enumerate() {
             for attempt in 1..=plan.repeats {
                 let response = match model.provider {
-                    _ if cancelled() => Response::unavailable(Status::Cancelled),
+                    _ if broken.is_some() || cancelled() => {
+                        Response::unavailable(Status::Cancelled)
+                    }
                     Provider::Mock => {
                         // Deterministic fixtures are local simulations. No candidate API
                         // ever receives a reference, case list or seed.
@@ -363,8 +577,11 @@ impl Capture {
                 };
                 let status = response.status;
                 let observation = Observation::new(task, attempt, response, execution)?;
-                if let Some(log) = journal.as_mut() {
-                    log.append(&observation)?;
+                if let Some(log) = journal.as_mut()
+                    && broken.is_none()
+                {
+                    broken = log.append(&observation).err();
+                    kept += usize::from(broken.is_none());
                 }
                 observations.push(observation);
                 progress(observations.len(), n, status);
@@ -372,7 +589,12 @@ impl Capture {
         }
         let record = Record::new(model, plan, parent_id, observations)?;
         ensure_private(record.run())?;
-        Ok((record, journal))
+        Ok(Answered {
+            record,
+            journal,
+            broken,
+            kept,
+        })
     }
 }
 
@@ -431,82 +653,81 @@ pub fn failure(record: &Record) -> Option<String> {
         return None;
     }
     let run = record.run();
+    let sent = |r: &&Response| {
+        !matches!(
+            r.status,
+            Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
+        )
+    };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
-    let why = trouble(first, run.model.provider.remote(), false);
+    let why = unanswered(run.model.provider, first, false);
     Some(format!("No answer could be graded. {why}"))
 }
 
-/// Why a run with some answers was given up before its last question. The
-/// request before the first one that was not sent says it. A limit that was
-/// reached is no reason, but one that could not be watched any more is.
-pub fn ended_early(record: &Record) -> Option<String> {
-    if no_completions(record) {
-        return None;
-    }
+/// Why a run left questions out, and what to check, or nothing when it asked
+/// them all or came to the limit that somebody set. The last request that was
+/// sent says it.
+pub fn gave_up(record: &Record) -> Option<String> {
     let run = record.run();
-    let responses: Vec<_> = run.observations.iter().map(|o| &o.response).collect();
-    let unsent = |r: &Response| matches!(r.status, Status::NotSent | Status::BudgetSkipped);
-    let end = responses.iter().position(|r| unsent(r))?;
-    let last = responses[..end].iter().copied().rev().find(sent)?;
-    let left = responses.iter().filter(|r| unsent(r)).count();
-    let cause = || trouble(last, run.model.provider.remote(), true);
+    let limited = |o: &Observation| o.response.status == Status::BudgetSkipped;
+    let unsent = |o: &Observation| o.response.status == Status::NotSent || limited(o);
+    let first = run.observations.iter().position(unsent)?;
+    let last = &run.observations[..first].last()?.response;
     let failed = matches!(
         last.status,
-        Status::Timeout | Status::RateLimited | Status::TransportError | Status::ProviderError
+        Status::Timeout
+            | Status::RateLimited
+            | Status::TransportError
+            | Status::ProviderError
+            | Status::InvalidResponse
+            | Status::UnknownFinish
     );
-    let why = if responses[end].status == Status::NotSent {
-        cause()
+    // A stop at an amount of money needs to know the cost of every request.
+    let money = run.model.stop_at_usd.is_some();
+    let charge = last.usage.charge;
+    let linked = charge.is_some_and(|charge| charge.upstream_byok == Some(true));
+    let unknown = linked || charge.is_none();
+    let cause = unanswered(run.model.provider, last, !no_completions(record));
+    let (why, help) = if !limited(&run.observations[first]) {
+        ("Modelshot gave up after earlier failures", cause)
+    } else if money && unknown && failed {
+        (
+            "The last request failed and its cost is not known, which ends a run with a spending stop",
+            cause,
+        )
+    } else if money && linked {
+        (
+            "This model is billed to your own account at its provider. Its cost is not known here, which ends a run with a spending stop",
+            "Leave the spending stop out and limit the requests instead.".into(),
+        )
+    } else if money && unknown {
+        (
+            "The provider did not report the whole cost of the last request, which ends a run with a spending stop",
+            "Look at your account for the cost. If this happens again, only a run without a spending stop gets to its end.".into(),
+        )
+    } else if failed && !money {
+        (
+            "The last request failed and the request limit is used up",
+            format!("{cause} Allow more requests too."),
+        )
     } else {
-        run.model.stop_at_usd?;
-        match last.usage.charge {
-            None if failed => {
-                return Some(format!(
-                    "The run ended early. {} {} A request without a known cost ends a run with a limit in USD.",
-                    not_sent(left, responses.len()),
-                    cause()
-                ));
-            }
-            None => "The last request reported no cost, so the limit in USD could not be watched.",
-            Some(charge) if charge.upstream_byok == Some(true) => {
-                "This model is billed to your own account at its provider, so the limit in USD could not be watched. Remove that limit and set Max requests instead."
-            }
-            Some(_) => return None,
-        }
-        .into()
+        return None;
     };
+    let left = run.observations.iter().filter(|o| unsent(o)).count();
     Some(format!(
-        "The run ended early. {} {why}",
-        not_sent(left, responses.len())
+        "{why}, so {left} of {} {} not sent. {help}",
+        display::counted(run.observations.len(), "request"),
+        if left == 1 { "was" } else { "were" },
     ))
 }
 
-fn not_sent(left: usize, of: usize) -> String {
-    let verb = if left == 1 { "was" } else { "were" };
-    format!("{left} of {of} {verb} not sent.")
-}
-
-/// Why an answer of a judge that did not arrive in full gave no verdict.
-pub fn unjudged(judge: &JudgeEvidence) -> Option<String> {
-    let remote = judge.model.provider.remote();
-    (judge.response.status != Status::Complete).then(|| trouble(&judge.response, remote, false))
-}
-
-fn sent(response: &&Response) -> bool {
-    !matches!(
-        response.status,
-        Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
-    )
-}
-
-/// What went wrong with one request, and what to check. If the same model
-/// answered other questions of the run, its name and options are right.
-fn trouble(response: &Response, remote: bool, answered: bool) -> String {
+/// Why one request brought no complete answer, and what to check. If the same
+/// model answered other questions of the run, its name and options are right.
+pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> String {
+    let remote = provider.remote();
     // The recorded reason is "HTTP 404" for an answer that was an error.
-    let http = response
-        .finish_reason
-        .as_deref()
-        .unwrap_or("no HTTP status");
-    match response.status {
+    let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
+    match first.status {
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -525,8 +746,14 @@ fn trouble(response: &Response, remote: bool, answered: bool) -> String {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if provider::KEY_REFUSED.contains(&http) => {
-            format!("The provider did not accept the API key ({http}).")
+        Status::ProviderError if remote && provider::KEY_REFUSED.contains(&http) => {
+            format!(
+                "The provider did not accept the API key ({http}). Check the key, or create a new one at {} instead.",
+                keys::page(provider)
+            )
+        }
+        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+            format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
         }
         Status::ProviderError if answered && http == "HTTP 400" => {
             format!(
@@ -536,35 +763,43 @@ fn trouble(response: &Response, remote: bool, answered: bool) -> String {
         Status::ProviderError if !answered && http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
         }
-        // OpenRouter answers a wrong model with this one, and other providers
-        // an option that the model does not take.
-        Status::ProviderError if http == "HTTP 400" => {
-            format!(
-                "The provider refused the request ({http}). Check the model identifier, and leave options empty that this model does not take."
-            )
-        }
         Status::ProviderError if http == "HTTP 402" => {
-            format!("The account at the provider has no credit left ({http}).")
+            format!("The provider wants to be paid first ({http}). Check the credit of the account.")
         }
-        Status::ProviderError => format!("The provider returned an error ({http})."),
+        Status::ProviderError => format!(
+            "The provider returned an error ({http}). {}",
+            match http.strip_prefix("HTTP 5") {
+                Some(_) if remote => "Try again later.",
+                Some(_) => "Look at what the local server says about it.",
+                // OpenRouter answers a wrong model with this one.
+                None if http == "HTTP 400" => {
+                    "Check the model identifier, and leave out the settings that this model does not take."
+                }
+                None => "Check the settings, because not every model takes all of them.",
+            }
+        ),
         Status::CredentialBlocked => {
             "The reply repeated a credential, so it was discarded.".into()
         }
         Status::UnknownFinish => {
             "The provider did not confirm that its answer was complete.".into()
         }
+        Status::Cancelled => "It was stopped before the request was sent.".into(),
         _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
     }
 }
 
 /// A judge is a separate, explicitly authorized request. Store the exact
-/// question, candidate evidence, rubric, settings and structured verdict.
+/// question, candidate evidence, rubric, settings and structured verdict. A
+/// stop takes effect before the request and before it is repeated.
 pub fn judge(
     record: &Record,
     task_id: &str,
     attempt: u8,
     model: Model,
     allow_remote: bool,
+    key: Option<&SessionKey>,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<Record, Error> {
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
@@ -574,8 +809,12 @@ pub fn judge(
         return Err(Error::Judge);
     }
     ensure_private(record.run())?;
+    if let Some(secret) = key {
+        secret.check(&(record.run(), &model))?;
+    }
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
-    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt, &|| false)?;
+    let response =
+        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, cancelled)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,
@@ -586,5 +825,8 @@ pub fn judge(
         },
     )?;
     ensure_private(reviewed.run())?;
+    if let Some(secret) = key {
+        secret.check(reviewed.run())?;
+    }
     Ok(reviewed)
 }

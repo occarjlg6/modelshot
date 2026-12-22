@@ -59,6 +59,15 @@ impl Chapter {
         }
         text
     }
+
+    /// The chapter for a terminal with all of its sections.
+    pub fn whole(&self) -> String {
+        let mut text = printed(&self.title, &self.intro);
+        for section in &self.sections {
+            text += &format!("\n\n{}", section.printed());
+        }
+        text + "\n"
+    }
 }
 
 fn printed(title: &str, blocks: &[Block]) -> String {

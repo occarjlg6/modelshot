@@ -217,6 +217,8 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard");
     assert!(!visible(&mut app, &ctx).contains("not added yet"));
+    // What the file was refused for is gone too.
+    assert!(app.status.is_none());
     click(&mut app, &ctx, "Save benchmark");
     assert_eq!(app.home.library().unwrap().len(), 1);
 }

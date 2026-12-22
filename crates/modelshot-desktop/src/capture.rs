@@ -724,7 +724,7 @@ impl App {
         let planned = scheduling || self.editor.preview(base).is_ok();
         let gap = if !planned {
             Some("Correct the problem above to continue.")
-        } else if modelshot_engine::looks_like_key(&self.editor.name) {
+        } else if modelshot_engine::keys::is_key(&self.editor.name) {
             Some("Type the name of a model instead of an API key to continue.")
         } else if self.editor.name.trim().is_empty() {
             Some(if manual {

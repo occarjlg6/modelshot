@@ -1,5 +1,5 @@
 //! The password store of the operating system, for a key that a person asked
-//! to keep. Nothing in here runs before the box beside the key is ticked.
+//! to keep. Nothing in here runs before that person says so.
 //!
 //! The store encrypts what it holds while the person is signed out. It does
 //! not hide a key from a program that runs with the account of the person, and
@@ -13,7 +13,7 @@ use zeroize::Zeroizing;
 /// Why the store did not do what was asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub(super) enum Trouble {
+pub enum Trouble {
     /// No store answers on this computer, or it was never set up.
     Missing,
     /// It is locked and the person did not open it.
@@ -27,7 +27,7 @@ pub(super) enum Trouble {
 
 /// What the store has for a provider.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub(super) enum Found {
+pub enum Found {
     Nothing,
     /// Reading it takes the password of the store.
     Locked,
@@ -40,7 +40,7 @@ pub(super) enum Found {
 
 /// Every call can wait for the person to unlock the store, so none of them
 /// belongs on the thread that draws.
-pub(super) trait Store: Send + Sync {
+pub trait Store: Send + Sync {
     fn keep(&self, provider: Provider, key: &str) -> Result<(), Trouble>;
     /// Never asks for a password unless `unlock` is set.
     fn find(&self, provider: Provider, unlock: bool) -> Result<Found, Trouble>;
@@ -48,10 +48,48 @@ pub(super) trait Store: Send + Sync {
     fn forget(&self, provider: Provider) -> Result<(), Trouble>;
 }
 
+/// The program that holds the passwords on this system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    WindowsCredentialManager,
+    /// The Secret Service of a Linux desktop, such as GNOME Keyring.
+    SecretService,
+}
+
+impl Place {
+    pub fn here() -> Self {
+        if cfg!(windows) {
+            Self::WindowsCredentialManager
+        } else {
+            Self::SecretService
+        }
+    }
+
+    /// In the middle of a sentence.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::WindowsCredentialManager => "Windows Credential Manager",
+            Self::SecretService => "the password store of your system",
+        }
+    }
+
+    /// What keeping a key there protects from, and what it does not.
+    pub fn protection(self) -> &'static str {
+        match self {
+            Self::WindowsCredentialManager => {
+                "It is encrypted with your Windows sign-in. That protects the key if someone gets your disk or a backup, as long as your Windows account has a password. It does not protect it from a program that runs with your account, which can ask for it as Modelshot does."
+            }
+            Self::SecretService => {
+                "It is encrypted with the password of that store, usually the one you sign in with. That protects the key if someone gets your disk or a backup, as well as that password does. It does not protect it from a program that runs with your account, which can ask for it as Modelshot does."
+            }
+        }
+    }
+}
+
 /// The store of this system. A Mac lets the build that saved a key read it
 /// and asks again for any other build, unless Apple knows the developer.
 /// Modelshot is not signed that way, so it offers nothing there.
-pub(super) fn system() -> Option<Arc<dyn Store>> {
+pub fn system() -> Option<Arc<dyn Store>> {
     #[cfg(any(target_os = "linux", windows))]
     return Some(Arc::new(system::System));
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -61,8 +99,7 @@ pub(super) fn system() -> Option<Arc<dyn Store>> {
 /// How the entry is named where a person can look at their passwords.
 #[cfg(any(target_os = "linux", windows))]
 fn label(provider: Provider) -> String {
-    let name = super::editor::provider_label(provider);
-    format!("Modelshot: {name} API key")
+    format!("Modelshot: {} API key", crate::names::provider(provider))
 }
 
 #[cfg(target_os = "linux")]

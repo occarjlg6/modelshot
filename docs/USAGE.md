@@ -2,6 +2,8 @@
 
 [Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new. This guide walks through the main tasks. The [manual](MANUAL.md) explains every single option, and it is part of both programs.
 
+Everything the window does also works in a terminal. [This list](PARITY.md) names the command for each control of the window, and the [command reference](COMMANDS.md) describes every command and option. The [last sections](#terminal) of this guide are examples to copy.
+
 ## Desktop
 
 Start `modelshot-desktop` and choose **Take the tour**.
@@ -77,7 +79,7 @@ They are saved in `interface.json` in the data folder. Permissions, keys and mod
 
 ### Saved models and settings profiles
 
-Both live under **New snapshot** and **Schedule**, on this computer only. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
+Both live under **New snapshot** and **Schedule**, on this computer only. The terminal has the same lists under `modelshot saved`. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
 
 - **Save this model**, below the identifier, keeps the exact identifier with its provider. Give it an **Alias** if the identifier is hard to recognize. **Choose a saved model** then lists every saved model by provider. The choice changes the provider and the identifier and leaves the benchmark, the seed and the limits alone. As with any change of model, the temporary key and the permission are cleared. A reasoning effort is left out where the provider does not take one. **Manage…** edits and deletes. **Undo** brings back the entry deleted last.
 - **Settings profile**, inside **Advanced settings**, applies a set of limits and generation settings under one name: output tokens, request cap, temperature, top p, timeout, retries and reasoning effort. **Save as profile…** starts from the form. **Manage…** creates, duplicates, edits and deletes. A field left empty in a profile keeps the default, which is the provider's own for the temperature, top p and the reasoning effort. A system prompt is only saved when you tick **Include a system prompt**. After an edit, a form that uses the profile takes the new values. After a deletion it keeps the ones it has.
@@ -116,18 +118,19 @@ Earlier development builds used an extra organization component on some platform
 | File | Role | Backup advice |
 | --- | --- | --- |
 | `snapshots/*.modelshot` | Self-contained JSON records with answers, evidence and seeds | Keep these |
-| `preferences.json` | Editable non-secret defaults shared by both clients | Keep if desired |
-| `saved.json` | Models and settings profiles you saved in the desktop. No keys or permissions | Keep if desired |
+| `preferences.json` | Defaults without secrets, shared by the window and the terminal | Keep if desired |
+| `saved.json` | Models and settings profiles you saved, shared by the window and the terminal. No keys or permissions | Keep if desired |
 | `kept-keys.json` | Names of the providers whose key the password store of your system keeps, never a key | Keep it, or Modelshot no longer finds the keys |
 | `interface.json` | Desktop interface settings, such as text size and theme. A damaged one is put aside | Optional |
 | `history.sqlite3` | Rebuildable local index with filenames, timestamps, model labels and summary scores | Safe to rebuild |
-| `baseline.id` | Desktop pin, limited to a verified content ID from History | Optional |
-| `examples/`, `exports/` | Desktop examples and chosen reports or manual sheets | Treat exports as private |
-| `recovered/` | Archived original desktop checkpoints | Private evidence |
+| `baseline.id` | The ID of the pinned baseline, shared by the window and the terminal | Optional |
+| `examples/`, `exports/` | The offline example of the window, and reports or manual sheets | Treat exports as private |
+| `benchmarks/` | Your library of benchmarks | Keep these |
+| `recovered/` | The original files of recovered runs | Private evidence |
 | `*.pending` | Private, in-progress capture with checksummed rows | Recover interrupted work before removing |
 | `preferences-before-reset-*/`, `saved-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
 
-`modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. The CLI demo writes a separate pair under `modelshot-runs/`.
+`modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. The list has one line for each snapshot, which starts with the first characters of its ID. `modelshot inspect ID` shows the file, and `modelshot history --json` gives every path. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. `modelshot demo` writes a separate pair under `modelshot-runs/`.
 
 The files are plaintext. Use OS access controls and encrypted storage as needed. Back up the snapshots and any manually chosen files. There is no Modelshot account, sync service or server-side backup. Rebuilding an index cannot replace a lost snapshot. See [security](../SECURITY.md).
 
@@ -135,9 +138,32 @@ The files are plaintext. Use OS access controls and encrypted storage as needed.
 
 An unreadable `preferences.json` never needs to be removed to inspect a snapshot. The desktop warns you and starts with offline mock defaults. Use **Keep old file and reset defaults** to repair it. The CLI keeps `inspect`, `verify`, `compare` and `history` available. Commands that rely on the saved settings report an error until the problem is fixed.
 
-Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the mock profile. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
+Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the offline defaults, which use a simulation. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
 
-An unreadable `saved.json` is treated the same way. The forms work without the saved entries, and nothing is written over the file. **Details** in the notice shows the reason and offers **Keep old file and start over**, which moves it into its own private folder.
+An unreadable `saved.json` is treated the same way. The forms work without the saved entries, and nothing is written over the file. **Details** in the notice shows the reason and offers **Keep old file and start over**, which moves it into its own private folder. In a terminal, `modelshot saved reset` does the same.
+
+## Terminal
+
+A command names a snapshot by its file, by the first characters of its ID, or as `latest` or `baseline`. A benchmark goes by its name. Lists show the names to type. `--help` after any command explains it, and `modelshot manual WORDS` looks something up. A run shows its questions, limits and destination with `--dry-run` and sends nothing.
+
+```sh
+modelshot snapshot --model mock:perfect --seed 42
+modelshot baseline latest
+modelshot recheck latest --model mock:regressed
+modelshot compare baseline latest
+modelshot history
+modelshot trend
+```
+
+Without `--out`, snapshots go to your personal history, and the window lists them too. Models and settings that you use often get a name:
+
+```sh
+modelshot saved model add ollama llama3:8b --name small
+modelshot saved profile add careful --temperature 0 --max-requests 20
+modelshot snapshot --saved-model small --saved-profile careful --dry-run
+```
+
+For a hosted provider, `modelshot key save PROVIDER` asks for the key without showing it and keeps it in the [password store of your system](PROVIDERS.md#remember-a-key-on-this-computer). `modelshot models --provider PROVIDER --allow-remote` lists the models of your account. To write questions, see [benchmarks in a terminal](BENCHMARK_PACKS.md#write-one-in-a-terminal).
 
 ## First captures
 
@@ -160,10 +186,11 @@ modelshot regrade latest.modelshot --offline --out checked.modelshot
 | `standard` | 25 | 25 | 50 |
 | `thorough` | 50 | 50 | 100 |
 
-`--writing`, `--code` and `--repository` each add one task per track. `--repeats 1` through `10` controls the number of requests per prompt. Attempts for one task are grouped for analysis. `--difficulty 1` through `3` fixes the design level. With no override, the built-in families cycle through levels as the preset grows. `--pack` selects a [private pack](BENCHMARK_PACKS.md). Rechecks retain the original suite and repetition count. If a requested fresh seed repeats an earlier prompt, Modelshot reports the replacement and stores the accepted seed.
+`--writing`, `--code` and `--repository` each add one task per track. `--repeats 1` through `10` controls the number of requests per prompt. Attempts for one task are grouped for analysis. `--difficulty 1` through `3` fixes the design level. With no override, the built-in families cycle through levels as the preset grows. `--pack` takes the name or the file of a [benchmark](BENCHMARK_PACKS.md). Rechecks retain the original suite and repetition count. If a requested fresh seed repeats an earlier prompt, Modelshot reports the replacement and stores the accepted seed.
 
 ### Reading a comparison
 
+- `compare` first says what changed and how sure that is. The notes, one line for each score and the answers that changed follow. Add `--details` for the score and the tests of every category, how each run went, the settings that differ and the answers that stayed the same.
 - Scores average the graded attempts within each task, then give tasks equal weight. Read the graded and planned counts beside each score. An outage can leave a high score with poor coverage. `PARTIAL` flags any gap. A comparison with gaps gives both means on the matched slots only. When these differ from the scores of the whole runs, the line ends with those too. `compare --failures` includes previously graded replay attempts that lost their grade. `inspect --failures` includes all ungraded rows for the selected method.
 - A format-only miss still loses the strict points. Check the separate content and format diagnostics for explanations. See the [grading rules](METHODOLOGY.md).
 - With mixed difficulty, quick and standard have single-task fresh groups. Use thorough for a chance at an exploratory fresh interval. Each retained category, skill and difficulty group needs two graded tasks on both sides. A constant distribution or fewer than 12 graded tasks on either side still prevents an interval. There is no fresh significance test.
@@ -191,7 +218,7 @@ modelshot recover trial.modelshot.pending --out recovered.modelshot
 modelshot verify recovered.modelshot
 ```
 
-Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. The CLI leaves the checkpoint in place. Once satisfied with the recovered file, move the private checkpoint before reusing that output name. **Recover offline** in the desktop moves the original into a private `recovered/` subdirectory after saving. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
+Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` or `--out` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting there. With the name that you gave to `--out`, it finds the checkpoint beside it. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
 
 ## Automatic snapshots
 
@@ -199,9 +226,9 @@ Recovery uses only completed rows. It refuses a locked capture and damaged compl
 modelshot watch baseline.modelshot --every 6h --runs 4
 ```
 
-The example uses the simulated baseline created above. Time units are `s`, `m`, `h`, `d` and `w`. Use an integer interval from one second to 365 days. The first new run is due after one interval. `--start-now` includes the immediate run in the limit. Each run chains to the previous snapshot, preserves replay prompts and generates new fresh tasks. Results go into personal history. Close the process or press Ctrl+C to stop. If interrupted during a request, check for a checkpoint.
+The example uses the simulated baseline created above. Time units are `s`, `m`, `h`, `d` and `w`. Use an integer interval from one second to 365 days. The first new run is due after one interval. `--start-now` includes the immediate run in the limit. Each run chains to the previous snapshot, preserves replay prompts and generates new fresh tasks. Results go into personal history. Press Ctrl+C to stop. The request in progress ends first and its run is saved as a partial snapshot. The command to go on is printed. A second Ctrl+C ends at once. The last line says whether answers are kept in a checkpoint and names the command that saves them, see [interrupted captures](#interrupted-captures).
 
-Only one run at a time executes within a schedule. Missed intervals are skipped. The time the computer sleeps counts toward the interval, and a run that was due meanwhile starts about half a minute after it wakes up. There is no background daemon or startup registration. Remote schedules require `--allow-remote` and a finite `--runs`. Request limits apply per run. OpenRouter's optional `--stop-at` applies across the active session using reported charges. A restarted session resets that limit. The decreasing balance stays in the evidence and does not split a trend. A session stops after a run with no completions or an early endpoint abort. Never use a post-call stop threshold as a guaranteed dollar budget.
+Only one run at a time executes within a schedule. Missed intervals are skipped. The time the computer sleeps counts toward the interval, and a run that was due meanwhile starts about half a minute after it wakes up. There is no background daemon or startup registration. Remote schedules require `--allow-remote` and a finite `--runs`. Request limits apply per run. OpenRouter's optional `--stop-at` applies across the active session using reported charges. The printed command to go on names what is left of it. A new schedule starts with the amount you give. The decreasing balance stays in the evidence and does not split a trend. A session stops after a run with no completions or an early endpoint abort. Never use a post-call stop threshold as a guaranteed dollar budget.
 
 ## Manual answers and review
 
@@ -221,7 +248,9 @@ modelshot review prose.modelshot --task replay-007 --reviewer fixture --verdict 
 modelshot inspect reviewed.modelshot --method human
 ```
 
-Use one boolean `pass` and nonempty `evidence` per rubric criterion. A deterministic answer can receive a human override using a single holistic mark. AI-assisted grading is a separate CLI operation limited to completed written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. A model that reasons before it answers often needs a higher `--max-output-tokens` than the default of 512, for example 2048. Failed verdicts preserve the prior grade and write diagnostic evidence. The command then exits unsuccessfully to signal the missing verdict.
+`modelshot review prose.modelshot` lists the answers that wait for a person. With `--task` it shows one and its criteria. Instead of a file you can type the verdict: one `--mark "pass:REASON"` or `--mark "fail:REASON"` for each criterion, in their order. In a file, use one boolean `pass` and nonempty `evidence` per criterion. An answer with an automatic grade takes a single mark.
+
+An AI judge works only in a terminal and only for complete written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. `--dry-run` shows what would be sent. A model that reasons before it answers often needs a higher `--max-output-tokens` than the default, for example 2048. Without a usable verdict the grade stays as it was, the reply is saved as evidence and the command says why and ends with exit code 1.
 
 ## Check the difficulty levels
 
@@ -245,4 +274,4 @@ modelshot history --rebuild
 modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 ```
 
-Full reports contain private data. `--redact` keeps aggregate scores, coverage, counts and statistical warnings. It omits prompts, answers, configuration, identities, per-task records, judge records, costs, token and latency details, history and private pack labels. A distinctive aggregate or small sample may still identify a run. `--with-history` includes matching, fully graded baseline and recheck records through that capture. A partial, recovered, reviewed or regraded record has no trend series. `--method deterministic`, `human` or `ai` selects a grading method on version 2 inspection, comparison or export. Read [the methodology](METHODOLOGY.md) before interpreting effects, confidence intervals, missing data or trends.
+Without `--format` the ending of `--out` decides between HTML and JSON. Full reports contain private data. `--redact` keeps aggregate scores, coverage, counts and statistical warnings. It omits prompts, answers, configuration, identities, per-task records, judge records, costs, token and latency details, history and private pack labels. A distinctive aggregate or small sample may still identify a run. `--with-history` includes matching, fully graded baseline and recheck records through that capture. A partial, recovered, reviewed or regraded record has no trend series. `--method deterministic`, `human` or `ai` selects a grading method on version 2 inspection, comparison or export. Read [the methodology](METHODOLOGY.md) before interpreting effects, confidence intervals, missing data or trends.

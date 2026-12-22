@@ -916,7 +916,7 @@ fn an_exported_benchmark_is_offered_a_name_that_is_free() {
     let w = Workspace::new("pack-names");
     let mut app = w.app();
     let ctx = test_context();
-    app.library.review = Some(draft::Draft::example().pack().unwrap());
+    app.library.review = Some(modelshot_engine::draft::Draft::example().pack().unwrap());
     let folder = app.home.exports().unwrap();
     for name in [
         "Everyday-questions-1.modelshot-pack",

@@ -5,7 +5,7 @@ fn type_in(app: &mut App, ctx: &Context, text: &str) {
     frame(app, ctx, vec![Input::Text(text.into())]);
 }
 
-fn draft(app: &App) -> &draft::Draft {
+fn draft(app: &App) -> &crate::writer::Writing {
     app.library.draft.as_ref().unwrap()
 }
 
@@ -37,6 +37,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
         type_in(&mut app, &ctx, text);
     }
     assert!(!visible(&mut app, &ctx).contains("left before it can be saved"));
+    click(&mut app, &ctx, "Hide");
 
     // A new question opens ready to be typed.
     click(&mut app, &ctx, "Add question");
@@ -63,6 +64,22 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     assert_eq!(draft(&app).content.version, "2");
     click(&mut app, &ctx, "Save new version");
     assert_eq!(app.home.library().unwrap().len(), 2);
+
+    // The terminal can take the version while the draft is open.
+    let saved = app.library.review.clone().unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.version, "3");
+    let mut other = modelshot_engine::draft::Draft::edit(saved);
+    other.content.version = "3".into();
+    other.content.questions.pop();
+    app.home.add_pack(&other.pack().unwrap()).unwrap();
+    click(&mut app, &ctx, "Save new version");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Your library already has this version."),
+        "{page}"
+    );
+    assert_eq!(app.home.library().unwrap().len(), 3);
     click(&mut app, &ctx, "Back");
     let list = visible(&mut app, &ctx);
     assert!(list.contains("v1 · 2 questions") && list.contains("v2 · 2 questions"));
@@ -71,8 +88,9 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     click(&mut app, &ctx, "New snapshot");
     click(&mut app, &ctx, "Your own");
     click(&mut app, &ctx, "Historia-de-Espana");
+    // The newest one comes first, also when the terminal added it.
     let pack = app.editor.settings.pack.as_ref().unwrap();
-    assert_eq!(pack.families.len(), 2);
+    assert_eq!((pack.version.as_str(), pack.families.len()), ("3", 1));
     assert!(app.job.is_none() && !app.editor.consent);
 }
 
@@ -334,6 +352,27 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
 }
 
+/// The terminal reads the same files in the same way.
+#[test]
+fn a_file_is_read_by_its_kind_and_a_column_of_numbers_is_left_out_in_sight() {
+    let w = Workspace::new("csv-kinds");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut shown = |rows: &str| {
+        let file = w.0.join("rows.csv");
+        fs::write(&file, rows).unwrap();
+        app.dropped(file).unwrap();
+        visible(&mut app, &ctx)
+    };
+    // A tab in a sentence does not split a file with commas.
+    let page = shown("What is a\tb?, ab\nWhat is c\td?, cd\nOne?, 1\n");
+    assert!(page.contains("3 questions found") && !page.contains("left out"));
+    let page = shown("No,Question,Answer\n1,Capital of Italy?,Rome\n");
+    for text in ["1 question found", "The first column, “No”, is left out."] {
+        assert!(page.contains(text), "{page}");
+    }
+}
+
 #[test]
 fn an_unfinished_draft_survives_the_edit_of_another_benchmark() {
     let w = Workspace::new("draft-and-edit");
@@ -549,13 +588,14 @@ fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
     other.seal().unwrap();
     app.home.add_pack(&other).unwrap();
     app.library.reread();
-    let rows: Vec<_> = app.saved_benchmarks().iter().map(|s| s.detail()).collect();
+    let all = app.saved_benchmarks();
+    let rows: Vec<_> = all.iter().map(|s| library::detail(s, all)).collect();
     assert_eq!(rows.len(), 2);
     let start = &other.fingerprint().unwrap()[..8];
     assert!(rows.iter().all(|row| row.contains("SHA-256")), "{rows:?}");
     assert!(rows.iter().any(|row| row.contains(start)), "{rows:?}");
     // The menu of the form has less room, and the name needs it.
-    let menu: Vec<_> = app.saved_benchmarks().iter().map(|s| s.brief()).collect();
+    let menu: Vec<_> = all.iter().map(|s| library::brief(s, all)).collect();
     assert!(menu.iter().all(|row| row.len() < 20), "{menu:?}");
     assert!(menu.iter().any(|row| row.contains(start)), "{menu:?}");
 }
@@ -678,4 +718,53 @@ fn a_note_below_one_label_leaves_the_others_in_line() {
     app.library.draft.as_mut().unwrap().content.questions[0].topic = "Historia Antigua".into();
     assert!(visible(&mut app, &ctx).contains("Saved as Historia-Antigua."));
     assert_eq!(places(&mut app), before);
+}
+
+#[test]
+fn a_double_click_on_back_leaves_only_the_page_with_the_rows() {
+    let w = Workspace::new("double-back");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    let questions = &mut app.library.draft.as_mut().unwrap().content.questions;
+    questions[0].versions[0].prompt = "Capital of Spain?".into();
+    click(&mut app, &ctx, "Paste from a spreadsheet");
+    let back = place(&mut app, &ctx, "Back");
+    press_at(&mut app, &ctx, WINDOW, back);
+    frame(&mut app, &ctx, vec![]);
+    press_again(&mut app, &ctx, WINDOW, back);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Paste from a spreadsheet"), "{page}");
+    assert!(!page.contains("Leave without saving?"), "{page}");
+    // A second one, meant for this page, asks.
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+}
+
+#[test]
+fn the_page_stays_in_its_place_when_nothing_is_missing_any_more() {
+    let w = Workspace::new("nothing-missing");
+    let mut app = w.app();
+    let ctx = test_context();
+    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, library::EXAMPLE);
+    click(&mut app, &ctx, "Edit");
+    click(&mut app, &ctx, "Clear selection");
+    app.status = Some(("Saved to your library.".into(), false));
+    click(&mut app, &ctx, "Save new version");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Select at least one question."), "{page}");
+    // What was saved before is no answer to that.
+    assert!(app.status.is_none());
+    let before = place(&mut app, &ctx, "Clear selection");
+    let questions = &mut app.library.draft.as_mut().unwrap().content.questions;
+    questions[0].selected = true;
+    let page = visible(&mut app, &ctx);
+    let ready = "Nothing is missing now. Choose Save new version to keep it.";
+    assert!(page.contains(ready), "{page}");
+    // The line above it only got one digit wider.
+    assert_eq!(place(&mut app, &ctx, "Clear selection").y, before.y);
+    click(&mut app, &ctx, "Hide");
+    assert!(!visible(&mut app, &ctx).contains(ready));
 }

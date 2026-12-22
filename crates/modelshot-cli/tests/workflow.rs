@@ -1,48 +1,26 @@
+mod common;
+
+use common::Workspace;
 use modelshot_core::Snapshot;
 use std::fs;
-use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
-struct Workspace(PathBuf);
-
-impl Workspace {
-    fn new() -> Self {
-        // Some clocks, such as the one of macOS, give two tests the same time.
-        static MADE: AtomicUsize = AtomicUsize::new(0);
-        let count = MADE.fetch_add(1, Ordering::Relaxed);
-        let ns = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir =
-            std::env::temp_dir().join(format!("modelshot-{}-{ns}-{count}", std::process::id()));
-        fs::create_dir(&dir).unwrap();
-        Self(dir)
-    }
-
-    fn cli(&self, args: &[&str], success: bool) -> String {
-        let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
-            .current_dir(&self.0)
-            .env("MODELSHOT_HOME", self.0.join("personal"))
-            .env("OPENAI_API_KEY", "synthetic-credential-canary")
+/// Windows gives the first thread of a program 1 MiB of stack. This asks for the
+/// same here, so that a command too many is noticed on any computer.
+#[cfg(unix)]
+#[test]
+fn the_program_starts_with_the_stack_that_windows_gives() {
+    let dir = Workspace::new();
+    for args in [["demo", "--legacy"], ["marketplace", "--help"]] {
+        let output = Command::new("sh")
+            .args(["-c", "ulimit -s 1024 && exec \"$0\" \"$@\""])
+            .arg(env!("CARGO_BIN_EXE_modelshot"))
             .args(args)
+            .current_dir(&dir.0)
+            .env("MODELSHOT_HOME", dir.0.join("personal"))
             .output()
             .unwrap();
-        assert_eq!(output.status.success(), success, "{args:?}: {output:?}");
-        String::from_utf8(if success {
-            output.stdout
-        } else {
-            output.stderr
-        })
-        .unwrap()
-    }
-}
-
-impl Drop for Workspace {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        assert!(output.status.success(), "{args:?}: {output:?}");
     }
 }
 
@@ -52,7 +30,7 @@ fn legacy_demo_persists_a_pair_and_repeats_safely() {
     for _ in 0..2 {
         let demo = dir.cli(&["demo", "--legacy"], true);
         assert!(demo.contains("SIMULATED"));
-        assert!(demo.contains("Reproduced all 3 challenges independently with seed 42"));
+        assert!(demo.contains("Reproduced all 3 questions independently with seed 42"));
         assert!(demo.contains("2 regressed, 0 improved, 1 unchanged"));
         assert!(demo.contains("Unchanged  reasoning/order-3  1/1 -> 1/1"));
         assert!(demo.contains("Regressed  reasoning/order-4  1/1 -> 0/1"));
@@ -144,7 +122,7 @@ fn refuses_overwrites_corruption_and_incompatible_pairs() {
     fs::write(&path, original.replace("CAB", "ABC")).unwrap();
     assert!(
         dir.cli(&["inspect", "a/baseline.modelshot"], false)
-            .contains("SHA-256 mismatch")
+            .contains("changed or damaged after it was saved. Use a copy or a backup")
     );
 }
 
@@ -193,7 +171,7 @@ fn recorded_runs_are_verifiable_comparable_and_preserved() {
     );
     assert!(
         dir.cli(
-            &["compare", "a.modelshot", "b.modelshot", "--failures"],
+            &["compare", "a.modelshot", "b.modelshot", "--details"],
             true
         )
         .contains("McNemar")
@@ -330,6 +308,12 @@ fn manual_provider_exposes_only_prompts_and_accepts_missing_answers() {
     sheet["responses"][0]["prompt"] = serde_json::json!("altered");
     fs::write(&path, sheet.to_string()).unwrap();
     dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    fs::remove_file(dir.0.join("sheet.json.private.json")).unwrap();
+    let told = dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    assert!(
+        told.contains("It needs the file \"sheet.json.private.json\""),
+        "{told}"
+    );
 }
 
 #[test]
@@ -524,7 +508,7 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
     child.wait().unwrap();
     drop(pending_request);
     drop(socket);
-    assert!(locked.contains("busy"));
+    assert!(locked.contains("This run is still going on. Wait"));
     let pending = dir.0.join(file);
     let data = fs::read_to_string(&pending).unwrap();
     assert!(data.contains("first answer"));
@@ -593,6 +577,11 @@ fn calibration_lists_unique_fresh_items_and_refuses_a_different_model() {
     );
     let display = dir.cli(&["calibrate", "a.modelshot", "a.modelshot"], true);
     assert!(display.contains("SIMULATED") && display.contains("6 duplicate prompts excluded"));
+    let help = dir.cli(&["calibrate", "--help"], true);
+    assert!(
+        help.contains("starts of an ID, latest or baseline"),
+        "{help}"
+    );
     let data: serde_json::Value =
         serde_json::from_str(&dir.cli(&["calibrate", "a.modelshot", "--json"], true)).unwrap();
     assert_eq!(data["simulated"], true);
@@ -664,6 +653,45 @@ fn damaged_preferences_cannot_block_inspection_or_be_silently_replaced() {
     );
     dir.cli(&["snapshot", "--seed", "43"], true);
     assert_eq!(fs::read(record).unwrap(), original);
+}
+
+#[test]
+fn settings_changed_at_the_same_time_are_all_kept() {
+    let dir = Workspace::new();
+    // Showing them writes nothing, not even the folder.
+    assert!(dir.cli(&["config"], true).contains("\"repeats\": 1"));
+    assert!(!dir.0.join("personal").exists());
+    let changes = [
+        ["--model", "flaky"],
+        ["--preset", "thorough"],
+        ["--repeats", "4"],
+        ["--max-output-tokens", "777"],
+        ["--code", "true"],
+        ["--writing", "true"],
+        ["--repository", "true"],
+    ];
+    let running: Vec<_> = changes
+        .iter()
+        .map(|change| {
+            let mut command = dir.command(&[&["config"], &change[..]].concat());
+            command.stdout(std::process::Stdio::null()).spawn().unwrap()
+        })
+        .collect();
+    for mut child in running {
+        assert!(child.wait().unwrap().success());
+    }
+    let shown = dir.cli(&["config"], true);
+    for (name, value) in [
+        ("model", "\"flaky\""),
+        ("preset", "\"thorough\""),
+        ("repeats", "4"),
+        ("max_output_tokens", "777"),
+        ("desktop_code", "true"),
+        ("desktop_writing", "true"),
+        ("desktop_repository", "true"),
+    ] {
+        assert!(shown.contains(&format!("\"{name}\": {value}")), "{shown}");
+    }
 }
 
 #[cfg(unix)]
@@ -744,8 +772,10 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
             &["demo", "--seed", "18446744073709551615", "--out", folder],
             true,
         );
-        assert!(demo.contains("SIMULATED") && demo.contains("Reproduced all 12"));
-        assert!(demo.contains("2 regressed tasks"));
+        assert!(
+            demo.contains("SIMULATED") && demo.contains("Reproduced all 12 baseline questions")
+        );
+        assert!(demo.contains("2 regressed questions"));
         assert!(
             demo.contains("Expected:") && demo.contains("Actual:") && demo.contains("Latest lost")
         );
@@ -851,11 +881,11 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     let b = last.path.to_str().unwrap();
     assert!(last.partial() && last.series.is_none());
     let history = dir.cli(&["history"], true);
-    assert_eq!(history.matches("PARTIAL 16/25 graded").count(), 2);
-    let diff = dir.cli(
-        &["compare", a, b, "--failures", "--fail-on-regression"],
-        true,
-    );
+    assert_eq!(history.matches("(16/25)").count(), 2, "{history}");
+    let failures = ["compare", a, b, "--failures", "--fail-on-regression"];
+    let short = dir.cli(&failures, true);
+    assert!(short.contains("on 16 of 25 questions · PARTIAL 25/25 graded before, 16/25 after"));
+    let diff = dir.cli(&[&failures[..], &["--details"]].concat(), true);
     assert_eq!(diff.matches("Newly ungraded  replay-").count(), 9);
     assert!(!diff.contains("Regressed  replay-"));
     assert!(diff.contains("16/25 matched attempts"));
@@ -865,7 +895,7 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     assert_eq!(view.matches("Unscored:").count(), 18);
     assert!(
         dir.cli(&["recheck", b, "--dry-run"], true)
-            .contains("PARTIAL baseline")
+            .contains("PARTIAL snapshot")
     );
 }
 
@@ -979,11 +1009,11 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
                 "--model",
                 "perfect",
             ],
-            "mock profiles",
+            "a simulation cannot judge an answer. Choose a real model",
         ),
         (
             vec!["import", "absent.json", "--model", "fixture"],
-            "absent.json.private.json",
+            "\"absent.json\"",
         ),
     ] {
         let message = dir.cli(&args, false);
@@ -1107,7 +1137,7 @@ fn nothing_is_sent_when_nobody_can_read_what_a_run_involves() {
             "a.modelshot",
         ],
     );
-    assert_eq!(run.status.code(), Some(1), "{run:?}");
+    assert_eq!(run.status.code(), Some(130), "{run:?}");
     assert!(String::from_utf8_lossy(&run.stderr).contains("Stopped before the next request"));
     assert!(socket.accept().is_err() && !dir.0.join("a.modelshot").exists());
 }
@@ -1137,8 +1167,11 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
     ]);
     let whole = capture(&["inspect", "b.modelshot"]);
     assert!(whole.contains("mean  66.7%"), "{whole}");
-    let text = capture(&["compare", "a.modelshot", "b.modelshot"]);
-    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched slots · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    let short = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let replay = "Replay 100.0% →  75.0% on 4 of 6 questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7% · -25.0 pp";
+    assert!(short.contains(replay), "{short}");
+    let text = capture(&["compare", "a.modelshot", "b.modelshot", "--details"]);
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched answers · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
     assert!(text.contains(replay), "{text}");
     assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
 }
@@ -1190,6 +1223,30 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
     }
     let power = ["power", "--pairs", "10", "--discordance", "0.5"];
     dir.cli(&[&power[..], &["--effect", "-0.5"]].concat(), true);
+    let one = ["power", "--pairs", "1", "--discordance", "0.5"];
+    let one = dir.cli(&[&one[..], &["--effect", "0.5"]].concat(), true);
+    assert!(one.contains("for 1 independent binary pair ·"), "{one}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_path_keeps_its_backslashes() {
+    let dir = Workspace::new();
+    let run = ["snapshot", "--provider", "ollama", "--model", "x"];
+    let prompt = ["--system-file", r"a\b", "--dry-run"];
+    let told = dir.cli(&[&run[..], &prompt].concat(), false);
+    assert!(told.contains(r#"--system-file "a\b". Supply"#), "{told}");
+    let told = dir.cli(&["demo", "--legacy", "--out", r"c\d"], true);
+    assert!(told.contains(r#"Saved "c\d/baseline"#), "{told}");
+    let home = dir.0.join(r"e\f");
+    fs::create_dir_all(home.join("preferences.json")).unwrap();
+    let mut reset = dir.command(&["config", "--reset"]);
+    let output = reset.env("MODELSHOT_HOME", home).output().unwrap();
+    let told = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        told.contains(r#"e\f/preferences.json" is not a file"#),
+        "{told}"
+    );
 }
 
 #[test]
@@ -1205,6 +1262,14 @@ fn an_empty_result_says_so() {
         &[&perfect[..], &["--pack", pack, "--out", "fixed.modelshot"]].concat(),
         true,
     );
+    let seeded = ["--pack", pack, "--seed", "7", "--dry-run"];
+    let seeded = dir.cli(&[&perfect[..], &seeded].concat(), true);
+    assert!(seeded.contains("so --seed changes nothing."), "{seeded}");
+    let seeded = ["recheck", "fixed.modelshot", "--dry-run"];
+    let text = dir.cli(&seeded, true);
+    assert!(!text.contains("changes nothing"), "{text}");
+    let text = dir.cli(&[&seeded[..], &["--fresh-seed", "7"]].concat(), true);
+    assert!(text.contains("so --fresh-seed changes nothing."), "{text}");
     let code = ["--code", "--execute-code", "--out", "code.modelshot"];
     let code = dir.cli(&[&perfect[..], &code].concat(), true);
     if !modelshot_engine::sandbox::Sandbox::detect(true).available() {
@@ -1345,7 +1410,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.cli(&accept, true).contains("Published"));
     assert!(dir.cli(&accept, false).contains("needs a new version"));
     let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
-    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+    assert!(dir.cli(&check, true).contains("Verified 1 listing\n"));
 
     let list = |extra: &[&str]| {
         let mut args = vec!["marketplace", "list", "--from", "shelf"];
@@ -1360,7 +1425,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let name = name.split('@').next().unwrap();
     let from = ["--from", "shelf"];
     let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
-    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    assert!(show.contains("First question") && show.contains("Versions     1\n"));
     let missing = ["marketplace", "show", name, "--version", "7"];
     let missing = dir.cli(&[&missing[..], &from].concat(), false);
     assert!(missing.contains("Available: 1"), "{missing}");
@@ -1404,6 +1469,15 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     // A link to the web is of no use without its address.
     let printed = dir.cli(&["manual", "private", "information"], true);
     assert!(printed.contains("(https://"), "{printed}");
+    // Words that are also a name can still be searched for, and a hit says in
+    // which chapter it is.
+    let named = dir.cli(&["manual", "seed", "--search"], true);
+    assert!(named.matches("\n  ").count() > 2, "{named}");
+    assert!(named.contains("(Files and privacy)") || named.contains("(Command line)"));
+    let all = dir.cli(&["manual", "--all"], true);
+    for section in modelshot_guide::manual().sections() {
+        assert!(all.contains(&section.1.printed()), "{}", section.1.title);
+    }
     let missing = dir.cli(&["manual", "xyzzy"], false);
     assert!(missing.contains("nothing in the manual matches"));
 
@@ -1414,11 +1488,12 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
     assert!(refused.contains("already exists"));
     assert_eq!(fs::read(&file).unwrap(), saved);
-    let refused = dir.cli(&["manual", "--out", "folder/"], false);
-    assert!(
-        refused.contains("could not save the manual to"),
-        "{refused}"
-    );
+    for name in ["manual.html", "manual", "folder/"] {
+        let refused = dir.cli(&["manual", "--out", name], false);
+        assert!(refused.contains("has to end in .pdf"), "{refused}");
+        assert!(!dir.0.join(name).exists());
+    }
+    dir.cli(&["manual", "--out", "SECOND.PDF"], true);
     dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
     // Reading creates no data folder.
     assert!(!dir.0.join("personal").exists());
@@ -1439,8 +1514,10 @@ fn the_manual_names_every_command_and_option_and_no_others() {
     let to = manual[from + 4..].find("\n## ").unwrap() + from + 4;
     let chapter = &manual[from..to];
     let commands = |help: &str| -> Vec<String> {
+        // The first help has them in groups, each under its title.
         let list = help.split("Commands:\n").nth(1).unwrap_or_default();
-        let rows = list.lines().take_while(|line| line.starts_with("  "));
+        let list = list.split("\nOptions:\n").next().unwrap_or_default();
+        let rows = list.lines().filter(|line| line.starts_with("  "));
         let names = rows.filter(|line| !line.starts_with("   "));
         names
             .filter_map(|line| line.split_whitespace().next())
@@ -1448,6 +1525,9 @@ fn the_manual_names_every_command_and_option_and_no_others() {
             .map(str::to_owned)
             .collect()
     };
+    let first = commands(&dir.cli(&["--help"], true));
+    let last = ["init", "key", "snapshot", "judge", "sandbox"];
+    assert!(first.len() > 25 && last.iter().all(|c| first.contains(&(*c).to_owned())));
     let mut known = options("--help --version");
     let mut open: Vec<Vec<String>> = vec![vec![]];
     while let Some(path) = open.pop() {
@@ -1473,39 +1553,4 @@ fn the_manual_names_every_command_and_option_and_no_others() {
         .filter(|o| !["--locked", "--frozen", "--path"].contains(&o.as_str()))
         .collect();
     assert!(invented.is_empty(), "only in the manual: {invented:?}");
-}
-
-#[test]
-fn a_watch_without_its_key_ends_before_it_waits() {
-    let dir = Workspace::new();
-    let baseline = "a.modelshot";
-    dir.cli(
-        &["snapshot", "--model", "mock:perfect", "--out", baseline],
-        true,
-    );
-    let mut watch = Command::new(env!("CARGO_BIN_EXE_modelshot"));
-    watch
-        .current_dir(&dir.0)
-        .env("MODELSHOT_HOME", dir.0.join("personal"))
-        .env_remove("OPENROUTER_API_KEY")
-        .args(["watch", baseline, "--every", "1d", "--runs", "2"])
-        .args(["--provider", "openrouter", "--model", "example/model"]);
-    let refused = watch.output().unwrap();
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("--allow-remote"));
-    let refused = watch.arg("--allow-remote").output().unwrap();
-    assert!(!refused.status.success());
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("OPENROUTER_API_KEY"));
-
-    // Neither does one with a setting that its provider refuses.
-    let mut watch = Command::new(env!("CARGO_BIN_EXE_modelshot"));
-    watch
-        .current_dir(&dir.0)
-        .env("MODELSHOT_HOME", dir.0.join("personal"))
-        .env("ANTHROPIC_API_KEY", "sk-ant-synthetic-key-for-tests")
-        .args(["watch", baseline, "--every", "1d", "--runs", "2"])
-        .args(["--provider", "anthropic", "--model", "example"])
-        .args(["--temperature", "1.5", "--allow-remote"]);
-    let refused = watch.output().unwrap();
-    assert!(!refused.status.success());
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("between 0 and 1"));
 }

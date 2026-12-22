@@ -3,6 +3,7 @@
 use super::*;
 use egui::{Id, Key};
 use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_engine::draft;
 use results::Tab;
 
 fn selected(app: &App) -> &str {
@@ -112,7 +113,8 @@ fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
-    app.reading.open(Some(view::Filter::All), None);
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), None);
     visible(&mut app, &ctx);
     for (pressed, expected) in [
         (Key::ArrowDown, "replay-002"),
@@ -159,7 +161,8 @@ fn the_list_can_be_widened_from_the_keyboard_without_moving_the_selection() {
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
-    app.reading.open(Some(view::Filter::All), None);
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), None);
     let handle = Id::unique("answer-divide");
     let edge = |app: &mut App| {
         visible(app, &ctx);
@@ -424,7 +427,8 @@ fn a_search_without_results_offers_the_way_back() {
     assert!(!visible(&mut app, &ctx).contains("No matching snapshots"));
 
     app.picked(Picker::Open, path).unwrap();
-    app.reading.open(Some(view::Filter::All), None);
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), None);
     app.filter = "no such question".into();
     assert!(visible(&mut app, &ctx).contains("No matching answers"));
     click(&mut app, &ctx, "Clear search");

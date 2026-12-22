@@ -21,7 +21,24 @@
 
 ### Questions from a spreadsheet
 
-Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer says which column is which, and is left out itself. A first column with numbers is left out too, and the page says so. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer says which column is which, and is left out itself. A first column that only numbers the questions is left out too, and the page and the terminal say so. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+
+### Write one in a terminal
+
+The editor of the window has its counterpart in a sheet, a `.json` file with one entry per question that you fill in with your own editor. The same rules check both, and the terminal names the line of everything that is missing.
+
+```sh
+modelshot benchmark new --rule short --out quiz.json
+modelshot benchmark check quiz.json
+modelshot benchmark try quiz.json --question 1 --answer "The answer is: 3"
+modelshot benchmark save quiz.json
+modelshot benchmark new --from questions.csv --name Quiz --rule short
+modelshot benchmark edit Quiz --out quiz-2.json
+modelshot benchmark list
+modelshot snapshot --pack Quiz --model mock:perfect
+```
+
+`--from` reads the same files as **Choose a CSV file…**, and `--from -` reads what you paste. `edit` writes a sheet of a saved benchmark and keeps the IDs of its questions, so the next version can be compared question by question. A saved version never changes. `modelshot benchmark export Quiz --out quiz.modelshot-pack` writes the file to share, and `modelshot benchmark add FILE` takes one from somebody else.
 
 ### Public example and private data
 

@@ -358,7 +358,7 @@ fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
     let w = Workspace::new("same-benchmark");
     let mut app = w.app();
     let ctx = test_context();
-    let mut draft = draft::Draft::example();
+    let mut draft = modelshot_engine::draft::Draft::example();
     draft.content.name = "Mine".into();
     app.editor.use_pack(draft.pack().unwrap());
     app.editor.repeats = 2;
