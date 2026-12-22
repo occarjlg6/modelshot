@@ -87,7 +87,7 @@ Si `modelshot` a été désinstallé mais pas `modelshot-desktop`, désinstallez
 cargo uninstall modelshot-desktop
 ```
 
-Si l’erreur persiste, mettez fin à `modelshot-desktop.exe` et à `modelshot.exe` dans l’onglet **Détails** du Gestionnaire des tâches. Le texte qui précède `(os error 5)` dépend de la langue de Windows.
+Si l’erreur persiste, mettez fin aux processus `modelshot-desktop.exe` et `modelshot.exe` dans l’onglet **Détails** du Gestionnaire des tâches. Le texte qui précède `(os error 5)` dépend de la langue de Windows.
 
 ## Commande introuvable
 

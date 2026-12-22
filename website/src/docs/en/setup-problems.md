@@ -87,7 +87,7 @@ If `modelshot` was uninstalled and `modelshot-desktop` was not, uninstall only t
 cargo uninstall modelshot-desktop
 ```
 
-If the error persists, end `modelshot-desktop.exe` and `modelshot.exe` on the **Details** tab of Task Manager. The text before `(os error 5)` depends on the language of Windows.
+If the error persists, end `modelshot-desktop.exe` and `modelshot.exe` on the **Details** tab of Task Manager. The text before `(os error 5)` depends on the Windows language.
 
 ## Command not found
 
