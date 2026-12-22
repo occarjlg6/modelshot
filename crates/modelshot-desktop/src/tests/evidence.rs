@@ -1,8 +1,8 @@
 //! What the result screens say, and that each control opens what it names.
 use super::*;
 use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_engine::view::Filter;
 use results::Tab;
-use view::Filter;
 
 /// Every place a text is painted beside the rail, from the top.
 fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {

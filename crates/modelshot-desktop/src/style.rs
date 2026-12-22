@@ -8,6 +8,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
 };
+pub use modelshot_engine::names::{readable, sentence};
 use std::sync::{Arc, LazyLock};
 
 /// The colors of one theme. Names say what a color is for, never its hue.
@@ -497,17 +498,6 @@ pub fn format_only(misses: usize) -> String {
     }
 }
 
-/// A message of the engine about a setting, as a sentence of its own.
-pub fn sentence(message: &str) -> String {
-    let mut letters = message.trim().chars();
-    let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
-    if !text.ends_with(['.', '!', '?']) {
-        text.push('.');
-    }
-    text
-}
-
 /// A count with its noun: "1 answer", "4 answers".
 pub fn counted(n: usize, noun: &str) -> String {
     format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
@@ -601,27 +591,6 @@ pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
         modelshot_core::bench::Track::Replay => "Replay",
         modelshot_core::bench::Track::Fresh => "Fresh",
     }
-}
-
-/// A category or skill key as words: "multistep_arithmetic" reads as
-/// "Multistep arithmetic". The recorded key stays in tooltips and exports.
-pub fn readable(key: &str) -> String {
-    let words: Vec<String> = key
-        .split(['_', '-', ' '])
-        .enumerate()
-        .map(|(i, word)| {
-            let mut letters = word.chars();
-            match word {
-                "api" | "css" | "csv" | "html" | "json" | "sql" | "xml" => word.to_uppercase(),
-                _ if i > 0 => word.to_owned(),
-                _ => letters
-                    .next()
-                    .map(|first| first.to_uppercase().chain(letters).collect())
-                    .unwrap_or_default(),
-            }
-        })
-        .collect();
-    words.join(" ")
 }
 
 /// How far a column of this width moves in to stand in the middle of the room.

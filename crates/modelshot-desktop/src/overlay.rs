@@ -2,7 +2,7 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
-use crate::find::{Hit, Needle, PLACES, Place};
+use crate::find::{Hit, PLACES, Place};
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -12,7 +12,7 @@ use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
-use modelshot_engine::interface::Theme;
+use modelshot_engine::{interface::Theme, search::Needle};
 use modelshot_guide::manual;
 use std::ops::Range;
 
@@ -249,7 +249,7 @@ impl App {
                 )
             }));
             kept.extend(self.saved_benchmarks().iter().map(|saved| Choice {
-                detail: saved.detail(),
+                detail: library::detail(saved),
                 ..Choice::new(
                     "Benchmarks",
                     Icon::Benchmarks,

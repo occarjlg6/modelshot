@@ -5,13 +5,16 @@ use crate::charts::{chance_scale, meter};
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::map;
-use crate::view::{Filter, Row, View};
 use eframe::egui::{self, Color32, Ui, vec2};
 use modelshot_core::{
     analysis::{Coverage, Delta},
-    bench::{Plan, Track},
+    bench::Track,
 };
-use modelshot_engine::display;
+use modelshot_engine::{
+    display,
+    names::benchmark,
+    view::{Certainty, Filter, Moves, Row, View},
+};
 
 const SIMULATED: &str =
     "Simulated data illustrates the method only. It says nothing about a real model.";
@@ -45,37 +48,14 @@ impl Score {
     }
 }
 
-/// How the paired questions moved. Counts questions, not attempts.
-struct Moves {
-    lower: usize,
-    higher: usize,
-    same: usize,
-    matched: usize,
-    /// Attempts that had a grade and no longer do.
-    lost: usize,
-    /// Attempts with two grades that came from different methods, such as a
-    /// human review of one of them.
-    regraded: usize,
+/// How the paired questions moved, in words.
+trait Told {
+    fn headline(&self) -> String;
+    fn sentence(&self) -> String;
+    fn outcome(&self) -> String;
 }
 
-impl Moves {
-    fn count(cmp: &Comparison, view: &View) -> Self {
-        let count = |test: fn(f64, f64) -> bool| {
-            cmp.paired
-                .iter()
-                .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
-                .count()
-        };
-        Self {
-            lower: count(|x, y| y < x),
-            higher: count(|x, y| y > x),
-            same: count(|x, y| x == y),
-            matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
-            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
-            regraded: view.rows.iter().filter(|row| row.regraded).count(),
-        }
-    }
-
+impl Told for Moves {
     fn headline(&self) -> String {
         let n = self.matched;
         match (self.lower, self.higher) {
@@ -574,22 +554,27 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ));
         help::sign(ui, Topic::Certainty);
     });
-    let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
-    let (verdict, reason) = match d.exact_p {
-        None if repeats > 1 => (
+    let certainty = Certainty::of(d, repeats);
+    let (verdict, reason) = match certainty {
+        Certainty::SeveralAttempts => (
             "No exact test",
             "It needs a single attempt per question, and these runs have several.".to_owned(),
         ),
-        None => (
+        Certainty::NoPairs => (
             "No exact test",
             "No question was graded the same way in both runs.".to_owned(),
         ),
-        Some(_) if lost + gained == 0 => (
+        Certainty::NoMoves => (
             "Nothing to test",
             "No answer moved between full credit and less.".to_owned(),
         ),
-        Some(p) => (
-            if d.adjusted_p.unwrap_or(p) <= 0.05 {
+        Certainty::Tested {
+            lost,
+            gained,
+            p,
+            clear,
+        } => (
+            if clear {
                 "Unlikely if nothing changed"
             } else {
                 "Inconclusive"
@@ -604,7 +589,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ),
     };
     ui.label(words(verdict, Weight::Semibold, size::TITLE, c.ink));
-    if let Some(p) = d.exact_p.filter(|_| lost + gained > 0) {
+    if let Certainty::Tested { p, .. } = certainty {
         ui.add_space(1.);
         chance_scale(ui, p);
     }
@@ -663,14 +648,6 @@ pub(super) fn p_value(p: f64) -> String {
         "p < 0.0001".into()
     } else {
         format!("p = {p:.4}")
-    }
-}
-
-/// The name of a benchmark, as its author or the form calls it.
-pub(super) fn benchmark(plan: &Plan) -> String {
-    match &plan.settings.pack {
-        Some(pack) => format!("{} {}", pack.name, editor::version_name(&pack.version)),
-        None => editor::preset_label(plan.settings.preset, 0).0.into(),
     }
 }
 

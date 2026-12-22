@@ -6,8 +6,6 @@ mod brands;
 mod capture;
 mod charts;
 mod connect;
-mod diff;
-mod draft;
 mod editor;
 mod find;
 mod guide;
@@ -21,7 +19,6 @@ mod overview;
 mod pages;
 mod reader;
 mod results;
-mod rows;
 mod saved;
 mod settings;
 mod shell;
@@ -29,8 +26,6 @@ mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
-mod vault;
-mod view;
 mod widgets;
 mod window;
 mod writer;
@@ -47,7 +42,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Permissions,
     interface::{Interface, Start},
-    manual, no_completions, report, require_new,
+    manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, report_name},
 };
@@ -60,9 +55,6 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use style::*;
 use widgets::*;
-
-/// The extension of a benchmark file.
-const PACK: &str = "modelshot-pack";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 

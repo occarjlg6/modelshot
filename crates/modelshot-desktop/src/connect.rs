@@ -6,27 +6,21 @@
 //! store of the system, never in a file of Modelshot. A model list is asked
 //! for by a press of its button or by Enter in the key field above it, and by
 //! nothing else. It carries no question of a benchmark.
-use super::vault::{Found, Store};
 use super::*;
 use crate::icons::{self, Icon};
 use eframe::egui::{
     self, Align2, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2,
     vec2,
 };
+pub(super) use modelshot_engine::keys::HOSTED;
 use modelshot_engine::{
     Error, SessionKey, key_in_environment, key_name,
+    keys::{self, Notice, flaw, usable},
     model_list::{self, Catalog, Listed, Trouble},
+    vault::{self, Found, Store},
 };
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
-
-/// Every provider that takes a key, in the order of the provider tiles.
-pub(super) const HOSTED: [Provider; 4] = [
-    Provider::Anthropic,
-    Provider::Openai,
-    Provider::Gemini,
-    Provider::Openrouter,
-];
 
 const ROW: f32 = 32.;
 /// As wide as its longest text, so nothing moves when it changes.
@@ -66,7 +60,7 @@ struct Connection {
     kept: Kept,
     work: Option<Work>,
     /// What the password store could not do.
-    trouble: Option<String>,
+    trouble: Option<Notice>,
 }
 
 /// What the password store of the system has for a provider.
@@ -197,7 +191,7 @@ impl Connections {
             return Ok(None);
         }
         if let Some(flaw) = flaw(provider, typed) {
-            return Err(flaw.into());
+            return Err(flaw.to_string().into());
         }
         Ok(Some(SessionKey::new(provider, typed.trim())?))
     }
@@ -252,10 +246,10 @@ impl Connections {
             State::Earlier => connection.kept = Kept::Earlier,
             State::Undeleted => {
                 connection.kept = Kept::Earlier;
-                connection.trouble = Some(UNDELETED.into());
+                connection.trouble = Some(keys::undeleted());
             }
             State::Locked => connection.kept = Kept::Locked,
-            State::Refused => connection.trouble = Some(unkept(vault::Trouble::Readable)),
+            State::Refused => connection.trouble = Some(keys::unkept(vault::Trouble::Readable)),
         }
     }
 
@@ -318,7 +312,7 @@ impl Connections {
         for (provider, _, next) in &done {
             // The note follows what the store has, whatever just happened.
             if self.of(*provider).kept == Kept::Nothing {
-                let _ = self.note(*provider, false);
+                let _ = self.home.note_key(*provider, false);
             }
             if let Some(next) = next {
                 self.order(ctx, *provider, *next);
@@ -343,20 +337,6 @@ impl Connections {
         }
     }
 
-    /// Write down whether the store has a key of this provider, so that it is
-    /// only ever opened for a person who asked for that.
-    fn note(&self, provider: Provider, kept: bool) -> std::result::Result<(), Error> {
-        let mut all = self.home.kept_keys();
-        if all.contains(&provider) == kept {
-            return Ok(());
-        }
-        all.retain(|other| *other != provider);
-        if kept {
-            all.push(provider);
-        }
-        self.home.save_kept_keys(&all)
-    }
-
     /// Hand something to the password store, on a thread of its own.
     fn order(&mut self, ctx: &egui::Context, provider: Provider, order: Order) {
         let Some(store) = self.store.clone() else {
@@ -370,9 +350,8 @@ impl Connections {
         let key = Zeroizing::new(connection.key.trim().to_owned());
         // Noted before it is kept, so that a key can never be left behind in
         // the store without Modelshot knowing.
-        if order == Order::Keep && self.note(provider, true).is_err() {
-            self.of(provider).trouble =
-                Some("The data folder cannot be written, so the key was not saved.".into());
+        if order == Order::Keep && self.home.note_key(provider, true).is_err() {
+            self.of(provider).trouble = Some(Notice::NotNoted);
             return;
         }
         let (sender, done) = mpsc::channel();
@@ -443,7 +422,8 @@ impl Connections {
         let spot = find::spot(ui, "API key");
         let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
-            let (page, address) = key_page(provider);
+            let address = keys::page(provider);
+            let page = address.trim_start_matches("https://");
             egui::Sides::new().height(18.).show(
                 ui,
                 |ui| {
@@ -507,7 +487,7 @@ impl Connections {
                     // While a key is being typed it is not wrong yet.
                     let typing = field.response.has_focus() && connection.key.len() < 8;
                     if let Some(flaw) = flaw.filter(|_| !typing) {
-                        problem(ui, &flaw);
+                        problem(ui, &flaw.to_string());
                     } else if let List::Failed { key: true, text } = &connection.list {
                         problem(ui, text);
                     } else if matches!(connection.list, List::Known(_)) {
@@ -680,13 +660,13 @@ impl Connection {
             Done::Found(Ok(Found::Nothing)) | Done::Forgotten(Ok(())) => {
                 self.kept = Kept::Nothing;
             }
-            Done::Kept(Err(trouble)) => self.trouble = Some(unkept(trouble)),
+            Done::Kept(Err(trouble)) => self.trouble = Some(keys::unkept(trouble)),
             Done::Found(Err(trouble)) => {
                 self.kept = Kept::Locked;
-                self.trouble = Some(unread(trouble));
+                self.trouble = Some(keys::unread(trouble));
             }
             Done::Forgotten(Err(_)) => {
-                self.trouble = Some(UNDELETED.into());
+                self.trouble = Some(keys::undeleted());
             }
         }
         false
@@ -753,7 +733,7 @@ impl Connection {
             return (keep, false);
         }
         if let Some(trouble) = self.trouble.as_ref().filter(|_| !closed) {
-            problem(ui, trouble);
+            problem(ui, &trouble.to_string());
         }
         match self.kept {
             Kept::Nothing | Kept::This { .. } if !offer => {}
@@ -779,7 +759,7 @@ impl Connection {
                 egui::Sides::new().height(18.).shrink_left().wrap().show(
                     ui,
                     |ui| match &self.trouble {
-                        Some(trouble) if closed => problem(ui, trouble),
+                        Some(trouble) if closed => problem(ui, &trouble.to_string()),
                         _ => {
                             small(
                                 ui,
@@ -1235,60 +1215,11 @@ fn who(provider: Provider) -> &'static str {
     }
 }
 
-/// Where an account creates its keys: how to name the page, and its address.
-fn key_page(provider: Provider) -> (&'static str, &'static str) {
-    let address = match provider {
-        Provider::Openai => "https://platform.openai.com/api-keys",
-        Provider::Gemini => "https://aistudio.google.com/apikey",
-        Provider::Openrouter => "https://openrouter.ai/keys",
-        _ => "https://platform.claude.com/keys/api-keys",
-    };
-    (address.trim_start_matches("https://"), address)
-}
-
-/// Why a key cannot be used as it was typed. A key that names another provider
-/// is never sent to this one.
-fn flaw(provider: Provider, typed: &str) -> Option<String> {
-    const MARKS: [(&str, Provider); 4] = [
-        ("sk-ant-", Provider::Anthropic),
-        ("sk-or-", Provider::Openrouter),
-        ("AIza", Provider::Gemini),
-        // Last, because the first two start the same way.
-        ("sk-", Provider::Openai),
-    ];
-    if typed.is_empty() {
-        return None;
-    }
-    let typed = typed.trim();
-    let owner = MARKS.iter().find(|(mark, _)| typed.starts_with(mark));
-    if let Some((_, owner)) = owner.filter(|(_, owner)| *owner != provider) {
-        return Some(format!(
-            "This looks like a key for {}, not for {}.",
-            editor::provider_label(*owner),
-            editor::provider_label(provider)
-        ));
-    }
-    SessionKey::new(provider, typed)
-        .is_err()
-        .then(|| "This is not a whole key. Copy it again, without spaces.".into())
-}
-
-/// Whether there is a key and nothing speaks against it.
-fn usable(provider: Provider, typed: &str) -> bool {
-    !typed.is_empty() && flaw(provider, typed).is_none()
-}
-
 /// The place that keeps a key, in the middle of a sentence.
 const STORE: &str = if cfg!(windows) {
     "Windows Credential Manager"
 } else {
     "the password store of your system"
-};
-
-const UNDELETED: &str = if cfg!(windows) {
-    "The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it."
-} else {
-    "The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it."
 };
 
 /// What keeping a key protects from, and what it does not.
@@ -1307,33 +1238,6 @@ const PROTECTION: &str = if cfg!(windows) {
      it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
      it off on an account you share.\n\nUntick it to delete the saved copy."
 };
-
-/// Why a key was not kept. It stays in memory in every case.
-fn unkept(trouble: vault::Trouble) -> String {
-    match trouble {
-        vault::Trouble::Missing => {
-            "No password store answers on this computer, so the key was not saved."
-        }
-        vault::Trouble::Locked => "The password store stayed locked, so the key was not saved.",
-        vault::Trouble::Readable => {
-            "Your password store has no password, so it would keep the key as readable text. The key was not saved."
-        }
-        vault::Trouble::Unproven => {
-            "Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring."
-        }
-        vault::Trouble::Refused => "The password store did not accept the key. It was not saved.",
-    }
-    .into()
-}
-
-fn unread(trouble: vault::Trouble) -> String {
-    match trouble {
-        vault::Trouble::Missing => "Your key is saved, but no password store answers.",
-        vault::Trouble::Locked => "The password store stayed locked.",
-        _ => "Your saved key could not be read.",
-    }
-    .into()
-}
 
 /// What went wrong with a list and what to do about it.
 fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {

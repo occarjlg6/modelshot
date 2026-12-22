@@ -13,6 +13,7 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -775,28 +776,17 @@ pub fn disclosure<'a, R>(
         .map(|r| r.inner)
 }
 
-/// What happened to one answer. The same sign appears in the answer map, in
-/// lists and beside the evidence. A solid sign means the score changed and a
-/// soft one that it did not, so changes stand out before any color is read.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sign {
-    Lower,
-    Higher,
-    Full,
-    Below,
-    /// The content was right and only the required format was not met.
-    Format,
-    Ungraded,
-    /// Graded in the baseline and not any more.
-    Lost,
-    /// Not graded in the baseline, so there is no score to compare with.
-    Gained,
-    /// No change in a group score.
-    Same,
+/// How a sign of an answer looks and what it is called. A solid one means the
+/// score changed and a soft one that it did not, so changes stand out before
+/// any color is read.
+pub trait Drawn {
+    fn label(self) -> &'static str;
+    fn tone(self) -> Tone;
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette);
 }
 
-impl Sign {
-    pub fn label(self) -> &'static str {
+impl Drawn for Sign {
+    fn label(self) -> &'static str {
         match self {
             Self::Lower => "Scored lower",
             Self::Higher => "Scored higher",
@@ -810,7 +800,7 @@ impl Sign {
         }
     }
 
-    pub fn tone(self) -> Tone {
+    fn tone(self) -> Tone {
         match self {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
@@ -821,7 +811,7 @@ impl Sign {
 
     /// Paint the sign to fill `rect`. Small signs drop the icon and keep a
     /// distinct silhouette, so they never depend on color alone.
-    pub fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
         let side = rect.width();
         let radius = (side * 0.26).round() as u8;
         let large = side >= 14.;

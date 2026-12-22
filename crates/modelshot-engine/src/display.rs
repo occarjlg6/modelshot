@@ -3,7 +3,7 @@
 
 use modelshot_core::{
     analysis::Operations,
-    study::{ChargeSource, Model, Response, Subject},
+    study::{ChargeSource, Model, Response, Status, Subject},
 };
 use std::fmt::Display;
 
@@ -172,4 +172,50 @@ pub fn design(plan: &modelshot_core::bench::Plan) -> String {
         counted(a + b, "task"),
         counted(plan.requests(), "planned attempt")
     )
+}
+
+/// Why there is no answer to grade: a few words for the list, and a sentence
+/// for the evidence. The recorded status stands beside the sentence.
+pub fn outcome(status: Status) -> (&'static str, &'static str) {
+    match status {
+        Status::Complete => ("Complete", "The answer arrived in full."),
+        Status::Missing => ("Missing", "No answer was recorded."),
+        Status::Timeout => ("Timeout", "The model did not answer in time."),
+        Status::RateLimited => (
+            "Rate limited",
+            "The provider turned the request away because of its rate limit.",
+        ),
+        Status::TransportError => (
+            "Transport error",
+            "The request failed before an answer arrived.",
+        ),
+        Status::ProviderError => ("Provider error", "The provider returned an error."),
+        Status::Refused => ("Refused", "The provider reported a refusal."),
+        Status::Truncated => ("Truncated", "The answer was cut off at the output limit."),
+        Status::BudgetSkipped => (
+            "Over the limit",
+            "Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.",
+        ),
+        Status::Cancelled => ("Cancelled", "The run was stopped before this question."),
+        Status::Interrupted => (
+            "Interrupted",
+            "The run stopped before this answer was saved. The request may have been billed.",
+        ),
+        Status::NotSent => (
+            "Not sent",
+            "Not sent, because an earlier request failed at the endpoint or credentials.",
+        ),
+        Status::CredentialBlocked => (
+            "Discarded",
+            "The reply repeated a credential, so it was discarded.",
+        ),
+        Status::UnknownFinish => (
+            "Unconfirmed",
+            "The provider did not confirm that the answer is complete.",
+        ),
+        Status::InvalidResponse => (
+            "Invalid response",
+            "The provider's reply could not be read as an answer.",
+        ),
+    }
 }

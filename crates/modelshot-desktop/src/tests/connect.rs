@@ -6,6 +6,7 @@ use crate::connect::HOSTED;
 use modelshot_engine::{
     Error,
     model_list::{Catalog, Listed, Trouble},
+    vault,
 };
 use std::{
     collections::BTreeMap,

@@ -1,12 +1,47 @@
-//! What the result screens show about each answer, derived once when a
-//! snapshot or a pair is opened instead of on every frame.
+//! What both clients show about each answer: whether it changed, whether it
+//! got full credit and who still has to look at it. Derived once when a
+//! snapshot or a pair is opened.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::{style::readable, widgets::Sign, writer::first_line};
+use crate::names::{first_line, readable};
 use modelshot_core::{
+    analysis::{Comparison, Delta},
     bench::{Rubric, Task, Track},
     study::{Record, Status},
 };
+
+/// What happened to one answer. The same sign appears in the answer map, in
+/// lists and beside the evidence.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sign {
+    Lower,
+    Higher,
+    Full,
+    Below,
+    /// The content was right and only the required format was not met.
+    Format,
+    Ungraded,
+    /// Graded in the baseline and not any more.
+    Lost,
+    /// Not graded in the baseline, so there is no score to compare with.
+    Gained,
+    /// No change in a group score.
+    Same,
+}
+
+/// Why there is no score, or what is unusual about it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Note {
+    /// No complete answer arrived.
+    Unanswered(Status),
+    /// A person has to say how good the answer is.
+    ToJudge,
+    Ungraded,
+    FormatOnly,
+    NewlyUngraded,
+    NewlyGraded,
+    MethodChanged,
+}
 
 /// Which answers the list shows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -41,12 +76,11 @@ pub struct Row {
     /// Both grades exist but came from different methods, so the comparison
     /// leaves the pair out.
     pub regraded: bool,
-    /// Why there is no score, or what is unusual about it.
-    pub note: Option<String>,
+    pub note: Option<Note>,
 }
 
 impl Row {
-    fn matches(&self, filter: Filter) -> bool {
+    pub fn matches(&self, filter: Filter) -> bool {
         match filter {
             Filter::Changed => self.changed,
             Filter::Below => self.below,
@@ -168,11 +202,11 @@ impl View {
                 regraded: false,
                 note: match after {
                     None if new.response.status != Status::Complete => {
-                        Some(outcome(new.response.status).0.to_string())
+                        Some(Note::Unanswered(new.response.status))
                     }
-                    None if waiting => Some("To judge".into()),
-                    None => Some("Ungraded".into()),
-                    Some(_) => format.then(|| "Format-only".into()),
+                    None if waiting => Some(Note::ToJudge),
+                    None => Some(Note::Ungraded),
+                    Some(_) => format.then_some(Note::FormatOnly),
                 },
             };
             if task.track == Track::Replay
@@ -191,11 +225,11 @@ impl View {
                     _ => plain,
                 };
                 if row.before.is_some() && after.is_none() {
-                    row.note = Some("Newly ungraded".into());
+                    row.note = Some(Note::NewlyUngraded);
                 } else if row.before.is_none() && after.is_some() {
-                    row.note = Some("Newly graded".into());
+                    row.note = Some(Note::NewlyGraded);
                 } else if another {
-                    row.note = Some("Grading method changed".into());
+                    row.note = Some(Note::MethodChanged);
                 }
             }
             rows.push(row);
@@ -220,48 +254,73 @@ pub fn question_title(task: &Task, own: bool) -> String {
     }
 }
 
-/// Why there is no answer to grade: a few words for the list, and a sentence
-/// for the evidence. The recorded status stands beside the sentence.
-pub fn outcome(status: Status) -> (&'static str, &'static str) {
-    match status {
-        Status::Complete => ("Complete", "The answer arrived in full."),
-        Status::Missing => ("Missing", "No answer was recorded."),
-        Status::Timeout => ("Timeout", "The model did not answer in time."),
-        Status::RateLimited => (
-            "Rate limited",
-            "The provider turned the request away because of its rate limit.",
-        ),
-        Status::TransportError => (
-            "Transport error",
-            "The request failed before an answer arrived.",
-        ),
-        Status::ProviderError => ("Provider error", "The provider returned an error."),
-        Status::Refused => ("Refused", "The provider reported a refusal."),
-        Status::Truncated => ("Truncated", "The answer was cut off at the output limit."),
-        Status::BudgetSkipped => (
-            "Over the limit",
-            "Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.",
-        ),
-        Status::Cancelled => ("Cancelled", "The run was stopped before this question."),
-        Status::Interrupted => (
-            "Interrupted",
-            "The run stopped before this answer was saved. The request may have been billed.",
-        ),
-        Status::NotSent => (
-            "Not sent",
-            "Not sent, because an earlier request failed at the endpoint or credentials.",
-        ),
-        Status::CredentialBlocked => (
-            "Discarded",
-            "The reply repeated a credential, so it was discarded.",
-        ),
-        Status::UnknownFinish => (
-            "Unconfirmed",
-            "The provider did not confirm that the answer is complete.",
-        ),
-        Status::InvalidResponse => (
-            "Invalid response",
-            "The provider's reply could not be read as an answer.",
-        ),
+/// How the paired questions moved. Counts questions, not attempts.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Moves {
+    pub lower: usize,
+    pub higher: usize,
+    pub same: usize,
+    pub matched: usize,
+    /// Attempts that had a grade and no longer do.
+    pub lost: usize,
+    /// Attempts with two grades that came from different methods, such as a
+    /// human review of one of them.
+    pub regraded: usize,
+}
+
+impl Moves {
+    pub fn count(cmp: &Comparison, view: &View) -> Self {
+        let count = |test: fn(f64, f64) -> bool| {
+            cmp.paired
+                .iter()
+                .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
+                .count()
+        };
+        Self {
+            lower: count(|x, y| y < x),
+            higher: count(|x, y| y > x),
+            same: count(|x, y| x == y),
+            matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
+            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
+            regraded: view.rows.iter().filter(|row| row.regraded).count(),
+        }
+    }
+}
+
+/// How far a paired result can be trusted. An observed difference and an
+/// exact test are kept apart.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Certainty {
+    /// The test needs a single attempt per question.
+    SeveralAttempts,
+    /// No question was graded the same way in both runs.
+    NoPairs,
+    /// No answer moved between full credit and less.
+    NoMoves,
+    Tested {
+        /// Answers that lost full credit, and that gained it.
+        lost: usize,
+        gained: usize,
+        /// How often chance alone splits them at least this unevenly.
+        p: f64,
+        /// Unlikely if nothing changed, also after the other groups count.
+        clear: bool,
+    },
+}
+
+impl Certainty {
+    pub fn of(d: &Delta, repeats: u8) -> Self {
+        let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
+        match d.exact_p {
+            None if repeats > 1 => Self::SeveralAttempts,
+            None => Self::NoPairs,
+            Some(_) if lost + gained == 0 => Self::NoMoves,
+            Some(p) => Self::Tested {
+                lost,
+                gained,
+                p,
+                clear: d.adjusted_p.unwrap_or(p) <= 0.05,
+            },
+        }
     }
 }

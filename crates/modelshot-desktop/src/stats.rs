@@ -271,7 +271,7 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
         format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
     ));
     if let Some(pack) = &plan.settings.pack {
-        rows.push(("Benchmark", overview::benchmark(plan)));
+        rows.push(("Benchmark", modelshot_engine::names::benchmark(plan)));
         if let Some(m) = &pack.manifest {
             rows.push(("Author", m.author.clone()));
             rows.push(("License", m.license.clone()));

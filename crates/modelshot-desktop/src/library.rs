@@ -2,21 +2,21 @@
 //! before it is used, saved, edited or shared. Opening a file never adds it to
 //! the library, runs it or changes the current capture.
 use super::*;
-use crate::draft::{Draft, Grading};
 use crate::icons::{self, Icon};
 use crate::reader::passage;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
-use crate::writer::{Begin, Outcome, begin, first_line};
+use crate::writer::{Begin, Outcome, Writing, begin};
 use egui::Ui;
-use modelshot_core::{
-    bench::{Pack, Preset, Rubric},
-    study::read_bounded,
+use modelshot_core::bench::{Pack, Preset, Rubric};
+pub(super) use modelshot_engine::library::{KINDS, kind};
+use modelshot_engine::{
+    draft::{Draft, Grading},
+    library::{EXAMPLE, Saved, example as public_example, questions, taken},
+    names::first_line,
 };
 
 /// Width of the library and of one benchmark.
 const WIDTH: f32 = 920.;
-/// More than fifty questions need, and little enough to show in a field.
-const MAX_ROWS: u64 = 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Library {
@@ -24,7 +24,7 @@ pub(super) struct Library {
     saved: Option<Vec<Saved>>,
     /// Choosing how a new benchmark begins.
     beginning: bool,
-    pub draft: Option<Draft>,
+    pub draft: Option<Writing>,
     pub review: Option<Pack>,
     origin: Origin,
 }
@@ -75,59 +75,15 @@ impl Library {
     }
 }
 
-/// A benchmark file of the library, described by what is in it.
-pub(super) struct Saved {
-    pub path: PathBuf,
-    pub name: String,
-    pub version: String,
-    /// `None` when the file cannot be used.
-    pub questions: Option<usize>,
-    changed_ms: u64,
-    fingerprint: String,
-}
-
-impl Saved {
-    fn read(path: PathBuf) -> Self {
-        let changed_ms = path
-            .metadata()
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_millis() as u64);
-        match modelshot_engine::load_pack(&path) {
-            Ok(pack) => Self {
-                fingerprint: pack.fingerprint().unwrap_or_default(),
-                questions: Some(pack.families.len()),
-                name: pack.name,
-                version: pack.version,
-                changed_ms,
-                path,
-            },
-            Err(_) => Self {
-                name: path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into(),
-                version: String::new(),
-                questions: None,
-                changed_ms,
-                fingerprint: String::new(),
-                path,
-            },
-        }
-    }
-
-    /// The version and the size, beside the name.
-    pub fn detail(&self) -> String {
-        match self.questions {
-            Some(n) => format!(
-                "{} · {}",
-                editor::version_name(&self.version),
-                counted(n, "question")
-            ),
-            None => "This file cannot be read".into(),
-        }
+/// The version and the size of a saved benchmark, beside its name.
+pub(super) fn detail(saved: &Saved) -> String {
+    match saved.questions {
+        Some(n) => format!(
+            "{} · {}",
+            editor::version_name(&saved.version),
+            counted(n, "question")
+        ),
+        None => "This file cannot be read".into(),
     }
 }
 
@@ -224,43 +180,6 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
     });
 }
 
-/// What a file is, from its name.
-pub(super) fn kind(path: &std::path::Path) -> String {
-    let ending = path.extension().unwrap_or_default();
-    ending.to_string_lossy().to_lowercase()
-}
-
-/// Files that `import_benchmark` reads, or knows a way for.
-pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
-
-/// Text as spreadsheets write it. Older ones use the letters of Windows.
-fn decode(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
-        let units = rest
-            .chunks_exact(2)
-            .map(|b| u16::from_le_bytes([b[0], b[1]]));
-        return char::decode_utf16(units)
-            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
-            .collect();
-    }
-    if let Ok(text) = std::str::from_utf8(bytes) {
-        return text.to_owned();
-    }
-    const SIGNS: [char; 32] = [
-        '€', ' ', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', ' ', 'Ž', ' ', ' ', '‘',
-        '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', ' ', 'ž', 'Ÿ',
-    ];
-    bytes
-        .iter()
-        .map(|&b| match b {
-            0x80..=0x9f => SIGNS[usize::from(b - 0x80)],
-            _ => char::from(b),
-        })
-        .collect()
-}
-/// The benchmark that comes with the application as an example.
-const EXAMPLE: &str = "BIG-Bench Extra Hard";
-
 /// The benchmarks that come with the application, by the names of their rows.
 pub(super) fn own_benchmarks() -> [&'static str; 4] {
     let built_in = |preset| editor::preset_label(preset, 0).0;
@@ -295,8 +214,8 @@ impl App {
     /// What the library folder holds, read once.
     pub(super) fn saved_benchmarks(&mut self) -> &[Saved] {
         if self.library.saved.is_none() {
-            let mut found: Vec<Saved> = match self.home.library() {
-                Ok(files) => files.into_iter().map(Saved::read).collect(),
+            let found = match self.home.benchmarks() {
+                Ok(found) => found,
                 Err(_) => {
                     let folder = self.home.0.join("benchmarks");
                     let text = format!(
@@ -307,24 +226,14 @@ impl App {
                     Vec::new()
                 }
             };
-            // The newest first, with its earlier versions right after it.
-            found.sort_by_key(|s| std::cmp::Reverse(s.changed_ms));
-            let mut sorted: Vec<Saved> = Vec::with_capacity(found.len());
-            for saved in found {
-                let after = sorted.iter().rposition(|s| s.name == saved.name);
-                sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
-            }
-            self.library.saved = Some(sorted);
+            self.library.saved = Some(found);
         }
         self.library.saved()
     }
 
     /// The names and versions that a new file must not repeat.
     fn taken_versions(&mut self) -> Vec<(String, String)> {
-        self.saved_benchmarks()
-            .iter()
-            .map(|s| (s.name.clone(), s.version.clone()))
-            .collect()
+        taken(self.saved_benchmarks())
     }
 
     /// Whether closing the window has to wait for an answer about an
@@ -356,7 +265,7 @@ impl App {
 
     fn begin(&mut self, chosen: Begin) {
         self.status = None;
-        let mut draft = match chosen {
+        let draft = match chosen {
             Begin::Back => {
                 self.library.beginning = false;
                 return;
@@ -366,6 +275,7 @@ impl App {
             Begin::Paste => Draft::new(Grading::Final),
         }
         .beside(self.taken_versions());
+        let mut draft = Writing::from(draft);
         match chosen {
             Begin::Paste => draft.pasting(true),
             _ => draft.start(),
@@ -376,14 +286,12 @@ impl App {
     /// Open a file someone shares, or questions from a spreadsheet.
     pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
         match kind(path).as_str() {
-            "csv" | "tsv" | "txt" => {
-                if path.metadata().is_ok_and(|file| file.len() > MAX_ROWS) {
-                    return Err("This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.".into());
-                }
-                let text = decode(&read_bounded(path, MAX_ROWS)?);
+            ending if KINDS[1..].contains(&ending) => {
+                let (text, _) = questions(path)?;
                 if self.library.draft.is_none() {
                     let saved = self.taken_versions();
-                    let mut draft = Draft::new(Grading::Final).beside(saved);
+                    let draft = Draft::new(Grading::Final).beside(saved);
+                    let mut draft = Writing::from(draft);
                     draft.pasting(true);
                     self.library.draft = Some(draft);
                 }
@@ -392,9 +300,6 @@ impl App {
                     draft.pasted(&name.to_string_lossy(), text);
                 }
                 self.library.review = None;
-            }
-            "xlsx" | "xls" | "ods" | "numbers" => {
-                return Err("Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark.".into());
             }
             _ => {
                 let pack = modelshot_engine::load_pack(path)?;
@@ -441,8 +346,8 @@ impl App {
                         self.library.beginning = false;
                     }
                     Err(gaps) => {
-                        let text = gaps.first().map_or("", |gap| &gap.text);
-                        return Err(text.into());
+                        let gap = gaps.first().map(|gap| gap.problem.to_string());
+                        return Err(gap.unwrap_or_default().into());
                     }
                 }
             }
@@ -565,13 +470,13 @@ impl App {
         }
         if edit {
             self.status = None;
-            if self.library.draft.as_ref().is_some_and(Draft::changed) {
+            if self.library.draft.as_ref().is_some_and(|d| d.changed()) {
                 // Back at the unfinished one, with the question on screen.
                 self.draft_holds(ui.ctx());
                 return Ok(());
             }
             let saved = self.taken_versions();
-            self.library.draft = Some(Draft::edit(pack).beside(saved));
+            self.library.draft = Some(Draft::edit(pack).beside(saved).into());
             return Ok(());
         }
         let done = if save {
@@ -701,7 +606,7 @@ impl App {
                             0 => String::new(),
                             ms => ago(ms, now),
                         };
-                        if pack_row(ui, id, &saved.name, &saved.detail(), &age) {
+                        if pack_row(ui, id, &saved.name, &detail(saved), &age) {
                             open = Some(saved.path.clone());
                         }
                     }
@@ -739,10 +644,7 @@ impl App {
             self.library.preview(pack, Origin::File);
         }
         if example {
-            let pack: Pack =
-                serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack"))?;
-            pack.validate()?;
-            self.library.preview(pack, Origin::File);
+            self.library.preview(public_example()?, Origin::File);
         }
         Ok(())
     }
@@ -759,9 +661,7 @@ mod tests {
     use modelshot_core::bench::{Plan, Settings, Track};
     #[test]
     fn public_pack_and_subsets_preserve_order_identity_and_grading() {
-        let public: Pack =
-            serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack")).unwrap();
-        public.validate().unwrap();
+        let public = public_example().unwrap();
         assert_eq!(public.families.len(), 30);
         for skill in [
             "spatial_reasoning",
@@ -819,20 +719,6 @@ mod tests {
             assert!(changed.validate().is_err());
             changed.seal().unwrap();
             assert_ne!(changed, serde_json::from_slice::<Pack>(&original).unwrap());
-        }
-    }
-
-    #[test]
-    fn a_file_from_any_spreadsheet_keeps_its_accents() {
-        for bytes in [
-            "¿Año?;1 €".as_bytes().to_vec(),
-            b"\xbfA\xf1o?;1 \x80".to_vec(),
-            [0xff, 0xfe]
-                .into_iter()
-                .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_le_bytes))
-                .collect(),
-        ] {
-            assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");
         }
     }
 }
