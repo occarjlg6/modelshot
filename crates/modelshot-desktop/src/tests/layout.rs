@@ -663,6 +663,8 @@ fn painted(output: &FullOutput, control: Rect) -> String {
 #[test]
 fn tab_reaches_every_control_and_shows_which_one_it_is_on() {
     let ctx = test_context();
+    // The cursor of a field blinks, so it cannot be the only sign.
+    ctx.all_styles_mut(|s| s.visuals.text_cursor.stroke = egui::Stroke::NONE);
     let area = |id: egui::Id| {
         let found = controls(&ctx).into_iter().find(|(other, _)| *other == id);
         found.map(|(_, area)| area)
