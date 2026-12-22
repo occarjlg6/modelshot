@@ -231,8 +231,7 @@ impl Connections {
     /// field of another provider is never used, and still a secret.
     pub fn entered(&self) -> impl Iterator<Item = SessionKey> {
         self.all.iter().filter_map(|(provider, connection)| {
-            let typed = connection.key.trim();
-            SessionKey::new(key_owner(typed).unwrap_or(*provider), typed).ok()
+            SessionKey::new(*provider, connection.key.trim()).ok()
         })
     }
 
