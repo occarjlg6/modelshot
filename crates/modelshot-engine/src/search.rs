@@ -212,8 +212,16 @@ pub fn answers(
             (last, after.as_str()),
         ];
         let (category, skill) = (readable(&task.category), readable(&task.skill));
+        let both = format!("{}/{}", task.category, task.skill);
         // Names are read as they are shown and as the benchmark spells them.
-        let names = [&task.id, &task.category, &category, &task.skill, &skill];
+        let names = [
+            &task.id,
+            &task.category,
+            &category,
+            &task.skill,
+            &skill,
+            &both,
+        ];
         let mut texts = names.map(String::as_str).to_vec();
         texts.extend(parts.iter().map(|(_, text)| *text));
         if !needle.within(&texts) {

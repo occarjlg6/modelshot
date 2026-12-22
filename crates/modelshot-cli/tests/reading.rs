@@ -440,6 +440,37 @@ fn a_lost_point_is_explained_without_the_name_of_the_grader() {
         );
         assert!(report.contains("BBEH v1 final answer"));
     }
+    // So does the grade that a person or a judge has replaced.
+    let person = ["--reviewer", "Ana", "--mark", "pass:Fine."];
+    let first = ["review", "latest", "--task", "replay-001"];
+    dir.cli(&with(&first, &person), true);
+    let one = dir.cli(&["inspect", "latest", "--task", "replay-001"], true);
+    for part in [
+        "\n  Original grade · deterministic · 0/1\n    0/1 \"Final answer\" · expected \"10828\"",
+        " · \"The final answer is not the expected one.\"\n  Review by \"Ana\" · human · 2",
+        "Z · 1/1\n    1/1 \"Does the answer fully satisfy",
+    ] {
+        assert!(one.contains(part), "{part}: {one}");
+    }
+    assert!(!one.contains("BBEH v1 final answer") && !one.contains("{\"method\""));
+    own_questions(&dir);
+    let judge = Server::saying(r#"{"marks":[{"pass":true,"evidence":"Two."}]}"#);
+    let ask = ["judge", "before.modelshot", "--task", "replay-003"];
+    let model = ["--provider", "compatible", "--model", "j", "--endpoint"];
+    let ask = [&ask[..], &model, &[&judge.address]].concat();
+    dir.cli(&with(&ask, &["--out", "judged.modelshot"]), true);
+    let judged = ["inspect", "judged.modelshot", "--task", "replay-003"];
+    let one = dir.cli(&judged, true);
+    for part in [
+        "\n  Original grade · deterministic · unscored\n    Unscored: No rule can grade",
+        "\n  Review by \"j\" · ai · 2",
+        "Z · 1/1\n    1/1 \"Two lines\" · expected \"pass\", got \"pass\" · \"Two.\"\n",
+        "\n    Prompt: \"Evaluate the candidate",
+        "\n    Actual: \"{\\\"marks\\\"",
+        "requested \"j\" via compatible",
+    ] {
+        assert!(one.contains(part), "{part}: {one}");
+    }
 }
 
 /// A name that came from somebody else never becomes a part of the command.
@@ -721,6 +752,10 @@ fn words_are_found_where_they_stand() {
     place("politely", "name");
     // As the lists print it.
     place("ask-politely", "name");
+    let both = "travel_words/ask-politely";
+    place(both, "name");
+    let list = ["inspect", "after.modelshot", "--list", "--search", both];
+    assert!(dir.cli(&list, true).contains("3 of 3 answers shown."));
     let shown = place("14 minutes", "before");
     assert!(follow(&dir, &shown, "Open one with ").contains("\nAnswer before\n"));
     let first = dir.cli(
