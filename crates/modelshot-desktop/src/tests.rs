@@ -4,7 +4,7 @@ use egui::{
 };
 use std::fs;
 
-mod connect;
+pub(super) mod connect;
 mod forms;
 mod layout;
 mod reading;

@@ -394,10 +394,7 @@ impl App {
                         // In its own column, so a second line stays beside the button.
                         ui.vertical(|ui| {
                             ui.add_space(6.);
-                            hint(
-                                ui,
-                                "Remembers this form. Permissions and keys are never saved.",
-                            );
+                            hint(ui, "Remembers this form, without its permissions or keys.");
                         });
                     });
                 }

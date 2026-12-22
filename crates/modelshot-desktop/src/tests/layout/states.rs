@@ -9,6 +9,8 @@ use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
     Review, Status, Verdict, case_seed, judge_prompt,
 };
+
+use crate::tests::connect::State;
 use modelshot_engine::catalog::Trouble;
 
 /// Every way a request can end without a complete answer.
@@ -509,6 +511,59 @@ fn forms_and_plans() -> Vec<Screen> {
             keyed(app);
             let answer = Err(Trouble::Forbidden.into());
             app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen("new, saving a key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Saving);
+        }),
+        screen("new, saved key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Saved);
+        }),
+        screen(
+            "new, saved key in plain text",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                keyed(app);
+                app.connections.keep(Provider::Openrouter, State::Readable);
+            },
+        ),
+        screen("new, earlier saved key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Earlier);
+        }),
+        screen("new, locked store", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.connections.keep(Provider::Openrouter, State::Locked);
+        }),
+        screen(
+            "new, store without a password",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                keyed(app);
+                app.connections.keep(Provider::Openrouter, State::Refused);
+            },
+        ),
+        screen("new, no password store", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.store = None;
+        }),
+        screen("review, saved key", "Capture snapshot", |_, app, _| {
+            keyed(app);
+            app.page = Page::Confirm { schedule: false };
+            app.connections.keep(Provider::Openrouter, State::Readable);
+        }),
+        screen("review, locked store", "Capture snapshot", |_, app, _| {
+            hosted(app);
+            app.page = Page::Confirm { schedule: false };
+            app.connections.keep(Provider::Openrouter, State::Locked);
         }),
         screen("review, refused key", "Capture snapshot", |_, app, _| {
             keyed(app);

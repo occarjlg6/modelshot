@@ -281,6 +281,27 @@ impl Home {
         Ok(())
     }
 
+    /// The providers whose key a person asked to keep in the password store of
+    /// the system. Names only, so nobody has to open that store to find out.
+    pub fn kept_keys(&self) -> Vec<Provider> {
+        let read = read_bounded(&self.kept_keys_path(), 4096).ok();
+        read.and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn kept_keys_path(&self) -> PathBuf {
+        self.0.join("kept-keys.json")
+    }
+
+    pub fn save_kept_keys(&self, providers: &[Provider]) -> Result<(), Error> {
+        private_dir(&self.0)?;
+        let stamp = format!("kept-keys-{}-{}.tmp", std::process::id(), now_ms()?);
+        let temp = self.0.join(stamp);
+        write_new(&temp, &serde_json::to_vec(providers)?)?;
+        fs::rename(temp, self.kept_keys_path())?;
+        Ok(())
+    }
+
     pub fn save(&self, record: &Record, custom: Option<&Path>) -> Result<PathBuf, Error> {
         ensure_private(record.run())?;
         let target = match custom {

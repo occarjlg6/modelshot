@@ -19,6 +19,7 @@ mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
+mod vault;
 mod view;
 mod widgets;
 
@@ -281,12 +282,13 @@ impl App {
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
+        let connections = connect::Connections::new(&home);
         let mut app = Self {
             window_check: None,
             home,
             history,
             editor,
-            connections: Default::default(),
+            connections,
             draft: None,
             library: Default::default(),
             preferences_issue,
@@ -919,7 +921,11 @@ impl eframe::App for App {
 
 impl App {
     fn tick(&mut self, ctx: &egui::Context) {
-        self.connections.poll();
+        let loaded = self.connections.poll(ctx);
+        if loaded.contains(&self.editor.provider) {
+            // A permission was given for the key that was there.
+            self.editor.clear_permissions();
+        }
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
             self.timer = None;

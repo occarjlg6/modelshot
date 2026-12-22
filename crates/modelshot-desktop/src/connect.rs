@@ -1,9 +1,12 @@
 //! The keys of the hosted providers and the models a provider offers.
 //!
 //! A key is entered where its provider is chosen. It stays in memory, bound to
-//! that provider, until it is removed or the application closes. No page
-//! writes it anywhere. A model list is asked for by a press of its button and
-//! by nothing else, and it carries no question of a benchmark.
+//! that provider, until it is removed or the application closes. It outlives
+//! that only if the person ticks the box beside it, and then in the password
+//! store of the system, never in a file of Modelshot. A model list is asked
+//! for by a press of its button and by nothing else, and it carries no question
+//! of a benchmark.
+use super::vault::{Found, Store};
 use super::*;
 use crate::icons::{self, Icon};
 use eframe::egui::{
@@ -34,6 +37,11 @@ type Answer = std::result::Result<Catalog, Error>;
 
 pub(super) struct Connections {
     all: BTreeMap<Provider, Connection>,
+    home: Home,
+    /// Where a key can be kept, if this system has such a place.
+    pub store: Option<Arc<dyn Store>>,
+    /// The kept keys were asked for. Nothing asks when none is kept.
+    opened: bool,
     /// Providers with a key in the environment, which cannot change while the
     /// application runs.
     pub environment: Vec<Provider>,
@@ -47,11 +55,51 @@ struct Connection {
     endpoint: String,
     /// A list came in and has not been shown yet.
     arrived: bool,
+    /// The provider refused the key and the field does not show it yet.
+    refused: bool,
     open: bool,
     /// Narrow the open list to what was typed since it opened.
     typed: bool,
     /// The row the keyboard is on.
     index: Option<usize>,
+    kept: Kept,
+    work: Option<Work>,
+    /// What the password store could not do.
+    trouble: Option<String>,
+}
+
+/// What the password store of the system has for a provider.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Kept {
+    #[default]
+    Nothing,
+    /// The key in the field.
+    This { readable: bool },
+    /// A key from before the field was edited.
+    Earlier,
+    /// It cannot be read before the store is unlocked.
+    Locked,
+}
+
+/// A call to the password store, which can wait for a password.
+struct Work {
+    order: Order,
+    done: mpsc::Receiver<Done>,
+    /// The key was edited since.
+    edited: bool,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Order {
+    Keep,
+    Open { unlock: bool },
+    Forget,
+}
+
+enum Done {
+    Kept(std::result::Result<(), vault::Trouble>),
+    Found(std::result::Result<Found, vault::Trouble>),
+    Forgotten(std::result::Result<(), vault::Trouble>),
 }
 
 #[derive(Default)]
@@ -82,6 +130,7 @@ impl Connection {
     fn fold(&mut self) {
         self.open = false;
         self.arrived = false;
+        self.refused = false;
     }
 
     fn receive(&mut self, provider: Provider, answer: Answer) {
@@ -90,11 +139,14 @@ impl Connection {
                 self.arrived = true;
                 List::Known(catalog)
             }
-            Err(e) => List::Failed {
-                key: provider.remote()
-                    && matches!(e, Error::Catalog(Trouble::Key) | Error::MissingKey(_)),
-                text: trouble(provider, &self.endpoint, &e),
-            },
+            Err(e) => {
+                self.refused = provider.remote()
+                    && matches!(e, Error::Catalog(Trouble::Key) | Error::MissingKey(_));
+                List::Failed {
+                    key: self.refused,
+                    text: trouble(provider, &self.endpoint, &e),
+                }
+            }
         };
     }
 }
@@ -106,18 +158,24 @@ struct Typed {
     entered: bool,
 }
 
-impl Default for Connections {
-    fn default() -> Self {
+impl Connections {
+    pub fn new(home: &Home) -> Self {
         let mut environment = HOSTED.to_vec();
         environment.retain(|provider| key_in_environment(*provider));
+        // A test never reaches the passwords of whoever runs it.
+        #[cfg(test)]
+        let store: Option<Arc<dyn Store>> = Some(Arc::new(tests::connect::Fake::default()));
+        #[cfg(not(test))]
+        let store = vault::system();
         Self {
             all: BTreeMap::new(),
+            home: home.clone(),
+            store,
+            opened: false,
             environment,
         }
     }
-}
 
-impl Connections {
     fn of(&mut self, provider: Provider) -> &mut Connection {
         self.all.entry(provider).or_default()
     }
@@ -156,12 +214,37 @@ impl Connections {
     pub fn enter(&mut self, provider: Provider, key: &str) {
         let connection = self.of(provider);
         connection.key = Zeroizing::new(key.to_owned());
-        connection.forget_list();
+        connection.edited();
     }
 
     #[cfg(test)]
     pub fn answer(&mut self, provider: Provider, answer: Answer) {
         self.of(provider).receive(provider, answer);
+    }
+
+    /// Put a provider in a state of the password store that takes a while, or
+    /// a failure, to reach.
+    #[cfg(test)]
+    pub fn keep(&mut self, provider: Provider, state: tests::connect::State) {
+        use tests::connect::State;
+        let connection = self.of(provider);
+        let (sender, done) = mpsc::channel();
+        match state {
+            State::Saving => {
+                // Never answers, and never hangs up either.
+                std::mem::forget(sender);
+                connection.work = Some(Work {
+                    order: Order::Keep,
+                    done,
+                    edited: false,
+                });
+            }
+            State::Saved => connection.kept = Kept::This { readable: false },
+            State::Readable => connection.kept = Kept::This { readable: true },
+            State::Earlier => connection.kept = Kept::Earlier,
+            State::Locked => connection.kept = Kept::Locked,
+            State::Refused => connection.trouble = Some(unkept(vault::Trouble::Readable)),
+        }
     }
 
     /// Close what floats when the page or the provider changes. A request on
@@ -175,8 +258,16 @@ impl Connections {
         }
     }
 
-    /// Take in the lists that arrived since the last frame.
-    pub fn poll(&mut self) {
+    /// Take in what arrived since the last frame. Returns the providers that
+    /// got a key they did not have before.
+    pub fn poll(&mut self, ctx: &egui::Context) -> Vec<Provider> {
+        if !std::mem::replace(&mut self.opened, true) {
+            for provider in self.home.kept_keys() {
+                if provider.remote() {
+                    self.order(ctx, provider, Order::Open { unlock: false });
+                }
+            }
+        }
         for (provider, connection) in &mut self.all {
             let List::Asking { answer, .. } = &connection.list else {
                 continue;
@@ -188,6 +279,82 @@ impl Connections {
             };
             connection.receive(*provider, answer);
         }
+        let mut done = Vec::new();
+        for (provider, connection) in &mut self.all {
+            let Some(work) = &connection.work else {
+                continue;
+            };
+            let result = match work.done.try_recv() {
+                Ok(result) => result,
+                Err(mpsc::TryRecvError::Empty) => continue,
+                Err(mpsc::TryRecvError::Disconnected) => match work.order {
+                    Order::Keep => Done::Kept(Err(vault::Trouble::Refused)),
+                    Order::Open { .. } => Done::Found(Err(vault::Trouble::Refused)),
+                    Order::Forget => Done::Forgotten(Err(vault::Trouble::Refused)),
+                },
+            };
+            let edited = work.edited;
+            connection.work = None;
+            done.push((*provider, connection.settle(result, edited)));
+        }
+        for (provider, _) in &done {
+            // The note follows what the store has, whatever just happened.
+            if self.of(*provider).kept == Kept::Nothing {
+                let _ = self.note(*provider, false);
+            }
+        }
+        done.retain(|(_, loaded)| *loaded);
+        done.into_iter().map(|(provider, _)| provider).collect()
+    }
+
+    /// Write down whether the store has a key of this provider, so that it is
+    /// only ever opened for a person who asked for that.
+    fn note(&self, provider: Provider, kept: bool) -> std::result::Result<(), Error> {
+        let mut all = self.home.kept_keys();
+        if all.contains(&provider) == kept {
+            return Ok(());
+        }
+        all.retain(|other| *other != provider);
+        if kept {
+            all.push(provider);
+        }
+        self.home.save_kept_keys(&all)
+    }
+
+    /// Hand something to the password store, on a thread of its own.
+    fn order(&mut self, ctx: &egui::Context, provider: Provider, order: Order) {
+        let Some(store) = self.store.clone() else {
+            return;
+        };
+        let connection = self.of(provider);
+        if connection.work.is_some() {
+            return;
+        }
+        connection.trouble = None;
+        let key = Zeroizing::new(connection.key.trim().to_owned());
+        // Noted before it is kept, so that a key can never be left behind in
+        // the store without Modelshot knowing.
+        if order == Order::Keep && self.note(provider, true).is_err() {
+            self.of(provider).trouble =
+                Some("The data folder cannot be written, so the key was not saved.".into());
+            return;
+        }
+        let (sender, done) = mpsc::channel();
+        self.of(provider).work = Some(Work {
+            order,
+            done,
+            edited: false,
+        });
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let result = match order {
+                Order::Keep => Done::Kept(store.keep(provider, &key)),
+                Order::Open { unlock } => Done::Found(store.find(provider, unlock)),
+                Order::Forget => Done::Forgotten(store.forget(provider)),
+            };
+            let _ = sender.send(result);
+            ctx.request_repaint();
+        });
     }
 
     /// Ask for the models of a provider. Only a press of the button or Enter
@@ -216,7 +383,12 @@ impl Connections {
     }
 
     /// The key of a hosted provider and what is known about it.
-    fn key_ui(&mut self, ui: &mut Ui, provider: Provider, focus: bool) -> Typed {
+    ///
+    /// `offer` adds the box that keeps it. The review leaves it out, so that
+    /// the only box to tick there is the one that allows the run.
+    fn key_ui(&mut self, ui: &mut Ui, provider: Provider, focus: bool, offer: bool) -> Typed {
+        let store = self.store.is_some();
+        let mut order = None;
         let Some(variable) = key_name(provider) else {
             return Typed::default();
         };
@@ -254,6 +426,16 @@ impl Connections {
             });
             // Nothing keeps earlier versions of a key.
             field.state.clear_undoer();
+            let elsewhere = ui.memory(|m| m.focused()).is_some_and(|other| other != id);
+            if entered && flaw.is_some()
+                || std::mem::take(&mut connection.refused) && refused && !elsewhere
+            {
+                // The next key replaces the one that did not work.
+                let end = egui::text::CCursor::new(connection.key.chars().count());
+                let all = egui::text::CCursorRange::two(egui::text::CCursor::default(), end);
+                field.state.cursor.set_char_range(Some(all));
+                field.response.request_focus();
+            }
             field.state.store(ui.ctx(), id);
             if focus {
                 field.response.request_focus();
@@ -261,7 +443,7 @@ impl Connections {
             result.changed = field.response.changed();
             result.entered = entered;
             if result.changed {
-                connection.forget_list();
+                connection.edited();
             }
             let typed = !connection.key.trim().is_empty();
             let mut remove = false;
@@ -285,8 +467,17 @@ impl Connections {
                             size::SMALL,
                             c.good,
                         ));
-                    } else if typed || !environment {
-                        small(ui, "Kept in memory until you close Modelshot. Never saved.");
+                    } else if matches!(connection.kept, Kept::This { .. }) {
+                        small(ui, "Your saved key. It is sent to this provider only.");
+                    } else if typed || !environment && connection.kept != Kept::Locked {
+                        small(
+                            ui,
+                            if store {
+                                "Kept in memory until you close Modelshot."
+                            } else {
+                                "Kept in memory until you close Modelshot. Never saved."
+                            },
+                        );
                     } else {
                         small(ui, "Paste another key to use it in this session instead.");
                     }
@@ -294,11 +485,23 @@ impl Connections {
                 |ui| remove = typed && action(ui, "Remove key").clicked(),
             );
             if remove {
+                // Whoever removes a key expects no copy of it to stay.
+                order = (connection.kept != Kept::Nothing).then_some(Order::Forget);
                 connection.key = Default::default();
-                connection.forget_list();
+                connection.edited();
                 result.changed = true;
             }
+            let locked = connection.kept == Kept::Locked && !typed;
+            let ask = offer && (typed || !environment || connection.kept != Kept::Nothing);
+            if store && (connection.work.is_some() || locked || ask) {
+                let usable = self::flaw(provider, &connection.key).is_none();
+                order = order.or(connection.keep_ui(ui, usable));
+            }
         });
+        if let Some(order) = order {
+            let ctx = ui.ctx().clone();
+            self.order(&ctx, provider, order);
+        }
         result
     }
 
@@ -353,6 +556,149 @@ impl Connections {
 }
 
 impl Connection {
+    /// The key in the field is another one from here on.
+    fn edited(&mut self) {
+        self.forget_list();
+        self.trouble = None;
+        if let Some(work) = &mut self.work {
+            work.edited = true;
+        }
+        if matches!(self.kept, Kept::This { .. }) {
+            self.kept = Kept::Earlier;
+        }
+    }
+
+    /// Take in what the password store did. Returns whether it gave a key.
+    fn settle(&mut self, done: Done, edited: bool) -> bool {
+        match done {
+            Done::Kept(Ok(())) if edited => self.kept = Kept::Earlier,
+            Done::Kept(Ok(())) => self.kept = Kept::This { readable: false },
+            Done::Found(Ok(Found::Key { key, readable })) => {
+                if !self.key.trim().is_empty() {
+                    self.kept = Kept::Earlier;
+                    return false;
+                }
+                self.key = key;
+                self.forget_list();
+                self.kept = Kept::This { readable };
+                return true;
+            }
+            Done::Found(Ok(Found::Locked)) => self.kept = Kept::Locked,
+            Done::Found(Ok(Found::Nothing)) | Done::Forgotten(Ok(())) => {
+                self.kept = Kept::Nothing;
+            }
+            Done::Kept(Err(trouble)) => self.trouble = Some(unkept(trouble)),
+            Done::Found(Err(trouble)) => {
+                self.kept = Kept::Locked;
+                self.trouble = Some(unread(trouble));
+            }
+            Done::Forgotten(Err(_)) => {
+                self.trouble = Some(format!(
+                    "The saved copy could not be deleted. Look for Modelshot in {STORE} to delete it."
+                ));
+            }
+        }
+        false
+    }
+
+    /// The box that keeps the key after the application closes, and the only
+    /// way to do so. It starts empty.
+    fn keep_ui(&mut self, ui: &mut Ui, usable: bool) -> Option<Order> {
+        let mut order = None;
+        let typed = !self.key.trim().is_empty();
+        if let Some(work) = &self.work {
+            line(ui, 18., |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                ui.add(egui::Spinner::new().size(13.).color(colors(ui).accent));
+                small(
+                    ui,
+                    match work.order {
+                        Order::Keep => "Saving the key. Your system may ask for your password.",
+                        Order::Open { .. } => {
+                            "Reading your saved key. Your system may ask for your password."
+                        }
+                        Order::Forget => "Deleting the saved key…",
+                    },
+                );
+            });
+            return None;
+        }
+        if self.kept == Kept::Locked && !typed {
+            egui::Sides::new().height(18.).shrink_left().wrap().show(
+                ui,
+                |ui| match &self.trouble {
+                    Some(trouble) => problem(ui, trouble),
+                    None => {
+                        small(ui, "Your key is saved. The password store is locked.");
+                    }
+                },
+                |ui| {
+                    let text = if self.trouble.is_some() {
+                        "Try again"
+                    } else {
+                        "Unlock"
+                    };
+                    if action(ui, text).clicked() {
+                        order = Some(Order::Open { unlock: true });
+                    }
+                },
+            );
+            return order;
+        }
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 7.;
+            let before = matches!(self.kept, Kept::This { .. });
+            let mut keep = before;
+            // The review has a narrow column, where the text needs two lines.
+            ui.vertical(|ui| {
+                ui.set_max_width(ui.available_width() - 23.);
+                ui.add_enabled_ui(typed && usable, |ui| {
+                    ui.checkbox(&mut keep, "Remember this key on this computer");
+                });
+            });
+            explain(ui, PROTECTION);
+            if keep != before {
+                order = Some(if keep { Order::Keep } else { Order::Forget });
+            }
+        });
+        if let Some(trouble) = &self.trouble {
+            problem(ui, trouble);
+            return order;
+        }
+        match self.kept {
+            Kept::Nothing => {
+                small(
+                    ui,
+                    format!("Your choice. If you tick it, {STORE} keeps the key encrypted."),
+                );
+            }
+            Kept::This { readable: false } => {
+                small(ui, format!("Encrypted in {STORE}. Untick it to delete it."));
+            }
+            Kept::This { readable: true } => problem(
+                ui,
+                "Your password store has no password any more, so its file shows this key. Untick it to delete it.",
+            ),
+            Kept::Earlier | Kept::Locked => {
+                egui::Sides::new().height(18.).shrink_left().wrap().show(
+                    ui,
+                    |ui| {
+                        small(
+                            ui,
+                            "An earlier key is still saved. Tick the box to replace it.",
+                        )
+                    },
+                    |ui| {
+                        if action(ui, "Delete it").clicked() {
+                            order = Some(Order::Forget);
+                        }
+                    },
+                );
+            }
+        }
+        order
+    }
+
     /// The text field and, once a list is known, the list that opens below it.
     fn field(
         &mut self,
@@ -786,6 +1132,53 @@ fn flaw(provider: Provider, typed: &str) -> Option<String> {
         .then(|| "This is not a whole key. Copy it again, without spaces.".into())
 }
 
+/// The place that keeps a key, in the middle of a sentence.
+const STORE: &str = if cfg!(windows) {
+    "Windows Credential Manager"
+} else {
+    "the password store of your system"
+};
+
+/// What keeping a key protects from, and what it does not.
+const PROTECTION: &str = if cfg!(windows) {
+    "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
+     Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
+     your disk or a backup. It does not protect it from a program that runs with your account, \
+     which can ask for it as Modelshot does. Leave it off on an account you share.\n\nUntick it to \
+     delete the saved copy."
+} else {
+    "Off until you tick it. The password store of your system, such as GNOME Keyring, then keeps \
+     the key, encrypted with your password. Modelshot never writes it to a file of its own. It \
+     first tries the store with a made-up value and saves nothing if that can be read in the \
+     files.\n\nThis protects the key if someone gets your disk or a backup. It does not protect it \
+     from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
+     off on an account you share.\n\nUntick it to delete the saved copy."
+};
+
+/// Why a key was not kept. It stays in memory in every case.
+fn unkept(trouble: vault::Trouble) -> String {
+    match trouble {
+        vault::Trouble::Missing => {
+            "No password store answers on this computer, so the key was not saved."
+        }
+        vault::Trouble::Locked => "The password store stayed locked, so the key was not saved.",
+        vault::Trouble::Readable => {
+            "Your password store has no password, so it would keep the key as readable text. The key was not saved."
+        }
+        vault::Trouble::Refused => "The password store did not accept the key. It was not saved.",
+    }
+    .into()
+}
+
+fn unread(trouble: vault::Trouble) -> String {
+    match trouble {
+        vault::Trouble::Missing => "Your key is saved, but no password store answers.",
+        vault::Trouble::Locked => "The password store stayed locked.",
+        _ => "Your saved key could not be read.",
+    }
+    .into()
+}
+
 /// What went wrong with a list and what to do about it.
 fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
     let name = match provider {
@@ -847,12 +1240,13 @@ impl App {
     /// The key field on its own, for the pages that do not choose a model.
     pub(super) fn key_ui(&mut self, ui: &mut Ui, focus: bool) {
         let provider = self.editor.provider;
-        let typed = self.connections.key_ui(ui, provider, focus);
+        let review = matches!(self.page, Page::Confirm { .. });
+        let typed = self.connections.key_ui(ui, provider, focus, !review);
         if typed.changed {
             // A permission was given for the key that was there.
             self.editor.clear_permissions();
         }
-        if typed.entered && !matches!(self.page, Page::Confirm { .. }) {
+        if typed.entered && !review {
             let ctx = ui.ctx().clone();
             if self.connections.ready(provider) {
                 self.connections.ask(&ctx, provider, "");

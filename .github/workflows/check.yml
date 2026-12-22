@@ -23,6 +23,17 @@ jobs:
       - run: cargo +stable fmt --all --check
       - run: python3 scripts/ci.py cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
       - run: python3 scripts/ci.py cargo +stable test --workspace --frozen
+      # Ordinary tests never open the passwords of whoever runs them. These two
+      # keep a made-up key in the store of the disposable runner and delete it.
+      - name: Keep and delete a made-up key in GNOME Keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y gnome-keyring dbus
+          dbus-run-session -- sh -c 'printf synthetic | gnome-keyring-daemon --unlock --components=secrets && python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store'
+      - name: Keep and delete a made-up key in Windows Credential Manager
+        if: runner.os == 'Windows'
+        run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store
       - name: Check native desktop startup on manual runs
         if: "!cancelled() && github.event_name == 'workflow_dispatch' && runner.os != 'Linux'"
         env:
