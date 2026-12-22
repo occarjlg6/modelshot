@@ -688,7 +688,8 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
         "Rebuild index",
         "Max requests",
     ] {
-        assert!(!home.contains(text), "{home}");
+        // Sentences may use these words, but no control is named so.
+        assert!(home.lines().all(|line| line != text), "{home}");
     }
     click(&mut app, &ctx, "New snapshot");
     let form = visible(&mut app, &ctx);
@@ -806,7 +807,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
         summary.contains("2 of 6 Replay questions scored lower") && summary.contains("Simulated"),
         "{summary}"
     );
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
     let first = visible(&mut app, &ctx);
     assert!(!first.contains("Question details") && !first.contains("Aggregate only"));
@@ -857,7 +858,7 @@ fn lost_grades_are_separate_from_score_losses() {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
     }
     assert!(!screen.contains("scored lower"), "{screen}");
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     let changed = visible(&mut app, &ctx);
     assert_eq!(changed.matches("Newly ungraded").count(), 2, "{changed}");
     // Nothing fell below full credit, so that list is not even offered.
@@ -1127,7 +1128,7 @@ fn comparison_states_reliability_beside_the_observed_change() {
     // The statistical reading sits next to the scores, not behind a menu,
     // and a simulated comparison says so in words.
     for text in [
-        "How sure is this?",
+        "Exact test",
         "Inconclusive",
         // A p value counts splits at least as uneven, not this one alone.
         "2 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 50% of the time (p\u{a0}=\u{a0}0.5000).",

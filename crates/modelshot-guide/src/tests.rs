@@ -229,11 +229,11 @@ fn a_question_finds_its_section() {
     let asked = [
         ("where do I put my api key?", "API key"),
         ("is my data private", "Private information"),
-        ("how do I stop a run", "A run in progress"),
+        ("how do I stop a run", "Run progress"),
         ("what is a replay", "Replay score"),
         ("snapshot I/O failed", "A file does not open"),
         ("docker container", "Code execution"),
-        ("import excel", "Import a benchmark"),
+        ("import excel", "Import from a spreadsheet"),
         ("dark mode", "Theme"),
         ("font size", "Text size"),
         ("make letters bigger", "Text size"),
@@ -243,7 +243,7 @@ fn a_question_finds_its_section() {
         ("backup", "Back up or move your data"),
         ("write my own questions", "New benchmark"),
         ("claude", "Provider"),
-        ("p-value", "How sure a comparison is"),
+        ("p-value", "Interpreting score changes"),
         ("exit code", "Command line basics"),
     ];
     let mut missed = Vec::new();

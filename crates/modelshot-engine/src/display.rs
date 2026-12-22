@@ -293,7 +293,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         Status::Timeout => ("Timeout", "The model did not answer in time."),
         Status::RateLimited => (
             "Rate limited",
-            "The provider turned the request away because of its rate limit.",
+            "The provider’s rate limit rejected the request.",
         ),
         Status::TransportError => (
             "Transport error",
@@ -313,7 +313,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::NotSent => (
             "Not sent",
-            "Not sent, because Modelshot gave up after earlier failures.",
+            "Not sent, because the run stopped after earlier failures.",
         ),
         Status::CredentialBlocked => (
             "Discarded",

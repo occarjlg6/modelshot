@@ -40,7 +40,7 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
     click(&mut app, &ctx, "New benchmark");
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     for _ in 0..2 {
         click(&mut app, &ctx, "Benchmarks");
         let page = visible(&mut app, &ctx);
@@ -398,7 +398,7 @@ fn a_local_server_is_never_presented_as_private() {
         for _ in 0..2 {
             // Modelshot cannot know what a separate program does next.
             let page = visible(&mut app, &ctx);
-            assert!(page.contains("could pass prompts on"), "{page}");
+            assert!(page.contains("can forward prompts"), "{page}");
             assert!(!page.contains("Stays on this computer"), "{page}");
             if app.page == Page::New {
                 click(&mut app, &ctx, "Review snapshot");

@@ -83,7 +83,7 @@ impl egui::DroppedFile for Fallen {
 
 fn write(app: &mut App, ctx: &Context) {
     app.write_benchmark();
-    click(app, ctx, "Change a finished example");
+    click(app, ctx, "Edit an example");
     app.library.draft.as_mut().unwrap().content.name = "Mine".into();
 }
 
@@ -156,7 +156,7 @@ fn text_on_the_spreadsheet_page_is_not_lost_either() {
     // The way back asks as well, on the same page.
     click(&mut app, &ctx, "Back");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Leave without saving?"), "{page}");
+    assert!(page.contains("Discard unsaved changes?"), "{page}");
     assert!(page.contains("2 questions found"), "{page}");
     click(&mut app, &ctx, "Keep editing");
     click(&mut app, &ctx, "Add 2 questions");
@@ -177,7 +177,7 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     let mut app = w.app();
     let ctx = test_context();
     app.write_benchmark();
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     click(&mut app, &ctx, "Paste from a spreadsheet");
     frame(&mut app, &ctx, vec![]);
     let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
@@ -187,7 +187,7 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     let waiting = "2 pasted questions are not added yet.";
     assert!(visible(&mut app, &ctx).contains(waiting));
     click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    assert!(visible(&mut app, &ctx).contains("Discard unsaved changes?"));
     click(&mut app, &ctx, "Keep editing");
     assert!(stays(&mut app, &ctx));
     click(&mut app, &ctx, "Keep it open");
@@ -199,7 +199,7 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     draft.content.questions[0].versions[0].reference = "Madrid".into();
     click(&mut app, &ctx, "Save benchmark");
     let page = visible(&mut app, &ctx);
-    let left = format!("1 thing left before it can be saved. {waiting}");
+    let left = format!("1 problem to fix before saving. {waiting}");
     assert!(page.contains(&left), "{page}");
     assert!(app.home.library().unwrap().is_empty());
 
@@ -234,15 +234,15 @@ fn adding_the_rows_answers_the_question_whether_to_leave() {
     let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
     frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
     click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    assert!(visible(&mut app, &ctx).contains("Discard unsaved changes?"));
     click(&mut app, &ctx, "Add 2 questions");
-    assert!(!visible(&mut app, &ctx).contains("Leave without saving?"));
+    assert!(!visible(&mut app, &ctx).contains("Discard unsaved changes?"));
     // Save shows what is missing, also after a way back that was not taken.
     click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    assert!(visible(&mut app, &ctx).contains("Discard unsaved changes?"));
     click(&mut app, &ctx, "Save benchmark");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("1 thing left"), "{page}");
+    assert!(page.contains("1 problem to fix"), "{page}");
 }
 
 #[test]
@@ -460,7 +460,7 @@ fn a_judgment_in_progress_is_kept_until_it_is_let_go() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("It forgets the second bus."), "{page}");
     assert!(
-        page.contains("Save or cancel this review, then drop the file again."),
+        page.contains("Save or cancel the review of the answer, then drop the file again."),
         "{page}"
     );
     assert!(app.library.draft.is_none());
@@ -485,10 +485,7 @@ fn a_publication_that_someone_began_is_not_lost_in_silence() {
     app.page = Page::Snapshots;
     assert!(stays(&mut app, &ctx));
     let page = visible(&mut app, &ctx);
-    assert!(
-        page.contains("A publication you began is not sent yet."),
-        "{page}"
-    );
+    assert!(page.contains("You have an unsent publication."), "{page}");
     click(&mut app, &ctx, "Keep it open");
     app.publish(pack);
     let form = app.market.desk.form.as_ref().unwrap();
@@ -545,7 +542,7 @@ fn whoever_was_writing_goes_on_once_the_question_is_answered() {
     let mut app = w.app();
     let ctx = test_context();
     app.write_benchmark();
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     let mut written = String::new();
     let mut go_on = |app: &mut App, letter: &str| {
         for _ in 0..3 {
@@ -584,7 +581,7 @@ fn the_key_that_answers_the_question_presses_nothing_else() {
     let mut app = w.app();
     let ctx = test_context();
     app.write_benchmark();
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![Input::Text("a".into())]);
     // The keyboard is on the way back, and Enter would leave the draft.
@@ -621,7 +618,7 @@ fn the_key_that_answers_the_question_presses_nothing_else() {
     frame(&mut app, &ctx, vec![]);
     assert_eq!(ctx.memory(|m| m.focused()), control);
     let page = visible(&mut app, &ctx);
-    assert!(app.library.draft.is_some() && !page.contains("Leave without saving?"));
+    assert!(app.library.draft.is_some() && !page.contains("Discard unsaved changes?"));
 }
 
 #[test]

@@ -783,7 +783,7 @@ impl Editor {
             }
             None => hint(
                 ui,
-                t!("More questions take longer, and make small changes easier to notice."),
+                t!("Larger benchmarks take longer and detect smaller changes."),
             ),
         }
         pick

@@ -564,14 +564,11 @@ fn delete_question(given: &Given) -> String {
     let name = &given.name;
     if given.hidden {
         t!(
-            "Delete the text of your rating of {name}? It cannot be brought back.",
+            "Delete your comment on {name}? This cannot be undone.",
             name
         )
     } else {
-        t!(
-            "Delete your rating of {name}? It cannot be brought back.",
-            name
-        )
+        t!("Delete your rating of {name}? This cannot be undone.", name)
     }
 }
 
@@ -777,7 +774,7 @@ impl App {
                         version
                     ),
                     _ => t!(
-                        "{benchmark} {version} was sent. It appears once a person has looked at it.",
+                        "{benchmark} {version} was sent. It is published after a moderator reviews it.",
                         benchmark = name,
                         version
                     ),
@@ -841,7 +838,7 @@ impl App {
                     (Some(_), false) => t!("Your rating is public."),
                     (None, false) => t!("Your rating is deleted."),
                     (Some(_), true) => t!("Your rating stays hidden."),
-                    (None, true) => t!("The text of your rating is deleted."),
+                    (None, true) => t!("Your comment is deleted."),
                 };
                 told = Some(text.into());
             }
@@ -849,7 +846,7 @@ impl App {
                 if desk.about == name {
                     desk.complaint = Default::default();
                 }
-                told = Some(t!("Thank you. A moderator will look at it.").into());
+                told = Some(t!("Report sent. A moderator will review it.").into());
             }
             (Task::Unreport(_), _) => desk.refresh(),
             (Task::SignOut(true), _) => {
@@ -971,10 +968,7 @@ impl App {
                 );
                 ui.horizontal(|ui| {
                     ui.add(egui::Spinner::new().size(15.).color(c.accent));
-                    hint(
-                        ui,
-                        t!("This page goes on by itself once you have entered it."),
-                    );
+                    hint(ui, t!("The page continues after you enter the code."));
                 });
                 small(ui, DEVICE_PAGE);
             } else {
@@ -982,7 +976,7 @@ impl App {
                 written(
                     ui,
                     t!(
-                        "An account lets you publish your own benchmarks and rate those of others. Finding and downloading them never needs one."
+                        "An account is required to publish and rate benchmarks, but not to find or download them."
                     ),
                 );
                 ui.add_space(space::S);
@@ -993,14 +987,14 @@ impl App {
                 );
                 fact(
                     ui,
-                    t!("The marketplace learns"),
+                    t!("Data shared with the marketplace"),
                     t!(
                         "Your GitHub name and number, and when you joined. It asks for no permission."
                     ),
                 );
                 fact(
                     ui,
-                    t!("Others see"),
+                    t!("Visible to others"),
                     t!(
                         "Your GitHub name beside what you publish and rate. Moderators also see it beside what you report."
                     ),
@@ -1160,7 +1154,7 @@ impl App {
                         }
                         if sure.as_ref() == Some(&task) {
                             let text = t!(
-                                "Withdraw version {version} of {title}? Nobody can download this version any longer, but copies that people have stay with them. A version that was public cannot be used again.",
+                                "Withdraw version {version} of {title}? It can no longer be downloaded, but existing copies remain. A published version number cannot be reused.",
                                 version = mine.version,
                                 title = mine.title
                             );
@@ -1187,7 +1181,7 @@ impl App {
                         let (name, text) = (&given.name, &given.text);
                         let label = match (given.hidden, text.is_empty()) {
                             (false, _) => Some(t!("Delete…")),
-                            (true, false) => Some(t!("Delete its text…")),
+                            (true, false) => Some(t!("Delete comment…")),
                             (true, true) => None,
                         };
                         if item(ui, salt, name, text, state, label, ready) {
@@ -1284,7 +1278,7 @@ impl App {
                     if delete.inner.about(ui, Topic::Account).clicked() {
                         sure = Some(Task::Leave);
                     }
-                    privacy = quiet(ui, t!("What remains after that"))
+                    privacy = quiet(ui, t!("What is kept"))
                         .about(ui, Topic::Account)
                         .clicked();
                 });
@@ -1389,9 +1383,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                t!(
-                    "Anyone will be able to read, download and rate it. Modelshot sends this benchmark and nothing else."
-                ),
+                t!("Anyone can read, download and rate it. Modelshot sends only this benchmark."),
             );
             if let Some(problem) = &desk.problem {
                 callout_with(ui, Tone::Bad, &told(problem), |ui| {
@@ -1433,7 +1425,7 @@ impl App {
                                 help::explains(ui, ui.min_rect(), Topic::Publish);
                             });
                         if let Some(pack) = &form.pack {
-                            read = secondary(ui, t!("Read all questions")).clicked();
+                            read = secondary(ui, t!("View all questions")).clicked();
                             let count = pack.families.len();
                             trailing(ui, plural!(count, "1 question", "{n} questions"));
                         }
@@ -1455,7 +1447,7 @@ impl App {
                     hint(
                         ui,
                         t!(
-                            "The first benchmark of an account appears once a person has looked at it."
+                            "The first benchmark of each account is published after a moderator reviews it."
                         ),
                     );
                 }
@@ -1762,13 +1754,13 @@ impl Form {
                 problem(ui, &say(text));
             }
         };
-        section(ui, t!("How people find it"));
+        section(ui, t!("Listing"));
         field(ui, t!("Title"), |ui| {
             let value = &mut listing.title;
             checked(ui, wrong(Part::Title).is_none(), |ui| ui.add(wide(value)));
             under(ui, Part::Title);
         });
-        field(ui, t!("What it tests, in one or two sentences"), |ui| {
+        field(ui, t!("Description"), |ui| {
             let value = &mut listing.summary;
             checked(ui, wrong(Part::Summary).is_none(), |ui| {
                 // One paragraph that wraps.
@@ -1810,7 +1802,7 @@ impl Form {
             );
         }
 
-        section(ui, t!("Credits and reuse"));
+        section(ui, t!("Credits and license"));
         if let Some(manifest) = &mut listing.pack.manifest {
             field(ui, t!("Author, shown to everyone"), |ui| {
                 checked(ui, wrong(Part::Author).is_none(), |ui| {
@@ -1824,7 +1816,7 @@ impl Form {
                 ui.checkbox(
                     &mut self.own,
                     t!(
-                        "This is my own work, so leave out its earlier author, {author}.",
+                        "This is my own work. Do not credit the earlier author, {author}.",
                         author = name
                     ),
                 );
@@ -1859,7 +1851,7 @@ impl Form {
                 }
             });
         }
-        field(ui, t!("What others may do with it"), |ui| {
+        field(ui, t!("License"), |ui| {
             let named = |id: &str| {
                 let known = LICENSES.iter().find(|(key, _)| *key == id);
                 known.map_or_else(
@@ -1917,7 +1909,7 @@ impl Form {
         remarks.retain(|r| !self.remarks.contains(r));
         remarks.extend(self.remarks.iter().cloned());
         if !remarks.is_empty() {
-            let mut found = vec![t!("Look at this first.").to_owned()];
+            let mut found = vec![t!("Check the following.").to_owned()];
             found.extend(remarks.iter().take(8).map(|r| sentence(&r.to_string())));
             if remarks.len() > 8 {
                 let more = remarks.len() - 8;
@@ -1935,7 +1927,7 @@ impl Form {
             &mut self.rights,
             t!("I wrote these questions or may share them under these terms, and they hold nothing private."),
         );
-        missing(ui, self.rights, t!("Tick this to publish."));
+        missing(ui, self.rights, t!("Required to publish."));
         let mut read = false;
         ui.horizontal_wrapped(|ui| {
             // New terms need a new answer.
@@ -1990,7 +1982,7 @@ impl Desk {
             callout_with(ui, Tone::Neutral, &text, |ui| {
                 if !given.text.is_empty() {
                     let button =
-                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete its text…")));
+                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete comment…")));
                     delete = button.inner.clicked();
                 }
             });
@@ -2014,13 +2006,9 @@ impl Desk {
             if opinion.stars == 0 {
                 return;
             }
-            field(
-                ui,
-                t!("What was good or wrong, if you want to say it"),
-                |ui| {
-                    ui.add(text_area(&mut opinion.text, 2));
-                },
-            );
+            field(ui, t!("Comment (optional)"), |ui| {
+                ui.add(text_area(&mut opinion.text, 2));
+            });
             ui.horizontal_wrapped(|ui| {
                 let fresh = given
                     .as_ref()
@@ -2099,7 +2087,7 @@ impl Desk {
                             }
                             help::explains(ui, ui.min_rect(), Topic::Report);
                         });
-                    field(ui, t!("What should the moderators know?"), |ui| {
+                    field(ui, t!("Details for the moderators"), |ui| {
                         ui.add(text_area(detail, 3));
                     });
                     if known {

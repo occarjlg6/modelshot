@@ -13,7 +13,7 @@ use modelshot_core::{
 use modelshot_engine::view::{Certainty, Filter, Moves, Row, View};
 
 const SIMULATED: &str =
-    mark!("Simulated data illustrates the method only. It says nothing about a real model.");
+    mark!("Simulated data illustrates the method only. It does not measure a real model.");
 
 /// A score with its coverage, and the baseline's when there is one.
 struct Score {
@@ -171,8 +171,8 @@ impl App {
         let moves = Moves::count(&cmp, view);
         let changed = view.count(Filter::Changed);
         let next = match changed {
-            0 => t!("Read the answers").to_owned(),
-            n => plural!(n, "Read the changed answer", "Read {n} changed answers"),
+            0 => t!("View answers").to_owned(),
+            n => plural!(n, "View the changed answer", "View {n} changed answers"),
         };
         let read = guide::around(ui, Anchor::Headline, |ui| {
             verdict(ui, &moves.headline(), &moves.sentence(), &next)
@@ -307,9 +307,9 @@ impl App {
         let sentence = if waiting > 0 && coverage.graded == 0 {
             // The number is in the headline.
             if waiting == 1 {
-                t!("Read it and say whether it does what you asked for. Then it has a score.")
+                t!("Judge the answer against its criteria to score it.")
             } else {
-                t!("Read each one and say whether it does what you asked for. Then it has a score.")
+                t!("Judge the answers against their criteria to score them.")
             }
             .into()
         } else if waiting > 0 {
@@ -329,7 +329,7 @@ impl App {
             t!("Open one to see the question, the expected answer and the reason for every lost point.")
                 .into()
         } else {
-            t!("Recheck later to see whether that still holds.").into()
+            t!("Recheck later to confirm the result.").into()
         };
         // Without a judgment the scores are not final, so it comes first.
         let next = match below {
@@ -337,12 +337,12 @@ impl App {
             0 if ungraded > 0 => {
                 plural!(
                     ungraded,
-                    "See 1 ungraded answer",
-                    "See {n} ungraded answers"
+                    "View 1 ungraded answer",
+                    "View {n} ungraded answers"
                 )
             }
             0 => t!("Show answers").into(),
-            n => plural!(n, "Read the answer", "Read {n} answers"),
+            n => plural!(n, "View the answer", "View {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
             match view.waiting().next() {
@@ -652,12 +652,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
     ui.spacing_mut().item_spacing.y = 5.;
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
-        ui.label(words(
-            t!("How sure is this?"),
-            Weight::Semibold,
-            size::BODY,
-            c.ink,
-        ));
+        ui.label(words(t!("Exact test"), Weight::Semibold, size::BODY, c.ink));
         help::sign(ui, Topic::Certainty);
     });
     let certainty = Certainty::of(d, repeats);
@@ -864,9 +859,9 @@ fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a
     let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
         let how = if view.pair() {
-            t!("Solid signs differ from the baseline. Select one to read it.")
+            t!("Solid signs differ from the baseline. Select one to open the answer.")
         } else {
-            t!("Select one to read it.")
+            t!("Select one to open the answer.")
         };
         let beside = line(ui, 22., |ui| {
             heading(ui, t!("Every answer"));
@@ -914,7 +909,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
         t!("One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds.")
             .into(),
     );
-    headed(ui, t!("Before you conclude"), Topic::Conclude);
+    headed(ui, t!("Caveats"), Topic::Conclude);
     let mut follow = false;
     let shown = ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 7.;
@@ -938,7 +933,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
                     size::BODY,
                     colors(ui).secondary,
                 ));
-                follow = link(ui, t!("See which")).clicked();
+                follow = link(ui, t!("View settings")).clicked();
             });
         });
     });

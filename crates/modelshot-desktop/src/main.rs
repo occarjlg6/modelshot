@@ -1120,7 +1120,9 @@ impl App {
             return Err(t!("Wait for the end of this run, then drop the file again.").into());
         }
         if let Some(form) = &mut self.review {
-            form.error = Some(t!("Save or cancel this review, then drop the file again.").into());
+            form.error = Some(
+                t!("Save or cancel the review of the answer, then drop the file again.").into(),
+            );
             return Ok(());
         }
         if self.picker.is_some() {

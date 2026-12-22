@@ -436,7 +436,7 @@ fn a_failed_run_names_its_own_reason() {
         ),
         (
             (500, String::new()),
-            "(HTTP 500). Look at what the local server says about it.",
+            "(HTTP 500). Check the output of the local server.",
         ),
     ] {
         let why = failed(vec![reply]).unwrap();
@@ -472,13 +472,13 @@ fn a_limit_does_not_hide_the_failure_that_ended_a_run() {
     };
     let mut unpaid = Response::unavailable(Status::ProviderError);
     unpaid.finish_reason = Some("HTTP 402".into());
-    let credit = "so 11 of 12 requests were not sent. The provider wants to be paid first (HTTP 402). Check the credit of the account.";
+    let credit = "so 11 of 12 requests were not sent. The provider requires payment (HTTP 402). Check the credit of the account.";
     let limited = Status::BudgetSkipped;
     for (rest, stop_at, why) in [
         (
             Status::NotSent,
             true,
-            "Modelshot gave up after earlier failures, ",
+            "The run stopped after earlier failures, ",
         ),
         (
             limited,
@@ -557,7 +557,7 @@ fn a_run_given_up_after_some_answers_says_why() {
         handle.join().unwrap();
         assert!(modelshot_engine::failure(&record).is_none());
         let why = modelshot_engine::gave_up(&record).unwrap();
-        assert!(why.starts_with("Modelshot gave up "), "{why}");
+        assert!(why.starts_with("The run stopped after "), "{why}");
         for words in words {
             assert!(why.contains(words), "{words} in {why}");
         }

@@ -20,12 +20,12 @@ Es gibt zwei Scores, und sie bleiben getrennt. **Wiederholte Fragen** gilt für 
 
 Was Ihnen die Ergebnisse nicht sagen können:
 
-- Ein niedrigerer Score beweist nicht, dass sich das Modell selbst geändert hat. Zufall, Einstellungen, fehlende Antworten und Änderungen auf der Seite des Anbieters können alle einen Score verschieben. Siehe [Wie sicher ein Vergleich ist](#how-sure-a-comparison-is).
+- Ein niedrigerer Score beweist nicht, dass sich das Modell selbst geändert hat. Zufall, Einstellungen, fehlende Antworten und Änderungen auf der Seite des Anbieters können alle einen Score verschieben. Siehe [Wie sicher ein Vergleich ist](#interpreting-score-changes).
 - Ein Score gilt für die Fragen dieses Benchmarks. Er bewertet nicht das Modell im Allgemeinen.
 
 Sie können die Benchmarks verwenden, die mit der App kommen, [eigene Fragen schreiben](#new-benchmark) oder einen Benchmark herunterladen, den jemand auf dem [Marktplatz](#marketplace-page) geteilt hat.
 
-Ihre Dateien bleiben auf diesem Computer. Modelshot sendet Fragen nur an einen Cloud-Anbieter, den Sie für diesen Durchlauf autorisiert haben, oder an einen Server auf diesem Computer, der sie weitergeben kann. Ein Konto ist nicht nötig. Darüber hinaus verlässt nur das den Computer, was Sie selbst auf dem Marktplatz [veröffentlichen](#publish-a-benchmark). Siehe [Wohin die Prompts gehen](#where-prompts-go) und [Private Informationen](#private-information).
+Ihre Dateien bleiben auf diesem Computer. Modelshot sendet Fragen nur an einen Cloud-Anbieter, den Sie für diesen Durchlauf autorisiert haben, oder an einen Server auf diesem Computer, der sie weitergeben kann. Ein Konto ist nicht nötig. Darüber hinaus verlässt nur das den Computer, was Sie selbst auf dem Marktplatz [veröffentlichen](#publish-a-benchmark). Siehe [Wohin die Prompts gehen](#data-sent-to-providers) und [Private Informationen](#private-information).
 
 Dieses Handbuch beschreibt die Desktop-App. Alles, was sie kann, geht auch mit einem eingetippten Befehl. Eine Zeile, die mit „Im Terminal“ beginnt, nennt den Befehl. Siehe [Grundlagen der Befehlszeile](#command-line-basics).
 
@@ -37,7 +37,7 @@ Solange noch nichts gespeichert ist, ist die Seite **Snapshots** eine Begrüßun
 
 | Auswahl | Was geschieht |
 | --- | --- |
-| **Rundgang starten** | Zeigt in etwa einer Minute die wichtigsten Ansichten an einem Beispiel. Die Schaltfläche heißt **Rundgang erneut starten**, sobald Sie ihn beendet haben. Siehe [Der Rundgang](#the-tour). |
+| **Rundgang starten** | Zeigt in etwa einer Minute die wichtigsten Ansichten an einem Beispiel. Die Schaltfläche heißt **Rundgang erneut starten**, sobald Sie ihn beendet haben. Siehe [Der Rundgang](#guided-tour). |
 | **Neuer Snapshot** | Öffnet das Formular für einen Snapshot. Es startet noch nichts. |
 | **Snapshot-Datei öffnen…** | Öffnet eine Datei, die Sie schon haben. Siehe [Snapshot-Datei öffnen](#open-a-snapshot-file). |
 | **Eigene Fragen schreiben** | Öffnet eine Seite, auf der Sie einen Benchmark beginnen. Siehe [Neuer Benchmark](#new-benchmark). |
@@ -56,7 +56,7 @@ Die Zahlen in diesen Schritten sind simuliert. Sie sagen nichts über ein echtes
 
 **Offline-Beispiel ausführen** unter **Extras** am unteren Ende der Seitenleiste öffnet einen ähnlichen Vergleich, ohne dass Sie eigene Snapshots aufnehmen. Dabei werden jedes Mal zwei kleine Dateien im Ordner `examples` Ihres [Datenordners](#data-folder) gespeichert. Unter **Snapshots** stehen sie nicht.
 
-Wenn Sie ein echtes Modell befragen wollen, beginnen Sie mit [Anbieter](#provider). Bevor etwas gesendet wird, zeigt eine Seite zum Prüfen die höchste Zahl an Anfragen. Bei einem Cloud-Anbieter müssen Sie den Durchlauf dort außerdem autorisieren, weil er Geld kosten kann. Siehe [Vor dem Senden prüfen](#review-before-sending).
+Wenn Sie ein echtes Modell befragen wollen, beginnen Sie mit [Anbieter](#provider). Bevor etwas gesendet wird, zeigt eine Seite zum Prüfen die höchste Zahl an Anfragen. Bei einem Cloud-Anbieter müssen Sie den Durchlauf dort außerdem autorisieren, weil er Geld kosten kann. Siehe [Vor dem Senden prüfen](#review-requests).
 
 Im Terminal beginnen Sie mit `modelshot demo`. Der Befehl erstellt das Beispiel und gibt den Vergleich aus.
 
@@ -68,7 +68,7 @@ Jede dieser Möglichkeiten startet ihn:
 
 - **Rundgang starten** auf der Begrüßungsseite, unter **Extras** oder in den [Einstellungen](#settings-page).
 - Derselbe Name in der Liste [Erste Schritte](#first-steps).
-- Derselbe Name in der [Suche](#find-anything).
+- Derselbe Name in der [Suche](#search).
 
 Jeder Schritt umrandet einen Teil des Fensters und dunkelt den Rest ab. Eine Karte daneben erklärt, was Sie sehen. Die Karte hat diese Bedienelemente:
 
@@ -97,7 +97,7 @@ Eine kurze Liste für den Einstieg oben auf der Seite „Snapshots“. Sie nennt
 
 | Schritt | Was er macht | Wann er erledigt ist |
 | --- | --- | --- |
-| **Rundgang starten** | Startet den [Rundgang](#the-tour). | Wenn Sie am Ende angekommen sind und **Fertig** gewählt haben. |
+| **Rundgang starten** | Startet den [Rundgang](#guided-tour). | Wenn Sie am Ende angekommen sind und **Fertig** gewählt haben. |
 | **Snapshot aufnehmen** | Hier ist nichts mehr zu tun. Die Liste erscheint erst nach Ihrem ersten Snapshot. | Wenn ein Snapshot gespeichert ist. |
 | **Erneut befragen** | Öffnet das Formular, das den neuesten Snapshot wiederholt. Es wird keine Frage gesendet, bis Sie dort den Durchlauf starten. | Wenn ein gespeicherter Snapshot eine [erneute Befragung](#recheck) ist, auch aus einem Zeitplan oder einem Terminal. |
 | **Eigene Fragen schreiben** | Öffnet die Seite für einen [neuen Benchmark](#new-benchmark). | Wenn Sie einen Benchmark gespeichert haben, den Sie in der App geschrieben oder geändert haben. |
@@ -119,13 +119,13 @@ Die Seitenleiste enthält von oben nach unten:
 | Eintrag | Was er öffnet |
 | --- | --- |
 | **Neuer Snapshot** | Das Formular für einen [neuen Snapshot](#new-snapshot). |
-| **Suchen…** | Eine einzige Suche für Seiten, Optionen, Snapshots und Antworten. Siehe [Alles finden](#find-anything). |
+| **Suchen…** | Eine einzige Suche für Seiten, Optionen, Snapshots und Antworten. Siehe [Alles finden](#search). |
 | **Snapshots** | Ihre gespeicherten Ergebnisse. Siehe [Seite „Snapshots“](#snapshots-page). |
 | **Benchmarks** | Die Reihen von Fragen. Siehe [Seite „Benchmarks“](#benchmarks-page). |
 | **Zeitplan** | Wiederholt in einem festen Zeitabstand. **Aktiv** daneben heißt, dass ein [Zeitplan](#active-schedule) eingerichtet ist. Eine Angabe wie **3/12** zählt die Antworten eines Durchlaufs, den er gerade macht. |
 | **Marktplatz** | Benchmarks, die andere geteilt haben. Siehe [Seite „Marktplatz“](#marketplace-page). |
 | **Zuletzt** | Bis zu sieben Ihrer neuesten Snapshots, in einem niedrigen Fenster weniger. |
-| **Handbuch** | Dieses Handbuch. Wählen Sie den Eintrag noch einmal, um es zu schließen. Siehe [Hilfe neben jeder Option](#help-beside-every-option). |
+| **Handbuch** | Dieses Handbuch. Wählen Sie den Eintrag noch einmal, um es zu schließen. Siehe [Hilfe neben jeder Option](#contextual-help). |
 | **Einstellungen** | Textgröße, Farben und mehr. Siehe [Seite „Einstellungen“](#settings-page). |
 | **Extras** | Ein kleines Menü für Dateien, den Rundgang und andere Aktionen. Siehe [Menü „Extras“](#tools-menu). |
 
@@ -140,7 +140,7 @@ Meldungen haben feste Plätze:
 - Probleme und Warnungen stehen über der Seite. Bestätigungen stehen in der Ecke unten rechts. Beide bleiben, bis Sie das Kreuz, **Schließen**, wählen oder etwas anderes tun.
 - Wenn Ihre gespeicherten Einstellungen beim Start nicht gelesen werden können, bietet ein Hinweis **Alte Datei behalten und Standard wiederherstellen** an. Siehe [Beschädigte Einstellungen](#damaged-preferences).
 
-Ein Durchlauf, den Sie starten, tritt an die Stelle der Seite. Bis er endet, funktioniert in der Seitenleiste nur **Handbuch**, und auch die meisten Tastenkombinationen warten so lange. Siehe [Laufender Durchlauf](#a-run-in-progress). Ein Durchlauf nach Zeitplan arbeitet im Hintergrund und lässt Ihre Seite, wie sie ist.
+Ein Durchlauf, den Sie starten, tritt an die Stelle der Seite. Bis er endet, funktioniert in der Seitenleiste nur **Handbuch**, und auch die meisten Tastenkombinationen warten so lange. Siehe [Laufender Durchlauf](#run-progress). Ein Durchlauf nach Zeitplan arbeitet im Hintergrund und lässt Ihre Seite, wie sie ist.
 
 Im Terminal zeigt `modelshot --help` die Liste der Befehle. Sie lesen und schreiben dieselben Dateien wie das Fenster.
 
@@ -208,7 +208,7 @@ Um das ganze Handbuch zu lesen, wählen Sie **Handbuch** in der Seitenleiste. Es
 
 Das Handbuch ist Teil der App und funktioniert deshalb ohne Netzwerk. Ein Link zu einer Website wird nicht geöffnet. Modelshot kopiert die Adresse, und Sie fügen sie in Ihren Browser ein.
 
-Wenn Sie ein Wort nicht kennen, schlagen Sie unter [Begriffe in der App](#words-used-in-the-app) nach. Wenn etwas fehlgeschlagen ist, lesen Sie [Wenn etwas nicht klappt](#when-something-goes-wrong).
+Wenn Sie ein Wort nicht kennen, schlagen Sie unter [Begriffe in der App](#glossary) nach. Wenn etwas fehlgeschlagen ist, lesen Sie [Wenn etwas nicht klappt](#troubleshooting).
 
 Im Terminal erklärt `--help` nach einem Befehl dessen Optionen, und `modelshot manual WORDS` gibt einen Abschnitt dieses Handbuchs aus.
 
@@ -232,7 +232,7 @@ Wenn die Antworten nicht gespeichert werden können, bleibt das Fenster offen un
 
 **Eine Beurteilung, die Sie nicht gespeichert haben.** Der Dialog sagt **Ihre Beurteilung einer Antwort ist noch nicht gespeichert.** Um sie zu speichern, wählen Sie **Geöffnet lassen** und schließen Sie die [Beurteilung](#review-an-answer) ab.
 
-**Ein Benchmark, den Sie nicht gespeichert haben.** Der Dialog nennt seinen Namen, zum Beispiel **Ihr Benchmark „Hauptstädte“ ist noch nicht gespeichert.** Das gilt auch für Text auf der Seite [Fragen aus einer Tabelle](#questions-from-a-spreadsheet), den Sie noch nicht hinzugefügt haben. Um ihn zu speichern, wählen Sie **Geöffnet lassen** und öffnen Sie **Benchmarks**. Dort ist Ihr Entwurf noch geöffnet.
+**Ein Benchmark, den Sie nicht gespeichert haben.** Der Dialog nennt seinen Namen, zum Beispiel **Ihr Benchmark „Hauptstädte“ ist noch nicht gespeichert.** Das gilt auch für Text auf der Seite [Fragen aus einer Tabelle](#import-from-a-spreadsheet), den Sie noch nicht hinzugefügt haben. Um ihn zu speichern, wählen Sie **Geöffnet lassen** und öffnen Sie **Benchmarks**. Dort ist Ihr Entwurf noch geöffnet.
 
 **Eine Veröffentlichung, die Sie nicht gesendet haben.** Der Dialog sagt **Eine Veröffentlichung, die Sie begonnen haben, ist noch nicht gesendet.** Um sie zu senden, wählen Sie **Geöffnet lassen** und kehren Sie zu [Benchmark veröffentlichen](#publish-a-benchmark) zurück. Dort ist das Formular so, wie Sie es verlassen haben. Mit **Schließen** geht verloren, was Sie dort geschrieben haben. Der Benchmark selbst bleibt in Ihrer Bibliothek.
 
@@ -254,19 +254,16 @@ Die Begriffe auf dem Bildschirm und in diesem Handbuch, jeder in einem kurzen Sa
 
 | Wort | Bedeutung |
 | --- | --- |
-| [95-%-Intervall](#how-sure-a-comparison-is) | Ein geschätzter Bereich für eine Änderung. |
 | Aktuell | Der Snapshot, der mit der Vergleichsbasis verglichen wird. |
 | Als Vergleichsbasis festlegen | Einen Snapshot auswählen, mit dem andere verglichen werden. |
 | [Anbieter](#provider) | Was das Modell ausführt. |
 | [Anteil bewerteter Antworten](#graded-coverage) | Wie viele der geplanten Antworten bewertet sind. |
 | Antwortzeit | Wie lange eine Antwort gedauert hat. |
-| [API-Schlüssel](#api-key) | Der geheime Code für Ihr Konto beim Anbieter. |
 | [Benchmark](#benchmarks-page) | Eine Reihe von Fragen mit erwarteten Antworten. |
 | [Beurteilung](#review-an-answer) | Eine Bewertung durch eine Person. |
 | [Beurteilungsmodell](#ai-judge) | Ein Modell, das Freitextantworten bewertet. |
-| Bewertet, nicht bewertet | Mit einem Score oder ohne. |
-| [Bewertung](#how-answers-are-graded) | Die Vergabe von Punkten für eine Antwort. |
-| [Bewertungsraster](#how-to-check-the-reply) | Die Regeln, nach denen eine Antwort bewertet wird. |
+| [Bewertung](#grading) | Die Vergabe von Punkten für eine Antwort. |
+| [Bewertungsraster](#grading-method) | Die Regeln, nach denen eine Antwort bewertet wird. |
 | [Bibliothek](#your-library) | Die Benchmarks, die auf diesem Computer gespeichert sind. |
 | [Datenordner](#data-folder) | Der Ordner mit allem, was Modelshot speichert. |
 | [Denkaufwand](#reasoning-effort) | Wie lange manche Modelle nachdenken, bevor sie antworten. |
@@ -276,28 +273,23 @@ Die Begriffe auf dem Bildschirm und in diesem Handbuch, jeder in einem kurzen Sa
 | [Endpunkt](#server-address) | Die Adresse, an die Anfragen gehen. |
 | [Erneut befragen](#recheck) | Einen früheren Snapshot wiederholen. |
 | [Erwartete Antwort](#evidence-for-one-answer) | Die bekannte Antwort, auch Referenzantwort genannt. |
-| [Exakter Test, p](#how-sure-a-comparison-is) | Wie oft allein der Zufall so ungleich aussieht. |
-| [Familie](#several-versions-of-a-question) | Eine Frage in einer oder mehreren Varianten. |
+| [Exakter Test, p](#interpreting-score-changes) | Wie oft allein der Zufall so ungleich aussieht. |
+| [Familie](#question-versions) | Eine Frage in einer oder mehreren Varianten. |
 | Frage | Was das Modell gefragt wird, mit den Regeln für die Bewertung. |
-| Fragen, als Spalte | Entweder wiederholt oder neu. |
 | [Gespeichertes Modell](#saved-models) | Ein Modell in Ihrer eigenen Liste. |
 | [Index](#rebuild-index) | Eine Liste Ihrer Snapshots, die sich neu aufbauen lässt. |
 | Kategorie, Fähigkeit | Zwei Angaben zur Art der Frage. |
 | Kriterium | Eine Regel der Bewertung, einen Punkt wert. |
 | Lokaler Server | Ein Programm für Modelle auf diesem Computer. |
-| [Marktplatz](#marketplace-page) | Ein Ort im Web für geteilte Benchmarks. |
 | Modell | Das Programm, das antwortet. |
 | [Neu bewerten](#regrade-offline) | Gespeicherte Antworten noch einmal bewerten. |
-| [Neue Fragen](#fresh-score) | Andere Fragen derselben Art, in Dateien und Befehlen Fresh. |
 | [Neuversuch](#retries) | Eine Anfrage, die nach einem Fehler wiederholt wird. |
-| Nur Formatfehler | Der richtige Inhalt in der falschen Form. |
 | Prompt | Der Text, der an ein Modell gesendet wird. |
 | %-Punkte | Prozentpunkte. Von 80 % auf 75 % sind es 5 Prozentpunkte weniger. |
 | Prüfsumme | Ein Code, der eine geänderte Datei verrät. |
 | Punkt | Eine Längeneinheit, die mit der Textgröße wächst. |
 | Score | Der durchschnittliche Anteil der erreichten Punkte. |
 | [Seed](#seed) | Die Zahl, die festlegt, welche Fragen erzeugt werden. |
-| [Simuliert](#simulated-and-partial-tags) | Vorgefertigte Antworten, ohne echtes Modell. |
 | Snapshot | Ein gespeicherter Durchlauf mit seinen Bewertungen. |
 | [Status](#response-statuses) | Was aus einer Anfrage geworden ist. |
 | [Stufe](#difficulty) | Die geplante Schwierigkeit, von 1 bis 3. |
@@ -307,16 +299,10 @@ Die Begriffe auf dem Bildschirm und in diesem Handbuch, jeder in einem kurzen Sa
 | [Top-p](#top-p) | Eine Grenze für ungewöhnliche Wörter. |
 | [Urteil](#review-an-answer) | Eine Bewertung, die Sie einer Antwort geben. |
 | UTC | Weltzeit. Ihre Uhr kann eine andere Stunde zeigen. |
-| [Variante](#several-versions-of-a-question) | Eine von mehreren Formen einer Frage in einer Familie. |
+| [Variante](#question-versions) | Eine von mehreren Formen einer Frage in einer Familie. |
 | [Vergleichsbasis](#baseline) | Der Snapshot, mit dem andere verglichen werden. |
-| [Versuch](#attempts-per-task) | Eine von mehreren Antworten auf eine Frage. |
 | Volle Punktzahl | Alle Punkte erreicht. |
-| [Vorgegebener Umfang](#benchmark-size) | Eine mitgelieferte Größe, etwa **Schnell**. |
-| [Wiederhergestellt](#simulated-and-partial-tags) | Aus einem unterbrochenen Durchlauf gespeichert. |
-| [Wiederholte Fragen](#replay-score) | Fragen, die Wort für Wort wiederholt werden, in Dateien und Befehlen Replay. |
-| [Zeitabstand](#interval) | Die Zeit zwischen geplanten Durchläufen. |
 | [Zeitlimit](#timeout) | Wie lange auf eine Antwort gewartet wird. |
-| [Zeitplan](#schedule) | Erneute Befragungen in einem festen Zeitabstand. |
 | Zwischenstand | Die gespeicherten Antworten eines unfertigen Durchlaufs. |
 
 ## Gespeicherte Snapshots
@@ -325,7 +311,7 @@ Die Begriffe auf dem Bildschirm und in diesem Handbuch, jeder in einem kurzen Sa
 
 Diese Seite listet alle Snapshots auf, die auf diesem Computer gespeichert sind, die neuesten zuerst, mit ihren zwei Scores. Wählen Sie eine Zeile, um den Snapshot zu öffnen.
 
-Ohne gespeicherte Snapshots ist die Seite stattdessen eine Begrüßungsseite. Siehe [Ihre ersten fünf Minuten](#your-first-five-minutes).
+Ohne gespeicherte Snapshots ist die Seite stattdessen eine Begrüßungsseite. Siehe [Ihre ersten fünf Minuten](#quickstart).
 
 Oben auf der Seite:
 
@@ -531,7 +517,7 @@ Das Formular hat diese Teile:
 Der Bereich neben dem Formular, in einem schmalen Fenster darunter, fasst Ihre Auswahl zusammen.
 
 - Die große Zahl zählt die Fragen. Jede Zelle ist eine Frage. Die gefüllten **werden jedes Mal wiederholt**. Die leeren **sind jedes Mal neu**. Antworten auf wiederholte Fragen lassen sich einzeln vergleichen. Die anderen zeigen, ob ein Ergebnis auch bei Fragen gilt, die das Modell vorher nicht bekommen hat.
-- Unter den Zellen sehen Sie, wer die Fragen erhält. Siehe [Wohin die Prompts gehen](#where-prompts-go).
+- Unter den Zellen sehen Sie, wer die Fragen erhält. Siehe [Wohin die Prompts gehen](#data-sent-to-providers).
 - Bei manchen Einstellungen erscheint hier ein Kästchen für Programme, die das Modell schreibt. Siehe [Codeausführung](#code-execution).
 
 Die Schaltfläche am Ende des Bereichs hängt vom Anbieter ab:
@@ -553,7 +539,7 @@ Wenn die Schaltfläche grau ist, sagt eine Zeile in der Nähe, was fehlt:
 So erhalten Sie Ihre ersten echten Antworten von einem Cloud-Anbieter:
 
 1. Wählen Sie den Anbieter unter **Cloud** und fügen Sie Ihren Schlüssel unter **API-Schlüssel** ein. Siehe [API-Schlüssel](#api-key).
-2. Wählen Sie **Modelle laden** und dann ein Modell aus der Liste. Siehe [Modelle eines Anbieters](#models-of-a-provider).
+2. Wählen Sie **Modelle laden** und dann ein Modell aus der Liste. Siehe [Modelle eines Anbieters](#model-list).
 3. Bleiben Sie bei **Schnell** und wählen Sie **Plan prüfen**.
 4. Geben Sie unter [Max. Anfragen](#max-requests) eine kleine Zahl wie 2 ein, erteilen Sie Ihre Autorisierung und starten Sie. Der Snapshot ist dann **Unvollständig**, zeigt aber für wenig Geld, ob der Schlüssel, das Modell und die Verbindung funktionieren.
 5. Nehmen Sie einen Snapshot ohne dieses Limit auf und verwenden Sie ihn für spätere erneute Befragungen.
@@ -704,7 +690,7 @@ Im Terminal bewahrt `modelshot key save PROVIDER` einen Schlüssel am selben Ort
 
 Der genaue Name, unter dem Ihr Anbieter das Modell kennt. Modelshot sendet ihn mit jeder Frage und speichert ihn zusammen mit den Antworten.
 
-Sie können ihn eintippen oder aus der Liste wählen, die der Anbieter sendet. Siehe [Modelle eines Anbieters](#models-of-a-provider). In einem Chatfenster heißt das Modell oft anders.
+Sie können ihn eintippen oder aus der Liste wählen, die der Anbieter sendet. Siehe [Modelle eines Anbieters](#model-list). In einem Chatfenster heißt das Modell oft anders.
 
 - **OpenRouter** verwendet Namen in der Form `VENDOR/MODEL`.
 - **Google Gemini** braucht den reinen Namen, ohne `models/` am Anfang.
@@ -775,7 +761,7 @@ Geben Sie im Formular ein Modell ein und wählen Sie dann **Dieses Modell speich
 
 Sobald Sie eines haben, steht über den Anbietern eine Liste. Sie nennt das gespeicherte Modell, das gerade im Formular steht, oder sagt **Gespeichertes Modell auswählen**. Eine Auswahl dort sendet nichts. Sie ändert den Anbieter, die ID und die Serveradresse und entfernt Ihre Autorisierung. Sie prüfen den Durchlauf also noch einmal. Der Benchmark, der Seed und die Einstellungen bleiben. Ein System-Prompt, den Sie für einen anderen Anbieter geschrieben haben, wird nicht mitgenommen.
 
-**Verwalten…** neben der Liste öffnet das Fenster **Gespeicherte Modelle**. Sie erreichen es auch über die [Suche](#find-anything).
+**Verwalten…** neben der Liste öffnet das Fenster **Gespeicherte Modelle**. Sie erreichen es auch über die [Suche](#search).
 
 - **Verwenden** setzt das Modell in das Formular ein. Das Modell, das schon dort steht, ist mit **Im Formular** gekennzeichnet.
 - **Bearbeiten** öffnet den Eintrag. **Alias (optional)** ist ein eigener kurzer Name mit höchstens 80 Zeichen. Die Liste zeigt ihn dann vor der ID. Schließen Sie mit **Änderungen speichern** ab.
@@ -825,7 +811,7 @@ Bestimmt, wie viele Fragen das Modell bekommt. Mehr Fragen dauern länger und ko
 
 Wiederholte Fragen kommen bei jeder erneuten Befragung wieder, neue sind jedes Mal andere. Ein Token ist ein Stück eines Wortes, die Einheit, in der Anbieter zählen. Die Schätzung rechnet mit vier Buchstaben pro Token. Sie gilt für gemischte Schwierigkeit und einen Versuch, ohne die Antworten. [Zusatzaufgaben](#extra-tasks) kommen zu der Zahl auf der Kachel hinzu.
 
-Verwenden Sie **Schnell**, um zu prüfen, ob eine Verbindung funktioniert, und einen größeren Umfang, um ein Modell über längere Zeit zu verfolgen. Bei genügend Fragen zeigt ein Vergleich auch einen Unsicherheitsbereich. Bei der Schwierigkeit **Gemischt** ist das mit **Normal** für die wiederholten Fragen möglich und mit **Gründlich** auch für die neuen. **Schnell** liefert keinen. Siehe [Wie sicher ein Vergleich ist](#how-sure-a-comparison-is).
+Verwenden Sie **Schnell**, um zu prüfen, ob eine Verbindung funktioniert, und einen größeren Umfang, um ein Modell über längere Zeit zu verfolgen. Bei genügend Fragen zeigt ein Vergleich auch einen Unsicherheitsbereich. Bei der Schwierigkeit **Gemischt** ist das mit **Normal** für die wiederholten Fragen möglich und mit **Gründlich** auch für die neuen. **Schnell** liefert keinen. Siehe [Wie sicher ein Vergleich ist](#interpreting-score-changes).
 
 Wählen Sie den Umfang vor Ihrem ersten Snapshot. Eine [erneute Befragung](#recheck) behält ihn und die wiederholten Fragen bei, damit sich beide vergleichen lassen.
 
@@ -835,7 +821,7 @@ Wählen Sie den Umfang vor Ihrem ersten Snapshot. Eine [erneute Befragung](#rech
 - **Neuen Benchmark erstellen** führt zur Seite „Benchmarks“. Siehe [Neuer Benchmark](#new-benchmark).
 - **Datei auswählen…** nimmt eine Benchmark-Datei aus einem beliebigen Ordner. Ihr Name endet auf `.modelshot-pack`. Der Benchmark kommt dadurch nicht in Ihre Bibliothek.
 
-Die Kachel zeigt danach den Namen und die Zahl der Fragen, und in einer Zeile darunter steht **Wenn Sie diesen Benchmark nicht mehr verwenden wollen, wählen Sie einen vorgegebenen Umfang.** Wenn es seine Fragen in mehreren Varianten gibt, sagt die Zeile auch das. Siehe [Mehrere Varianten einer Frage](#several-versions-of-a-question). [Zusatzaufgaben](#extra-tasks), [Schwierigkeit](#difficulty) und [Als Standard speichern](#save-defaults) gibt es nur für die vorgegebenen Umfänge, deshalb verschwinden sie. **Fragen ansehen** im Formular zeigt jede Frage der Datei, bei jedem Anbieter.
+Die Kachel zeigt danach den Namen und die Zahl der Fragen, und in einer Zeile darunter steht **Wenn Sie diesen Benchmark nicht mehr verwenden wollen, wählen Sie einen vorgegebenen Umfang.** Wenn es seine Fragen in mehreren Varianten gibt, sagt die Zeile auch das. Siehe [Mehrere Varianten einer Frage](#question-versions). [Zusatzaufgaben](#extra-tasks), [Schwierigkeit](#difficulty) und [Als Standard speichern](#save-defaults) gibt es nur für die vorgegebenen Umfänge, deshalb verschwinden sie. **Fragen ansehen** im Formular zeigt jede Frage der Datei, bei jedem Anbieter.
 
 Modelshot liest die Datei, wenn Sie sie auswählen. Wenn Sie die Datei danach ändern, wählen Sie sie noch einmal aus.
 
@@ -976,7 +962,7 @@ Die Liste zeigt, was im Formular steht:
 
 Die Zeilen unter der Liste sagen, was die Auswahl bewirkt, zum Beispiel **Unvollständig: Höchstens 5 der 12 geplanten Fragen und Versuche werden gesendet.** oder **Anthropic unterstützt keinen Denkaufwand, deshalb wird diese Einstellung weggelassen.** Lesen Sie sie, denn ein Profil kann auch ein Limit, das Sie gesetzt haben, entfernen oder erhöhen.
 
-**Verwalten…** öffnet das Fenster **Einstellungsprofile**. Sie erreichen es auch über die [Suche](#find-anything). **Neues Profil** beginnt eines mit leeren Feldern. Wählen Sie ein Profil aus, um seine Werte zu sehen. **Dieses Profil verwenden** setzt sie in das Formular ein, und **Bearbeiten**, **Duplizieren** und **Löschen** tun, was ihr Name sagt. **Rückgängig** bringt ein gelöschtes Profil zurück, bis Sie etwas anderes tun oder das Fenster schließen. Wenn Sie ein Profil bearbeiten, das gerade verwendet wird, ändert sich das Formular mit.
+**Verwalten…** öffnet das Fenster **Einstellungsprofile**. Sie erreichen es auch über die [Suche](#search). **Neues Profil** beginnt eines mit leeren Feldern. Wählen Sie ein Profil aus, um seine Werte zu sehen. **Dieses Profil verwenden** setzt sie in das Formular ein, und **Bearbeiten**, **Duplizieren** und **Löschen** tun, was ihr Name sagt. **Rückgängig** bringt ein gelöschtes Profil zurück, bis Sie etwas anderes tun oder das Fenster schließen. Wenn Sie ein Profil bearbeiten, das gerade verwendet wird, ändert sich das Formular mit.
 
 Sie können bis zu 200 Profile aufbewahren. Sie stehen als lesbarer Text in der Datei `saved.json` in Ihrem [Datenordner](#data-folder). Die Befehlszeile verwendet dieselben. [Als Standard speichern](#save-defaults) merkt sich nicht, welches Profil Sie verwendet haben. **Simulation** und **Manueller Import** senden keine Anfragen, deshalb ändert ein Profil dort nichts.
 
@@ -1001,7 +987,7 @@ Drei Formen sind erlaubt. Ersetzen Sie `PORT` durch eine Zahl von 1 bis 65535:
 
 Lassen Sie jeden Pfad wie `/v1` und den Schrägstrich am Ende weg. Modelshot ergänzt den Rest. Eine Adresse auf einem anderen Computer oder im Internet wird abgewiesen, ebenso `https`. Eine Meldung, die mit **Die Serveradresse muss aus http://** beginnt, zeigt dann ein Beispiel für eine richtige.
 
-Um die Adresse zu prüfen, wählen Sie **Modelle laden**. Wenn eine Liste erscheint, antwortet der Server. Siehe [Modelle eines Anbieters](#models-of-a-provider).
+Um die Adresse zu prüfen, wählen Sie **Modelle laden**. Wenn eine Liste erscheint, antwortet der Server. Siehe [Modelle eines Anbieters](#model-list).
 
 Die Adresse gehört zu ihrem Anbieter. Wenn Sie einen anderen Anbieter wählen, verschwindet sie aus dem Formular und kommt zurück, wenn Sie wieder zu ihm wechseln.
 
@@ -1213,7 +1199,7 @@ Darunter steht jede Frage mit ihrem Namen, etwa `replay-001`, ihrer Fähigkeit u
 
 Bei einem Zeitplan heißt die Liste **Details zum Benchmark**. Dort steht **Wiederholte Fragen bleiben gleich. Neue Fragen werden beim Start jedes Durchlaufs ausgewählt.** Bei einem mitgelieferten Benchmark zeigt sie nur die wiederholten Fragen. Bei einem eigenen Benchmark zeigt sie jede Variante, die ein Durchlauf stellen kann.
 
-Die Fragen Ihres eigenen Benchmarks sind die in seiner Datei. Siehe [Mehrere Varianten einer Frage](#several-versions-of-a-question).
+Die Fragen Ihres eigenen Benchmarks sind die in seiner Datei. Siehe [Mehrere Varianten einer Frage](#question-versions).
 
 Im Terminal gibt `modelshot snapshot --dry-run --show-questions` die Fragen aus und sendet nichts.
 
@@ -1241,7 +1227,7 @@ Die erwarteten Antworten, die Bewertungsregeln, die verborgenen Tests und die Se
 
 Andere Anfragen enthalten keine Frage:
 
-- **Modelle laden** fragt einen Anbieter oder lokalen Server nach seiner Liste der Modelle. An einen Cloud-Anbieter wird dabei Ihr Schlüssel gesendet. Siehe [Modelle eines Anbieters](#models-of-a-provider).
+- **Modelle laden** fragt einen Anbieter oder lokalen Server nach seiner Liste der Modelle. An einen Cloud-Anbieter wird dabei Ihr Schlüssel gesendet. Siehe [Modelle eines Anbieters](#model-list).
 - Bei **OpenRouter** fragt Modelshot möglicherweise ein zweites Mal, um die Kosten einer Anfrage zu erfahren.
 - Bei **Ollama** fragt es vor und nach einer Frage nach der Liste der installierten Modelle.
 - Der [Marktplatz](#marketplace-page) lädt seine öffentliche Liste und einen Benchmark, wenn Sie ihn dort lesen oder herunterladen. Dabei wird kein Schlüssel gesendet.
@@ -1498,7 +1484,7 @@ Stellt dem Modell die Fragen eines früheren Snapshots noch einmal und vergleich
 3. Wählen Sie **Plan prüfen** und fahren Sie fort wie bei einem neuen Snapshot. Ein Cloud-Anbieter braucht noch einmal Ihren Schlüssel und Ihre Autorisierung. Eine Simulation startet sofort mit **Snapshot aufnehmen**.
 4. Wenn der Durchlauf endet, öffnet sich der Vergleich. Siehe [Zwei Snapshots vergleichen](#compare-two-snapshots).
 
-Die [wiederholten Fragen](#words-used-in-the-app) werden Wort für Wort noch einmal gestellt. Die neuen Fragen sind andere, und keine davon kam in dem Snapshot vor, den Sie wiederholen. Ein Benchmark mit festen Fragen wiederholt sie alle.
+Die [wiederholten Fragen](#glossary) werden Wort für Wort noch einmal gestellt. Die neuen Fragen sind andere, und keine davon kam in dem Snapshot vor, den Sie wiederholen. Ein Benchmark mit festen Fragen wiederholt sie alle.
 
 Das zeigt die Seite **Modell erneut befragen**:
 
@@ -1507,7 +1493,7 @@ Das zeigt die Seite **Modell erneut befragen**:
 - Mit **Modell ändern** können Sie dieselben Fragen einem anderen Modell stellen. Bei einem Cloud-Anbieter steht darunter das Feld **API-Schlüssel**. Wenn Sie einen anderen Anbieter wählen, werden der Name des Modells, die [Serveradresse](#server-address) und der [System-Prompt](#system-prompt) des früheren Snapshots nicht mitgenommen. Um den Prompt auch beim anderen Anbieter zu verwenden, wählen Sie **Auch hierher senden**.
 - **Erweiterte Einstellungen** beginnt mit den Einstellungen des früheren Snapshots, auch mit seinem System-Prompt. Lassen Sie alles, wie es ist, wenn Sie Änderungen am Modell sehen wollen und nicht Änderungen an den Einstellungen. **Seed für neue Fragen** bestimmt die neuen Fragen. Siehe [Seed](#seed).
 
-Die Limits des früheren Snapshots stehen wieder auf der [Seite zum Prüfen](#review-before-sending), auch ein kleiner Wert bei [Max. Anfragen](#max-requests) aus einem Test. Den Benchmark, die Zusatzaufgaben, die Schwierigkeit und die Zahl der Versuche können Sie nicht ändern. Sonst ließen sich die beiden Snapshots nicht vergleichen.
+Die Limits des früheren Snapshots stehen wieder auf der [Seite zum Prüfen](#review-requests), auch ein kleiner Wert bei [Max. Anfragen](#max-requests) aus einem Test. Den Benchmark, die Zusatzaufgaben, die Schwierigkeit und die Zahl der Versuche können Sie nicht ändern. Sonst ließen sich die beiden Snapshots nicht vergleichen.
 
 Ihre Vergleichsbasis ändert sich, wenn der Durchlauf endet. Der Snapshot, den Sie wiederholt haben, wird dann als [Vergleichsbasis](#baseline) festgelegt, auch wenn Sie den Durchlauf vorzeitig gestoppt haben oder keine Antwort vollständig eingetroffen ist. Ein Beispiel oder eine Datei aus einem anderen Ordner behält diesen Platz nur, bis Sie Modelshot schließen. Wenn Sie diese Seite vor dem Durchlauf verlassen, mit **Neuen Snapshot beginnen** oder indem Sie eine andere Seite öffnen, kommt Ihre frühere Vergleichsbasis zurück. Ihr eigenes Formular für einen neuen Snapshot ist so, wie Sie es verlassen haben.
 
@@ -1517,7 +1503,7 @@ Wenn Sie in einem Vergleich **Erneut befragen** wählen, wird der Snapshot unter
 
 Ein Snapshot aus [manuellem Import](#manual-import) gibt Ihnen statt eines Durchlaufs einen neuen Antwortbogen. Bei Dateien aus der ersten Version von Modelshot gibt es **Erneut befragen** nicht.
 
-Eine einzige erneute Befragung mit einem niedrigeren Score beweist nicht, dass sich das Modell geändert hat. Siehe [Bevor Sie Schlüsse ziehen](#before-you-conclude).
+Eine einzige erneute Befragung mit einem niedrigeren Score beweist nicht, dass sich das Modell geändert hat. Siehe [Bevor Sie Schlüsse ziehen](#caveats).
 
 Im Terminal wiederholt `modelshot recheck SNAPSHOT` einen Snapshot. Auch `latest` und `baseline` sind Namen.
 
@@ -1667,7 +1653,7 @@ Im Terminal zeigt eine Zeile, wann der nächste Durchlauf fällig ist, und Strg 
 
 Zeigt die Scores eines Snapshots oder von zweien nebeneinander und führt zu jeder einzelnen Antwort. Beginnen Sie hier, um zu sehen, was ein Durchlauf ergeben hat.
 
-Ein [Snapshot](#words-used-in-the-app) ist das gespeicherte Ergebnis eines Durchlaufs. Diese Seite öffnet sich, wenn ein Durchlauf endet, den Sie gestartet haben, oder wenn Sie einen Snapshot öffnen. Wenn dort **Kein Snapshot geöffnet** steht, wählen Sie **Snapshots anzeigen** und dann einen aus der Liste.
+Ein [Snapshot](#glossary) ist das gespeicherte Ergebnis eines Durchlaufs. Diese Seite öffnet sich, wenn ein Durchlauf endet, den Sie gestartet haben, oder wenn Sie einen Snapshot öffnen. Wenn dort **Kein Snapshot geöffnet** steht, wählen Sie **Snapshots anzeigen** und dann einen aus der Liste.
 
 Oben auf der Seite:
 
@@ -1690,7 +1676,7 @@ Darunter stehen die beiden Scores, [der für wiederholte Fragen](#replay-score) 
 
 **Dieser Durchlauf** nennt den **Benchmark**, die Zahl der **Fragen** und die **Kosten**. Bei simulierten Durchläufen steht dort **Keine, simuliert**. Nur OpenRouter meldet, was eine Anfrage gekostet hat. Bei jedem anderen Anbieter lesen Sie **Genaue Kosten nicht verfügbar**. Bei einem Cloud-Anbieter heißt das nicht, dass der Durchlauf kostenlos war. Sehen Sie also dort in Ihrem Konto nach.
 
-In einem Vergleich steht [Wie sicher ist das?](#how-sure-a-comparison-is) an der Stelle von **Dieser Durchlauf**, und die Seite enthält zusätzlich [Bevor Sie Schlüsse ziehen](#before-you-conclude). **Erneut befragen** und das Lesezeichen gelten dann für den aktuellen Snapshot.
+In einem Vergleich steht [Wie sicher ist das?](#interpreting-score-changes) an der Stelle von **Dieser Durchlauf**, und die Seite enthält zusätzlich [Bevor Sie Schlüsse ziehen](#caveats). **Erneut befragen** und das Lesezeichen gelten dann für den aktuellen Snapshot.
 
 Ein Snapshot aus der ersten Version von Modelshot hat keine Tabs. Seine Antworten und die Angaben unter **Snapshot-Datei** stehen auf einer Seite. Sie können ihn lesen und exportieren, aber das Modell nicht damit erneut befragen.
 
@@ -1758,7 +1744,7 @@ Wenn einer der beiden Durchläufe Lücken hat, steht die Änderung selbst in gro
 
 Eine Antwort, die nach einer anderen Methode bewertet wurde als vorher, zum Beispiel von einer Person statt von der automatischen Prüfung, wird ebenfalls nicht berücksichtigt. Wenn sonst nichts fehlt, endet die Zeile mit **in beiden Durchläufen auf dieselbe Weise bewertet sind**.
 
-Ein kleiner Benchmark bewegt sich in großen Schritten. Bei sechs wiederholten Fragen macht eine verlorene Frage etwa 17 Punkte aus. Lesen Sie [Wie sicher ein Vergleich ist](#how-sure-a-comparison-is), bevor Sie einem Unterschied vertrauen.
+Ein kleiner Benchmark bewegt sich in großen Schritten. Bei sechs wiederholten Fragen macht eine verlorene Frage etwa 17 Punkte aus. Lesen Sie [Wie sicher ein Vergleich ist](#interpreting-score-changes), bevor Sie einem Unterschied vertrauen.
 
 Im Terminal geben `modelshot inspect SNAPSHOT` und `modelshot compare BASELINE LATEST` ihn aus, jedes Mal mit der Zahl der bewerteten Antworten.
 
@@ -1890,7 +1876,7 @@ Eine gute Reihenfolge, um einen Rückgang zu prüfen:
 1. Sehen Sie sich den [Anteil bewerteter Antworten](#graded-coverage) an. Fehlende Antworten können einen Score verschieben.
 2. Sehen Sie sich die abweichenden Einstellungen an. Ein niedrigeres Ausgabelimit kann Antworten abschneiden.
 3. Lesen Sie die geänderten Antworten. Der richtige Inhalt in einer neuen Form ist nicht dasselbe wie eine falsche Antwort.
-4. Lesen Sie, [wie sicher](#how-sure-a-comparison-is) der Unterschied ist.
+4. Lesen Sie, [wie sicher](#interpreting-score-changes) der Unterschied ist.
 5. Sehen Sie nach, ob sich der [Score für neue Fragen](#fresh-score) in dieselbe Richtung bewegt hat.
 6. Befragen Sie das Modell zu einem anderen Zeitpunkt noch einmal.
 
@@ -1941,7 +1927,7 @@ Die ersten Zeilen nennen die Fähigkeit, die Kategorie, die ID der Frage und, we
 
 Sie können jeden Teil dieser Texte markieren, und eine Schaltfläche an jedem Text kopiert ihn ganz. Ein Text mit mehr als 24 Zeilen oder etwa 3.200 Buchstaben wird gekürzt, bis Sie **Alle 40 Zeilen anzeigen** oder **Ganzen Text anzeigen** wählen. **Weniger anzeigen** klappt ihn wieder ein.
 
-Neben **Warum dieser Score** steht, wer bewertet hat: **Automatische Prüfung**, **Menschliche Beurteilung** oder **KI-Beurteilung**. Siehe [Wie Antworten bewertet werden](#how-answers-are-graded).
+Neben **Warum dieser Score** steht, wer bewertet hat: **Automatische Prüfung**, **Menschliche Beurteilung** oder **KI-Beurteilung**. Siehe [Wie Antworten bewertet werden](#grading).
 
 In einem Vergleich stehen **Vorher** und **Nachher** mit ihren Scores nebeneinander, bei wenig Platz untereinander. Abweichende Zeilen sind getönt und haben links einen Balken, und die abweichenden Wörter sind stärker getönt. Die Tönung hat keinen Einfluss auf den Score. Wenn nichts abweicht, lesen Sie **Beide Antworten sind Zeichen für Zeichen identisch.** Für eine Änderung, die Sie nicht sehen können, gibt es eine eigene Zeile: **Die Wörter sind identisch. Nur Zeilenumbrüche unterscheiden sich, etwa einer am Ende.**
 
@@ -2014,7 +2000,7 @@ Für jede Frage gilt eine dieser Regeln:
 | **Von Menschen beurteilt** | 1 pro Kriterium | Eine Person oder ein Beurteilungsmodell sagt, dass es erfüllt ist. |
 | **Rust-Programm** | 31 | Das Programm läuft, und jeder von 30 Testfällen stimmt. |
 
-JSON ist eine strenge Art, benannte Werte aufzuschreiben, etwa `{"total": 7}`. Das [öffentliche Beispiel](#public-example) und einige Benchmarks auf dem Marktplatz verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#how-to-check-the-reply) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht erstellen lässt oder mit einem Fehler abbricht, erhält nichts. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
+JSON ist eine strenge Art, benannte Werte aufzuschreiben, etwa `{"total": 7}`. Das [öffentliche Beispiel](#public-example) und einige Benchmarks auf dem Marktplatz verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#grading-method) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht erstellen lässt oder mit einem Fehler abbricht, erhält nichts. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
 
 **Kein Score** an der Stelle der Punkte heißt, dass es nichts zu bewerten gab oder dass es noch niemand beurteilt hat. Eine solche Antwort fließt nicht in den Durchschnitt ein. Siehe [Anteil bewerteter Antworten](#graded-coverage).
 
@@ -2236,7 +2222,7 @@ Das ist der wichtigste Teil des Tabs **Analyse** in einem Vergleich. **Wiederhol
 
 Ein Punkt ist rot für niedriger, grün für höher und grau für keine Änderung. Ein hohler Punkt hat kein Intervall. Die üblichen Gründe sind zu wenige Fragen, Antworten, die sich kaum unterscheiden, oder neue Fragen, die in beiden Durchläufen vorkamen. Zeigen Sie mit der Maus auf eine Zeile, um den Grund zu lesen.
 
-Den exakten Test und das Intervall erklärt [Wie sicher ein Vergleich ist](#how-sure-a-comparison-is). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen und für Fragen, die mehrmals gestellt wurden.
+Den exakten Test und das Intervall erklärt [Wie sicher ein Vergleich ist](#interpreting-score-changes). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen und für Fragen, die mehrmals gestellt wurden.
 
 Bei mehreren Kategorien kann eine davon durch Glück die 5-%-Schwelle erreichen. **Holm** ist p nach einer Korrektur dafür, die nach ihrem Autor benannt ist. Der Wert ist nie kleiner als p. Bei einer Kategorie lesen Sie **Holm**. Bei **Wiederholt, alle** lesen Sie p.
 
@@ -2417,7 +2403,7 @@ Im Terminal zeigt `modelshot benchmark list` sie an, und `modelshot benchmark ad
 
 Öffnet eine Benchmark-Datei von einer anderen Person oder einem anderen Computer oder eine Textdatei mit Fragen aus einer Tabelle. Sie sehen zuerst alles. Es wird nichts gespeichert, gesendet oder ausgeführt.
 
-1. Wählen Sie auf der Seite **Benchmarks** die Schaltfläche **Benchmark importieren…**. Sie können auch in der [Suche](#find-anything) `import` eingeben und die Eingabetaste drücken. Oder ziehen Sie die Datei auf das Fenster und machen Sie bei Schritt 3 weiter.
+1. Wählen Sie auf der Seite **Benchmarks** die Schaltfläche **Benchmark importieren…**. Sie können auch in der [Suche](#search) `import` eingeben und die Eingabetaste drücken. Oder ziehen Sie die Datei auf das Fenster und machen Sie bei Schritt 3 weiter.
 2. Das Fenster **Benchmark importieren** öffnet sich in Ihrem Ordner für Downloads oder, wenn es keinen gibt, in Ihrem persönlichen Ordner. Nach dem ersten Mal öffnet es sich in dem Ordner, den Sie zuletzt verwendet haben, bis Sie Modelshot schließen. Wählen Sie die Datei aus und dann **Öffnen**.
 3. Sehen Sie sich an, was sich öffnet, und entscheiden Sie dort, ob Sie es behalten wollen.
 
@@ -2426,7 +2412,7 @@ Was sich öffnet, hängt von der Endung der Datei ab:
 | Endung | Was geschieht |
 | --- | --- |
 | `.modelshot-pack` | Die [Vorschau](#preview-a-benchmark) öffnet sich. Wählen Sie **Zur Bibliothek hinzufügen**, um den Benchmark zu behalten, oder **In neuem Snapshot verwenden**, um ihn zu verwenden, ohne ihn zu behalten. Wenn Sie ohne eines von beiden zurückgehen, wird nichts behalten. |
-| `.csv`, `.tsv` oder `.txt` | Die Seite [Fragen aus einer Tabelle](#questions-from-a-spreadsheet) öffnet sich mit den gefundenen Fragen. Wenn Sie gerade einen Benchmark schreiben, sind sie für diesen. |
+| `.csv`, `.tsv` oder `.txt` | Die Seite [Fragen aus einer Tabelle](#import-from-a-spreadsheet) öffnet sich mit den gefundenen Fragen. Wenn Sie gerade einen Benchmark schreiben, sind sie für diesen. |
 | `.xlsx`, `.xls`, `.ods` oder `.numbers` | Diese lassen sich nicht öffnen. Die Meldung bittet Sie, die Tabelle als CSV zu speichern oder ihre beiden Spalten zu kopieren und einzufügen. CSV ist eine einfache Textform, die jedes Tabellenprogramm schreiben kann. |
 
 Das Fenster führt nur Ordner und Dateien der ersten beiden Arten auf. Um jede Datei zu sehen, öffnen Sie die Liste unten rechts und wählen Sie **Alle Dateien**.
@@ -2443,11 +2429,11 @@ Ein fertiger Benchmark aus 30 veröffentlichten Fragen zum logischen Denken, der
 
 Die Zeile heißt **BIG-Bench Extra Hard**. Wenn Sie sie wählen, öffnet sich die [Vorschau](#preview-a-benchmark), und nichts wird heruntergeladen. In der Vorschau, in einem neuen Snapshot und in den Ergebnissen heißt der Benchmark `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Reihe schwieriger Fragen. Diese Auswahl hat 10 Fragen zum Rechnen in mehreren Schritten, 10 zu Positionen im Raum und 10 zur zeitlichen Reihenfolge. Alle haben Stufe 3 und werden als [Kurze Antwort](#how-to-check-the-reply) geprüft. Jeder Snapshot stellt dieselben 30, und jede ist 3,33 Punkte eines Scores von 100 wert.
+BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Reihe schwieriger Fragen. Diese Auswahl hat 10 Fragen zum Rechnen in mehreren Schritten, 10 zu Positionen im Raum und 10 zur zeitlichen Reihenfolge. Alle haben Stufe 3 und werden als [Kurze Antwort](#grading-method) geprüft. Jeder Snapshot stellt dieselben 30, und jede ist 3,33 Punkte eines Scores von 100 wert.
 
 Das sollten Sie wissen, bevor Sie ihn bei einem echten Modell verwenden:
 
-- Die Fragen sind lang. Ein Durchlauf sendet etwa 27.000 [Token](#words-used-in-the-app) Text, noch ohne Antworten. Das ist eine Schätzung mit vier Buchstaben pro Token. Ein kostenpflichtiger Anbieter verlangt dafür Geld.
+- Die Fragen sind lang. Ein Durchlauf sendet etwa 27.000 [Token](#glossary) Text, noch ohne Antworten. Das ist eine Schätzung mit vier Buchstaben pro Token. Ein kostenpflichtiger Anbieter verlangt dafür Geld.
 - Ein Modell braucht möglicherweise eine lange Antwort, um eine Frage zu lösen. Eine abgeschnittene Antwort erhält keine Bewertung. Wenn das geschieht, erhöhen Sie das [Ausgabelimit](#output-token-cap).
 - Die Fragen verlangen keine Zeile mit `The answer is:`, aber die Prüfung sucht danach. Ohne diese Zeile kann nur eine Antwort richtig sein, deren erste Zeile die Antwort und sonst nichts ist. Schreiben Sie `End your reply with one line in this form: The answer is: X` in den [System-Prompt](#system-prompt) und lassen Sie ihn in jedem Durchlauf gleich.
 - Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also Erinnerung sein.
@@ -2474,7 +2460,7 @@ Von oben nach unten sehen Sie:
 
 - Den Namen, die Version und die Zahl der Fragen.
 - Den Autor und die Bedingungen der Weiterverwendung.
-- Ob jeder Snapshot dieselben Fragen stellt oder ob er eine Variante jeder Frage wiederholt und dazu eine andere stellt, die sich ändert. Siehe [Mehrere Varianten einer Frage](#several-versions-of-a-question).
+- Ob jeder Snapshot dieselben Fragen stellt oder ob er eine Variante jeder Frage wiederholt und dazu eine andere stellt, die sich ändert. Siehe [Mehrere Varianten einer Frage](#question-versions).
 - **Quelle und Prüfung**, zuerst geschlossen: woher die Fragen stammen, wie sie ausgewählt wurden, eine Zahl mit dem Namen **Seed der Auswahl** und die Prüfsumme. Der Seed ist eine Zahl, mit der manche Autoren Fragen auswählen. Er ist **nicht angegeben**, wenn es keinen gibt. **SHA-256 geprüft** heißt, dass der Inhalt zu seiner Prüfsumme passt. Es beweist nicht, wer ihn geschrieben hat.
 - **Kopie weitergeben**, zuerst geschlossen: die Schaltfläche, um den Benchmark zu [exportieren](#export-a-benchmark), und die, um ihn zu [veröffentlichen](#publish-a-benchmark). Die zweite erscheint, sobald Sie die Seite **Marktplatz** geöffnet haben.
 - **Fragen**: eine Zeile für jede Frage, mit ihrer ersten Zeile und wie eine Antwort geprüft wird. Wählen Sie eine Zeile, um sie zu öffnen.
@@ -2524,7 +2510,7 @@ Eine öffentliche Liste von Benchmarks, die andere teilen. Sie können lesen, wa
 
 Ein Benchmark ist eine Reihe von Fragen mit erwarteten Antworten. Um die Liste zu öffnen, wählen Sie **Marktplatz** in der Seitenleiste oder drücken Sie Strg und 4. Auch **Marktplatz durchsuchen** auf der [Seite „Benchmarks“](#benchmarks-page) führt hierher.
 
-Jede Zeile zeigt den Titel eines Benchmarks, eine kurze Beschreibung, die Zahl seiner Fragen, ihre Sprache und den Autor. Auf einem Marktplatz mit Konten stehen dort auch die Nutzerbewertung und die Zahl der Downloads. Die Kennzeichnung **In Ihrer Bibliothek** steht bei denen, die Sie schon haben. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat eine einzige Zeile, die für die neueste Version. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#look-at-a-shared-benchmark).
+Jede Zeile zeigt den Titel eines Benchmarks, eine kurze Beschreibung, die Zahl seiner Fragen, ihre Sprache und den Autor. Auf einem Marktplatz mit Konten stehen dort auch die Nutzerbewertung und die Zahl der Downloads. Die Kennzeichnung **In Ihrer Bibliothek** steht bei denen, die Sie schon haben. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat eine einzige Zeile, die für die neueste Version. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#benchmark-details).
 
 | Schaltfläche | Was sie macht |
 | --- | --- |
@@ -2590,7 +2576,7 @@ Die Seite eines geteilten Benchmarks sagt, was er testet, wie seine Antworten be
 
 Hinter der Zahl der Fragen lesen Sie einen von zwei Sätzen. **In jedem Snapshot dieselben.** heißt, dass eine erneute Befragung alle Fragen wiederholt und keine neuen hinzufügt. **Jede hat Varianten, deshalb kann eine erneute Befragung neue stellen.** heißt, dass es jede Frage in mehreren Varianten gibt. Sie erhalten dann auch einen [Score für neue Fragen](#fresh-score).
 
-Es sind dieselben Arten der Bewertung, die Sie wählen können, wenn Sie [einen Benchmark schreiben](#how-to-check-the-reply):
+Es sind dieselben Arten der Bewertung, die Sie wählen können, wenn Sie [einen Benchmark schreiben](#grading-method):
 
 | Unter „Bewertung“ | Was zählt |
 | --- | --- |
@@ -2828,7 +2814,7 @@ Eine Frage und ihre Antwort genügen. Alles andere hat einen Wert, der funktioni
 
 Die erste Seite fragt, woran Sie erkennen, dass eine Antwort richtig ist. Ihre Wahl öffnet ein passendes Formular oder eine Seite, die Fragen hereinholt, die Sie schon haben. Es wird noch nichts gespeichert oder gesendet.
 
-Sie erreichen sie mit **Neuer Benchmark** auf der [Seite „Benchmarks“](#benchmarks-page). Auch drei andere Wege führen hierher: **Neuen Benchmark erstellen** unter **Eigener** in einem neuen Snapshot, **Eigene Fragen schreiben** auf einer leeren Seite **Snapshots** oder bei den offenen [ersten Schritten](#first-steps) und **Neuer Benchmark** in der [Suche](#find-anything).
+Sie erreichen sie mit **Neuer Benchmark** auf der [Seite „Benchmarks“](#benchmarks-page). Auch drei andere Wege führen hierher: **Neuen Benchmark erstellen** unter **Eigener** in einem neuen Snapshot, **Eigene Fragen schreiben** auf einer leeren Seite **Snapshots** oder bei den offenen [ersten Schritten](#first-steps) und **Neuer Benchmark** in der [Suche](#search).
 
 Unter **Woran erkennen Sie, dass eine Antwort richtig ist?** gibt es drei Möglichkeiten:
 
@@ -2840,13 +2826,13 @@ Unter **Woran erkennen Sie, dass eine Antwort richtig ist?** gibt es drei Mögli
 
 Wenn Sie nicht sicher sind, nehmen Sie die erste. Sie macht am wenigsten Arbeit, weil Modelshot jede Antwort für Sie prüft.
 
-Die Auswahl legt nur fest, wie die erste Frage geprüft wird. Später können Sie jede Frage auf ihre eigene Weise prüfen lassen, siehe [Wie die Antwort geprüft wird](#how-to-check-the-reply). Dort finden Sie auch eine vierte Art, **Exakter Text**.
+Die Auswahl legt nur fest, wie die erste Frage geprüft wird. Später können Sie jede Frage auf ihre eigene Weise prüfen lassen, siehe [Wie die Antwort geprüft wird](#grading-method). Dort finden Sie auch eine vierte Art, **Exakter Text**.
 
 Unter **Oder beginnen Sie mit etwas Fertigem** gibt es zwei weitere:
 
 | Auswahl | Was sich öffnet |
 | --- | --- |
-| **Fragen aus einer Tabelle einfügen** | Eine Seite für zwei Spalten, die Frage und ihre Antwort, oder für eine CSV-Datei. Siehe [Fragen aus einer Tabelle](#questions-from-a-spreadsheet). Die Fragen werden als kurze Antwort geprüft. |
+| **Fragen aus einer Tabelle einfügen** | Eine Seite für zwei Spalten, die Frage und ihre Antwort, oder für eine CSV-Datei. Siehe [Fragen aus einer Tabelle](#import-from-a-spreadsheet). Die Fragen werden als kurze Antwort geprüft. |
 | **Fertiges Beispiel ändern** | Ein Benchmark mit dem Namen **Everyday questions** und drei Fragen mit ihren Antworten. Lesen Sie sie, ersetzen Sie sie durch eigene, oder speichern Sie sie unverändert, um zu sehen, wie es funktioniert. |
 
 Um Fragen einzufügen, die Sie selbst beurteilen wollen, wählen Sie zuerst **Ich beurteile die Antworten selbst** und dann **Aus einer Tabelle einfügen** im Formular, das sich öffnet. In der zweiten Spalte steht dann, was eine gute Antwort leisten muss.
@@ -2895,8 +2881,8 @@ Die Seite heißt **Neuer Benchmark**, während Sie einen neuen schreiben, und **
 | **Nach oben** | Der Pfeil in einer Zeile verschiebt die Frage um einen Platz nach oben. Ein Snapshot stellt die Fragen in dieser Reihenfolge. |
 | **Entfernen** | Das Kreuz in einer Zeile nimmt die Frage heraus. **Rückgängig** unter der Liste bringt sie an ihren Platz zurück. Sie können mehrere zurückholen, die letzte zuerst. |
 | **Frage hinzufügen** | Fügt am Ende eine leere Frage hinzu und öffnet sie. Sie wird geprüft wie die Frage davor. |
-| **Aus einer Tabelle einfügen** | Fügt [viele Fragen auf einmal](#questions-from-a-spreadsheet) hinzu. |
-| **Weitere Optionen** | Enthält [Version und Herkunftsangaben](#version-and-credits) und [mehrere Varianten einer Frage](#several-versions-of-a-question). |
+| **Aus einer Tabelle einfügen** | Fügt [viele Fragen auf einmal](#import-from-a-spreadsheet) hinzu. |
+| **Weitere Optionen** | Enthält [Version und Herkunftsangaben](#version-and-credits) und [mehrere Varianten einer Frage](#question-versions). |
 
 Ein Name in der Datei kann Buchstaben von A bis Z, Ziffern, Bindestriche, Unterstriche und Punkte haben, zusammen bis zu 64. Sie können jeden Namen eingeben. Wenn er anders geschrieben werden muss, zeigt die Zeile darunter, wie, zum Beispiel **Er wird als „Historia-de-Espana“ angezeigt.** für `Historia de España`.
 
@@ -2904,7 +2890,7 @@ Wenn Sie einen Benchmark mit zwei oder mehr Fragen bearbeiten, hat jede Zeile ei
 
 Ein Benchmark kann bis zu 50 Fragen haben. Bei 50 verschwinden die Schaltflächen, die weitere hinzufügen.
 
-Wie viele brauchen Sie? Jede Frage wiegt gleich viel. Bei 2 Fragen kostet ein Fehler also die Hälfte des Scores und bei 20 nur 5 Punkte von 100. Wenn Sie [zwei Snapshots vergleichen](#how-sure-a-comparison-is), können weniger als 6 Fragen nie zeigen, dass eine Änderung wahrscheinlich kein Zufall ist. Ein Bereich für die Änderung braucht mindestens 12. Planen Sie also 12 oder mehr.
+Wie viele brauchen Sie? Jede Frage wiegt gleich viel. Bei 2 Fragen kostet ein Fehler also die Hälfte des Scores und bei 20 nur 5 Punkte von 100. Wenn Sie [zwei Snapshots vergleichen](#interpreting-score-changes), können weniger als 6 Fragen nie zeigen, dass eine Änderung wahrscheinlich kein Zufall ist. Ein Bereich für die Änderung braucht mindestens 12. Planen Sie also 12 oder mehr.
 
 > Ein Entwurf ist nicht gespeichert, bis Sie den Benchmark speichern. Sie können andere Seiten besuchen, und er bleibt, aber er geht verloren, wenn Sie Modelshot schließen. Wenn Sie mit ungespeicherten Änderungen **Zurück** wählen, lesen Sie **Ohne Speichern verlassen? Was Sie geschrieben haben, geht verloren.** Wählen Sie **Weiter bearbeiten**, um weiterzumachen, oder **Entwurf verwerfen**, um ihn aufzugeben. Auch wenn Sie das Fenster schließen, fragt Modelshot nach. Siehe [Modelshot schließen](#closing-modelshot).
 
@@ -2924,7 +2910,7 @@ Jede Frage hat einen Text, den das Modell liest, die richtige Antwort, die Sie k
 
 Zum Beispiel ist `When does the parcel arrive?` schwach, weil das Modell nicht weiß, wann das Paket abging. `A parcel leaves on Friday and arrives 3 working days later. On which weekday does it arrive?` lässt sich beantworten.
 
-Der Name des zweiten Felds hängt davon ab, [wie die Antwort geprüft wird](#how-to-check-the-reply):
+Der Name des zweiten Felds hängt davon ab, [wie die Antwort geprüft wird](#grading-method):
 
 | Feld | Verwendet bei | Was Sie eingeben |
 | --- | --- | --- |
@@ -2956,7 +2942,7 @@ Bestimmt, wie eine Antwort des Modells mit Ihrer verglichen wird. Es gibt vier A
 | **JSON-Felder** | Mehrere Werte auf einmal | 1 für die Form und 1 für jeden richtigen Wert |
 | **Ich beurteile sie** | Aufsätze, Zusammenfassungen, Übersetzungen und anderen freien Text | 1 für jedes Kriterium, das Sie aufführen |
 
-Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie auf der [ersten Seite](#new-benchmark) gewählt haben, und eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#try-an-answer).
+Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie auf der [ersten Seite](#new-benchmark) gewählt haben, und eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#test-an-answer).
 
 **Kurze Antwort** sucht im Antworttext nach dem letzten `The answer is` oder `The final answer is`, mit oder ohne Doppelpunkt, und liest die erste Textzeile danach. Wenn diese Wörter fehlen, muss die erste Zeile des Antworttexts die Antwort sein und sonst nichts.
 
@@ -3014,7 +3000,7 @@ Das Feld gibt es bei jeder Frage, die Modelshot selbst prüft. Bei **Ich beurtei
 | **Keine Punkte. Die Antwort muss ein einziges JSON-Objekt mit genau diesen Feldern sein.** | Bei **JSON-Felder** steht noch anderer Text da, oder ein Feld fehlt oder ist zu viel. |
 | **2 von 3 Punkten. total sollte 135 sein.** | Bei **JSON-Felder** weicht dieser Wert ab. Die anderen erhalten ihre Punkte. |
 
-Die Punkte jeder Art finden Sie unter [Wie die Antwort geprüft wird](#how-to-check-the-reply).
+Die Punkte jeder Art finden Sie unter [Wie die Antwort geprüft wird](#grading-method).
 
 Testen Sie mehr als die perfekte Antwort. Zum Beispiel:
 
@@ -3024,7 +3010,7 @@ Testen Sie mehr als die perfekte Antwort. Zum Beispiel:
 
 Wenn eine gute Antwort keine Punkte erhält, ändern Sie die Frage so, dass sie eine klarere Form verlangt, oder nehmen Sie eine andere Art der Prüfung.
 
-Das Feld hat eine einzige Zeile. Zeilenumbrüche in einem Text, den Sie einfügen, werden zu Leerzeichen. Eine Antwort, die nach ihrer Lösung in einer neuen Zeile weitergeht, kann deshalb hier scheitern und in einem Durchlauf bestehen. Bei einem Benchmark mit [mehreren Varianten](#several-versions-of-a-question) wird Ihre Eingabe mit der Antwort von **Variante 1** verglichen.
+Das Feld hat eine einzige Zeile. Zeilenumbrüche in einem Text, den Sie einfügen, werden zu Leerzeichen. Eine Antwort, die nach ihrer Lösung in einer neuen Zeile weitergeht, kann deshalb hier scheitern und in einem Durchlauf bestehen. Bei einem Benchmark mit [mehreren Varianten](#question-versions) wird Ihre Eingabe mit der Antwort von **Variante 1** verglichen.
 
 Im Terminal verwenden Sie `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -3043,7 +3029,7 @@ Angaben, die Ihre Fragen ordnen, damit die Ergebnisse zeigen können, an welcher
 
 Geben Sie Fragen, die zusammengehören, dasselbe Thema, jedes Mal gleich geschrieben. Zwei oder drei Themen mit jeweils mehreren Fragen sagen mehr aus als zehn Themen mit je einer.
 
-Niemand prüft die Stufe. Eine Frage der Stufe 3 ist genauso viel wert wie eine der Stufe 1. Bei einem Benchmark mit [mehreren Varianten jeder Frage](#several-versions-of-a-question) werden die wechselnden Fragen mit demselben Thema, derselben Fähigkeit und derselben Stufe als eine Gruppe verglichen.
+Niemand prüft die Stufe. Eine Frage der Stufe 3 ist genauso viel wert wie eine der Stufe 1. Bei einem Benchmark mit [mehreren Varianten jeder Frage](#question-versions) werden die wechselnden Fragen mit demselben Thema, derselben Fähigkeit und derselben Stufe als eine Gruppe verglichen.
 
 Eine ID müssen Sie selten ändern. Eine Frage behält ihre ID, wenn Sie den Benchmark bearbeiten. Wenn Sie eine Frage entfernen, kann eine spätere Version ihre ID einer anderen geben. Die Liste der Antworten zeigt die erste Zeile einer Frage und nicht ihre ID.
 
@@ -3060,7 +3046,7 @@ Fügt viele Fragen auf einmal hinzu, aus zwei Spalten einer Tabelle oder aus ein
 3. Sehen Sie sich die Liste unter **3 Fragen gefunden** an, oder welche Zahl auch immer dort steht. Sie zeigt die ersten fünf.
 4. Wählen Sie **3 Fragen hinzufügen**. Die Schaltfläche zeigt, wie viele hinzukommen.
 
-Die Seite öffnet sich mit **Fragen aus einer Tabelle einfügen**, wenn Sie einen Benchmark beginnen, oder mit **Aus einer Tabelle einfügen** unter Ihren Fragen. Diese Schaltfläche fehlt in einem Benchmark mit [mehreren Varianten einer Frage](#several-versions-of-a-question). Eine CSV-Datei, die Sie dann öffnen, wird abgewiesen, weil sie nur eine Variante jeder Frage enthält.
+Die Seite öffnet sich mit **Fragen aus einer Tabelle einfügen**, wenn Sie einen Benchmark beginnen, oder mit **Aus einer Tabelle einfügen** unter Ihren Fragen. Diese Schaltfläche fehlt in einem Benchmark mit [mehreren Varianten einer Frage](#question-versions). Eine CSV-Datei, die Sie dann öffnen, wird abgewiesen, weil sie nur eine Variante jeder Frage enthält.
 
 **CSV-Datei auswählen…** liest eine Datei, statt dass Sie etwas einfügen. CSV ist eine einfache Textform, die jedes Tabellenprogramm speichern kann. Dateien, die auf `.csv`, `.tsv` oder `.txt` enden, funktionieren, bis zu 1 MiB. Wenn Ihr Programm CSV in UTF-8 anbietet, nehmen Sie das, damit jeder Akzent und jeder Umlaut so ankommt, wie Sie ihn geschrieben haben. Eine Datei von Excel, Numbers oder OpenDocument kann nicht direkt gelesen werden. Speichern Sie sie zuerst als CSV. Der Text der Datei erscheint im Textfeld, wo Sie ihn korrigieren können. Wenn Sie dort etwas anderes eingegeben oder eingefügt haben, fügen Sie es zuerst hinzu oder leeren Sie das Feld. Bis dahin wird keine Datei geöffnet, weil sie Ihren Text ersetzen würde.
 
@@ -3075,7 +3061,7 @@ So werden die Zeilen gelesen:
 
 Neue Fragen werden geprüft wie die letzte Frage Ihres Entwurfs und, wenn es keine gibt, als **Kurze Antwort**. Bei **JSON-Felder** muss die zweite Spalte JSON-Objekte enthalten. Bei **Ich beurteile sie** ist die zweite Spalte das, was eine gute Antwort leisten muss.
 
-Bei kurzen Antworten hängt **Das Modell auffordern, mit „The answer is: …“ zu enden** an jede Frage eine Zeile an, damit Modelshot die Antwort in einem langen Text findet. Zuerst ist es eingeschaltet. Schalten Sie es aus, wenn Ihre Fragen das schon verlangen. Siehe [Wie die Antwort geprüft wird](#how-to-check-the-reply).
+Bei kurzen Antworten hängt **Das Modell auffordern, mit „The answer is: …“ zu enden** an jede Frage eine Zeile an, damit Modelshot die Antwort in einem langen Text findet. Zuerst ist es eingeschaltet. Schalten Sie es aus, wenn Ihre Fragen das schon verlangen. Siehe [Wie die Antwort geprüft wird](#grading-method).
 
 | Meldung | Was sie heißt |
 | --- | --- |
@@ -3148,7 +3134,7 @@ Wenn Sie einen Benchmark bearbeiten, bleiben die ersten drei Notizen. **Wie sie 
 
 Keine der vier darf leer sein, und jede kann bis zu 4.096 Byte haben, etwa ebenso viele Buchstaben. Sie enthalten keine Zeilenumbrüche. Ein Umbruch, den Sie einfügen, wird zu einem Leerzeichen. Die [Vorschau](#preview-a-benchmark) zeigt den Autor und die Bedingungen unter dem Namen und die anderen beiden unter **Quelle und Prüfung**.
 
-In diesem Teil steht auch das Kästchen für [mehrere Varianten einer Frage](#several-versions-of-a-question). Das ist etwas anderes: Damit schreiben Sie eine Frage innerhalb desselben Benchmarks auf verschiedene Weise.
+In diesem Teil steht auch das Kästchen für [mehrere Varianten einer Frage](#question-versions). Das ist etwas anderes: Damit schreiben Sie eine Frage innerhalb desselben Benchmarks auf verschiedene Weise.
 
 Im Terminal hat der Bogen die Felder `version`, `author`, `source`, `license` und `selection`.
 
@@ -3168,14 +3154,14 @@ Wenn etwas fehlt, sagt eine Zeile oben, wie viel es ist, und nennt das Erste. Zu
 | **Das fragt dasselbe wie Frage 1.** | Zwei Fragen sind gleich. Ändern oder entfernen Sie eine. |
 | **Das wiederholt eine andere Variante derselben Frage.** | Ändern Sie die Angaben in einer der Varianten. |
 | **Fügen Sie die richtige Antwort hinzu.** | Nur eine Frage, die Sie selbst beurteilen, kommt ohne sie aus. |
-| **Das kann nicht als kurze Antwort geprüft werden. Schreiben Sie es in eine Zeile.** | Die Antwort hat einen Zeilenumbruch oder nur Zeichen, die die Prüfung entfernt oder auch in einer leeren Antwort findet. Kürzen Sie sie, oder nehmen Sie eine andere [Art, die Antwort zu prüfen](#how-to-check-the-reply). |
-| **2 eingefügte Fragen sind noch nicht hinzugefügt.** | Sie haben die Seite [Fragen aus einer Tabelle](#questions-from-a-spreadsheet) verlassen, ohne sie hinzuzufügen. **Anzeigen** führt zu ihnen zurück. **Verwerfen** vergisst sie. |
+| **Das kann nicht als kurze Antwort geprüft werden. Schreiben Sie es in eine Zeile.** | Die Antwort hat einen Zeilenumbruch oder nur Zeichen, die die Prüfung entfernt oder auch in einer leeren Antwort findet. Kürzen Sie sie, oder nehmen Sie eine andere [Art, die Antwort zu prüfen](#grading-method). |
+| **2 eingefügte Fragen sind noch nicht hinzugefügt.** | Sie haben die Seite [Fragen aus einer Tabelle](#import-from-a-spreadsheet) verlassen, ohne sie hinzuzufügen. **Anzeigen** führt zu ihnen zurück. **Verwerfen** vergisst sie. |
 | **Schreiben Sie die Antwort als JSON, etwa {"city": "Paris"}.** | Prüfen Sie die geschweiften Klammern, die Anführungszeichen und die Kommas. |
 | **Verwenden Sie 1 bis 12 Felder.** | Entfernen Sie einige, oder fragen Sie in einer zweiten Frage danach. |
 | **Benennen Sie das Feld** und mehr | Ein Feldname hat ein Leerzeichen, einen Akzent oder ein anderes Zeichen, oder er ist zu lang. |
 | **Die Zahl in** einem Feld **ist zu lang für einen exakten Vergleich. Setzen Sie sie in Anführungszeichen.** | Schreiben Sie sie als Text, und verlangen Sie auch vom Modell Text. |
 | **Verwenden Sie in jeder Variante dieselben Feldnamen.** | Vergleichen Sie sie mit **Variante 1**. |
-| **Schreiben Sie 3 bis 128 Varianten dieser Frage.** | Die Frage hat zu wenige oder zu viele [Varianten](#several-versions-of-a-question). Wählen Sie **Variante hinzufügen**, oder entfernen Sie einige. |
+| **Schreiben Sie 3 bis 128 Varianten dieser Frage.** | Die Frage hat zu wenige oder zu viele [Varianten](#question-versions). Wählen Sie **Variante hinzufügen**, oder entfernen Sie einige. |
 | **Geben Sie an, was eine gute Antwort leisten muss.** | Ein Kriterium ist leer. Füllen Sie es aus, oder entfernen Sie es mit seinem Kreuz. |
 | **Frage 1 hat dieselbe ID.** | Ändern Sie eine der beiden unter [Thema, Stufe und ID](#topic-level-and-id). |
 | **Wählen Sie mindestens eine Frage aus.** | Jedes Kästchen ist leer. Setzen Sie ein Häkchen. |
@@ -3187,7 +3173,7 @@ Wenn etwas fehlt, sagt eine Zeile oben, wie viel es ist, und nennt das Erste. Zu
 
 Zwei weitere Meldungen können in Rot über der Seite stehen. **die Benchmark-Datei überschreitet 4 MiB** heißt, dass der ganze Benchmark zu viel Text hat, etwa vier Millionen Buchstaben. Teilen Sie ihn also in zwei. **Zugangsdaten eines Anbieters** heißt, dass irgendwo im Text einer Ihrer API-Schlüssel steht. Entfernen Sie ihn.
 
-Beim Speichern entsteht eine Datei im Ordner `benchmarks` Ihres [Datenordners](#data-folder). Sie enthält die Fragen, die Antworten, die Notizen, die Kriterien für die Beurteilung, Thema, Stufe und ID und die Herkunftsangaben als lesbaren Text. Was Sie unter [Antwort ausprobieren](#try-an-answer) eingegeben haben, steht nicht darin, und auch keine Fragen ohne Häkchen. Ein Punkt am Ende einer kurzen Antwort wird weggelassen, weil die Prüfung ihn ignoriert.
+Beim Speichern entsteht eine Datei im Ordner `benchmarks` Ihres [Datenordners](#data-folder). Sie enthält die Fragen, die Antworten, die Notizen, die Kriterien für die Beurteilung, Thema, Stufe und ID und die Herkunftsangaben als lesbaren Text. Was Sie unter [Antwort ausprobieren](#test-an-answer) eingegeben haben, steht nicht darin, und auch keine Fragen ohne Häkchen. Ein Punkt am Ende einer kurzen Antwort wird weggelassen, weil die Prüfung ihn ignoriert.
 
 Eine gespeicherte Version ändert sich nie. **Neue Version speichern** schreibt eine zweite Datei neben die erste, auch wenn Sie nichts geändert haben. Wenn das Formular für einen neuen Snapshot die frühere Version verwendet hat, nimmt es die neue, und die Meldung ist **In Ihrer Bibliothek gespeichert. „Neuer Snapshot“ verwendet jetzt diese Version.** Ihre Snapshots behalten die Fragen, mit denen sie entstanden sind.
 
@@ -3214,9 +3200,9 @@ Jede Änderung wirkt sofort und wird für den nächsten Start gespeichert. Es gi
 | **Design** | Helle oder dunkle Farben. Siehe [Design](#theme). |
 | **Seitenleiste** | Namen oder nur Symbole am linken Rand. Siehe [Seitenleiste](#sidebar). |
 | **Bewegung reduzieren** | Ob Bedienelemente sich verschieben und langsam ein- und ausblenden. Siehe [Bewegung reduzieren](#reduce-motion). |
-| **Startseite** | Die Seite, die Sie nach einem Start sehen. Siehe [Startseite](#first-page). |
-| **Fenster merken** | Ob sich das Fenster in seiner letzten Größe öffnet. Siehe [Fenster merken](#remember-the-window). |
-| **Rundgang** | **Rundgang starten** zeigt die App an einem simulierten Beispiel. Siehe [Der Rundgang](#the-tour). |
+| **Startseite** | Die Seite, die Sie nach einem Start sehen. Siehe [Startseite](#startup-page). |
+| **Fenster merken** | Ob sich das Fenster in seiner letzten Größe öffnet. Siehe [Fenster merken](#restore-window-size). |
+| **Rundgang** | **Rundgang starten** zeigt die App an einem simulierten Beispiel. Siehe [Der Rundgang](#guided-tour). |
 | **Erste Schritte** | Zeigt oder verbirgt eine kurze Liste für den Einstieg auf der Seite „Snapshots“. Siehe [Erste Schritte](#first-steps). |
 | **Datenordner** | Zeigt, wo Ihre Dateien sind. **Pfad kopieren** kopiert diesen Ort, damit Sie ihn in eine Dateiverwaltung oder ein Terminal einfügen können. Siehe [Datenordner](#data-folder). |
 
@@ -3299,7 +3285,7 @@ Die Änderung ist sofort sichtbar und bleibt für den nächsten Start. Sie könn
 
 - **Einstellungen**, unter **Darstellung**.
 - **Extras**, ebenfalls unter **Darstellung**.
-- Die [Suche](#find-anything), wo die drei **Design des Systems**, **Helles Design** und **Dunkles Design** heißen.
+- Die [Suche](#search), wo die drei **Design des Systems**, **Helles Design** und **Dunkles Design** heißen.
 
 Im Terminal sind die Farben die Ihres Terminals, deshalb gibt es dafür keinen Befehl.
 
@@ -3375,8 +3361,8 @@ Die Schaltfläche steht oben rechts in den **Einstellungen**. Sie wirkt sofort u
 | [Design](#theme) | **System** |
 | [Seitenleiste](#sidebar) | **Automatisch** |
 | [Bewegung reduzieren](#reduce-motion) | Aus |
-| [Startseite](#first-page) | **Snapshots** |
-| [Fenster merken](#remember-the-window) | Ein |
+| [Startseite](#startup-page) | **Snapshots** |
+| [Fenster merken](#restore-window-size) | Ein |
 | [Erste Schritte](#first-steps) | Sichtbar, bis alle Schritte erledigt sind |
 | Breite der Liste mit den Antworten | Die erste Breite |
 
@@ -3395,7 +3381,7 @@ Wählen Sie **Extras** unten in der Seitenleiste.
 | Eintrag | Was er macht |
 | --- | --- |
 | **Snapshot öffnen…** | Öffnet einen Snapshot aus einem beliebigen Ordner. Strg und O macht dasselbe. Sie können hier auch eine Benchmark-Datei auswählen. Siehe [Snapshot-Datei öffnen](#open-a-snapshot-file). |
-| **Rundgang starten** | Zeigt in etwa einer Minute die wichtigsten Teile der App an einem simulierten Beispiel. Siehe [Der Rundgang](#the-tour). |
+| **Rundgang starten** | Zeigt in etwa einer Minute die wichtigsten Teile der App an einem simulierten Beispiel. Siehe [Der Rundgang](#guided-tour). |
 | **Offline-Beispiel ausführen** | Erstellt zwei simulierte Snapshots und öffnet sie als Vergleich. |
 | **Index neu aufbauen** | Liest jeden gespeicherten Snapshot noch einmal und erstellt eine neue Liste. Siehe [Index neu aufbauen](#rebuild-index). |
 | **System**, **Hell**, **Dunkel** | Hier wählen Sie die Farben. Siehe [Design](#theme). |
@@ -3453,14 +3439,14 @@ Um die Liste in der App zu sehen, wählen Sie **Extras** und **Tastenkombination
 | Hilfe zum gerade verwendeten Bedienelement oder zur Seite | F1 |
 | Hilfe zu allem auf dem Bildschirm | Strg und ein Klick darauf |
 
-Ein Rahmen zeigt, auf welchem Bedienelement die Tastatur steht. Wenn Sie Strg einen Moment lang gedrückt halten, erhält alles einen Rahmen, zu dem es eine Erklärung gibt. Siehe [Hilfe neben jeder Option](#help-beside-every-option).
+Ein Rahmen zeigt, auf welchem Bedienelement die Tastatur steht. Wenn Sie Strg einen Moment lang gedrückt halten, erhält alles einen Rahmen, zu dem es eine Erklärung gibt. Siehe [Hilfe neben jeder Option](#contextual-help).
 
 Was Sie sonst noch wissen sollten:
 
 - Die Tasten 1, 2, 3, J und K tun nichts, während Sie in einem Feld tippen. Die Pfeiltasten nach oben und unten bewegen Sie auch dann durch die Liste der Antworten, wenn Sie darin suchen.
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die erste Breite wieder her.
 - Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen warten, solange ein Durchlauf läuft, den Sie gestartet haben. Sie warten auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt.
-- Während [des Rundgangs](#the-tour) wechseln Sie mit den Pfeiltasten nach links und rechts den Schritt, und Esc beendet ihn.
+- Während [des Rundgangs](#guided-tour) wechseln Sie mit den Pfeiltasten nach links und rechts den Schritt, und Esc beendet ihn.
 
 Im Terminal gibt es nur die Tasten Strg und C. Sie beenden einen Durchlauf geordnet.
 
@@ -3603,7 +3589,7 @@ Nur in diesen Fällen verlässt etwas diesen Computer:
 | Ein Konto auf dem Marktplatz | Ihre Anmeldung und was Sie veröffentlichen, bewerten, schreiben oder melden, wenn Sie die Schaltfläche zum Senden drücken, an denselben Server |
 | Ein Link wie **Schlüssel holen** | Ihr Browser öffnet die Seite. |
 
-Keine Frage geht an einen Cloud-Anbieter, bevor Sie es erlauben. Siehe [Wohin die Prompts gehen](#where-prompts-go), [KI-Beurteilung](#ai-judge) und [Seite „Marktplatz“](#marketplace-page). Ein gespeicherter Bericht lädt nichts aus dem Netzwerk, wenn Sie ihn öffnen.
+Keine Frage geht an einen Cloud-Anbieter, bevor Sie es erlauben. Siehe [Wohin die Prompts gehen](#data-sent-to-providers), [KI-Beurteilung](#ai-judge) und [Seite „Marktplatz“](#marketplace-page). Ein gespeicherter Bericht lädt nichts aus dem Netzwerk, wenn Sie ihn öffnen.
 
 Die Dateien sind nicht verschlüsselt. Jeder, der sie öffnen kann, kann sie lesen, auch in einer Sicherungskopie.
 
@@ -3983,7 +3969,7 @@ modelshot verify latest
 | `--skills` | Zeigt statt der Antworten den Score jeder Fähigkeit |
 | `--method NAME` | Zählt nur Bewertungen der Art `deterministic`, `ai` oder `human` |
 
-`deterministic` heißt die automatischen Regeln, `ai` ein Beurteilungsmodell und `human` eine Person. Siehe [Wie Antworten bewertet werden](#how-answers-are-graded). Eine Antwort ohne eine solche Bewertung zählt dann als nicht bewertet.
+`deterministic` heißt die automatischen Regeln, `ai` ein Beurteilungsmodell und `human` eine Person. Siehe [Wie Antworten bewertet werden](#grading). Eine Antwort ohne eine solche Bewertung zählt dann als nicht bewertet.
 
 Wenn die Fragen Ihres eigenen Benchmarks wechseln, hat jede eine wiederholte und eine neue Variante. Ihre Nummer steht dann für beide. Das Programm bittet Sie deshalb, eine davon anzugeben, etwa `replay-001` oder `fresh-001`.
 
@@ -3995,7 +3981,7 @@ Wenn die Fragen Ihres eigenen Benchmarks wechseln, hat jede eine wiederholte und
 | `--threshold N` | 0.05 | Die kleinste Änderung, die für Sie wichtig wäre, 0 bis 1. Der Wert 0.05 entspricht 5 Prozentpunkten. |
 | `--fail-on-regression` | Aus | Endet mit dem Exit-Code 1, wenn der Score irgendeiner wiederholten Frage gesunken ist oder wenn keine verglichen werden kann |
 
-`--fail-on-regression` ist für Skripte. Die Option reagiert schon auf eine einzige verlorene Antwort, und die kann allein durch Zufall entstehen. Das ist kein Beweis, dass sich das Modell geändert hat. Siehe [Wie sicher ein Vergleich ist](#how-sure-a-comparison-is). Ein schlechtes Ergebnis ohne diese Option endet weiterhin mit 0.
+`--fail-on-regression` ist für Skripte. Die Option reagiert schon auf eine einzige verlorene Antwort, und die kann allein durch Zufall entstehen. Das ist kein Beweis, dass sich das Modell geändert hat. Siehe [Wie sicher ein Vergleich ist](#interpreting-score-changes). Ein schlechtes Ergebnis ohne diese Option endet weiterhin mit 0.
 
 `find` zeigt die Antworten, die alle Wörter enthalten, in Groß- oder Kleinbuchstaben und mit oder ohne Akzente. Es sucht auch in der Frage und ihrem Namen, und ein Teil eines längeren Worts genügt. Mit `--baseline SNAPSHOT` sucht es auch in den Antworten eines früheren Snapshots, und `--limit N` ändert, wie viele es zeigt. Üblich sind 50.
 
@@ -4163,10 +4149,10 @@ modelshot benchmark new --from questions.csv --out my-quiz.json
 | `--out SHEET` | Schreibt einen Bogen, den Sie ändern können. Ohne die Option kommt der Benchmark sofort in Ihre Bibliothek. Dafür braucht er Fragen. |
 | `--from FILE` | Nimmt Fragen aus einer Tabelle. `-` liest sie von der Standardeingabe. |
 | `--name TEXT` | Der Name des Benchmarks |
-| `--rotating` | Gibt jeder Frage [mehrere Varianten](#several-versions-of-a-question) |
+| `--rotating` | Gibt jeder Frage [mehrere Varianten](#question-versions) |
 | `--no-finish` | Lässt die Zeile weg, die das Modell bittet, mit „The answer is: X“ zu enden. In `edit` gehört die Option zu `--from` und gilt für diese Fragen. Für die anderen ändern Sie `ask_to_finish` im Bogen. |
 | `--example` | Für `new`. Beginnt mit drei fertigen Fragen. |
-| `--rule RULE` | Für `new`. [Wie Antworten geprüft werden](#how-to-check-the-reply): `short`, `exact`, `json` oder `written` |
+| `--rule RULE` | Für `new`. [Wie Antworten geprüft werden](#grading-method): `short`, `exact`, `json` oder `written` |
 | `--dry-run` | Für `new`. Zeigt, was erstellt würde, und schreibt nichts. |
 | `--only LIST` | Für `edit`. Behält einige Fragen, etwa `1-10,15`. IDs funktionieren auch. |
 | `--fixed` | Für `edit`. Behält nur die erste Variante jeder Frage. |
@@ -4347,7 +4333,7 @@ Ohne Option nimmt ein Durchlauf den Schlüssel aus der Umgebungsvariablen des An
 modelshot models --provider ollama
 ```
 
-`models` gibt die [Liste](#models-of-a-provider) aus, die der Anbieter liefert. `--search WORDS` behält einige davon, `--model ID` sagt, ob eines in der Liste steht, und `--json` gibt sie für andere Programme aus. `key check` und `models` nehmen mit einem Cloud-Anbieter nur mit `--allow-remote` Verbindung auf. Sie senden den Schlüssel und keine Frage.
+`models` gibt die [Liste](#model-list) aus, die der Anbieter liefert. `--search WORDS` behält einige davon, `--model ID` sagt, ob eines in der Liste steht, und `--json` gibt sie für andere Programme aus. `key check` und `models` nehmen mit einem Cloud-Anbieter nur mit `--allow-remote` Verbindung auf. Sie senden den Schlüssel und keine Frage.
 
 **Gespeicherte Modelle**
 
@@ -4687,10 +4673,10 @@ Während Sie einen Benchmark schreiben, nennt der [Benchmark-Editor](#benchmark-
 | **Wählen Sie mindestens eine Frage aus.** | Setzen Sie in der Liste ein Häkchen bei einer Frage, oder schreiben Sie eine. |
 | **Ein Benchmark enthält höchstens 50 Fragen. Entfernen Sie einige.** | Verteilen Sie die Fragen auf zwei Benchmarks. |
 | **Das fragt dasselbe wie Frage 3.** | Ändern oder entfernen Sie eine der beiden. |
-| **Fügen Sie die richtige Antwort hinzu.** | Die [Prüfung der Antwort](#how-to-check-the-reply) braucht etwas zum Vergleichen. |
+| **Fügen Sie die richtige Antwort hinzu.** | Die [Prüfung der Antwort](#grading-method) braucht etwas zum Vergleichen. |
 | **Das kann nicht als kurze Antwort geprüft werden. Schreiben Sie es in eine Zeile.** | Die gewählte Prüfung liest nur eine Zeile, und eine Antwort nur aus Zeichen kann mit einer leeren Antwort übereinstimmen. Kürzen Sie die Antwort, oder wählen Sie eine andere Prüfung. |
 | **Kürzen Sie die Frage auf 96 KiB.** | Der Text ist zu lang. Die Grenzen sind 8 KiB für die Antwort, 4 KiB für die Erklärung und 1 KiB für jedes Kriterium. |
-| **Schreiben Sie 3 bis 128 Varianten dieser Frage.** | Siehe [Mehrere Varianten einer Frage](#several-versions-of-a-question). |
+| **Schreiben Sie 3 bis 128 Varianten dieser Frage.** | Siehe [Mehrere Varianten einer Frage](#question-versions). |
 | **Geben Sie an, was eine gute Antwort leisten muss.** | Eine Frage, die eine Person oder eine KI beurteilt, braucht 1 bis 12 Kriterien. |
 | **Schreiben Sie die Antwort als JSON, etwa {"city": "Paris"}.** | Verwenden Sie 1 bis 12 benannte Felder in geschweiften Klammern. |
 | **Ihre Bibliothek enthält diese Version bereits. Geben Sie eine andere an.** | Erhöhen Sie die Nummer. Siehe [Version und Herkunftsangaben](#version-and-credits). |
@@ -4704,7 +4690,7 @@ Bei Fragen aus einer Tabelle:
 - **Jede Zeile braucht eine Frage und ihre Antwort. Kopieren Sie beide Spalten zusammen.** Keine Zeile, die Sie eingefügt haben, hat beides.
 - **Diese Datei ist größer als 1 MiB. Ein Benchmark enthält höchstens 50 Fragen, behalten Sie deshalb nur deren Zeilen.**
 
-Siehe [Fragen aus einer Tabelle](#questions-from-a-spreadsheet).
+Siehe [Fragen aus einer Tabelle](#import-from-a-spreadsheet).
 
 Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchmark:** und den Grund. Diese Wörter heißen nur, dass der Benchmark gegen eine Regel verstößt. Bitten Sie den Autor um eine korrigierte Datei, oder korrigieren Sie sie selbst:
 
@@ -4715,7 +4701,7 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | **geben Sie Autor, Lizenz, Quelle und Auswahl jeweils in einer Zeile an** | Eine Herkunftsangabe ist leer oder hat einen Zeilenumbruch. |
 | **doppelter Prompt oder ein leeres oder zu großes Feld** | Zwei Fragen sind gleich, ein Feld ist leer, oder ein Text ist zu lang. |
 | **der Wert für „difficulty“ muss 1, 2 oder 3 sein** und Ähnliches | Das Thema, die Fähigkeit oder die Stufe einer Frage fehlt oder ist nicht erlaubt, oder die Zahl ihrer Varianten stimmt nicht. Eine Stufe ist 1, 2 oder 3. Entweder hat jede Frage eine Variante, oder jede Frage hat 3 bis 128. |
-| **BBEH erfordert ein Manifest mit Version** | Die Datei enthält eine Frage, die als [kurze Antwort](#how-to-check-the-reply) geprüft wird, aber keine Herkunftsangaben. |
+| **BBEH erfordert ein Manifest mit Version** | Die Datei enthält eine Frage, die als [kurze Antwort](#grading-method) geprüft wird, aber keine Herkunftsangaben. |
 | **Freitextfragen brauchen 1 bis 12 ausdrückliche Kriterien** | Eine Frage zum Beurteilen hat keine oder zu viele Kriterien. |
 | **json_fields erwartet ein Objekt mit 1 bis 12 benannten Feldern** | Die erwartete Antwort ist keine Liste benannter Werte. |
 | **alle json_fields-Varianten einer „family“ müssen dieselben Feldnamen verwenden** | Die Varianten einer Frage haben in ihren erwarteten Antworten verschiedene Feldnamen. |
@@ -4731,4 +4717,4 @@ In Ihrer Bibliothek und auf dem Marktplatz:
 - **Dieser Benchmark kann nicht verwendet werden: er weicht von dem in der Liste ab. Aktualisieren Sie die Liste und versuchen Sie es noch einmal.** Die Datei wurde geändert, nachdem die Liste gelesen wurde. Wählen Sie **Aktualisieren** auf der [Seite „Marktplatz“](#marketplace-page).
 - **3 Benchmarks brauchen eine neuere Version von Modelshot.** Sie fehlen in der Liste. Die anderen funktionieren wie gewohnt.
 
-Ein angenommener Benchmark hat die richtige Form. Das heißt nicht, dass seine erwarteten Antworten stimmen. [Probieren Sie also eine Antwort aus](#try-an-answer) und sehen Sie sich die [Vorschau](#preview-a-benchmark) an, bevor Sie ihn verwenden.
+Ein angenommener Benchmark hat die richtige Form. Das heißt nicht, dass seine erwarteten Antworten stimmen. [Probieren Sie also eine Antwort aus](#test-an-answer) und sehen Sie sich die [Vorschau](#preview-a-benchmark) an, bevor Sie ihn verwenden.

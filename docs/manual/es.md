@@ -20,12 +20,12 @@ Hay dos puntuaciones, y no se mezclan. **Repetidas** corresponde a las preguntas
 
 Lo que los resultados no pueden decirte:
 
-- Una puntuación más baja no prueba que el modelo en sí haya cambiado. El azar, los ajustes, las respuestas que faltan y los cambios por parte del proveedor pueden mover una puntuación. Consulta [Cuánta certeza da una comparación](#how-sure-a-comparison-is).
+- Una puntuación más baja no prueba que el modelo en sí haya cambiado. El azar, los ajustes, las respuestas que faltan y los cambios por parte del proveedor pueden mover una puntuación. Consulta [Cuánta certeza da una comparación](#interpreting-score-changes).
 - Una puntuación corresponde a las preguntas de ese benchmark. No valora el modelo en general.
 
 Puedes usar los benchmarks que vienen con la aplicación, [escribir tus propias preguntas](#new-benchmark) o descargar un benchmark que otra persona haya compartido en el [Marketplace](#marketplace-page).
 
-Tus archivos se quedan en este ordenador. Modelshot solo envía preguntas a un proveedor en la nube que hayas autorizado para esa ejecución, o a un servidor de este ordenador, que podría reenviarlas. No hace falta ninguna cuenta. Aparte de eso, solo sale de aquí lo que decidas [publicar](#publish-a-benchmark) en el marketplace. Consulta [Adónde van los prompts](#where-prompts-go) e [Información privada](#private-information).
+Tus archivos se quedan en este ordenador. Modelshot solo envía preguntas a un proveedor en la nube que hayas autorizado para esa ejecución, o a un servidor de este ordenador, que podría reenviarlas. No hace falta ninguna cuenta. Aparte de eso, solo sale de aquí lo que decidas [publicar](#publish-a-benchmark) en el marketplace. Consulta [Adónde van los prompts](#data-sent-to-providers) e [Información privada](#private-information).
 
 Este manual describe la aplicación de escritorio. Todo lo que hace la aplicación se puede hacer también escribiendo un comando. Las líneas que empiezan por «En la terminal» indican cuál. Consulta [Conceptos básicos de la línea de comandos](#command-line-basics).
 
@@ -37,7 +37,7 @@ Mientras no haya nada guardado, la página **Instantáneas** es una página de b
 
 | Opción | Qué ocurre |
 | --- | --- |
-| **Hacer la visita guiada** | Muestra las pantallas principales con un ejemplo, en un minuto más o menos. Cuando la has terminado, el botón pasa a llamarse **Repetir la visita guiada**. Consulta [La visita guiada](#the-tour). |
+| **Hacer la visita guiada** | Muestra las pantallas principales con un ejemplo, en un minuto más o menos. Cuando la has terminado, el botón pasa a llamarse **Repetir la visita guiada**. Consulta [La visita guiada](#guided-tour). |
 | **Nueva instantánea** | Abre el formulario para crear una instantánea. Todavía no empieza nada. |
 | **Abrir un archivo de instantánea…** | Abre un archivo que ya tienes. Consulta [Abrir un archivo de instantánea](#open-a-snapshot-file). |
 | **Escribir tus propias preguntas** | Abre una página para empezar un benchmark. Consulta [Nuevo benchmark](#new-benchmark). |
@@ -56,7 +56,7 @@ Las cifras de estos pasos son simuladas. No dicen nada sobre un modelo real.
 
 **Ejecutar ejemplo sin conexión**, en **Herramientas**, al final de la barra lateral, abre una comparación como esta sin que tengas que crear ninguna instantánea. Cada vez guarda dos archivos pequeños en la carpeta `examples` de tu [carpeta de datos](#data-folder). No aparecen en **Instantáneas**.
 
-Para preguntar a un modelo real, empieza por [Proveedor](#provider). Antes de que se envíe nada, una página de revisión muestra el número máximo de solicitudes. Con un proveedor en la nube también tienes que autorizar allí la ejecución, porque puede costar dinero. Consulta [Revisión antes de enviar](#review-before-sending).
+Para preguntar a un modelo real, empieza por [Proveedor](#provider). Antes de que se envíe nada, una página de revisión muestra el número máximo de solicitudes. Con un proveedor en la nube también tienes que autorizar allí la ejecución, porque puede costar dinero. Consulta [Revisión antes de enviar](#review-requests).
 
 En la terminal, empieza con `modelshot demo`. Este comando crea el ejemplo y muestra la comparación.
 
@@ -68,7 +68,7 @@ Se puede empezar desde cualquiera de estos sitios:
 
 - **Hacer la visita guiada** en la página de bienvenida, en **Herramientas** o en [Ajustes](#settings-page).
 - El mismo nombre en la lista de [primeros pasos](#first-steps).
-- El mismo nombre en la [búsqueda](#find-anything).
+- El mismo nombre en la [búsqueda](#search).
 
 Cada paso rodea una parte de la ventana con un contorno y oscurece el resto. Una tarjeta al lado explica lo que ves. La tarjeta tiene estos controles:
 
@@ -97,7 +97,7 @@ Una lista corta para principiantes, al principio de la página de instantáneas.
 
 | Paso | Qué hace | Está hecho cuando |
 | --- | --- | --- |
-| **Hacer la visita guiada** | Empieza [la visita guiada](#the-tour). | Has llegado al final y has elegido **Terminar**. |
+| **Hacer la visita guiada** | Empieza [la visita guiada](#guided-tour). | Has llegado al final y has elegido **Terminar**. |
 | **Crear una instantánea** | Ya no tienes que hacer nada. La lista solo aparece después de tu primera instantánea. | Hay una instantánea guardada. |
 | **Volver a comprobarla** | Abre el formulario que repite la instantánea más reciente. No se envía ninguna pregunta hasta que inicies allí la ejecución. | Una instantánea guardada es una [comprobación](#recheck), también si viene de una programación o de una terminal. |
 | **Escribir tus propias preguntas** | Abre la página de un [nuevo benchmark](#new-benchmark). | Has guardado un benchmark que has escrito o modificado en la aplicación. |
@@ -119,13 +119,13 @@ La barra lateral contiene, de arriba abajo:
 | Elemento | Qué abre |
 | --- | --- |
 | **Nueva instantánea** | El formulario de una [nueva instantánea](#new-snapshot). |
-| **Buscar…** | Una sola búsqueda para páginas, opciones, instantáneas y respuestas. Consulta [Buscar cualquier cosa](#find-anything). |
+| **Buscar…** | Una sola búsqueda para páginas, opciones, instantáneas y respuestas. Consulta [Buscar cualquier cosa](#search). |
 | **Instantáneas** | Tus resultados guardados. Consulta [Página de instantáneas](#snapshots-page). |
 | **Benchmarks** | Las series de preguntas. Consulta [Página de benchmarks](#benchmarks-page). |
 | **Programación** | Repeticiones a intervalos fijos. **Activa** al lado significa que hay una [programación](#active-schedule) puesta. Una cuenta como **3/12** muestra las respuestas de la ejecución que está haciendo. |
 | **Marketplace** | Benchmarks que han compartido otras personas. Consulta [Página del marketplace](#marketplace-page). |
 | **Recientes** | Hasta siete de tus instantáneas más recientes, menos en una ventana baja. |
-| **Manual** | Este manual. Elígelo otra vez para cerrarlo. Consulta [Ayuda junto a cada opción](#help-beside-every-option). |
+| **Manual** | Este manual. Elígelo otra vez para cerrarlo. Consulta [Ayuda junto a cada opción](#contextual-help). |
 | **Ajustes** | El tamaño del texto, los colores y más. Consulta [Página de ajustes](#settings-page). |
 | **Herramientas** | Un menú pequeño para archivos, la visita guiada y otras acciones. Consulta [Menú Herramientas](#tools-menu). |
 
@@ -140,7 +140,7 @@ Los mensajes tienen un lugar fijo:
 - Los problemas y los avisos aparecen encima de la página. Las confirmaciones aparecen en la esquina inferior derecha. Los dos se quedan hasta que eliges la cruz, **Cerrar**, o haces otra cosa.
 - Si al empezar no se pueden leer tus preferencias guardadas, un aviso ofrece **Conservar archivo antiguo y restablecer valores**. Consulta [Preferencias dañadas](#damaged-preferences).
 
-Una ejecución que inicias ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funciona **Manual**, y la mayoría de los atajos también esperan. Consulta [Una ejecución en curso](#a-run-in-progress). Una ejecución programada trabaja en segundo plano y deja tu página como está.
+Una ejecución que inicias ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funciona **Manual**, y la mayoría de los atajos también esperan. Consulta [Una ejecución en curso](#run-progress). Una ejecución programada trabaja en segundo plano y deja tu página como está.
 
 En la terminal, escribe `modelshot --help` para ver la lista de comandos. Leen y escriben los mismos archivos que la ventana.
 
@@ -208,7 +208,7 @@ Para leer el manual completo, elige **Manual** en la barra lateral. Se abre por 
 
 El manual forma parte de la aplicación, así que funciona sin conexión. Los enlaces a sitios web no se abren. Modelshot copia la dirección, y tú la pegas en tu navegador.
 
-Si no conoces una palabra, mira en [Palabras que usa la aplicación](#words-used-in-the-app). Si algo ha fallado, mira en [Cuando algo va mal](#when-something-goes-wrong).
+Si no conoces una palabra, mira en [Palabras que usa la aplicación](#glossary). Si algo ha fallado, mira en [Cuando algo va mal](#troubleshooting).
 
 En la terminal, `--help` después de un comando explica sus opciones, y `modelshot manual WORDS` muestra una sección de este manual.
 
@@ -232,7 +232,7 @@ Si no se pueden guardar las respuestas, la ventana sigue abierta y te dice por q
 
 **Una evaluación que no has guardado.** El cuadro de diálogo dice **Tu evaluación de una respuesta todavía no está guardada.** Para guardarla, elige **Mantener abierto** y termina la [evaluación](#review-an-answer).
 
-**Un benchmark que no has guardado.** El cuadro de diálogo lo nombra, por ejemplo **Tu benchmark «Capitales» todavía no está guardado.** Esto incluye el texto de la página [Preguntas de una hoja de cálculo](#questions-from-a-spreadsheet) que no hayas añadido. Para guardarlo, elige **Mantener abierto** y abre **Benchmarks**, donde tu borrador sigue abierto.
+**Un benchmark que no has guardado.** El cuadro de diálogo lo nombra, por ejemplo **Tu benchmark «Capitales» todavía no está guardado.** Esto incluye el texto de la página [Preguntas de una hoja de cálculo](#import-from-a-spreadsheet) que no hayas añadido. Para guardarlo, elige **Mantener abierto** y abre **Benchmarks**, donde tu borrador sigue abierto.
 
 **Una publicación que no has enviado.** El cuadro de diálogo dice **La publicación que has empezado todavía no se ha enviado.** Para enviarla, elige **Mantener abierto** y vuelve a [Publicar benchmark](#publish-a-benchmark), donde el formulario está como lo dejaste. Con **Cerrar** se pierde lo que habías escrito allí. El benchmark en sí sigue en tu biblioteca.
 
@@ -254,18 +254,15 @@ Los términos de las pantallas y de este manual, cada uno en una frase corta. Lo
 
 | Palabra | Significado |
 | --- | --- |
-| Archivo de recuperación | Las respuestas guardadas de una ejecución sin terminar. |
 | [Benchmark](#benchmarks-page) | Una serie de preguntas con respuestas esperadas. |
 | [Biblioteca](#your-library) | Los benchmarks guardados en este ordenador. |
 | Calificada, sin calificar | Con puntuación o sin ella. |
-| [Calificar](#how-answers-are-graded) | Dar puntos a una respuesta. |
+| [Calificar](#grading) | Dar puntos a una respuesta. |
 | [Carpeta de datos](#data-folder) | La carpeta con todo lo que guarda Modelshot. |
-| Categoría, habilidad | Dos etiquetas para el tipo de pregunta. |
 | [Clave de API](#api-key) | El código secreto de tu cuenta en el proveedor. |
 | [Cobertura](#graded-coverage) | Cuántas de las respuestas previstas están calificadas. |
 | [Comprobación](#recheck) | Una repetición de una instantánea anterior. |
-| Criterio | Una regla de la calificación, que vale un punto. |
-| [Criterios de evaluación](#how-to-check-the-reply) | Las reglas para calificar una respuesta, también llamadas rúbrica. |
+| [Criterios de evaluación](#grading-method) | Las reglas para calificar una respuesta, también llamadas rúbrica. |
 | [Docker](#code-execution) | Un programa que ejecuta código de forma aislada. |
 | Ejecución | Una pasada por las preguntas. |
 | [Endpoint](#server-address) | La dirección a la que van las solicitudes. |
@@ -273,31 +270,26 @@ Los términos de las pantallas y de este manual, cada uno en una frase corta. Lo
 | [Estado](#response-statuses) | Qué ha pasado con una solicitud. |
 | [Evaluación](#review-an-answer) | Una calificación que tú das a una respuesta. |
 | [Evaluación humana](#review-an-answer) | Una calificación dada por una persona. |
-| [Familia](#several-versions-of-a-question) | Una pregunta en una o más variantes. |
+| [Familia](#question-versions) | Una pregunta en una o más variantes. |
 | Fijar | Convertir una instantánea en la referencia. |
 | Grupo | Las repetidas o las nuevas. |
 | [Índice](#rebuild-index) | Una lista de tus instantáneas que se puede reconstruir. |
 | Instantánea | Una ejecución guardada con sus calificaciones. |
 | [Intento](#attempts-per-task) | Una de varias respuestas a una misma pregunta. |
-| [Intervalo](#interval) | El tiempo entre ejecuciones programadas. |
-| [Intervalo del 95 %](#how-sure-a-comparison-is) | Un margen estimado para un cambio. |
+| [Intervalo del 95 %](#interpreting-score-changes) | Un margen estimado para un cambio. |
 | [Juez](#ai-judge) | Un modelo que califica respuestas redactadas. |
 | Latencia | Cuánto ha tardado una respuesta. |
 | [Marketplace](#marketplace-page) | Un sitio en la web para benchmarks compartidos. |
 | Modelo | El programa que responde. |
-| [Modelo guardado](#saved-models) | Un modelo que tienes en tu propia lista. |
 | [Nivel](#difficulty) | La dificultad prevista, de 1 a 3. |
 | [Nuevas](#fresh-score) | Preguntas nuevas del mismo tipo. |
-| [Perfil de ajustes](#settings-profiles) | Un grupo de opciones guardado. |
 | pp | Puntos porcentuales. De 80 % a 75 % hay una bajada de 5 pp. |
-| Pregunta | Lo que se pide al modelo, con sus reglas de calificación. |
 | [Programación](#schedule) | Comprobaciones a intervalos fijos. |
 | Prompt | El texto que se envía a un modelo. |
 | [Prompt del sistema](#system-prompt) | Una instrucción que se envía con cada pregunta. |
 | [Proveedor](#provider) | Lo que hace funcionar el modelo. |
-| [Prueba exacta, p](#how-sure-a-comparison-is) | Con qué frecuencia el azar solo daría algo tan desigual. |
+| [Prueba exacta, p](#interpreting-score-changes) | Con qué frecuencia el azar solo daría algo tan desigual. |
 | Puntuación | La media de la parte de los puntos obtenida. |
-| Puntuación máxima | Todos los puntos obtenidos. |
 | Punto | Una unidad de longitud que crece con el tamaño del texto. |
 | [Recuperada](#simulated-and-partial-tags) | Guardada a partir de una ejecución interrumpida. |
 | [Referencia](#baseline) | La instantánea con la que se comparan las demás. |
@@ -309,14 +301,8 @@ Los términos de las pantallas y de este manual, cada uno en una frase corta. Lo
 | [Simulada](#simulated-and-partial-tags) | Con respuestas preparadas de antemano, sin un modelo real. |
 | Solo formato | El contenido es correcto, pero la forma no. |
 | Suma de verificación | Un código que revela si un archivo ha cambiado. |
-| [Tamaño predefinido](#benchmark-size) | Un tamaño integrado, como **Rápido**. |
 | [Temperatura](#temperature) | Cuánto varía un modelo sus palabras. |
-| [Tiempo de espera](#timeout) | Cuánto se espera una respuesta. |
-| Token | Un trozo de texto que cuentan los proveedores. |
-| [Top p](#top-p) | Un límite para las palabras poco habituales. |
-| Última | La instantánea que se compara con la referencia. |
 | UTC | La hora universal. Tu reloj puede mostrar otra hora. |
-| [Variante](#several-versions-of-a-question) | Una de las formas de una pregunta dentro de una familia. |
 | [Volver a calificar](#regrade-offline) | Calificar otra vez respuestas guardadas. |
 
 ## Instantáneas guardadas
@@ -325,7 +311,7 @@ Los términos de las pantallas y de este manual, cada uno en una frase corta. Lo
 
 Esta página muestra todas las instantáneas guardadas en este ordenador, primero las más recientes, con sus dos puntuaciones. Elige una fila para abrir esa instantánea.
 
-Si no hay instantáneas guardadas, en su lugar aparece una página de bienvenida. Consulta [Tus primeros cinco minutos](#your-first-five-minutes).
+Si no hay instantáneas guardadas, en su lugar aparece una página de bienvenida. Consulta [Tus primeros cinco minutos](#quickstart).
 
 En la parte de arriba de la página:
 
@@ -531,7 +517,7 @@ El formulario tiene estas partes:
 El panel que hay al lado del formulario, o debajo en una ventana estrecha, resume lo que has elegido.
 
 - El número grande cuenta las preguntas. Los cuadrados rellenos son preguntas que **se repiten en cada comprobación**. Los cuadrados vacíos son preguntas **nuevas en cada comprobación**. Las respuestas a las preguntas repetidas se pueden comparar una por una. Las demás muestran si un resultado se mantiene también con preguntas que el modelo no había recibido antes.
-- Debajo de los cuadrados ves quién recibe las preguntas. Consulta [Adónde van los prompts](#where-prompts-go).
+- Debajo de los cuadrados ves quién recibe las preguntas. Consulta [Adónde van los prompts](#data-sent-to-providers).
 - Con algunas opciones aparece aquí una casilla para los programas que escribe el modelo. Consulta [Ejecución de código](#code-execution).
 
 El botón del final del panel depende del proveedor:
@@ -553,7 +539,7 @@ Si el botón está gris, una línea cerca de él dice qué falta:
 Para obtener tus primeras respuestas reales de un proveedor en la nube:
 
 1. Elige el proveedor en **En la nube** y pega tu clave en **Clave de API**. Consulta [Clave de API](#api-key).
-2. Elige **Cargar modelos** y selecciona un modelo de la lista. Consulta [Modelos de un proveedor](#models-of-a-provider).
+2. Elige **Cargar modelos** y selecciona un modelo de la lista. Consulta [Modelos de un proveedor](#model-list).
 3. Deja **Rápido** y elige **Revisar instantánea**.
 4. Introduce un número pequeño, como 2, en [Máximo de solicitudes](#max-requests), da tu consentimiento y empieza. La instantánea será entonces **Parcial**, pero muestra por poco dinero si funcionan la clave, el modelo y la conexión.
 5. Crea una instantánea sin ese límite y úsala para comprobaciones posteriores.
@@ -704,7 +690,7 @@ En la terminal, `modelshot key save PROVIDER` guarda una clave en el mismo sitio
 
 El nombre exacto con el que tu proveedor conoce el modelo. Modelshot lo envía con cada pregunta y lo guarda con las respuestas.
 
-Puedes escribirlo o elegirlo de la lista que envía el proveedor. Consulta [Modelos de un proveedor](#models-of-a-provider). El nombre que aparece en la ventana de un chat suele ser otro.
+Puedes escribirlo o elegirlo de la lista que envía el proveedor. Consulta [Modelos de un proveedor](#model-list). El nombre que aparece en la ventana de un chat suele ser otro.
 
 - **OpenRouter** usa nombres con la forma `VENDOR/MODEL`.
 - **Google Gemini** necesita el nombre solo, sin `models/` delante.
@@ -775,7 +761,7 @@ Introduce un modelo en el formulario y después elige **Guardar este modelo** de
 
 Cuando ya tienes uno, aparece una lista encima de los proveedores. Muestra el nombre del modelo guardado que está en el formulario, o dice **Elige un modelo guardado**. Elegir algo ahí no envía nada. Cambia el proveedor, el identificador y la dirección del servidor, y retira tu consentimiento, así que vuelves a revisar la ejecución. El benchmark, la semilla y los ajustes se quedan. Un prompt del sistema que hayas escrito para otro proveedor no se traslada.
 
-**Gestionar…** junto a la lista abre la ventana **Modelos guardados**. También se llega a ella desde la [búsqueda](#find-anything).
+**Gestionar…** junto a la lista abre la ventana **Modelos guardados**. También se llega a ella desde la [búsqueda](#search).
 
 - **Usar** pone el modelo en el formulario. El que ya está allí lleva la marca **En el formulario**.
 - **Editar** abre la entrada. **Alias (opcional)** es un nombre corto tuyo de 80 caracteres como máximo. La lista lo muestra entonces delante del identificador. Termina con **Guardar cambios**.
@@ -825,7 +811,7 @@ El tamaño decide cuántas preguntas recibe el modelo. Más preguntas tardan má
 
 Las preguntas repetidas vuelven en cada comprobación, y las nuevas son distintas cada vez. Un token es un trozo de una palabra, la unidad que cuentan los proveedores. La estimación supone cuatro letras por token. Vale para la dificultad mixta y un intento, sin las respuestas. Las [tareas adicionales](#extra-tasks) se suman al número del recuadro.
 
-Usa **Rápido** para ver si una conexión funciona, y un tamaño mayor para seguir un modelo a lo largo del tiempo. Con suficientes preguntas, una comparación muestra también un margen de incertidumbre. Con dificultad **Mixta**, **Estándar** puede darlo para las preguntas repetidas y **Exhaustivo** también para las nuevas. **Rápido** no da ninguno. Consulta [Cuánta certeza da una comparación](#how-sure-a-comparison-is).
+Usa **Rápido** para ver si una conexión funciona, y un tamaño mayor para seguir un modelo a lo largo del tiempo. Con suficientes preguntas, una comparación muestra también un margen de incertidumbre. Con dificultad **Mixta**, **Estándar** puede darlo para las preguntas repetidas y **Exhaustivo** también para las nuevas. **Rápido** no da ninguno. Consulta [Cuánta certeza da una comparación](#interpreting-score-changes).
 
 Elige antes de tu primera instantánea. Al [volver a comprobar](#recheck) se conservan el tamaño y las preguntas repetidas, y así las dos instantáneas se pueden comparar.
 
@@ -835,7 +821,7 @@ Elige antes de tu primera instantánea. Al [volver a comprobar](#recheck) se con
 - **Escribir benchmark nuevo** lleva a la página de benchmarks. Consulta [Nuevo benchmark](#new-benchmark).
 - **Elegir archivo…** toma un archivo de benchmark de cualquier carpeta. Su nombre termina en `.modelshot-pack`. Esto no lo añade a tu biblioteca.
 
-El recuadro muestra entonces el nombre y el número de preguntas, y una línea debajo dice **Elige un tamaño predefinido para dejar de usarlo.** Si sus preguntas tienen variantes, la línea también lo dice. Consulta [Variantes de una pregunta](#several-versions-of-a-question). [Tareas adicionales](#extra-tasks), [Dificultad](#difficulty) y [Guardar como predeterminado](#save-defaults) solo sirven para los tamaños predefinidos y desaparecen. **Revisar preguntas** en el formulario muestra todas las preguntas del archivo, con cualquier proveedor.
+El recuadro muestra entonces el nombre y el número de preguntas, y una línea debajo dice **Elige un tamaño predefinido para dejar de usarlo.** Si sus preguntas tienen variantes, la línea también lo dice. Consulta [Variantes de una pregunta](#question-versions). [Tareas adicionales](#extra-tasks), [Dificultad](#difficulty) y [Guardar como predeterminado](#save-defaults) solo sirven para los tamaños predefinidos y desaparecen. **Revisar preguntas** en el formulario muestra todas las preguntas del archivo, con cualquier proveedor.
 
 Modelshot lee el archivo cuando lo eliges. Si cambias el archivo después, elígelo otra vez.
 
@@ -976,7 +962,7 @@ La lista muestra qué hay en el formulario:
 
 Las líneas de debajo de la lista dicen qué efecto tiene la elección, por ejemplo **Parcial: hace como máximo 5 de las 12 preguntas e intentos previstos.** o **Anthropic no admite esfuerzo de razonamiento, así que se omite.** Léelas, porque un perfil también puede quitar o subir un límite que habías puesto.
 
-**Gestionar…** abre la ventana **Perfiles de ajustes**. También se llega a ella desde la [búsqueda](#find-anything). **Nuevo perfil** empieza uno con los campos vacíos. Selecciona un perfil para ver sus valores. **Usar este perfil** los pone en el formulario, y **Editar**, **Duplicar** y **Eliminar** hacen lo que dicen. **Deshacer** recupera un perfil eliminado mientras no hagas otra cosa ni cierres la ventana. Si editas un perfil que está en uso, el formulario se adapta.
+**Gestionar…** abre la ventana **Perfiles de ajustes**. También se llega a ella desde la [búsqueda](#search). **Nuevo perfil** empieza uno con los campos vacíos. Selecciona un perfil para ver sus valores. **Usar este perfil** los pone en el formulario, y **Editar**, **Duplicar** y **Eliminar** hacen lo que dicen. **Deshacer** recupera un perfil eliminado mientras no hagas otra cosa ni cierres la ventana. Si editas un perfil que está en uso, el formulario se adapta.
 
 Puedes tener hasta 200 perfiles. Están en el archivo `saved.json` de tu [carpeta de datos](#data-folder), como texto legible. La línea de comandos usa los mismos. [Guardar como predeterminado](#save-defaults) no recuerda qué perfil has usado. Con **Simulación** e **Importación de respuestas** no se envían solicitudes, así que un perfil no cambia nada allí.
 
@@ -1001,7 +987,7 @@ Se admiten tres formas. Sustituye `PORT` por un número de 1 a 65535:
 
 No pongas ninguna ruta, como `/v1`, ni la barra del final. Modelshot añade el resto. Una dirección de otro ordenador o de internet se rechaza, y también `https`. Un mensaje que empieza por **La dirección del servidor debe ser http://** muestra entonces un ejemplo de una dirección correcta.
 
-Para probar la dirección, elige **Cargar modelos**. Si aparece una lista, el servidor responde. Consulta [Modelos de un proveedor](#models-of-a-provider).
+Para probar la dirección, elige **Cargar modelos**. Si aparece una lista, el servidor responde. Consulta [Modelos de un proveedor](#model-list).
 
 La dirección pertenece a su proveedor. Si eliges otro proveedor, sale del formulario y vuelve cuando vuelves a él.
 
@@ -1213,7 +1199,7 @@ Debajo está cada pregunta con su nombre, como `replay-001`, su habilidad y su t
 
 En una programación, la lista se llama **Detalles del benchmark**. Dice **Las preguntas repetidas son siempre las mismas. Las nuevas se eligen al empezar la ejecución.** Con un benchmark integrado solo muestra las preguntas repetidas. Con tu propio benchmark muestra todas las variantes que puede hacer una ejecución.
 
-Las preguntas de tu propio benchmark son las que hay en su archivo. Consulta [Variantes de una pregunta](#several-versions-of-a-question).
+Las preguntas de tu propio benchmark son las que hay en su archivo. Consulta [Variantes de una pregunta](#question-versions).
 
 En la terminal, `modelshot snapshot --dry-run --show-questions` las muestra y no envía nada.
 
@@ -1241,7 +1227,7 @@ Las respuestas esperadas, las reglas de calificación, las pruebas ocultas y las
 
 Otras solicitudes no contienen ninguna pregunta:
 
-- **Cargar modelos** pide a un proveedor o a un servidor local su lista de modelos. A un proveedor en la nube le envía tu clave. Consulta [Modelos de un proveedor](#models-of-a-provider).
+- **Cargar modelos** pide a un proveedor o a un servidor local su lista de modelos. A un proveedor en la nube le envía tu clave. Consulta [Modelos de un proveedor](#model-list).
 - Con **OpenRouter**, Modelshot puede preguntar una segunda vez para saber el coste de una solicitud.
 - Con **Ollama**, pide la lista de modelos instalados antes y después de una pregunta.
 - El [Marketplace](#marketplace-page) carga su lista pública, y un benchmark cuando lo lees o lo descargas allí. No se envía ninguna clave.
@@ -1498,7 +1484,7 @@ Con este botón se hacen otra vez las preguntas de una instantánea anterior y s
 3. Elige **Revisar instantánea** y sigue como con una nueva instantánea. Un proveedor en la nube necesita otra vez tu clave y tu consentimiento. Una simulación empieza al momento con **Crear instantánea**.
 4. Cuando termina la ejecución, se abre la comparación. Consulta [Comparar dos instantáneas](#compare-two-snapshots).
 
-Las [preguntas repetidas](#words-used-in-the-app) vuelven palabra por palabra. Las preguntas nuevas son otras, y ninguna estaba en la instantánea que repites. Un benchmark con preguntas fijas las repite todas.
+Las [preguntas repetidas](#glossary) vuelven palabra por palabra. Las preguntas nuevas son otras, y ninguna estaba en la instantánea que repites. Un benchmark con preguntas fijas las repite todas.
 
 Qué muestra la página **Volver a comprobar instantánea**:
 
@@ -1507,7 +1493,7 @@ Qué muestra la página **Volver a comprobar instantánea**:
 - **Cambiar modelo** te permite hacer las mismas preguntas a otro modelo. Con un proveedor en la nube, el campo **Clave de API** está debajo. Si eliges otro proveedor, el nombre del modelo, la [dirección del servidor](#server-address) y el [prompt del sistema](#system-prompt) de la instantánea anterior no se trasladan. Para usar el prompt también con el otro proveedor, elige **Enviarlo aquí también**.
 - **Ajustes avanzados** empieza con los ajustes de la instantánea anterior, incluido su prompt del sistema. Déjalo todo como está si quieres ver cambios en el modelo y no en los ajustes. **Semilla de las nuevas** elige las preguntas nuevas. Consulta [Semilla](#seed).
 
-Los límites de la instantánea anterior vuelven en la [página de revisión](#review-before-sending), también un [Máximo de solicitudes](#max-requests) pequeño que venga de una prueba. No puedes cambiar el benchmark, las tareas adicionales, la dificultad ni el número de intentos. Si no, las dos instantáneas no se podrían comparar.
+Los límites de la instantánea anterior vuelven en la [página de revisión](#review-requests), también un [Máximo de solicitudes](#max-requests) pequeño que venga de una prueba. No puedes cambiar el benchmark, las tareas adicionales, la dificultad ni el número de intentos. Si no, las dos instantáneas no se podrían comparar.
 
 Tu referencia cambia cuando termina la ejecución. La instantánea que has repetido queda entonces fijada como [referencia](#baseline), también si has detenido la ejecución antes de tiempo o si no ha llegado completa ninguna respuesta. Un ejemplo o un archivo de otra carpeta ocupa ese lugar solo hasta que cierras Modelshot. Si sales de esta página antes de la ejecución, con **Empezar una nueva** o abriendo otra página, vuelve tu referencia anterior. Tu propio formulario para una nueva instantánea está como lo dejaste.
 
@@ -1517,7 +1503,7 @@ Si eliges **Volver a comprobar** en una comparación, se repite la instantánea 
 
 Una instantánea de [Importación de respuestas](#manual-import) te da una hoja de respuestas nueva en lugar de una ejecución. Los archivos de la primera versión de Modelshot no tienen **Volver a comprobar**.
 
-Una sola comprobación con una puntuación más baja no prueba que el modelo haya cambiado. Consulta [Antes de sacar conclusiones](#before-you-conclude).
+Una sola comprobación con una puntuación más baja no prueba que el modelo haya cambiado. Consulta [Antes de sacar conclusiones](#caveats).
 
 En la terminal, `modelshot recheck SNAPSHOT` repite una. `latest` y `baseline` también sirven como nombres.
 
@@ -1667,7 +1653,7 @@ En la terminal, una línea muestra cuándo toca la próxima ejecución, y Ctrl y
 
 Esta página muestra las puntuaciones de una instantánea, o de dos una al lado de la otra, y lleva a cada una de las respuestas. Empieza aquí para ver qué ha encontrado una ejecución.
 
-Una [instantánea](#words-used-in-the-app) es una ejecución guardada. Esta página se abre cuando termina una ejecución que has iniciado, o cuando abres una instantánea. Si dice **No hay ninguna instantánea abierta**, elige **Mostrar instantáneas** y selecciona una.
+Una [instantánea](#glossary) es una ejecución guardada. Esta página se abre cuando termina una ejecución que has iniciado, o cuando abres una instantánea. Si dice **No hay ninguna instantánea abierta**, elige **Mostrar instantáneas** y selecciona una.
 
 En la parte de arriba de la página:
 
@@ -1690,7 +1676,7 @@ Debajo están las dos puntuaciones, [la de las repetidas](#replay-score) y [la d
 
 **Esta ejecución** nombra el **Benchmark**, el número de **Preguntas** y el **Gasto**. Las ejecuciones simuladas dicen **Ninguno, simulación**. Solo OpenRouter comunica lo que ha costado una solicitud. Con cualquier otro proveedor lees **Gasto exacto no disponible**. Con un proveedor en la nube, eso no significa que la ejecución haya sido gratuita, así que mira allí tu cuenta.
 
-En una comparación, [¿Cuánta certeza hay?](#how-sure-a-comparison-is) ocupa el lugar de **Esta ejecución**, y la página añade [Antes de sacar conclusiones](#before-you-conclude). **Volver a comprobar** y el marcador usan entonces la última instantánea.
+En una comparación, [¿Cuánta certeza hay?](#interpreting-score-changes) ocupa el lugar de **Esta ejecución**, y la página añade [Antes de sacar conclusiones](#caveats). **Volver a comprobar** y el marcador usan entonces la última instantánea.
 
 Una instantánea de la primera versión de Modelshot no tiene pestañas. Muestra sus respuestas y su **Archivo guardado** en una sola página. Puedes leerla y exportarla, pero no volver a comprobarla.
 
@@ -1758,7 +1744,7 @@ Si a una de las dos ejecuciones le faltan calificaciones, lo que aparece en letr
 
 Una respuesta que se ha calificado con otro método que antes, por ejemplo por una persona en lugar de la calificación automática, queda fuera de la misma manera. Si no falta nada más, la línea termina entonces con **calificadas de la misma manera en las dos ejecuciones**.
 
-Un benchmark pequeño se mueve a saltos grandes. Con seis preguntas repetidas, una pregunta perdida son unos 17 puntos. Lee [Cuánta certeza da una comparación](#how-sure-a-comparison-is) antes de fiarte de una diferencia.
+Un benchmark pequeño se mueve a saltos grandes. Con seis preguntas repetidas, una pregunta perdida son unos 17 puntos. Lee [Cuánta certeza da una comparación](#interpreting-score-changes) antes de fiarte de una diferencia.
 
 En la terminal, `modelshot inspect SNAPSHOT` y `modelshot compare BASELINE LATEST` la muestran, siempre con el número de respuestas calificadas.
 
@@ -1890,7 +1876,7 @@ Un buen orden para examinar una bajada:
 1. Mira la [cobertura](#graded-coverage). Las respuestas que faltan pueden mover una puntuación.
 2. Mira los ajustes distintos. Un límite de salida más bajo puede cortar respuestas.
 3. Lee las respuestas que han cambiado. Un contenido correcto con otra forma no es lo mismo que una respuesta incorrecta.
-4. Lee [cuánta certeza](#how-sure-a-comparison-is) hay en la diferencia.
+4. Lee [cuánta certeza](#interpreting-score-changes) hay en la diferencia.
 5. Mira si las [nuevas](#fresh-score) se han movido en el mismo sentido.
 6. Vuelve a comprobar en otro momento.
 
@@ -1941,7 +1927,7 @@ Las primeras líneas nombran la habilidad, la categoría, el ID de la pregunta y
 
 Puedes seleccionar cualquier parte de estos textos, y cada uno tiene un botón que lo copia entero. Un texto de más de 24 líneas o de unas 3200 letras aparece acortado hasta que eliges **Mostrar las 40 líneas** o **Mostrar todo el texto**. **Mostrar menos** vuelve a plegarlo.
 
-Junto a **Por qué esta puntuación** se indica quién ha calificado: **Calificación automática**, **Evaluación humana** o **Modelo juez**. Consulta [Cómo se califican las respuestas](#how-answers-are-graded).
+Junto a **Por qué esta puntuación** se indica quién ha calificado: **Calificación automática**, **Evaluación humana** o **Modelo juez**. Consulta [Cómo se califican las respuestas](#grading).
 
 En una comparación, **Antes** y **Después** están una al lado de la otra con sus puntuaciones, o una debajo de la otra si hay poco espacio. Las líneas distintas tienen un fondo de color y una barra a la izquierda, y las palabras distintas tienen un fondo más intenso. El color no afecta a la puntuación. Si no hay ninguna diferencia, lees **Las dos respuestas son idénticas, carácter por carácter.** Un cambio que no se ve tiene su propia línea: **Las palabras son idénticas. Solo difieren los saltos de línea, como uno al final.**
 
@@ -2014,7 +2000,7 @@ Cada pregunta tiene una de estas reglas:
 | **Evaluada por una persona** | 1 por criterio | Una persona o un juez dice que se cumple. |
 | **Programa en Rust** | 31 | El programa funciona, y cada uno de los 30 casos de prueba es correcto. |
 
-JSON es una forma estricta de escribir valores con nombre, como `{"total": 7}`. El [Ejemplo público](#public-example) y algunos benchmarks del marketplace usan **Respuesta corta**, y también pueden usarla [tus propias preguntas](#how-to-check-the-reply). Rust es un lenguaje de programación. Un programa que no se puede compilar, o que se detiene con un error, no obtiene nada. Un programa que no se ha ejecutado no tiene calificación.
+JSON es una forma estricta de escribir valores con nombre, como `{"total": 7}`. El [Ejemplo público](#public-example) y algunos benchmarks del marketplace usan **Respuesta corta**, y también pueden usarla [tus propias preguntas](#grading-method). Rust es un lenguaje de programación. Un programa que no se puede compilar, o que se detiene con un error, no obtiene nada. Un programa que no se ha ejecutado no tiene calificación.
 
 **Sin puntuación** en el lugar de los puntos significa que no había nada que calificar, o que todavía no lo ha evaluado nadie. Una respuesta así queda fuera de la media. Consulta [Cobertura de respuestas calificadas](#graded-coverage).
 
@@ -2236,7 +2222,7 @@ Es la parte principal de la pestaña **Análisis** en una comparación. **Repeti
 
 Un punto es rojo si la puntuación ha bajado, verde si ha subido y gris si no hay cambio. Un punto hueco no tiene intervalo. Los motivos habituales son que hay muy pocas preguntas, que las respuestas apenas se diferencian o que había preguntas nuevas en las dos ejecuciones. Deja el puntero sobre una fila para leer el motivo.
 
-La prueba exacta y el intervalo se explican en [Cuánta certeza da una comparación](#how-sure-a-comparison-is). En estadística, la prueba se llama prueba exacta de McNemar. Cuenta las respuestas que han pasado de la puntuación máxima a menos, o al revés. Una raya significa que no hay prueba. Así ocurre en todas las nuevas y en las preguntas que se han hecho varias veces.
+La prueba exacta y el intervalo se explican en [Cuánta certeza da una comparación](#interpreting-score-changes). En estadística, la prueba se llama prueba exacta de McNemar. Cuenta las respuestas que han pasado de la puntuación máxima a menos, o al revés. Una raya significa que no hay prueba. Así ocurre en todas las nuevas y en las preguntas que se han hecho varias veces.
 
 Con varias categorías, una de ellas puede pasar el umbral del 5 % por casualidad. **Holm** es p después de una corrección para eso, que lleva el nombre de su autor. Nunca es menor que p. Para una categoría, lee **Holm**. Para **Repetidas, todas**, lee p.
 
@@ -2417,7 +2403,7 @@ En la terminal, `modelshot benchmark list` la muestra y `modelshot benchmark add
 
 Aquí se abre un archivo de benchmark de otra persona u otro ordenador, o un archivo de texto con preguntas de una hoja de cálculo. Primero lo ves todo. No se guarda, envía ni ejecuta nada.
 
-1. En la página **Benchmarks**, elige **Importar benchmark…**. También puedes escribir `import` en [Buscar cualquier cosa](#find-anything) y pulsar Intro. O suelta el archivo sobre la ventana y sigue por el paso 3.
+1. En la página **Benchmarks**, elige **Importar benchmark…**. También puedes escribir `import` en [Buscar cualquier cosa](#search) y pulsar Intro. O suelta el archivo sobre la ventana y sigue por el paso 3.
 2. La ventana **Importar benchmark** se abre en tu carpeta de descargas o, si no existe, en tu carpeta personal. Después de la primera vez se abre en la última carpeta que has usado, hasta que cierras Modelshot. Selecciona el archivo y elige **Abrir**.
 3. Mira lo que se abre, y decide allí si quieres conservarlo.
 
@@ -2426,7 +2412,7 @@ Lo que se abre depende de la terminación del archivo:
 | Terminación | Qué ocurre |
 | --- | --- |
 | `.modelshot-pack` | Se abre la [vista previa](#preview-a-benchmark). Elige **Añadir a la biblioteca** para conservar el benchmark, o **Usar en nueva instantánea** para ejecutarlo sin conservarlo. Si vuelves atrás sin elegir ninguna de las dos cosas, no se conserva nada. |
-| `.csv`, `.tsv` o `.txt` | Se abre la página [Preguntas de una hoja de cálculo](#questions-from-a-spreadsheet) con las preguntas que ha encontrado. Si estás escribiendo un benchmark, son para ese. |
+| `.csv`, `.tsv` o `.txt` | Se abre la página [Preguntas de una hoja de cálculo](#import-from-a-spreadsheet) con las preguntas que ha encontrado. Si estás escribiendo un benchmark, son para ese. |
 | `.xlsx`, `.xls`, `.ods` o `.numbers` | Estos no se pueden abrir. El mensaje te pide que guardes la hoja de cálculo como CSV, o que copies sus dos columnas y las pegues. CSV es un formato de texto sencillo que saben escribir todos los programas de hojas de cálculo. |
 
 La ventana solo muestra las carpetas y los archivos de los dos primeros tipos. Para ver todos los archivos, abre la lista que hay abajo a la derecha y elige **Todos los archivos**.
@@ -2443,11 +2429,11 @@ Un benchmark terminado con 30 preguntas de razonamiento publicadas, que viene co
 
 La fila es **BIG-Bench Extra Hard**. Al elegirla se abre la [vista previa](#preview-a-benchmark) y no se descarga nada. Su nombre en la vista previa, en una nueva instantánea y en los resultados es `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, o BBEH, es una colección pública de preguntas difíciles. Esta selección tiene 10 de aritmética en varios pasos, 10 de posiciones en el espacio y 10 de orden en el tiempo. Todas son de nivel 3 y se califican como [Respuesta corta](#how-to-check-the-reply). Cada instantánea hace las mismas 30, y cada una vale 3,33 puntos de una puntuación sobre 100.
+BIG-Bench Extra Hard, o BBEH, es una colección pública de preguntas difíciles. Esta selección tiene 10 de aritmética en varios pasos, 10 de posiciones en el espacio y 10 de orden en el tiempo. Todas son de nivel 3 y se califican como [Respuesta corta](#grading-method). Cada instantánea hace las mismas 30, y cada una vale 3,33 puntos de una puntuación sobre 100.
 
 Lo que debes saber antes de ejecutarlo con un modelo real:
 
-- Las preguntas son largas. Una ejecución envía unos 27.000 [tokens](#words-used-in-the-app) de texto, antes de cualquier respuesta. Es una estimación con cuatro letras por token. Un proveedor de pago los cobra.
+- Las preguntas son largas. Una ejecución envía unos 27.000 [tokens](#glossary) de texto, antes de cualquier respuesta. Es una estimación con cuatro letras por token. Un proveedor de pago los cobra.
 - Un modelo puede necesitar una respuesta larga para resolver una. Una respuesta cortada no recibe calificación. Si ocurre, aumenta el [límite de tokens de salida](#output-token-cap).
 - Las preguntas no piden una línea que diga `The answer is:`, pero la calificación la busca. Sin ella, solo puede ser correcta una respuesta cuya primera línea sea el resultado y nada más. Pon `End your reply with one line in this form: The answer is: X` en el [prompt del sistema](#system-prompt), y déjalo igual en todas las ejecuciones.
 - Las preguntas son públicas. Un modelo puede haberlas visto durante su entrenamiento, así que una puntuación alta puede ser memoria.
@@ -2474,7 +2460,7 @@ De arriba abajo ves:
 
 - El nombre, la versión y el número de preguntas.
 - La autoría y las condiciones de reutilización.
-- Si cada instantánea hace las mismas preguntas, o si repite una variante de cada pregunta y hace otra que cambia. Consulta [Variantes de una pregunta](#several-versions-of-a-question).
+- Si cada instantánea hace las mismas preguntas, o si repite una variante de cada pregunta y hace otra que cambia. Consulta [Variantes de una pregunta](#question-versions).
 - **Fuente y verificación**, cerrado al principio: de dónde vienen las preguntas, cómo se han seleccionado, un número que se llama **Semilla de muestreo** y la suma de verificación. La semilla es un número que algunos autores usan para escoger preguntas. Dice **sin especificar** si no hay ninguna. **SHA-256 verificado** significa que el contenido coincide con su suma de verificación. No prueba quién lo ha escrito.
 - **Compartir una copia**, cerrado al principio: el botón para [exportar](#export-a-benchmark) el benchmark y el botón para [publicarlo](#publish-a-benchmark). El segundo aparece cuando has abierto la página **Marketplace**.
 - **Preguntas**: una fila por pregunta, con su primera línea y cómo se califica la respuesta. Elige una fila para abrirla.
@@ -2524,7 +2510,7 @@ Una lista pública de benchmarks que comparte la gente. Puedes leer qué pone a 
 
 Un benchmark es un conjunto de preguntas con respuestas esperadas. Para abrir la lista, elige **Marketplace** en la barra lateral o pulsa Ctrl y 4. **Explorar el marketplace** en la página [Benchmarks](#benchmarks-page) lleva también aquí.
 
-Cada fila muestra el título de un benchmark, una descripción breve, cuántas preguntas tiene, en qué idioma están y la autoría. En un marketplace con cuentas muestra también la valoración y el número de descargas. La etiqueta **En tu biblioteca** señala los que ya tienes. Los últimos que se han añadido están los primeros. Un benchmark con varias versiones tiene una sola fila, para la versión más reciente. Elige una fila para [examinarlo](#look-at-a-shared-benchmark).
+Cada fila muestra el título de un benchmark, una descripción breve, cuántas preguntas tiene, en qué idioma están y la autoría. En un marketplace con cuentas muestra también la valoración y el número de descargas. La etiqueta **En tu biblioteca** señala los que ya tienes. Los últimos que se han añadido están los primeros. Un benchmark con varias versiones tiene una sola fila, para la versión más reciente. Elige una fila para [examinarlo](#benchmark-details).
 
 | Botón | Qué hace |
 | --- | --- |
@@ -2590,7 +2576,7 @@ La página de un benchmark compartido dice qué pone a prueba, cómo se califica
 
 Después del número de preguntas lees una de estas dos frases. **Las mismas en cada instantánea.** significa que una comprobación repite todas las preguntas y no añade ninguna nueva. **Cada una tiene variantes, así que una comprobación puede hacer otras nuevas.** significa que cada pregunta existe en varias variantes, así que obtienes también una [puntuación de las nuevas](#fresh-score).
 
-Las formas de calificar son las que puedes elegir cuando [escribes un benchmark](#how-to-check-the-reply):
+Las formas de calificar son las que puedes elegir cuando [escribes un benchmark](#grading-method):
 
 | En Calificación | Qué cuenta |
 | --- | --- |
@@ -2828,7 +2814,7 @@ Basta con una pregunta y su respuesta. Todo lo demás tiene un valor que funcion
 
 La primera página pregunta cómo se sabe que una respuesta es correcta. Lo que elijas abre un formulario adecuado, o una página para traer preguntas que ya tienes. Todavía no se guarda ni se envía nada.
 
-Llegas a ella con **Nuevo benchmark** en la página [Benchmarks](#benchmarks-page). Hay otros tres caminos: **Escribir benchmark nuevo**, que está en **Propio** en una nueva instantánea, **Escribir tus propias preguntas** en una página **Instantáneas** vacía o entre los [Primeros pasos](#first-steps) abiertos, y **Nuevo benchmark** en [Buscar cualquier cosa](#find-anything).
+Llegas a ella con **Nuevo benchmark** en la página [Benchmarks](#benchmarks-page). Hay otros tres caminos: **Escribir benchmark nuevo**, que está en **Propio** en una nueva instantánea, **Escribir tus propias preguntas** en una página **Instantáneas** vacía o entre los [Primeros pasos](#first-steps) abiertos, y **Nuevo benchmark** en [Buscar cualquier cosa](#search).
 
 En **¿Cómo se sabe que una respuesta es correcta?** hay tres opciones:
 
@@ -2840,13 +2826,13 @@ En **¿Cómo se sabe que una respuesta es correcta?** hay tres opciones:
 
 Si tienes dudas, elige la primera. Es la que menos trabajo da, porque Modelshot califica todas las respuestas por ti.
 
-La opción solo decide cómo se califica la primera pregunta. Después, cada pregunta puede calificarse a su manera, con [Cómo calificar la respuesta](#how-to-check-the-reply). Allí encuentras además una cuarta forma, **Texto exacto**.
+La opción solo decide cómo se califica la primera pregunta. Después, cada pregunta puede calificarse a su manera, con [Cómo calificar la respuesta](#grading-method). Allí encuentras además una cuarta forma, **Texto exacto**.
 
 En **O empieza con algo ya preparado** hay dos más:
 
 | Opción | Qué se abre |
 | --- | --- |
-| **Pegar preguntas de una hoja de cálculo** | Una página para dos columnas, la pregunta y su respuesta, o para un archivo CSV. Consulta [Preguntas de una hoja de cálculo](#questions-from-a-spreadsheet). Las preguntas se califican como respuesta corta. |
+| **Pegar preguntas de una hoja de cálculo** | Una página para dos columnas, la pregunta y su respuesta, o para un archivo CSV. Consulta [Preguntas de una hoja de cálculo](#import-from-a-spreadsheet). Las preguntas se califican como respuesta corta. |
 | **Modificar un ejemplo terminado** | Un benchmark con el nombre **Everyday questions** y tres preguntas con sus respuestas. Léelas, cámbialas por las tuyas o guárdalas como están para ver cómo funciona. |
 
 Para pegar preguntas que quieres evaluar tú, elige primero **Evaluaré yo las respuestas** y después **Pegar de una hoja de cálculo** en el formulario que se abre. La segunda columna es entonces lo que debe hacer una buena respuesta.
@@ -2895,8 +2881,8 @@ La página se llama **Nuevo benchmark** mientras escribes uno nuevo, y **Editar 
 | **Subir** | La flecha de una fila sube la pregunta un puesto. Una instantánea hace las preguntas en este orden. |
 | **Quitar** | La cruz de una fila saca la pregunta. **Deshacer**, debajo de la lista, la devuelve a su sitio. Puedes deshacer varias, primero la última. |
 | **Añadir pregunta** | Añade al final una pregunta vacía y la abre. Se califica como la pregunta anterior. |
-| **Pegar de una hoja de cálculo** | Añade [muchas preguntas a la vez](#questions-from-a-spreadsheet). |
-| **Más opciones** | Contiene [Versión y créditos](#version-and-credits) y las [variantes de una pregunta](#several-versions-of-a-question). |
+| **Pegar de una hoja de cálculo** | Añade [muchas preguntas a la vez](#import-from-a-spreadsheet). |
+| **Más opciones** | Contiene [Versión y créditos](#version-and-credits) y las [variantes de una pregunta](#question-versions). |
 
 Un nombre en el archivo puede tener letras de la A a la Z, cifras, guiones, guiones bajos y puntos, hasta 64 en total. Puedes escribir cualquier nombre. Si hay que escribirlo de otra manera, la línea de debajo muestra cómo, por ejemplo **Se mostrará como «Historia-de-Espana».** para `Historia de España`.
 
@@ -2904,7 +2890,7 @@ Cuando editas un benchmark con dos preguntas o más, cada fila tiene una casilla
 
 Un benchmark admite hasta 50 preguntas. Al llegar a 50 desaparecen los botones para añadir más.
 
-¿Cuántas necesitas? Todas las preguntas pesan lo mismo, así que con 2 preguntas un fallo cuesta la mitad de la puntuación, y con 20 cuesta 5 puntos de 100. Cuando [comparas dos instantáneas](#how-sure-a-comparison-is), menos de 6 preguntas no pueden mostrar nunca que un cambio difícilmente se deba a la casualidad. Para tener un margen del cambio hacen falta al menos 12. Así que prevé 12 o más.
+¿Cuántas necesitas? Todas las preguntas pesan lo mismo, así que con 2 preguntas un fallo cuesta la mitad de la puntuación, y con 20 cuesta 5 puntos de 100. Cuando [comparas dos instantáneas](#interpreting-score-changes), menos de 6 preguntas no pueden mostrar nunca que un cambio difícilmente se deba a la casualidad. Para tener un margen del cambio hacen falta al menos 12. Así que prevé 12 o más.
 
 > Un borrador no está guardado hasta que guardas el benchmark. Puedes visitar otras páginas y se mantiene, pero se pierde al cerrar Modelshot. Si eliges **Atrás** con cambios sin guardar, lees **¿Salir sin guardar? Se perderá lo que has escrito.** Elige **Seguir editando** para continuar, o **Descartar borrador** para renunciar a él. Si cierras la ventana, Modelshot también te pregunta. Consulta [Cerrar Modelshot](#closing-modelshot).
 
@@ -2924,7 +2910,7 @@ Cada pregunta tiene un texto que lee el modelo, la respuesta correcta que tú co
 
 Por ejemplo, `When does the parcel arrive?` es una mala pregunta, porque el modelo no sabe cuándo ha salido el paquete. `A parcel leaves on Friday and arrives 3 working days later. On which weekday does it arrive?` se puede responder.
 
-El nombre del segundo campo depende de [cómo se califica la respuesta](#how-to-check-the-reply):
+El nombre del segundo campo depende de [cómo se califica la respuesta](#grading-method):
 
 | Campo | Se usa con | Qué escribir |
 | --- | --- | --- |
@@ -2956,7 +2942,7 @@ Aquí decides cómo se compara lo que responde el modelo con tu respuesta. Hay c
 | **Campos JSON** | Varios valores a la vez | 1 por la forma y 1 por cada valor correcto |
 | **La evalúo yo** | Redacciones, resúmenes, traducciones y otros textos libres | 1 por cada criterio que indicas |
 
-Los puntos de una pregunta se dividen entre los que puede tener, así que todas las preguntas pesan lo mismo. Un benchmark nuevo empieza con la forma que has elegido en la [primera página](#new-benchmark), y una pregunta nueva con la de la pregunta anterior. Prueba lo que has elegido con [Probar una respuesta](#try-an-answer).
+Los puntos de una pregunta se dividen entre los que puede tener, así que todas las preguntas pesan lo mismo. Un benchmark nuevo empieza con la forma que has elegido en la [primera página](#new-benchmark), y una pregunta nueva con la de la pregunta anterior. Prueba lo que has elegido con [Probar una respuesta](#test-an-answer).
 
 **Respuesta corta** busca en la respuesta del modelo el último `The answer is` o `The final answer is`, con dos puntos o sin ellos, y lee la primera línea de texto que sigue. Si faltan estas palabras, la primera línea de la respuesta tiene que ser el resultado y nada más.
 
@@ -3014,7 +3000,7 @@ El campo está en todas las preguntas que califica el propio Modelshot. No apare
 | **Sin puntos. Debe ser un solo objeto JSON con exactamente estos campos.** | Con **Campos JSON**, hay otro texto, o falta o sobra un campo. |
 | **2 de 3 puntos. total debería ser 135.** | Con **Campos JSON**, este valor es distinto. Los demás obtienen sus puntos. |
 
-Consulta en [Cómo calificar la respuesta](#how-to-check-the-reply) los puntos de cada forma.
+Consulta en [Cómo calificar la respuesta](#grading-method) los puntos de cada forma.
 
 Prueba más cosas que la respuesta perfecta. Por ejemplo:
 
@@ -3024,7 +3010,7 @@ Prueba más cosas que la respuesta perfecta. Por ejemplo:
 
 Si una buena respuesta no obtiene puntos, cambia la pregunta para que pida una forma más clara, o califícala de otra manera.
 
-El campo admite una sola línea. Los saltos de línea de un texto que pegas se convierten en espacios. Por eso, una respuesta que continúa en una línea nueva después del resultado puede fallar aquí y valer en una ejecución. En un benchmark con [variantes](#several-versions-of-a-question), tu respuesta se compara con la de **Variante 1**.
+El campo admite una sola línea. Los saltos de línea de un texto que pegas se convierten en espacios. Por eso, una respuesta que continúa en una línea nueva después del resultado puede fallar aquí y valer en una ejecución. En un benchmark con [variantes](#question-versions), tu respuesta se compara con la de **Variante 1**.
 
 En la terminal, usa `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -3043,7 +3029,7 @@ Abre **Tema, nivel e ID** al final de una pregunta. Puedes dejarlo todo como est
 
 Pon el mismo tema a las preguntas que van juntas, escrito siempre igual. Dos o tres temas con varias preguntas cada uno dicen más que diez temas con una.
 
-Nadie comprueba el nivel. Una pregunta de nivel 3 vale lo mismo que una de nivel 1. En un benchmark con [variantes de cada pregunta](#several-versions-of-a-question), las preguntas que cambian y tienen el mismo tema, habilidad y nivel se comparan como un solo grupo.
+Nadie comprueba el nivel. Una pregunta de nivel 3 vale lo mismo que una de nivel 1. En un benchmark con [variantes de cada pregunta](#question-versions), las preguntas que cambian y tienen el mismo tema, habilidad y nivel se comparan como un solo grupo.
 
 Rara vez necesitas cambiar un ID. Una pregunta conserva su ID cuando editas el benchmark. Si quitas una pregunta, una versión posterior puede dar su ID a otra. La lista de respuestas muestra la primera línea de una pregunta y no su ID.
 
@@ -3060,7 +3046,7 @@ Aquí añades muchas preguntas a la vez desde dos columnas de una hoja de cálcu
 3. Mira la lista que hay debajo de **3 preguntas encontradas**, o del número que sea. Muestra las cinco primeras.
 4. Elige **Añadir 3 preguntas**. El botón muestra cuántas se van a añadir.
 
-La página se abre con **Pegar preguntas de una hoja de cálculo** cuando empiezas un benchmark, o con **Pegar de una hoja de cálculo** debajo de tus preguntas. Ese botón no aparece en un benchmark con [variantes de cada pregunta](#several-versions-of-a-question), y un archivo CSV que abras entonces se rechaza, porque tiene una sola variante de cada pregunta.
+La página se abre con **Pegar preguntas de una hoja de cálculo** cuando empiezas un benchmark, o con **Pegar de una hoja de cálculo** debajo de tus preguntas. Ese botón no aparece en un benchmark con [variantes de cada pregunta](#question-versions), y un archivo CSV que abras entonces se rechaza, porque tiene una sola variante de cada pregunta.
 
 **Elegir archivo CSV…** lee un archivo en lugar de pegar. CSV es un formato de texto sencillo en el que pueden guardar todos los programas de hojas de cálculo. Valen los archivos que terminan en `.csv`, `.tsv` o `.txt`, de hasta 1 MiB. Si tu programa ofrece CSV en UTF-8, elige ese, para que todos los acentos lleguen como los has escrito. Un archivo de Excel, Numbers u OpenDocument no se puede leer directamente. Guárdalo antes como CSV. El texto del archivo aparece en el cuadro, donde puedes corregirlo. Si has escrito o pegado allí otra cosa, añádela o bórrala antes. Hasta entonces no se abre ningún archivo, porque sustituiría tu texto.
 
@@ -3075,7 +3061,7 @@ Cómo se leen las líneas:
 
 Las preguntas nuevas se califican como la última pregunta de tu borrador, y como **Respuesta corta** si no hay ninguna. Con **Campos JSON**, la segunda columna tiene que contener objetos JSON. Con **La evalúo yo**, la segunda columna es lo que debe hacer una buena respuesta.
 
-Para las respuestas cortas, **Pedir al modelo que termine con «The answer is: …»** añade una línea a cada pregunta, para que Modelshot encuentre el resultado en una respuesta larga. Al principio está activado. Desactívalo si tus preguntas ya lo piden. Consulta [Cómo calificar la respuesta](#how-to-check-the-reply).
+Para las respuestas cortas, **Pedir al modelo que termine con «The answer is: …»** añade una línea a cada pregunta, para que Modelshot encuentre el resultado en una respuesta larga. Al principio está activado. Desactívalo si tus preguntas ya lo piden. Consulta [Cómo calificar la respuesta](#grading-method).
 
 | Mensaje | Qué significa |
 | --- | --- |
@@ -3148,7 +3134,7 @@ Cuando editas un benchmark, las tres primeras notas se mantienen. **Cómo se han
 
 Ninguna de las cuatro puede estar vacía, y cada una puede tener hasta 4096 bytes, más o menos el mismo número de letras. No admiten saltos de línea. Un salto que pegas se convierte en un espacio. La [vista previa](#preview-a-benchmark) muestra la autoría y las condiciones debajo del nombre, y las otras dos en **Fuente y verificación**.
 
-En esta parte está también la casilla para las [variantes de una pregunta](#several-versions-of-a-question). Eso es otra cosa: sirve para escribir una pregunta de distintas maneras dentro del mismo benchmark.
+En esta parte está también la casilla para las [variantes de una pregunta](#question-versions). Eso es otra cosa: sirve para escribir una pregunta de distintas maneras dentro del mismo benchmark.
 
 En la terminal, la hoja tiene los campos `version`, `author`, `source`, `license` y `selection`.
 
@@ -3168,14 +3154,14 @@ Si falta algo, una línea en la parte de arriba dice cuánto y nombra lo primero
 | **Esto pregunta lo mismo que la pregunta 1.** | Hay dos preguntas iguales. Cambia o quita una. |
 | **Esto repite otra variante de la misma pregunta.** | Cambia los datos en una de las variantes. |
 | **Añade la respuesta correcta.** | Solo puede faltar en una pregunta que evalúas tú. |
-| **Esto no se puede calificar como respuesta corta. Escríbelo en una línea.** | La respuesta tiene un salto de línea, o solo signos que la calificación quita o que encuentra en una respuesta vacía. Acórtala, o usa otra [forma de calificar la respuesta](#how-to-check-the-reply). |
-| **2 preguntas pegadas todavía no se han añadido.** | Has salido de la página [Preguntas de una hoja de cálculo](#questions-from-a-spreadsheet) sin añadirlas. **Mostrar** vuelve a ellas. **Descartar** las olvida. |
+| **Esto no se puede calificar como respuesta corta. Escríbelo en una línea.** | La respuesta tiene un salto de línea, o solo signos que la calificación quita o que encuentra en una respuesta vacía. Acórtala, o usa otra [forma de calificar la respuesta](#grading-method). |
+| **2 preguntas pegadas todavía no se han añadido.** | Has salido de la página [Preguntas de una hoja de cálculo](#import-from-a-spreadsheet) sin añadirlas. **Mostrar** vuelve a ellas. **Descartar** las olvida. |
 | **Escribe la respuesta en JSON, como {"ciudad": "París"}.** | Comprueba las llaves, las comillas y las comas. |
 | **Usa de 1 a 12 campos.** | Quita algunos, o pídelos en una segunda pregunta. |
 | **Cambia el nombre del campo** y algo más | El nombre de un campo tiene un espacio, un acento u otro signo, o es demasiado largo. |
 | **El número de** un campo **es demasiado largo para compararlo con exactitud. Ponlo entre comillas.** | Escríbelo como texto, y pide también texto al modelo. |
 | **Usa los mismos nombres de campo en todas las variantes.** | Compáralos con **Variante 1**. |
-| **Escribe de 3 a 128 variantes de esta pregunta.** | La pregunta tiene muy pocas [variantes](#several-versions-of-a-question) o demasiadas. Elige **Añadir variante**, o quita algunas. |
+| **Escribe de 3 a 128 variantes de esta pregunta.** | La pregunta tiene muy pocas [variantes](#question-versions) o demasiadas. Elige **Añadir variante**, o quita algunas. |
 | **Indica qué debe hacer una buena respuesta.** | Un criterio está vacío. Rellénalo, o quítalo con su cruz. |
 | **La pregunta 1 tiene el mismo ID.** | Cambia uno de los dos en [Tema, nivel e ID](#topic-level-and-id). |
 | **Selecciona al menos una pregunta.** | Todas las casillas están sin marcar. Marca alguna. |
@@ -3187,7 +3173,7 @@ Si falta algo, una línea en la parte de arriba dice cuánto y nombra lo primero
 
 Encima de la página pueden aparecer en rojo otros dos mensajes. **el archivo de benchmark supera los 4 MiB** significa que el benchmark entero tiene demasiado texto, unos cuatro millones de letras, así que divídelo en dos. **datos que contienen una credencial de proveedor** significa que una de tus claves de API está en alguna parte del texto. Quítala.
 
-Al guardar se escribe un archivo en la carpeta `benchmarks`, dentro de tu [carpeta de datos](#data-folder). Contiene las preguntas, las respuestas, las notas, los criterios de evaluación, las etiquetas y los créditos como texto legible. Lo que has escrito en [Probar una respuesta](#try-an-answer) no está en él, y tampoco las preguntas sin marcar. El punto final de una respuesta corta se quita, porque la calificación no lo tiene en cuenta.
+Al guardar se escribe un archivo en la carpeta `benchmarks`, dentro de tu [carpeta de datos](#data-folder). Contiene las preguntas, las respuestas, las notas, los criterios de evaluación, las etiquetas y los créditos como texto legible. Lo que has escrito en [Probar una respuesta](#test-an-answer) no está en él, y tampoco las preguntas sin marcar. El punto final de una respuesta corta se quita, porque la calificación no lo tiene en cuenta.
 
 Una versión guardada no cambia nunca. **Guardar como versión nueva** escribe un segundo archivo junto al primero, aunque no hayas cambiado nada. Si el formulario de una nueva instantánea estaba usando la versión anterior, pasa a la nueva, y el mensaje es **Guardado en tu biblioteca. «Nueva instantánea» usa ahora esta versión.** Tus instantáneas conservan las preguntas con las que se hicieron.
 
@@ -3214,9 +3200,9 @@ Cada cambio tiene efecto al momento y se guarda para la próxima vez que abras l
 | **Tema** | Colores claros u oscuros. Consulta [Tema](#theme). |
 | **Barra lateral** | Nombres o solo iconos en el borde izquierdo. Consulta [Barra lateral](#sidebar). |
 | **Reducir movimiento** | Si los controles se desvanecen y se deslizan. Consulta [Reducir movimiento](#reduce-motion). |
-| **Página inicial** | La página que ves al abrir la aplicación. Consulta [Página inicial](#first-page). |
-| **Recordar la ventana** | Si la ventana se abre con el último tamaño. Consulta [Recordar la ventana](#remember-the-window). |
-| **Visita guiada** | **Hacer la visita guiada** muestra la aplicación con un ejemplo simulado. Consulta [La visita guiada](#the-tour). |
+| **Página inicial** | La página que ves al abrir la aplicación. Consulta [Página inicial](#startup-page). |
+| **Recordar la ventana** | Si la ventana se abre con el último tamaño. Consulta [Recordar la ventana](#restore-window-size). |
+| **Visita guiada** | **Hacer la visita guiada** muestra la aplicación con un ejemplo simulado. Consulta [La visita guiada](#guided-tour). |
 | **Primeros pasos** | Muestra u oculta en la página de instantáneas una lista breve para principiantes. Consulta [Primeros pasos](#first-steps). |
 | **Carpeta de datos** | Muestra dónde están tus archivos. **Copiar ruta** copia ese lugar, para que puedas pegarlo en un gestor de archivos o en una terminal. Consulta [Carpeta de datos](#data-folder). |
 
@@ -3299,7 +3285,7 @@ El cambio se ve al momento y se mantiene la próxima vez que abras la aplicació
 
 - **Ajustes**, en **Apariencia**.
 - **Herramientas**, también en **Apariencia**.
-- La [búsqueda](#find-anything), donde los tres se llaman **Tema del sistema**, **Tema claro** y **Tema oscuro**.
+- La [búsqueda](#search), donde los tres se llaman **Tema del sistema**, **Tema claro** y **Tema oscuro**.
 
 En la terminal, los colores son los de tu terminal, así que no hay ningún comando para esto.
 
@@ -3375,8 +3361,8 @@ El botón está arriba a la derecha en **Ajustes**. Actúa al momento, sin pregu
 | [Tema](#theme) | **Sistema** |
 | [Barra lateral](#sidebar) | **Automático** |
 | [Reducir movimiento](#reduce-motion) | Desactivado |
-| [Página inicial](#first-page) | **Instantáneas** |
-| [Recordar la ventana](#remember-the-window) | Activado |
+| [Página inicial](#startup-page) | **Instantáneas** |
+| [Recordar la ventana](#restore-window-size) | Activado |
 | [Primeros pasos](#first-steps) | Visibles hasta que se han hecho todos los pasos |
 | Ancho de la lista de respuestas | El ancho inicial |
 
@@ -3395,7 +3381,7 @@ Elige **Herramientas** al final de la barra lateral.
 | Entrada | Qué hace |
 | --- | --- |
 | **Abrir instantánea…** | Abre una instantánea de cualquier carpeta. Ctrl y O hace lo mismo. Aquí también puedes elegir un archivo de benchmark. Consulta [Abrir un archivo de instantánea](#open-a-snapshot-file). |
-| **Hacer la visita guiada** | Muestra las partes principales de la aplicación en un minuto más o menos, con un ejemplo simulado. Consulta [La visita guiada](#the-tour). |
+| **Hacer la visita guiada** | Muestra las partes principales de la aplicación en un minuto más o menos, con un ejemplo simulado. Consulta [La visita guiada](#guided-tour). |
 | **Ejecutar ejemplo sin conexión** | Crea dos instantáneas simuladas y las abre como una comparación. |
 | **Reconstruir índice** | Lee otra vez todas las instantáneas guardadas y hace una lista nueva. Consulta [Reconstruir índice](#rebuild-index). |
 | **Sistema**, **Claro**, **Oscuro** | Eligen los colores. Consulta [Tema](#theme). |
@@ -3453,14 +3439,14 @@ Para ver la lista en la aplicación, elige **Herramientas** y **Atajos de teclad
 | Ayuda del control en uso o de la página | F1 |
 | Ayuda de cualquier elemento de la pantalla | Ctrl y un clic en él |
 
-Un borde marca el control en el que está el teclado. Si mantienes pulsada un momento la tecla Ctrl, aparece un borde alrededor de todo lo que tiene una explicación. Consulta [Ayuda junto a cada opción](#help-beside-every-option).
+Un borde marca el control en el que está el teclado. Si mantienes pulsada un momento la tecla Ctrl, aparece un borde alrededor de todo lo que tiene una explicación. Consulta [Ayuda junto a cada opción](#contextual-help).
 
 Qué más conviene saber:
 
 - Las teclas 1, 2, 3, J y K no hacen nada mientras escribes en un campo. La flecha arriba y la flecha abajo siguen moviendo la lista de respuestas mientras buscas en ella.
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o la derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic la devuelve a su ancho inicial.
 - Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, esperan mientras hay en curso una ejecución que has iniciado. También esperan mientras están abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, y mientras este manual tapa la página.
-- Durante [la visita guiada](#the-tour), la flecha izquierda y la derecha cambian de paso, y Esc la termina.
+- Durante [la visita guiada](#guided-tour), la flecha izquierda y la derecha cambian de paso, y Esc la termina.
 
 En la terminal, las únicas teclas son Ctrl y C, que terminan una ejecución de forma ordenada.
 
@@ -3603,7 +3589,7 @@ Solo sale algo de este ordenador en estos casos:
 | Una cuenta en el marketplace | Tu inicio de sesión, y lo que publicas, valoras, escribes o avisas cuando pulsas el botón que lo envía, al mismo servidor |
 | Un enlace como **Obtener clave** | Tu navegador web abre la página. |
 
-Ninguna pregunta va a un proveedor en la nube antes de que lo permitas. Consulta [Adónde van los prompts](#where-prompts-go), [Modelo juez](#ai-judge) y [Página del marketplace](#marketplace-page). Un informe guardado no carga nada de la red cuando lo abres.
+Ninguna pregunta va a un proveedor en la nube antes de que lo permitas. Consulta [Adónde van los prompts](#data-sent-to-providers), [Modelo juez](#ai-judge) y [Página del marketplace](#marketplace-page). Un informe guardado no carga nada de la red cuando lo abres.
 
 Los archivos no están cifrados. Cualquiera que pueda abrirlos puede leerlos, también en una copia de seguridad.
 
@@ -3983,7 +3969,7 @@ modelshot verify latest
 | `--skills` | Muestra la puntuación de cada habilidad en lugar de las respuestas |
 | `--method NAME` | Cuenta solo las calificaciones `deterministic`, `ai` o `human` |
 
-`deterministic` son las reglas automáticas, `ai` un juez y `human` una persona. Consulta [Cómo se califican las respuestas](#how-answers-are-graded). Una respuesta que no tiene una calificación de ese tipo cuenta entonces como sin calificar.
+`deterministic` son las reglas automáticas, `ai` un juez y `human` una persona. Consulta [Cómo se califican las respuestas](#grading). Una respuesta que no tiene una calificación de ese tipo cuenta entonces como sin calificar.
 
 Si las preguntas de tu propio benchmark cambian, cada una tiene una variante repetida y una nueva. Su número nombra entonces las dos, así que el programa te pide que indiques una, como `replay-001` o `fresh-001`.
 
@@ -3995,7 +3981,7 @@ Si las preguntas de tu propio benchmark cambian, cada una tiene una variante rep
 | `--threshold N` | 0.05 | El cambio más pequeño que te importaría, de 0 a 1. El valor 0.05 son 5 puntos porcentuales. |
 | `--fail-on-regression` | Desactivado | Termina con el código de salida 1 si alguna pregunta repetida ha bajado de puntuación, o si no se puede comparar ninguna |
 
-`--fail-on-regression` es para scripts. Reacciona a una sola respuesta perdida, que puede deberse solo a la casualidad. No es una prueba de que el modelo haya cambiado. Consulta [Cuánta certeza da una comparación](#how-sure-a-comparison-is). Un mal resultado sin esta opción sigue terminando con 0.
+`--fail-on-regression` es para scripts. Reacciona a una sola respuesta perdida, que puede deberse solo a la casualidad. No es una prueba de que el modelo haya cambiado. Consulta [Cuánta certeza da una comparación](#interpreting-score-changes). Un mal resultado sin esta opción sigue terminando con 0.
 
 `find` muestra las respuestas que contienen todas las palabras, en mayúsculas o minúsculas y con acentos o sin ellos. También busca en la pregunta y en su nombre, y basta con una parte de una palabra más larga. Con `--baseline SNAPSHOT` busca además en las respuestas de una instantánea anterior, y `--limit N` cambia cuántas muestra, que son 50.
 
@@ -4163,10 +4149,10 @@ modelshot benchmark new --from questions.csv --out my-quiz.json
 | `--out SHEET` | Escribe una hoja para cambiarla. Sin ella, el benchmark va directamente a tu biblioteca, y para eso necesita preguntas. |
 | `--from FILE` | Toma las preguntas de una tabla. `-` las lee de la entrada estándar. |
 | `--name TEXT` | El nombre del benchmark |
-| `--rotating` | Pone [variantes](#several-versions-of-a-question) a cada pregunta |
+| `--rotating` | Pone [variantes](#question-versions) a cada pregunta |
 | `--no-finish` | No añade la línea que pide al modelo que termine con «The answer is: X». En `edit` se usa con `--from` y vale para esas preguntas. Para las demás, cambia `ask_to_finish` en la hoja. |
 | `--example` | Para `new`. Empieza con tres preguntas terminadas. |
-| `--rule RULE` | Para `new`. [Cómo se califican las respuestas](#how-to-check-the-reply): `short`, `exact`, `json` o `written` |
+| `--rule RULE` | Para `new`. [Cómo se califican las respuestas](#grading-method): `short`, `exact`, `json` o `written` |
 | `--dry-run` | Para `new`. Muestra lo que se crearía y no escribe nada. |
 | `--only LIST` | Para `edit`. Conserva algunas preguntas, como `1-10,15`. También valen los ID. |
 | `--fixed` | Para `edit`. Conserva solo la primera variante de cada pregunta. |
@@ -4347,7 +4333,7 @@ Sin ninguna opción, una ejecución toma la clave de la variable de entorno del 
 modelshot models --provider ollama
 ```
 
-`models` muestra la [lista](#models-of-a-provider) que da el proveedor. `--search WORDS` deja algunos, `--model ID` dice si uno está en la lista, y `--json` la escribe para otros programas. `key check` y `models` solo contactan con un proveedor en la nube con `--allow-remote`. Envían la clave y ninguna pregunta.
+`models` muestra la [lista](#model-list) que da el proveedor. `--search WORDS` deja algunos, `--model ID` dice si uno está en la lista, y `--json` la escribe para otros programas. `key check` y `models` solo contactan con un proveedor en la nube con `--allow-remote`. Envían la clave y ninguna pregunta.
 
 **Modelos guardados**
 
@@ -4687,10 +4673,10 @@ Mientras escribes un benchmark, el [editor de benchmarks](#benchmark-editor) ind
 | **Selecciona al menos una pregunta.** | Marca una pregunta de la lista, o escribe una. |
 | **Un benchmark admite hasta 50 preguntas. Quita algunas.** | Reparte las preguntas entre dos benchmarks. |
 | **Esto pregunta lo mismo que la pregunta 3.** | Cambia o quita una de las dos. |
-| **Añade la respuesta correcta.** | La [calificación de la respuesta](#how-to-check-the-reply) necesita algo con lo que comparar. |
+| **Añade la respuesta correcta.** | La [calificación de la respuesta](#grading-method) necesita algo con lo que comparar. |
 | **Esto no se puede calificar como respuesta corta. Escríbelo en una línea.** | La forma de calificar elegida lee una sola línea, y una respuesta que solo tiene signos puede coincidir con una respuesta vacía. Acorta la respuesta, o elige otra forma de calificar. |
 | **Acorta la pregunta a 96 KiB.** | El texto es demasiado largo. Los límites son 8 KiB para la respuesta, 4 KiB para la explicación y 1 KiB para cada criterio. |
-| **Escribe de 3 a 128 variantes de esta pregunta.** | Consulta [Variantes de una pregunta](#several-versions-of-a-question). |
+| **Escribe de 3 a 128 variantes de esta pregunta.** | Consulta [Variantes de una pregunta](#question-versions). |
 | **Indica qué debe hacer una buena respuesta.** | Una pregunta que evalúa una persona o un modelo juez necesita de 1 a 12 criterios. |
 | **Escribe la respuesta en JSON, como {"ciudad": "París"}.** | Usa de 1 a 12 campos con nombre entre llaves. |
 | **Tu biblioteca ya tiene esta versión. Escribe otra.** | Sube el número. Consulta [Versión y créditos](#version-and-credits). |
@@ -4704,7 +4690,7 @@ Con preguntas de una hoja de cálculo:
 - **Cada línea necesita una pregunta y su respuesta. Copia las dos columnas a la vez.** Ninguna línea de las que has pegado tiene las dos cosas.
 - **Este archivo ocupa más de 1 MiB. Un benchmark admite hasta 50 preguntas, así que deja solo las filas de esas preguntas.**
 
-Consulta [Preguntas de una hoja de cálculo](#questions-from-a-spreadsheet).
+Consulta [Preguntas de una hoja de cálculo](#import-from-a-spreadsheet).
 
 Con un archivo de benchmark, el mensaje nombra el archivo, y después vienen **benchmark no válido:** y el motivo. Estas palabras solo significan que el benchmark incumple una regla. Pide un archivo corregido a quien lo ha escrito, o corrígelo tú:
 
@@ -4715,7 +4701,7 @@ Con un archivo de benchmark, el mensaje nombra el archivo, y después vienen **b
 | **indica autoría, licencia, fuente y selección, cada una en una sola línea** | Un crédito está vacío o tiene un salto de línea. |
 | **prompt duplicado, o campo vacío o demasiado grande** | Dos preguntas son iguales, un campo está vacío o un texto es demasiado largo. |
 | **la dificultad debe ser 1, 2 o 3** y otros parecidos | El tema, la habilidad o el nivel de una pregunta falta o no está permitido, o no lo está el número de sus variantes. Un nivel es 1, 2 o 3. Todas las preguntas tienen una sola variante, o todas tienen de 3 a 128. |
-| **BBEH requiere un manifiesto con versión** | El archivo tiene una pregunta que se califica como [respuesta corta](#how-to-check-the-reply), pero no tiene créditos. |
+| **BBEH requiere un manifiesto con versión** | El archivo tiene una pregunta que se califica como [respuesta corta](#grading-method), pero no tiene créditos. |
 | **las preguntas evaluadas por criterios necesitan de 1 a 12 criterios explícitos** | Una pregunta para un juez no tiene criterios o tiene demasiados. |
 | **json_fields espera un objeto con 1 a 12 campos con nombre** | La respuesta esperada no es una lista de valores con nombre. |
 | **las variantes json_fields de una familia deben usar los mismos nombres de campo** | Las variantes de una pregunta tienen nombres de campo distintos en sus respuestas esperadas. |
@@ -4731,4 +4717,4 @@ En tu biblioteca y en el marketplace:
 - **Este benchmark no se puede usar: es distinto del que hay en la lista. Actualiza la lista y vuelve a intentarlo.** El archivo ha cambiado después de leer la lista. Elige **Actualizar** en la [Página del marketplace](#marketplace-page).
 - **3 benchmarks necesitan una versión más reciente de Modelshot.** No aparecen en la lista. Los demás funcionan como siempre.
 
-Un benchmark aceptado tiene la forma correcta. Eso no significa que sus respuestas esperadas sean correctas, así que [prueba una respuesta](#try-an-answer) y mira una [vista previa](#preview-a-benchmark) antes de usarlo.
+Un benchmark aceptado tiene la forma correcta. Eso no significa que sus respuestas esperadas sean correctas, así que [prueba una respuesta](#test-an-answer) y mira una [vista previa](#preview-a-benchmark) antes de usarlo.

@@ -208,13 +208,13 @@ impl Pressed {
             );
         }
         ui.horizontal_wrapped(|ui| {
-            if secondary(ui, t!("Read all questions")).clicked() {
+            if secondary(ui, t!("View all questions")).clicked() {
                 self.read = Some(e.clone());
             }
             let approve = ui
                 .add_enabled_ui(read, |ui| secondary(ui, t!("Approve")))
                 .inner
-                .on_disabled_hover_text(t!("Read all questions first."));
+                .on_disabled_hover_text(t!("Review all questions first."));
             if approve.clicked() && !self.settling {
                 self.decisions.push(Decision::Approve {
                     name: e.name.clone(),

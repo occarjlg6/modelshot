@@ -53,6 +53,6 @@ There is no Arm package. The script installs the Intel package, which Windows 11
 
 ## Next steps
 
-- [Quickstart](#your-first-five-minutes)
+- [Quickstart](#quickstart)
 - [Update](page:setup-update) or [uninstall](page:setup-uninstall)
 - [Installation troubleshooting](page:setup-problems)

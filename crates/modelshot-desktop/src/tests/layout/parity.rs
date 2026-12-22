@@ -214,7 +214,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
     (
         "community.rs",
         "quiet(ui, act)",
-        &["Withdraw…", "Delete…", "Delete its text…"],
+        &["Withdraw…", "Delete…", "Delete comment…"],
     ),
     (
         "community.rs",
@@ -259,7 +259,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
     (
         "marketplace.rs",
         "companion(ui, text)",
-        &["Read all questions"],
+        &["View all questions"],
     ),
     ("marketplace.rs", "primary(ui, text)", &["Download"]),
     ("marketplace.rs", "way_out(ui, &more)", &["Show 4 more"]),
@@ -282,13 +282,13 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
         &[
             "Judge 1 answer",
             "Judge 2 answers",
-            "Read 2 answers",
-            "Read 2 changed answers",
-            "Read the answer",
-            "Read the answers",
-            "Read the changed answer",
-            "See 1 ungraded answer",
-            "See 2 ungraded answers",
+            "View 2 answers",
+            "View 2 changed answers",
+            "View the answer",
+            "View answers",
+            "View the changed answer",
+            "View 1 ungraded answer",
+            "View 2 ungraded answers",
             "Show answers",
         ],
     ),

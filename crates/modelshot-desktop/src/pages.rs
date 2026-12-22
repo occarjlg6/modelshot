@@ -125,7 +125,7 @@ impl App {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = 10.;
         ui.label(words(
-            t!("See when a model changes"),
+            t!("Does your AI model still pass the same tests?"),
             Weight::Display,
             size::DISPLAY,
             c.ink,
@@ -133,7 +133,7 @@ impl App {
         ui.label(
             words(
                 t!(
-                    "Ask a model the same questions today and later. Modelshot shows which answers changed, and why."
+                    "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points."
                 ),
                 Weight::Regular,
                 size::HEADING,
@@ -161,7 +161,7 @@ impl App {
         });
         hint(
             ui,
-            t!("One minute, on a simulated example. It needs no account, key or network."),
+            t!("Uses a simulated example. No account, API key or network connection required."),
         );
     }
 
@@ -447,7 +447,7 @@ fn steps(ui: &mut Ui) {
             (
                 Icon::Snapshots,
                 t!("Take a snapshot"),
-                t!("Pick a model and a benchmark. Everything is saved on this computer."),
+                t!("Select a model and a benchmark. Results are saved on this computer."),
                 Topic::NewSnapshot,
             ),
             (
@@ -458,7 +458,7 @@ fn steps(ui: &mut Ui) {
             ),
             (
                 Icon::Compare,
-                t!("Read what changed"),
+                t!("View changes"),
                 t!("Each changed answer beside the original, with the reason."),
                 Topic::Results,
             ),

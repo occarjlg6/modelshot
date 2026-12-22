@@ -379,7 +379,7 @@ impl Source {
             StatusCode::OK => {}
             StatusCode::NOT_FOUND => {
                 return Err(Error::Marketplace(
-                    "Nothing is published at its address yet, or this benchmark was removed.",
+                    "This benchmark is not published or was removed.",
                 ));
             }
             StatusCode::TOO_MANY_REQUESTS => {
@@ -387,7 +387,11 @@ impl Source {
                     "It received too many requests. Try again in a few minutes.",
                 ));
             }
-            _ => return Err(Error::Marketplace("It answered with an error. Try later.")),
+            _ => {
+                return Err(Error::Marketplace(
+                    "The marketplace returned an error. Try again later.",
+                ));
+            }
         }
         limited(reply, limit)
     }

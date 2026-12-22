@@ -694,7 +694,7 @@ fn answers_and_results() -> Vec<Screen> {
             app.share().unwrap();
             crate::tests::share::fail_to_copy(app, ctx);
         }),
-        screen("higher scores", "Read 2 changed answers", |f, app, _| {
+        screen("higher scores", "View 2 changed answers", |f, app, _| {
             let [a, b] = f.pair.clone();
             compare(app, &[b, a]);
         }),
@@ -1018,7 +1018,7 @@ fn forms_and_plans() -> Vec<Screen> {
         }),
         screen(
             "schedule, first version pinned",
-            "Which snapshot should it repeat?",
+            "Snapshot to repeat",
             |f, app, _| {
                 app.perform(Action::Pin(f.first_version.clone())).unwrap();
                 app.page = Page::Schedule;
@@ -1071,29 +1071,34 @@ fn lists_and_menus() -> Vec<Screen> {
                 app.library.preview(pack(), crate::library::Origin::File);
                 press(app, ctx, "Edit");
                 press(app, ctx, "More options");
-                for name in ["Exact text", "JSON fields", "Short answer", "I judge it"] {
+                for name in [
+                    "Exact text",
+                    "JSON fields",
+                    "Short answer",
+                    "Written answer",
+                ] {
                     press(app, ctx, name);
                 }
                 press(app, ctx, "Topic, level and ID");
             },
         ),
-        screen("draft, much is missing", "Take me there", |_, app, ctx| {
+        screen("draft, much is missing", "Go to problem", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "I will judge the answers myself");
-            press(app, ctx, "Add another point");
+            press(app, ctx, "Written answers");
+            press(app, ctx, "Add criterion");
             press(app, ctx, "Add question");
             press(app, ctx, "Save benchmark");
         }),
         screen("draft, an answer tried", "Save benchmark", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             let draft = app.library.draft.as_mut().unwrap();
             draft.content.name = "Preguntas de cada día, para el año que viene".into();
             draft.content.questions[0].trial = "It takes 90 minutes".into();
         }),
         screen("draft, leaving", "Keep editing", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             app.library.draft.as_mut().unwrap().content.name.push('!');
             press(app, ctx, "Back");
         }),
@@ -1121,7 +1126,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("draft, rows waiting", "Discard", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             app.library.draft.as_mut().unwrap().pasting(false);
             settle(app, ctx, WINDOW);
             let row = Input::Paste("Capital of France?\tParis".into());
@@ -1199,7 +1204,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("account, one to delete", "Sign out", |_, app, ctx| {
             community::crowded(app, View::Account);
-            press(app, ctx, "Delete its text…");
+            press(app, ctx, "Delete comment…");
         }),
         screen("account, not available", "Try again", |_, app, _| {
             community::crowded(app, View::Account);

@@ -321,7 +321,7 @@ impl App {
         let entries = [Some(current), pair.as_ref()].into_iter().flatten();
         let mut tags = Vec::new();
         if entries.clone().any(|o| o.entry.simulated) {
-            let meaning = t!("Scripted answers. They say nothing about a real model.");
+            let meaning = t!("Scripted answers. They do not measure a real model.");
             tags.push((t!("Simulated" as snapshot), Tone::Neutral, meaning));
         }
         if entries.clone().any(|o| o.entry.gaps()) {
@@ -413,7 +413,7 @@ impl App {
                 utc(base.entry.time_ms),
                 t!("Latest" as snapshot),
                 utc(current.entry.time_ms),
-                t!("Click to choose other snapshots.")
+                t!("Select other snapshots.")
             ));
         } else {
             response.on_hover_text(format!("{name}\n{}", utc(current.entry.time_ms)));

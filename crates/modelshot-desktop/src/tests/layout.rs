@@ -313,18 +313,14 @@ fn usual() -> Vec<Screen> {
             market::visit(app, ctx);
             click(app, ctx, "Dates and calendars");
         }),
-        screen(
-            "new benchmark",
-            "How can you tell that an answer is right?",
-            |_, app, _| {
-                app.write_benchmark();
-            },
-        ),
+        screen("new benchmark", "Grading method", |_, app, _| {
+            app.write_benchmark();
+        }),
         screen("benchmark draft", "Save benchmark", |_, app, ctx| {
             app.write_benchmark();
-            click(app, ctx, "Each question has one short answer");
+            click(app, ctx, "Short answers");
         }),
-        screen("comparison", "Read 2 changed answers", |f, app, _| {
+        screen("comparison", "View 2 changed answers", |f, app, _| {
             compare(app, &f.pair);
         }),
         screen("comparison, answers", "", |f, app, _| {
@@ -337,7 +333,7 @@ fn usual() -> Vec<Screen> {
         }),
         screen(
             "comparison, partial",
-            "Read 2 changed answers",
+            "View 2 changed answers",
             |f, app, _| {
                 compare(app, &[f.pair[0].clone(), f.partial.clone()]);
             },

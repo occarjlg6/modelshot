@@ -53,6 +53,6 @@ No hay paquete para Arm. El script instala el paquete para Intel, que Windows 11
 
 ## Siguientes pasos
 
-- [Inicio rápido](#your-first-five-minutes)
+- [Inicio rápido](#quickstart)
 - [Actualizar](page:setup-update) o [desinstalar](page:setup-uninstall)
 - [Problemas de instalación](page:setup-problems)

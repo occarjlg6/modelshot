@@ -359,12 +359,12 @@ fn every_failed_answer_says_what_to_do() {
         assert_eq!(server.asked().len(), 1, "no request is repeated");
         text
     };
-    assert!(list(404, "").contains("Nothing is published"));
+    assert!(list(404, "").contains("not published"));
     assert!(list(429, "").contains("in a few minutes"));
-    assert!(list(500, "").contains("Try later"));
+    assert!(list(500, "").contains("Try again later"));
     assert!(list(200, "").contains("damaged"));
     // Another address could be anything, so a redirect is an error.
-    assert!(list(302, "Location: /market/other.json\r\n").contains("Try later"));
+    assert!(list(302, "Location: /market/other.json\r\n").contains("Try again later"));
     assert!(!home.0.join("marketplace").exists());
 }
 

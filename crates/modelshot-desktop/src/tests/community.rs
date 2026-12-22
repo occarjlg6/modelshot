@@ -294,14 +294,14 @@ fn publishing_needs_every_field_and_both_confirmations() {
         "Give it a title of 3 to 80",
         "Describe what it tests",
         "Add 1 to 5 different topics",
-        "Tick this to publish.",
+        "Required to publish.",
     ] {
         assert!(form.contains(text), "{text}: {form}");
     }
     app.status = None;
     type_under(&mut app, &ctx, "Title", "My SQL questions");
     let summary = "What a query returns, worked out by reading it.";
-    let caption = "What it tests, in one or two sentences";
+    let caption = "Description";
     type_under(&mut app, &ctx, caption, summary);
     type_under(
         &mut app,
@@ -651,7 +651,7 @@ fn the_page_of_a_benchmark_asks_before_it_deletes_a_rating() {
     let asks = |app: &mut App| {
         frame_at(app, &ctx, tall, vec![]);
         let page = texts(frame_at(app, &ctx, tall, vec![])).join("\n");
-        page.contains("Delete your rating of read-sql? It cannot be brought back.")
+        page.contains("Delete your rating of read-sql? This cannot be undone.")
     };
     // The second click of a double click only asks the same again.
     for _ in 0..2 {
@@ -1015,7 +1015,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     click(&mut app, &ctx, "Approve");
     market::wait(&mut app, &ctx);
     assert!(place.asked("POST").is_empty(), "nobody has read it");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     market::wait(&mut app, &ctx);
     assert_eq!(app.page, Page::Library, "{:?}", app.status);
     click(&mut app, &ctx, "Back");
@@ -1188,14 +1188,14 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("It insults someone."), "{page}");
     assert!(!page.contains("Change my rating") && page.contains("4.5 of 5, 2 ratings"));
-    layout::press(&mut app, &ctx, "Delete its text…");
+    layout::press(&mut app, &ctx, "Delete comment…");
     market::wait(&mut app, &ctx);
     assert!(place.asked("DELETE").is_empty(), "it asks first");
     layout::press(&mut app, &ctx, "Delete it");
     market::wait(&mut app, &ctx);
     assert_eq!(place.asked("DELETE ratings").len(), 1);
     let status = app.status.clone().unwrap().0;
-    assert_eq!(status, "The text of your rating is deleted.");
+    assert_eq!(status, "Your comment is deleted.");
     // It never counted, so the average stays.
     frame_at(&mut app, &ctx, tall, vec![]);
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");

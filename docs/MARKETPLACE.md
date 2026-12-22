@@ -6,7 +6,7 @@ The marketplace is a public list of benchmarks that people share, at `api.models
 
 1. Open **Marketplace** or press Ctrl+4 (⌘4). Search by any word, or filter by language and topic. The search ignores accents.
 2. Choose a benchmark. The page shows how many questions it has, their level and language, how answers are graded, the author, the reuse terms and the first question.
-3. **Read all questions** opens every question and answer without keeping anything. **Download** verifies the file and adds it to your library.
+3. **View all questions** opens every question and answer without keeping anything. **Download** verifies the file and adds it to your library.
 4. **Use in new snapshot** puts it in the form. It never chooses a model, gives a permission or sends a request to a provider.
 
 ```sh
@@ -86,7 +86,7 @@ Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use an
 | Open **Marketplace** and search | `list --search WORDS --language en` |
 | Sort by downloads or rating | `list --sort downloads`, `list --sort rating` |
 | Choose a benchmark | `show NAME` |
-| **Read all questions** | `show NAME --questions` |
+| **View all questions** | `show NAME --questions` |
 | **Download** | `get NAME` |
 | **Sign in**, **Sign out** | `login`, `logout` |
 | Sign out everywhere | `logout --everywhere` |

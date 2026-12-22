@@ -72,6 +72,6 @@ An early preview closed when its window was resized under WSLg. This has not bee
 
 ## Next steps
 
-- [Quickstart](#your-first-five-minutes)
+- [Quickstart](#quickstart)
 - [Update](page:setup-update) or [uninstall](page:setup-uninstall)
 - [Installation troubleshooting](page:setup-problems)

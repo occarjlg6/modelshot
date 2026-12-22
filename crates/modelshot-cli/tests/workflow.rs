@@ -1443,7 +1443,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let name = name.split('@').next().unwrap();
     let from = ["--from", "shelf"];
     let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
-    assert!(show.contains("First question") && show.contains("Versions     1\n"));
+    assert!(show.contains("Sample question") && show.contains("Versions     1\n"));
     let missing = ["marketplace", "show", name, "--version", "7"];
     let missing = dir.cli(&[&missing[..], &from].concat(), false);
     assert!(missing.contains("Available: 1"), "{missing}");
@@ -1781,7 +1781,7 @@ fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
     assert!(
         market
             .run(&publish, true)
-            .contains("once a person has looked at it")
+            .contains("after a moderator reviews it")
     );
     let asked = market.asked();
     let sent = asked.last().unwrap();
@@ -2068,8 +2068,8 @@ fn a_moderator_learns_why_something_cannot_be_approved() {
         ),
         (
             "decided",
-            "Someone has decided this already. Look at the list again.",
-            "Someone has decided this already. Look at the list again.",
+            "Someone has decided this already. Refresh the list.",
+            "Someone has decided this already. Refresh the list.",
         ),
     ] {
         let refusal = serde_json::json!({ "error": error, "code": code }).to_string();

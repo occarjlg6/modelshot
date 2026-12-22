@@ -646,7 +646,7 @@ impl App {
             facts.push(t!("Your judgment of an answer is not saved yet.").to_owned());
         }
         if self.market.desk.begun() {
-            facts.push(t!("A publication you began is not sent yet.").to_owned());
+            facts.push(t!("You have an unsent publication.").to_owned());
         }
         facts
     }
@@ -992,7 +992,7 @@ fn keys(ui: &mut Ui) {
             t!("Help"),
             vec![
                 (t!("Help for the control in use, or the page"), words("F1")),
-                (t!("Help for anything on the screen"), with("click")),
+                (t!("Help for a control"), with("click")),
             ],
         ),
     ];

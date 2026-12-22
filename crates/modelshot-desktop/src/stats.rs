@@ -377,10 +377,10 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
 /// setting, so a requested value is never shown as a confirmed one. What the
 /// provider did not give is listed as not reported, never left out.
 fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
-    caption(ui, t!("What was requested"));
+    caption(ui, t!("Requested"));
     facts(ui, &requested(record));
     ui.add_space(space::S);
-    caption(ui, t!("What came back"));
+    caption(ui, t!("Returned"));
     facts(ui, &returned(record, summary));
 }
 
@@ -579,7 +579,7 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
                 help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
             }
             _ => {
-                headed(ui, t!("How to read this"), Topic::Limits);
+                headed(ui, t!("Interpretation"), Topic::Limits);
                 limits(ui, cmp);
             }
         });
@@ -587,7 +587,7 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
         headed(ui, t!("Changes by task group"), Topic::TaskGroups);
         help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
         ui.add_space(space::M);
-        headed(ui, t!("How to read this"), Topic::Limits);
+        headed(ui, t!("Interpretation"), Topic::Limits);
         limits(ui, cmp);
     }
 }

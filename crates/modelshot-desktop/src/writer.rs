@@ -141,12 +141,10 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
     );
     scroll_page(ui, "begin", START_WIDTH, |ui| {
         ui.spacing_mut().item_spacing.y = space::S;
-        headline(ui, t!("How can you tell that an answer is right?"));
+        headline(ui, t!("Grading method"));
         hint(
             ui,
-            t!(
-                "A benchmark is a list of your own questions. Modelshot asks them again whenever you want to know if a model still answers as well. Every question can be checked in its own way later."
-            ),
+            t!("Select how most answers are graded. You can change the method for each question."),
         );
         ui.add_space(space::S);
         let mut offer = |ui: &mut Ui, choices: &[(Icon, &str, &str, Begin)]| {
@@ -170,25 +168,27 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
             &[
                 (
                     Icon::Check,
-                    t!("Each question has one short answer"),
-                    t!("A word, a number or a letter. Modelshot checks it."),
+                    t!("Short answers"),
+                    t!("A word, a number or a letter, graded automatically."),
                     Begin::Write(Grading::Final),
                 ),
                 (
                     Icon::Sheet,
-                    t!("I will judge the answers myself"),
-                    t!("For essays, summaries or translations. You say what a good one must do."),
+                    t!("Written answers"),
+                    t!(
+                        "Essays, summaries or translations. You or a judge model grade them by criteria."
+                    ),
                     Begin::Write(Grading::Written),
                 ),
                 (
                     Icon::Format,
-                    t!("The answer is data in JSON"),
-                    t!("Modelshot checks every field."),
+                    t!("JSON answers"),
+                    t!("Every field is graded automatically."),
                     Begin::Write(Grading::Fields),
                 ),
             ],
         );
-        section(ui, t!("Or start from something ready"));
+        section(ui, t!("Import or example"));
         offer(
             ui,
             &[
@@ -200,7 +200,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
                 ),
                 (
                     Icon::Benchmarks,
-                    t!("Change a finished example"),
+                    t!("Edit an example"),
                     t!("Three short questions with their answers."),
                     Begin::Example,
                 ),
@@ -282,7 +282,7 @@ pub(super) fn grading_name(grading: Grading) -> &'static str {
         Grading::Final => t!("Short answer"),
         Grading::Exact => t!("Exact text"),
         Grading::Fields => t!("JSON fields"),
-        Grading::Written => t!("I judge it"),
+        Grading::Written => t!("Written answer"),
     }
 }
 
@@ -302,9 +302,7 @@ fn grading_hint(grading: Grading) -> &'static str {
             )
         }
         Grading::Written => {
-            t!(
-                "Modelshot collects the replies. You score each one afterwards, against the points below."
-            )
+            t!("You or a judge model score each answer against the criteria below.")
         }
     }
 }
@@ -397,15 +395,12 @@ impl Writing {
         let mut tone = Tone::Neutral;
         if self.view.tried {
             tone = Tone::Warn;
-            text = t!(
-                "1 thing left before it can be saved. {reason}",
-                reason = text
-            );
+            text = t!("1 problem to fix before saving. {reason}", reason = text);
         }
         let rotating = self.draft.content.rotating;
         if rotating {
             text += " ";
-            text += t!("Switch off “Write several versions of each question” to add them.");
+            text += t!("To add them, turn off “Write several versions of each question”.");
         }
         page_notice(ui, edges, |ui| {
             let answer = |ui: &mut Ui| {
@@ -465,7 +460,7 @@ impl Writing {
     /// That question, where it was asked.
     fn leaving(&mut self, ui: &mut Ui, edges: Edges, outcome: &mut Outcome) {
         page_notice(ui, edges, |ui| {
-            let text = t!("Leave without saving? What you wrote will be lost.");
+            let text = t!("Discard unsaved changes?");
             let answer = |ui: &mut Ui| {
                 ui.horizontal(|ui| {
                     if secondary(ui, t!("Discard draft")).clicked() {
@@ -517,8 +512,8 @@ impl Writing {
             page_notice(ui, edges, |ui| {
                 let text = plural!(
                     gaps.len(),
-                    "1 thing left before it can be saved. {place}: {problem}",
-                    "{n} things left before it can be saved. {place}: {problem}",
+                    "1 problem to fix before saving. {place}: {problem}",
+                    "{n} problems to fix before saving. {place}: {problem}",
                     place = whose(next.whose),
                     problem = lacking(&next.problem)
                 );
@@ -528,7 +523,7 @@ impl Writing {
                         ui,
                         |ui| ui.label(words(text, Weight::Regular, size::BODY, ink)),
                         |ui| {
-                            let go = secondary(ui, t!("Take me there"));
+                            let go = secondary(ui, t!("Go to problem"));
                             if go.about(ui, Topic::SavePack).clicked() {
                                 self.view.go = Some(next.place);
                             }
@@ -588,7 +583,7 @@ impl Writing {
             ui,
             if self.draft.content.rotating {
                 t!(
-                    "Each snapshot repeats one version of every question and asks another one that changes."
+                    "Each snapshot repeats one version of every question and adds another that changes."
                 )
             } else {
                 t!("Each snapshot asks every question again, so you can compare the answers.")
@@ -759,7 +754,7 @@ impl Writing {
                 small(
                     ui,
                     t!(
-                        "Each snapshot then also asks a version it may not have asked before, which shows whether a model only knows the usual one."
+                        "Each snapshot also asks a version that changes, which shows whether the score holds for unseen wording."
                     ),
                 );
             });
@@ -768,9 +763,9 @@ impl Writing {
             let first = *guide.go == Some(Place::Credits);
             for (i, (name, value)) in [
                 (t!("Author"), &mut credits.author),
-                (t!("Where the questions come from"), &mut credits.source),
-                (t!("Terms of reuse"), &mut credits.license),
-                (t!("How they were selected"), &mut credits.selection),
+                (t!("Question source"), &mut credits.source),
+                (t!("License"), &mut credits.license),
+                (t!("Selection method"), &mut credits.selection),
             ]
             .into_iter()
             .enumerate()
@@ -819,7 +814,7 @@ impl Writing {
         let back = page_bar_back(
             ui,
             edges,
-            (t!("Questions from a spreadsheet"), Topic::Paste),
+            (t!("Import from a spreadsheet"), Topic::Paste),
             |ui| {
                 ui.add_enabled_ui(found > 0 && room > 0, |ui| {
                     let name = match found.min(room) {
@@ -1089,7 +1084,7 @@ fn question_row(
                         small(ui, grading_name(grading));
                         if unfinished {
                             icons::icon(ui, Icon::Warning, 14., c.warn)
-                                .on_hover_text(t!("Something is missing here"));
+                                .on_hover_text(t!("Incomplete"));
                         }
                     },
                 );
@@ -1140,7 +1135,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
                 }
             });
         }
-        let ask = text_area(&mut q.versions[j].prompt, 2).hint_text(t!("What the model reads"));
+        let ask = text_area(&mut q.versions[j].prompt, 2).hint_text(t!("Prompt"));
         guide.text(ui, at(j, Part::Ask), (t!("Question"), Topic::Question), ask);
         if !several {
             cut |= checking(ui, q, guide);
@@ -1153,7 +1148,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
                 2,
                 same!(r#"{"city": "Paris"}"#),
             ),
-            Grading::Written => (t!("A good answer to compare with (optional)"), 2, ""),
+            Grading::Written => (t!("Reference answer (optional)"), 2, ""),
         };
         let answer = text_area(&mut q.versions[j].reference, rows).hint_text(prompt);
         guide.text(ui, at(j, Part::Answer), (name, Topic::Question), answer);
@@ -1168,7 +1163,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         }
         let why = text_area(&mut q.versions[j].rationale, 1)
             .hint_text(t!("A note for you. The model never reads it."));
-        let name = (t!("Why it is right (optional)"), Topic::Question);
+        let name = (t!("Explanation (optional)"), Topic::Question);
         guide.text(ui, at(j, Part::Why), name, why);
     }
     if let Some(j) = delete {
@@ -1185,19 +1180,14 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         *guide.go = Some(at(q.versions.len() - 1, Part::Ask));
     }
     if q.grading != Grading::Written {
-        field(ui, (t!("Try an answer"), Topic::TryAnswer), |ui| {
+        field(ui, (t!("Test an answer"), Topic::TryAnswer), |ui| {
             let given = input(&mut q.trial)
-                .hint_text(t!("Type what a model could reply"))
+                .hint_text(t!("Example of a model’s answer"))
                 .desired_width(f32::INFINITY);
             ui.add(given);
         });
         match q.try_out() {
-            Some(Ok(())) => verdict(
-                ui,
-                Icon::Check,
-                Tone::Good,
-                t!("Right. It gets full credit."),
-            ),
+            Some(Ok(())) => verdict(ui, Icon::Check, Tone::Good, t!("Correct. Full credit.")),
             Some(Err(why)) => verdict(ui, Icon::Cross, Tone::Bad, &shortfall(&why)),
             None => {}
         }
@@ -1212,7 +1202,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         ui.spacing_mut().item_spacing.y = space::S;
         small(
             ui,
-            t!("Results are grouped by topic. The ID tells the question apart in files."),
+            t!("Results are grouped by topic. The ID identifies the question in files."),
         );
         // A note below one of them leaves the others where they are.
         let row = egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true);
@@ -1243,7 +1233,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
 /// How a reply is checked, with what each way needs beyond the answer. True
 /// when a point was taken out.
 fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) -> bool {
-    field(ui, (t!("How to check the reply"), Topic::Checking), |ui| {
+    field(ui, (t!("Grading method"), Topic::Checking), |ui| {
         let all = [
             Grading::Final,
             Grading::Exact,
@@ -1267,41 +1257,36 @@ fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) -> bool {
     if q.grading != Grading::Written {
         return false;
     }
-    field(
-        ui,
-        (t!("What a good answer must do"), Topic::Checking),
-        |ui| {
-            let mut delete = None;
-            let count = q.criteria.len();
-            for (j, criterion) in q.criteria.iter_mut().enumerate() {
-                let place = Place::Question(q.key, 0, Part::Criterion(j));
-                let side = if count > 1 { CONTROL + space::S } else { 0. };
-                let width = ui.available_width() - side;
-                ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| {
-                        ui.set_width(width);
-                        let edit = input(criterion)
-                            .hint_text(t!("Names the two causes"))
-                            .desired_width(f32::INFINITY);
-                        guide.control(ui, place, edit);
-                    });
-                    if count > 1 && icon_button(ui, Icon::Close, t!("Remove this point")).clicked()
-                    {
-                        delete = Some(j);
-                    }
+    field(ui, (t!("Criteria"), Topic::Checking), |ui| {
+        let mut delete = None;
+        let count = q.criteria.len();
+        for (j, criterion) in q.criteria.iter_mut().enumerate() {
+            let place = Place::Question(q.key, 0, Part::Criterion(j));
+            let side = if count > 1 { CONTROL + space::S } else { 0. };
+            let width = ui.available_width() - side;
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(width);
+                    let edit = input(criterion)
+                        .hint_text(t!("Names the two causes"))
+                        .desired_width(f32::INFINITY);
+                    guide.control(ui, place, edit);
                 });
-            }
-            if let Some(j) = delete {
-                q.criteria.remove(j);
-            }
-            if q.criteria.len() < CRITERIA && quiet(ui, t!("Add another point")).clicked() {
-                q.criteria.push(String::new());
-                let place = Part::Criterion(q.criteria.len() - 1);
-                *guide.go = Some(Place::Question(q.key, 0, place));
-            }
-            delete.is_some()
-        },
-    )
+                if count > 1 && icon_button(ui, Icon::Close, t!("Remove criterion")).clicked() {
+                    delete = Some(j);
+                }
+            });
+        }
+        if let Some(j) = delete {
+            q.criteria.remove(j);
+        }
+        if q.criteria.len() < CRITERIA && quiet(ui, t!("Add criterion")).clicked() {
+            q.criteria.push(String::new());
+            let place = Part::Criterion(q.criteria.len() - 1);
+            *guide.go = Some(Place::Question(q.key, 0, place));
+        }
+        delete.is_some()
+    })
 }
 
 /// What the grader says, in a word and a sign.

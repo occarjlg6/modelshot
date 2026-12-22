@@ -46,7 +46,7 @@ pub(super) fn screens() -> Vec<Screen> {
         manual_screen("manual, beside a run", |_, app, _| {
             app.editor.name = LONG_NAME.into();
             job(app, false);
-            app.shell.book.read(place("a-run-in-progress"));
+            app.shell.book.read(place("run-progress"));
         }),
         screen("manual, as a page", "Save as PDF…", |_, app, _| {
             app.shell.book.open_page();
