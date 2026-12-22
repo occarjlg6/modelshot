@@ -234,10 +234,13 @@ impl Connections {
         }
     }
 
-    /// Every usable key of this session, to keep them out of saved data.
+    /// Every key of this session, to keep them out of saved data. One in the
+    /// field of another provider is never used, and still a secret.
     pub fn entered(&self) -> impl Iterator<Item = SessionKey> {
-        let keys = self.all.keys().map(|provider| self.key(*provider));
-        keys.filter_map(|key| key.ok().flatten())
+        self.all.iter().filter_map(|(provider, connection)| {
+            let typed = connection.key.trim();
+            SessionKey::new(key_owner(typed).unwrap_or(*provider), typed).ok()
+        })
     }
 
     #[cfg(test)]
@@ -498,8 +501,9 @@ impl Connections {
             let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
             let flaw = flaw(provider, &connection.key);
             let refused = matches!(connection.list, List::Failed { key: true, .. });
-            // While a key is being typed it is not wrong yet.
-            let typing = ui.memory(|m| m.has_focus(id)) && connection.key.len() < 8;
+            // While a key is being typed it is not wrong yet. Enter ends that.
+            let typing =
+                !entered && ui.memory(|m| m.has_focus(id)) && connection.key.len() < 8;
             let flaw = flaw.filter(|_| !typing);
             let mut field = checked(ui, flaw.is_none() && !refused, |ui| {
                 input(&mut *connection.key)

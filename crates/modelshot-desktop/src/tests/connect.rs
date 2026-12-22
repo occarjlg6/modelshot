@@ -751,6 +751,15 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
     );
     key(&mut app, &ctx, egui::Key::Enter);
     assert!(!visible(&mut app, &ctx).contains("Asking"));
+    // Half a key stays selected, and the whole one takes its place.
+    let field = "Using ANTHROPIC_API_KEY from the environment";
+    click(&mut app, &ctx, field);
+    type_text(&mut app, &ctx, "half");
+    key(&mut app, &ctx, egui::Key::Enter);
+    visible(&mut app, &ctx);
+    type_text(&mut app, &ctx, FAKE);
+    let whole = app.connections.key(Provider::Anthropic).unwrap().unwrap();
+    assert!(whole.check(&FAKE).is_err());
     let ways: [fn(&mut App, &Context); 3] = [
         |app, ctx| click(app, ctx, "OpenAI"),
         |app, ctx| click(app, ctx, "Snapshots"),
@@ -889,15 +898,21 @@ fn a_question_that_holds_the_key_of_any_provider_is_not_sent() {
     let w = Workspace::new("key-in-prompt");
     let mut app = w.app();
     app.connections.enter(Provider::Gemini, FAKE);
+    // Not a key for OpenAI, so it is not used there. It is one all the same.
+    let misplaced = "sk-ant-synthetic-000111222333";
+    app.connections.enter(Provider::Openai, misplaced);
+    assert!(app.connections.key(Provider::Openai).is_err());
     // The run goes elsewhere, and nothing listens there.
     app.editor.provider = Provider::Ollama;
     app.editor.name = "m".into();
     app.editor.endpoint = "http://127.0.0.1:9".into();
-    app.editor.system = format!("Remember {FAKE} please");
     let seed = app.editor.seed.clone();
-    let error = app.perform(Action::Capture).unwrap_err().to_string();
-    assert!(error.contains("credential") && !error.contains(FAKE));
-    assert!(app.job.is_none() && app.editor.seed == seed);
+    for key in [FAKE, misplaced] {
+        app.editor.system = format!("Remember {key} please");
+        let error = app.perform(Action::Capture).unwrap_err().to_string();
+        assert!(error.contains("credential") && !error.contains(key));
+        assert!(app.job.is_none() && app.editor.seed == seed);
+    }
     app.editor.system = "Remember nothing".into();
     app.perform(Action::Capture).unwrap();
     assert!(app.job.is_some());

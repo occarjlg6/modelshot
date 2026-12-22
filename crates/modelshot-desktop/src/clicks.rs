@@ -6,6 +6,9 @@ use eframe::egui::{self, Context, Event, Id, LayerId, PointerButton, Pos2, RawIn
 /// The longest pause between the two clicks. Windows and macOS allow half a
 /// second, and the toolkit counts less.
 const PAUSE: f64 = 0.5;
+/// Any more clicks in a row are this fast. Slower ones, as from somebody who
+/// removes one row after the other, are meant one by one.
+const ROW: f64 = 0.3;
 
 struct Click {
     control: Id,
@@ -13,6 +16,8 @@ struct Click {
     /// tells them apart, and a control that only moved keeps it.
     size: Vec2,
     time: f64,
+    /// The last press that was dropped for it.
+    again: f64,
     pos: Pos2,
 }
 
@@ -66,11 +71,11 @@ impl egui::Plugin for Clicks {
                 return !std::mem::take(&mut self.dropped);
             }
             self.dropped = self.last.as_mut().is_some_and(|last| {
-                let again = now - last.time <= PAUSE && last.pos.distance(pos) < slack;
-                let gone = again && !last.still_there(ctx);
+                let soon = now - last.time <= PAUSE || now - last.again <= ROW;
+                let gone = soon && last.pos.distance(pos) < slack && !last.still_there(ctx);
                 if gone {
                     // A third click belongs to the first one as well.
-                    last.time = now;
+                    last.again = now;
                 }
                 gone
             });
@@ -89,6 +94,7 @@ impl egui::Plugin for Clicks {
                 control,
                 size,
                 time,
+                again: time,
                 pos,
             });
         }
