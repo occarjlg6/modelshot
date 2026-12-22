@@ -52,8 +52,8 @@ const GROUPS: &[Group] = &[
     },
     Group {
         title: "Share results",
-        purpose: "Write a report that others can read without Modelshot.",
-        commands: &["export"],
+        purpose: "Make an image for a post, or write a report that others can read without Modelshot.",
+        commands: &["share", "export"],
     },
     Group {
         title: "Plan a study",

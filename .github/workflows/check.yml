@@ -50,6 +50,16 @@ jobs:
       - name: Keep and delete a made-up key in Windows Credential Manager
         if: runner.os == 'Windows'
         run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store
+      # Copies an image as a person would and pastes it with other programs.
+      - name: Paste a copied image on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb xclip
+          xvfb-run -a python3 scripts/ci.py cargo +stable test --frozen -p modelshot --test clipboard -- --ignored
+      - name: Paste a copied image on macOS and Windows
+        if: runner.os != 'Linux'
+        timeout-minutes: 10
+        run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot --test clipboard -- --ignored
       - name: Check native desktop startup on manual runs
         if: "!cancelled() && github.event_name == 'workflow_dispatch' && runner.os != 'Linux'"
         env:

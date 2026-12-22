@@ -38,6 +38,7 @@ modelshot compare before.modelshot after.modelshot --failures
 modelshot inspect after.modelshot --task replay-001
 modelshot verify after.modelshot
 modelshot export after.modelshot --baseline before.modelshot --out comparison.html
+modelshot share after.modelshot --baseline before.modelshot --out comparison.png
 ```
 
 To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
@@ -48,6 +49,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
+- **Share** makes an image of a result for a post, or copies it to the clipboard. It holds the scores, how they were measured and one sign for every answer, and never a question or an answer.
 - **Coverage** appears beside each score. `PARTIAL 16/25 graded` means nine responses are missing or ungraded. Inspect these separately from wrong answers. Incomplete runs stay out of trends. Strict formatting misses are flagged.
 - **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
 - **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own key, entered in the desktop application or taken from the environment. The desktop fills the model identifier from the list of the provider. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).

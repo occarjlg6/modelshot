@@ -33,6 +33,7 @@ pub enum Icon {
     Copy,
     Compare,
     Export,
+    Share,
     Recheck,
     Cloud,
     Computer,
@@ -220,6 +221,14 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line(&[(8., 10.2), (8., 2.6)]);
             line(&[(5., 5.4), (8., 2.4), (11., 5.4)]);
             line(&[(3., 9.4), (3., 13.4), (13., 13.4), (13., 9.4)]);
+        }
+        Icon::Share => {
+            // One point that reaches two others.
+            line(&[(4., 8.), (12., 3.6)]);
+            line(&[(4., 8.), (12., 12.4)]);
+            for (x, y) in [(4., 8.), (12., 3.6), (12., 12.4)] {
+                dot(x, y, 2.1);
+            }
         }
         Icon::Recheck => {
             arc(8., 8., 5.3, -0.06, 0.7);
