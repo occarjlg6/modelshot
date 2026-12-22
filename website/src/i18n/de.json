@@ -50,7 +50,7 @@
     },
     "review": {
       "heading": "Sehen Sie vorher, was Sie senden",
-      "text": "Vor dem Senden prüfen Sie den Plan. Er zeigt, wohin Ihre Fragen gehen und wie viele Anfragen ein Durchlauf höchstens senden kann. Ein Cloud-Anbieter erhält nichts, bevor Sie es erlauben.",
+      "text": "Vor dem Senden prüfen Sie den Plan. Er zeigt, wohin Ihre Fragen gehen und wie viele Anfragen ein Durchlauf höchstens senden kann. Ein Cloud-Anbieter erhält keine Frage, bevor Sie es erlauben.",
       "link": "Mehr über die Prüfung erfahren",
       "picture": "Die Prüfung eines Snapshots mit der Zahl der Anfragen, den Token und der Erlaubnis, die noch fehlt."
     },
@@ -107,7 +107,7 @@
     "title": "Modelshot herunterladen",
     "description": "Installieren Sie Modelshot unter Linux, macOS oder Windows mit einem einzigen Befehl oder laden Sie das Paket für Ihr System herunter.",
     "heading": "Modelshot herunterladen",
-    "lead": "Ein einziger Befehl installiert die Anwendung und den Terminalbefehl, nur für Ihr Benutzerkonto. Zum Aktualisieren führen Sie ihn erneut aus.",
+    "lead": "Ein einziger Befehl installiert die Anwendung und den Terminalbefehl, ohne Administratorrechte. Zum Aktualisieren führen Sie ihn erneut aus.",
     "command": "Mit einem Befehl installieren",
     "commandUnix": "Fügen Sie diesen Befehl in ein Terminal ein.",
     "commandWindows": "Fügen Sie diesen Befehl in PowerShell ein.",
@@ -134,6 +134,7 @@
     "none": {
       "heading": "Die erste Version ist noch nicht erschienen",
       "text": "Die Pakete für Linux, macOS und Windows werden vorbereitet. Der Befehl auf dieser Seite funktioniert, sobald sie veröffentlicht sind. Bis dahin können Sie Modelshot aus dem Quellcode kompilieren.",
+      "description": "Die erste Version von Modelshot für Linux, macOS und Windows ist in Vorbereitung. Bis dahin können Sie sie aus dem Quellcode kompilieren.",
       "build": "Aus dem Quellcode kompilieren",
       "watch": "Versionen auf GitHub ansehen"
     },
@@ -160,6 +161,7 @@
     "previous": "Zurück",
     "next": "Weiter",
     "untranslated": "Diese Seite ist noch nicht übersetzt, deshalb sehen Sie sie auf Englisch.",
+    "before": "Diese Seite beschreibt die Version, die Sie heute kompilieren können. Sie liest eine Kopie der Liste von GitHub, ohne Konten und Nutzerbewertungen. Die erste veröffentlichte Version wird den Marktplatz dieser Website verwenden.",
     "partly": "Einige Themen sind noch nicht übersetzt und erscheinen auf Englisch.",
     "englishOnly": "Diese Seite gibt es nur auf Englisch.",
     "cards": {
@@ -213,7 +215,7 @@
   "market": {
     "title": "Marktplatz für Benchmarks",
     "description": "Menschen teilen hier Fragenkataloge mit den Antworten dazu. Probieren Sie sie mit jedem Modell aus.",
-    "lead": "Kostenlose Fragenkataloge, die Menschen miteinander teilen. Lesen Sie sie hier und verwenden Sie sie in Modelshot mit jedem Modell.",
+    "lead": "Kostenlose Fragenkataloge, die Menschen miteinander teilen. Hier sehen Sie, was jeder von ihnen prüft. In Modelshot verwenden Sie sie mit jedem Modell.",
     "search": "Benchmarks durchsuchen",
     "searchButton": "Suchen",
     "language": "Sprache der Fragen",
@@ -250,10 +252,12 @@
     "item": {
       "back": "Alle Benchmarks",
       "get": "In Modelshot herunterladen",
-      "getText": "Öffnen Sie „Marktplatz“ in der Anwendung und suchen Sie nach „{name}“, oder verwenden Sie das Terminal.",
+      "getText": "Öffnen Sie „Marketplace“ in der Anwendung und suchen Sie nach „{name}“, oder verwenden Sie das Terminal.",
       "command": "Befehl zum Herunterladen des Benchmarks",
       "install": "Dafür brauchen Sie zuerst Modelshot. {link}",
       "installLink": "Hier herunterladen",
+      "installSoon": "Dafür brauchen Sie zuerst Modelshot. Die erste Version ist noch nicht erschienen, aber Sie können {link}.",
+      "installSoonLink": "es aus dem Quellcode kompilieren",
       "sample": "Eine der Fragen",
       "plan": "Die Fragen nach Stufe",
       "planLabel": "Fragen: {easy} leicht, {medium} mittel und {hard} schwer",
@@ -277,8 +281,9 @@
       "topics": "Themen",
       "versions": "Versionen",
       "ratings": "Nutzerbewertungen",
-      "rate": "Sie können in der Anwendung unter „Marktplatz“ Sterne vergeben.",
-      "report": "Stimmt etwas mit diesem Benchmark nicht? Melden Sie es in der Anwendung unter „Marktplatz“.",
+      "rate": "Sie können in der Anwendung unter „Marketplace“ Sterne vergeben.",
+      "report": "Stimmt etwas mit diesem Benchmark nicht? Melden Sie es in der Anwendung unter „Marketplace“ oder schreiben Sie an {contact}.",
+      "reportSoon": "Stimmt etwas mit diesem Benchmark nicht? Schreiben Sie an {contact}.",
       "deleted": "Gelöschtes Konto",
       "stars": "{count} von 5 Sternen"
     },
@@ -298,7 +303,8 @@
     "terms": "Nutzungsbedingungen des Marktplatzes",
     "privacy": "Datenschutz",
     "website": "Auf dieser Website",
-    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer."
+    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer.",
+    "soon": "Konten, Veröffentlichungen, Nutzerbewertungen und Meldungen in der Anwendung beginnen mit der ersten Version von Modelshot. Bis dahin liest eine aus dem Quellcode kompilierte Kopie die Liste von GitHub, das dabei Ihre IP-Adresse sieht, und ihre Schaltfläche „Report a problem“ öffnet dort ein öffentliches Formular. Um etwas vertraulich zu melden, schreiben Sie an {contact}."
   },
   "missing": {
     "title": "Seite nicht gefunden",

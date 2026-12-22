@@ -50,7 +50,7 @@
     },
     "review": {
       "heading": "See what you send before you send it",
-      "text": "A review shows where your questions go and how many requests a run can use at most. A cloud provider gets nothing until you approve it.",
+      "text": "A review shows where your questions go and how many requests a run can use at most. A cloud provider gets no question until you approve it.",
       "link": "Learn about the review",
       "picture": "The review of a snapshot, with the number of requests, the tokens and the permission that is still missing."
     },
@@ -107,7 +107,7 @@
     "title": "Download Modelshot",
     "description": "Install Modelshot on Linux, macOS or Windows with one command, or download the package for your system.",
     "heading": "Download Modelshot",
-    "lead": "One command installs the application and the terminal command, only for your user. Run it again to update.",
+    "lead": "One command installs the application and the terminal command, without administrator rights. Run it again to update.",
     "command": "Install with one command",
     "commandUnix": "Paste this into a terminal.",
     "commandWindows": "Paste this into PowerShell.",
@@ -134,6 +134,7 @@
     "none": {
       "heading": "The first release is not out yet",
       "text": "The packages for Linux, macOS and Windows are being prepared. The command on this page will work as soon as they are published. Until then, you can build Modelshot from its source code.",
+      "description": "The first release of Modelshot for Linux, macOS and Windows is on its way. Until then, you can build it from its source code.",
       "build": "Build from the source code",
       "watch": "See the releases on GitHub"
     },
@@ -160,6 +161,7 @@
     "previous": "Previous",
     "next": "Next",
     "untranslated": "This page is not translated yet, so you see it in English.",
+    "before": "This page describes the version that you can build today. It reads a copy of the list from GitHub, without accounts or ratings. The first release will use the marketplace of this website.",
     "partly": "Some topics are not translated yet and open in English.",
     "englishOnly": "This page exists only in English.",
     "cards": {
@@ -213,7 +215,7 @@
   "market": {
     "title": "Benchmark marketplace",
     "description": "Sets of questions that people share, with their answers, to try with any model.",
-    "lead": "Free sets of questions that people share. Read them here, and use them in Modelshot with any model.",
+    "lead": "Free sets of questions that people share. See here what each one tests, and use them in Modelshot with any model.",
     "search": "Search benchmarks",
     "searchButton": "Search",
     "language": "Language of the questions",
@@ -254,6 +256,8 @@
       "command": "Command to download the benchmark",
       "install": "You need Modelshot first. {link}",
       "installLink": "Download it here",
+      "installSoon": "You need Modelshot first. The first release is not out yet, but you can {link}.",
+      "installSoonLink": "build it from the source code",
       "sample": "One of its questions",
       "plan": "The questions by level",
       "planLabel": "{easy} easy, {medium} medium and {hard} hard questions",
@@ -278,7 +282,8 @@
       "versions": "Versions",
       "ratings": "Ratings",
       "rate": "You can rate it in the application, under Marketplace.",
-      "report": "Something wrong with this benchmark? Report it in the application, under Marketplace.",
+      "report": "Something wrong with this benchmark? Report it in the application, under Marketplace, or write to {contact}.",
+      "reportSoon": "Something wrong with this benchmark? Write to {contact}.",
       "deleted": "Deleted account",
       "stars": "{count} of 5 stars"
     },
@@ -298,7 +303,8 @@
     "terms": "Terms of the marketplace",
     "privacy": "Privacy",
     "website": "On this website",
-    "websiteText": "This website sets no cookies and loads nothing from other companies. Your browser remembers whether you chose the light or the dark theme and whether you closed the notice about languages. Both stay on your computer."
+    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer.",
+    "soon": "Accounts, publishing, ratings and reports in the application start with the first release of Modelshot. Until then, a copy that you build from the source code reads the list from GitHub, which sees your IP address, and its button “Report a problem” opens a public form there. To report something in private, write to {contact}."
   },
   "missing": {
     "title": "Page not found",

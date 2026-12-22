@@ -4,7 +4,7 @@ Modelshot is a development build. There is no independent security audit or supp
 
 ## Reporting a vulnerability
 
-Please keep suspected vulnerabilities private. Check the [repository security page](https://github.com/occarjlg6/modelshot/security). When **Report a vulnerability** is available, use [GitHub’s private form](https://github.com/occarjlg6/modelshot/security/advisories/new). If the button is missing or the form is inaccessible, use an established private channel with the maintainer. Never post vulnerability details to the public bug tracker.
+Please keep suspected vulnerabilities private. Check the [repository security page](https://github.com/occarjlg6/modelshot/security). When **Report a vulnerability** is available, use [GitHub’s private form](https://github.com/occarjlg6/modelshot/security/advisories/new). If the button is missing or the form is inaccessible, write to [hello@modelshot.dev](mailto:hello@modelshot.dev). Never post vulnerability details to the public bug tracker.
 
 Include the version, platform, observed impact and a minimal synthetic example. Leave out credentials, raw snapshots, private packs and identifying paths. Avoid running untrusted code or spending money to confirm the issue.
 

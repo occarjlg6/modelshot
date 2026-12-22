@@ -39,4 +39,4 @@ L’eliminazione dell’account rimuove subito le tue sessioni, i benchmark, i v
 - il motivo di una segnalazione ancora aperta, senza il suo testo,
 - il numero del tuo account, se era stato bloccato, oppure insieme al nome di un benchmark se un moderatore aveva nascosto il tuo voto a quel benchmark.
 
-Puoi anche scrivere al contatto indicato sopra per vedere, correggere o trasferire i tuoi dati, per limitarne l’uso o per opporti al loro uso. Puoi presentare un reclamo alla tua autorità per la protezione dei dati, che in Spagna è l’[AEPD](https://www.aepd.es).
+Puoi anche scrivere al contatto indicato sopra per vedere, correggere, eliminare o trasferire i tuoi dati, per limitarne l’uso o per opporti al loro uso, anche se non hai un account. Puoi presentare un reclamo alla tua autorità per la protezione dei dati, che in Spagna è l’[AEPD](https://www.aepd.es).

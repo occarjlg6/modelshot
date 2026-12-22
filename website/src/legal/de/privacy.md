@@ -30,7 +30,7 @@ Die Datenbank liegt in der Europäischen Union. Cloudflare, Inc. betreibt sie in
 
 ## Ihre Möglichkeiten
 
-Öffnen Sie in der Anwendung **Marktplatz** und dann Ihr Konto, um Ihre Benchmarks, Nutzerbewertungen, Kommentare und Meldungen zu sehen, sie einzeln zu entfernen oder das Konto zu löschen. Zwei Dinge bleiben dort aufgeführt, auch wenn Sie sie entfernen: der Name, die Version und die Datumsangaben eines Benchmarks, der öffentlich war, und die Sterne einer Nutzerbewertung, die von der Moderation ausgeblendet worden war.
+Öffnen Sie in der Anwendung **Marketplace** und dann Ihr Konto, um Ihre Benchmarks, Nutzerbewertungen, Kommentare und Meldungen zu sehen, sie einzeln zu entfernen oder das Konto zu löschen. Zwei Dinge bleiben dort aufgeführt, auch wenn Sie sie entfernen: der Name, die Version und die Datumsangaben eines Benchmarks, der öffentlich war, und die Sterne einer Nutzerbewertung, die von der Moderation ausgeblendet worden war.
 
 Wenn Sie das Konto löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertungen, Kommentare und Profildaten sowie der Text Ihrer Meldungen sofort entfernt. Folgendes bleibt, ohne Ihren GitHub-Namen:
 
@@ -39,4 +39,4 @@ Wenn Sie das Konto löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertunge
 - der Grund einer Meldung, die noch offen ist, ohne ihren Text,
 - die Nummer Ihres Kontos, falls es gesperrt worden war, oder zusammen mit dem Namen eines Benchmarks, falls die Moderation Ihre Nutzerbewertung für diesen Benchmark ausgeblendet hatte.
 
-Sie können auch an den oben genannten Kontakt schreiben, um Ihre Daten einzusehen, zu berichtigen oder zu übertragen, ihre Verwendung einzuschränken oder ihr zu widersprechen. Sie können sich bei Ihrer Datenschutzbehörde beschweren. In Spanien ist das die [AEPD](https://www.aepd.es).
+Sie können auch an den oben genannten Kontakt schreiben, um Ihre Daten einzusehen, zu berichtigen, zu löschen oder zu übertragen, ihre Verwendung einzuschränken oder ihr zu widersprechen, auch wenn Sie kein Konto haben. Sie können sich bei Ihrer Datenschutzbehörde beschweren. In Spanien ist das die [AEPD](https://www.aepd.es).

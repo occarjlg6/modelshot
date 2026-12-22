@@ -31,7 +31,7 @@ Si instalaste el paquete a mano, extrae el nuevo en una carpeta nueva y elimina 
 modelshot --version
 ```
 
-En la aplicación, abre **Herramientas** y elige **Acerca de Modelshot**. Lo que ha cambiado en cada versión está en la [página de versiones]({repo}/releases).
+En la aplicación, abre **Tools** (herramientas) y elige **About Modelshot**. Lo que ha cambiado en cada versión está en la [página de versiones]({repo}/releases).
 
 ## Volver a una versión anterior
 

@@ -115,6 +115,10 @@ input.addEventListener('keydown', (event) => {
   } else if (event.key === 'Enter') {
     event.preventDefault();
     all[Math.max(now, 0)]?.click();
+  } else if (event.key === 'Escape') {
+    // A search field would only empty itself.
+    event.preventDefault();
+    dialog.close();
   }
 });
 dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });

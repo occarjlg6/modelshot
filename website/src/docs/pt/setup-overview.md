@@ -1,6 +1,6 @@
 ---
 title: Instalar o Modelshot
-description: Um só comando instala o Modelshot no Linux, no macOS e no Windows, apenas para o seu usuário e sem privilégios de administrador.
+description: Um só comando instala o Modelshot no Linux, no macOS e no Windows, sem privilégios de administrador.
 ---
 
 O Modelshot é um aplicativo para computador e um comando, `modelshot`. Os dois vêm no mesmo pacote e usam os mesmos arquivos. Você não precisa de conta nem de privilégios de administrador.
@@ -19,7 +19,7 @@ No Windows, cole isto no PowerShell:
 irm {site}/install.ps1 | iex
 ```
 
-Depois, abra o **Modelshot** no menu do seu sistema e escolha **Executar exemplo offline**. O exemplo não precisa de chave nem de rede. Veja [Seus primeiros cinco minutos](#your-first-five-minutes).
+Depois, abra o **Modelshot** no menu do seu sistema e escolha **Run offline example** (executar o exemplo offline). Por enquanto, o aplicativo está em inglês. O exemplo não precisa de chave nem de rede. Veja [Seus primeiros cinco minutos](#your-first-five-minutes).
 
 Cada sistema tem sua própria página, com o que o instalador altera e como instalar manualmente: [Linux](page:setup-linux), [macOS](page:setup-macos) e [Windows](page:setup-windows).
 
@@ -28,7 +28,7 @@ Cada sistema tem sua própria página, com o que o instalador altera e como inst
 1. Procura a versão mais recente no GitHub e baixa o pacote para o seu sistema.
 2. Compara o pacote com o SHA-256 dele. Se forem diferentes, a instalação é interrompida e nada é aberto.
 3. Inicia o novo programa uma vez para verificar se ele funciona neste computador.
-4. Coloca o aplicativo em uma pasta do seu usuário, adiciona-o ao menu e deixa o comando `modelshot` disponível em novos terminais.
+4. Coloca o aplicativo em uma pasta do seu usuário, ou em Aplicativos em um Mac, adiciona-o ao menu e deixa o comando `modelshot` disponível em novos terminais.
 
 Se alguma etapa falhar, nada muda, e uma cópia que já estava instalada continua funcionando. Execute o mesmo comando de novo para [atualizar](page:setup-update).
 

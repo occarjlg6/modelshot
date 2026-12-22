@@ -31,7 +31,7 @@ Si vous avez installé le paquet à la main, extrayez le nouveau dans un autre d
 modelshot --version
 ```
 
-Dans l’application, ouvrez **Outils** et choisissez **À propos de Modelshot**. La [page des versions]({repo}/releases) indique ce qui a changé dans chaque version.
+Dans l’application, ouvrez **Tools** (outils) et choisissez **About Modelshot**. La [page des versions]({repo}/releases) indique ce qui a changé dans chaque version.
 
 ## Revenir à une version antérieure
 

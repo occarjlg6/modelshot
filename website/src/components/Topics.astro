@@ -2,6 +2,7 @@
 import { path, use } from '../lib/i18n';
 import type { Topic } from '../lib/docs';
 import Icon from './Icon.astro';
+import fold from '../scripts/fold.js?raw';
 interface Props { code: string; list: Topic[]; now?: string }
 const { code, list, now } = Astro.props;
 const t = use(code);
@@ -21,10 +22,8 @@ const t = use(code);
     ))}
   </details>
 </nav>
-<script>
-  // Folded on a phone, where the list would push the text away.
-  if (matchMedia('(max-width: 860px)').matches) document.querySelector<HTMLDetailsElement>('.fold')!.open = false;
-</script>
+<!-- Folded on a phone before the page is drawn, or the list would push the text away. -->
+<script is:inline set:html={fold.trim()} />
 
 <style>
   .topics { position: sticky; top: var(--header); max-height: calc(100dvh - var(--header)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 36px 40px; font-size: 0.9375rem; }

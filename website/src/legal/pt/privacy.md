@@ -39,4 +39,4 @@ A exclusão da conta remove imediatamente suas sessões, seus benchmarks, suas c
 - o motivo de uma denúncia que ainda está aberta, sem o texto dela,
 - o número da sua conta, se ela tinha sido banida, ou junto com o nome de um benchmark, se a moderação tinha ocultado a classificação que você deu a ele.
 
-Você também pode escrever para o contato acima para ver, corrigir ou transferir seus dados, limitar o uso deles ou se opor a esse uso. Você pode apresentar uma reclamação à sua autoridade de proteção de dados, que na Espanha é a [AEPD](https://www.aepd.es).
+Você também pode escrever para o contato acima para ver, corrigir, excluir ou transferir seus dados, limitar o uso deles ou se opor a esse uso, mesmo que não tenha uma conta. Você pode apresentar uma reclamação à sua autoridade de proteção de dados, que na Espanha é a [AEPD](https://www.aepd.es).

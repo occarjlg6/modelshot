@@ -39,4 +39,4 @@ Deleting the account removes your sessions, benchmarks, ratings, comments and pr
 - the reason of a report that is still open, without its text,
 - the number of your account, if it had been banned, or together with the name of a benchmark if a moderator had hidden your rating of it.
 
-You can also write to the contact above to see, correct, move, limit or object to the use of your data. You can complain to your data protection authority, which in Spain is the [AEPD](https://www.aepd.es).
+You can also write to the contact above to see, correct, delete or move your data, or to limit its use or object to it, also if you have no account. You can complain to your data protection authority, which in Spain is the [AEPD](https://www.aepd.es).

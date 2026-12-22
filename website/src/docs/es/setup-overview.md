@@ -1,6 +1,6 @@
 ---
 title: Instalar Modelshot
-description: Un comando instala Modelshot en Linux, macOS y Windows, solo para tu usuario y sin permisos de administrador.
+description: Un comando instala Modelshot en Linux, macOS y Windows, sin permisos de administrador.
 ---
 
 Modelshot es una aplicación de escritorio y un comando, `modelshot`. Los dos vienen en el mismo paquete y usan los mismos archivos. No necesitas cuenta ni permisos de administrador.
@@ -19,7 +19,7 @@ En Windows, pega esto en PowerShell:
 irm {site}/install.ps1 | iex
 ```
 
-Después, abre **Modelshot** desde el menú de tu sistema y elige **Ejecutar ejemplo sin conexión**. No necesita clave ni red. Consulta [Tus primeros cinco minutos](#your-first-five-minutes).
+Después, abre **Modelshot** desde el menú de tu sistema y elige **Run offline example** (ejecutar el ejemplo sin conexión). Por ahora, la aplicación está en inglés. El ejemplo no necesita clave ni red. Consulta [Tus primeros cinco minutos](#your-first-five-minutes).
 
 Cada sistema tiene su propia página, que explica qué cambia el instalador y cómo instalar a mano: [Linux](page:setup-linux), [macOS](page:setup-macos) y [Windows](page:setup-windows).
 
@@ -28,7 +28,7 @@ Cada sistema tiene su propia página, que explica qué cambia el instalador y c�
 1. Busca la última versión en GitHub y descarga el paquete para tu sistema.
 2. Compara el paquete con su SHA-256. Si no coinciden, se detiene y no abre nada.
 3. Inicia una vez el programa nuevo para verificar que funciona en tu ordenador.
-4. Pone la aplicación en una carpeta de tu usuario, la añade al menú y deja el comando `modelshot` disponible en las terminales nuevas.
+4. Pone la aplicación en una carpeta de tu usuario, o en Aplicaciones en un Mac, la añade al menú y deja el comando `modelshot` disponible en las terminales nuevas.
 
 Si falla algún paso, no cambia nada, y la copia que ya tuvieras instalada sigue funcionando. Para [actualizar](page:setup-update), ejecuta otra vez el mismo comando.
 

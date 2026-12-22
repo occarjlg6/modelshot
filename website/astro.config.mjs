@@ -5,9 +5,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { site } from './site.config.mjs';
 
-// Sets the theme before the page is drawn, so it stands in the page itself.
-const theme = readFileSync(new URL('./src/scripts/theme.js', import.meta.url), 'utf8').trim();
-const hash = `sha256-${createHash('sha256').update(theme).digest('base64')}`;
+// Two scripts work before the page is drawn, so they stand in the page itself:
+// one sets the theme, the other folds the list of topics on a phone.
+const hashes = ['theme', 'fold'].map((name) => {
+  const code = readFileSync(new URL(`./src/scripts/${name}.js`, import.meta.url), 'utf8').trim();
+  return `sha256-${createHash('sha256').update(code).digest('base64')}`;
+});
 
 export default defineConfig({
   site,
@@ -37,7 +40,7 @@ export default defineConfig({
         "base-uri 'none'",
         "form-action 'self'",
       ],
-      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"], hashes: [hash] },
+      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"], hashes },
       styleDirective: { resources: ["'self'"] },
     },
   },

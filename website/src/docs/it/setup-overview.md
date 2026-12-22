@@ -1,6 +1,6 @@
 ---
 title: Installa Modelshot
-description: Un solo comando installa Modelshot su Linux, macOS e Windows, solo per il tuo utente e senza diritti di amministratore.
+description: Un solo comando installa Modelshot su Linux, macOS e Windows, senza diritti di amministratore.
 ---
 
 Modelshot è formato da un’applicazione desktop e da un comando, `modelshot`. Entrambi sono nello stesso pacchetto e usano gli stessi file. Non servono né un account né diritti di amministratore.
@@ -19,7 +19,7 @@ Su Windows, incolla questo comando in PowerShell:
 irm {site}/install.ps1 | iex
 ```
 
-Poi apri **Modelshot** dal menu del sistema e scegli **Esegui esempio offline**. L’esempio non richiede né una chiave né la rete. Vedi [Primi cinque minuti](#your-first-five-minutes).
+Poi apri **Modelshot** dal menu del sistema e scegli **Run offline example** (esegui l’esempio offline). Per ora l’applicazione è in inglese. L’esempio non richiede né una chiave né la rete. Vedi [Primi cinque minuti](#your-first-five-minutes).
 
 Ogni sistema ha la propria pagina, che spiega che cosa modifica il programma di installazione e come installare manualmente: [Linux](page:setup-linux), [macOS](page:setup-macos) e [Windows](page:setup-windows).
 
@@ -28,7 +28,7 @@ Ogni sistema ha la propria pagina, che spiega che cosa modifica il programma di 
 1. Il programma cerca l’ultima versione su GitHub e scarica il pacchetto per il tuo sistema.
 2. Confronta il pacchetto con il suo SHA-256. Se non corrispondono, si ferma e non apre nulla.
 3. Avvia una volta il nuovo programma per verificare che funzioni su questo computer.
-4. Mette l’applicazione in una cartella del tuo utente, la aggiunge al menu e rende disponibile il comando `modelshot` nei nuovi terminali.
+4. Mette l’applicazione in una cartella del tuo utente, o in Applicazioni su un Mac, la aggiunge al menu e rende disponibile il comando `modelshot` nei nuovi terminali.
 
 Se un passaggio non riesce, non cambia nulla e una copia già installata continua a funzionare. Esegui di nuovo lo stesso comando per [aggiornare](page:setup-update).
 

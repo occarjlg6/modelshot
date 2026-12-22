@@ -56,7 +56,10 @@ function usable(entry: unknown): entry is Listing {
     Array.isArray(e.tags) && e.tags.every((t) => text(t, 24)) &&
     Array.isArray(e.grading) && e.grading.every((t) => text(t, 40)) &&
     Array.isArray(e.levels) && e.levels.length === 3 && e.levels.every(count) &&
-    count(e.questions) && count(e.bytes)
+    (e.skills === undefined || (Array.isArray(e.skills) && e.skills.every((s) => text(s, 100)))) &&
+    count(e.questions) && count(e.bytes) &&
+    // These two addresses are pages of the site.
+    !/^(terms|privacy)$/i.test(e.name)
   );
 }
 
@@ -120,7 +123,8 @@ export async function market(): Promise<Market> {
 export async function ratings(name: string): Promise<Rating[]> {
   try {
     const { ratings: list } = (await ask(`/v1/ratings/${encodeURIComponent(name)}`)) as { ratings: Rating[] };
-    return list.filter((r) => Number.isInteger(r?.stars) && r.stars >= 1 && r.stars <= 5).slice(0, 50);
+    return list.filter((r) => Number.isInteger(r?.stars) && r.stars >= 1 && r.stars <= 5).slice(0, 50)
+      .map((r) => (Number.isNaN(new Date(r.written_ms ?? 0).getTime()) ? { ...r, written_ms: undefined } : r));
   } catch {
     return [];
   }

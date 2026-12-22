@@ -1,6 +1,6 @@
 ---
 title: Install Modelshot
-description: One command installs Modelshot on Linux, macOS and Windows, for your user only and without administrator rights.
+description: One command installs Modelshot on Linux, macOS and Windows, without administrator rights.
 ---
 
 Modelshot is one desktop application and one command, `modelshot`. Both come in the same package and use the same files. You need no account and no administrator rights.
@@ -28,7 +28,7 @@ Each system has its own page, with what the installer changes and how to install
 1. It looks up the latest release on GitHub and downloads the package for your system.
 2. It compares the package with its SHA-256. If they differ, it stops and opens nothing.
 3. It starts the new program once to check that it runs here.
-4. It puts the application in a folder of your user, adds it to the menu and makes the command `modelshot` available in new terminals.
+4. It puts the application in a folder of your user, or in Applications on a Mac, adds it to the menu and makes the command `modelshot` available in new terminals.
 
 If any step fails, nothing changes, and a copy that was already installed keeps working. Run the same command again to [update](page:setup-update).
 

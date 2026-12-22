@@ -31,7 +31,8 @@ const rated = stars !== undefined && (community!.ratings === 1 ? fill(t.rating1,
 const [easy, medium, hard] = item.levels;
 const readable = (key: string) => key.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const grading = (key: string) => t.gradings[key as keyof typeof t.gradings] ?? t.gradings.other;
-const [before, after] = i.install.split('{link}') as [string, string];
+const [before, after] = (release ? i.install : i.installSoon).split('{link}') as [string, string];
+const [problem, end] = (release ? i.report : i.reportSoon).split('{contact}') as [string, string];
 const history = versions.get(item.name.toLowerCase()) ?? [];
 Astro.response.headers.set('cache-control', 'public, max-age=120');
 ---
@@ -56,7 +57,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
           <h2>{i.get}</h2>
           <p class="small">{fill(i.getText, { name: item.title })}</p>
           <Command code={code} text={`modelshot marketplace get ${item.name}`} label={i.command} />
-          <p class="small muted">{before}<a href={path(code, '/download/')}>{i.installLink}</a>{after}</p>
+          <p class="small muted">{before}<a href={path(code, release ? '/download/' : '/docs/setup/from-source/')}>{release ? i.installLink : i.installSoonLink}</a>{after}</p>
         </div>
       </div>
     </div>
@@ -119,7 +120,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
         <dt>{history.length > 1 ? i.versions : i.added}</dt>
         <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(code, v.added)}</span></li>)}</ul> : day(code, item.added)}</dd>
       </dl>
-      <p class="small muted">{i.report} <a href={`mailto:${contact}`}>{contact}</a></p>
+      <p class="small muted">{problem}<a href={`mailto:${contact}`}>{contact}</a>{end}</p>
     </aside>
   </div>
 </Base>

@@ -39,4 +39,4 @@ Si eliminas la cuenta, se eliminan de inmediato tus sesiones, tus benchmarks, tu
 - el motivo de un aviso que siga abierto, sin su texto,
 - el número de tu cuenta, si había sido vetada, o junto con el nombre de un benchmark si la moderación había ocultado tu valoración de ese benchmark.
 
-También puedes escribir al contacto de arriba para ver tus datos, corregirlos, trasladarlos, limitar su uso u oponerte a él. Puedes presentar una reclamación ante tu autoridad de protección de datos, que en España es la [AEPD](https://www.aepd.es).
+También puedes escribir al contacto de arriba para ver tus datos, corregirlos, eliminarlos, trasladarlos, limitar su uso u oponerte a él, aunque no tengas cuenta. Puedes presentar una reclamación ante tu autoridad de protección de datos, que en España es la [AEPD](https://www.aepd.es).

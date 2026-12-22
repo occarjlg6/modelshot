@@ -309,7 +309,7 @@ export function docs(): Loader {
             const names = new Map(anchors.map((a, i) => [a.slice(2), wanted[i]!.slice(2)]));
             rendered.html = rendered.html.replace(/<(h[2-4]) id="([^"]*)"/g, (_, tag, id) => `<${tag} id="${names.get(id)}"`);
             data.sections = data.sections.map((s) => ({ ...s, id: names.get(s.id) ?? s.id }));
-            rendered.html = finish(data.englishOnly ? stack(rendered.html) : rendered.html);
+            rendered.html = finish(data.englishOnly || data.chapter === 'command-line' ? stack(rendered.html) : rendered.html);
             if (data.englishOnly && !data.source) {
               rendered.html = rendered.html.replace('<h2 ', () => `${index(rendered.metadata!.headings!)}<h2 `);
             }

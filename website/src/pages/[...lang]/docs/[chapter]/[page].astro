@@ -5,7 +5,7 @@ import Icon from '../../../../components/Icon.astro';
 import Topics from '../../../../components/Topics.astro';
 import Base from '../../../../layouts/Base.astro';
 import { languages, repo } from '../../../../../site.config.mjs';
-import { address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
+import { accounts, address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
 import { path, use } from '../../../../lib/i18n';
 import release from '../../../../data/release.json';
 
@@ -29,12 +29,14 @@ const name = title(doc, code);
 const place = `/docs/${doc.data.chapter}/${doc.data.slug}/`;
 const { sections, untranslated, englishOnly, source } = doc.data;
 // The guides explain the installer, which has nothing to install before the first release.
-const early = !release && doc.data.chapter === 'setup' && doc.data.slug !== 'from-source';
+const early = !release && (doc.data.chapter === 'setup' ? doc.data.slug !== 'from-source' : doc.data.slug === 'first-five-minutes');
+// Until the manual has the chapter about accounts, it describes the list without them.
+const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chapter === 'command-line' && doc.data.slug === 'marketplace'));
 ---
 <Base code={code} page={place} title={`${name} · ${t.docs.title}`} description={doc.data.description} written={written}>
   <div class="docs">
     <Topics code={code} list={list} now={address(doc, code)} />
-    <article data-pagefind-body={untranslated && !englishOnly ? undefined : true}>
+    <article data-pagefind-body>
       <header>
         <p class="chapter small" data-pagefind-meta="chapter" data-pagefind-ignore>{chapter.title}</p>
         <h1 lang={titleLanguage(doc)} data-pagefind-meta="title">{name}</h1>
@@ -49,6 +51,7 @@ const early = !release && doc.data.chapter === 'setup' && doc.data.slug !== 'fro
           <p>{t.download.none.text} <a href={path(code, '/docs/setup/from-source/')}>{t.download.none.build}</a></p>
         </div>
       )}
+      {other && <p class="notice" data-pagefind-ignore>{t.docs.before}</p>}
       <div class={`prose ${doc.data.slug}`} lang={untranslated ? 'en' : undefined}><Content /></div>
       <footer class="no-print" data-pagefind-ignore>
         {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}

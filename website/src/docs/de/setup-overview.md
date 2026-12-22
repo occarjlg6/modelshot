@@ -1,6 +1,6 @@
 ---
 title: Modelshot installieren
-description: Ein einziger Befehl installiert Modelshot unter Linux, macOS und Windows, nur für Ihr Benutzerkonto und ohne Administratorrechte.
+description: Ein einziger Befehl installiert Modelshot unter Linux, macOS und Windows, ohne Administratorrechte.
 ---
 
 Modelshot besteht aus einer Desktop-Anwendung und dem Befehl `modelshot`. Beide sind im selben Paket enthalten und verwenden dieselben Dateien. Sie brauchen kein Konto und keine Administratorrechte.
@@ -19,7 +19,7 @@ Unter Windows fügen Sie diesen Befehl in PowerShell ein:
 irm {site}/install.ps1 | iex
 ```
 
-Öffnen Sie danach **Modelshot** über das Menü Ihres Systems und wählen Sie **Offline-Beispiel ausführen**. Es braucht keinen Schlüssel und keine Internetverbindung. Siehe [Ihre ersten fünf Minuten](#your-first-five-minutes).
+Öffnen Sie danach **Modelshot** über das Menü Ihres Systems und wählen Sie **Run offline example** (Offline-Beispiel ausführen). Die Anwendung gibt es vorerst nur auf Englisch. Das Beispiel braucht keinen Schlüssel und keine Internetverbindung. Siehe [Ihre ersten fünf Minuten](#your-first-five-minutes).
 
 Jedes System hat eine eigene Seite. Dort steht, was das Installationsskript ändert und wie Sie Modelshot von Hand installieren: [Linux](page:setup-linux), [macOS](page:setup-macos) und [Windows](page:setup-windows).
 
@@ -28,7 +28,7 @@ Jedes System hat eine eigene Seite. Dort steht, was das Installationsskript änd
 1. Es sucht auf GitHub die neueste Version und lädt das Paket für Ihr System herunter.
 2. Es vergleicht das Paket mit seiner SHA-256-Prüfsumme. Wenn die beiden nicht übereinstimmen, bricht es ab und öffnet nichts.
 3. Es startet das neue Programm einmal, um zu prüfen, ob es auf Ihrem System läuft.
-4. Es legt die Anwendung in einem Ordner Ihres Benutzerkontos ab, fügt sie dem Menü hinzu und macht den Befehl `modelshot` in neuen Terminals verfügbar.
+4. Es legt die Anwendung in einem Ordner Ihres Benutzerkontos oder auf einem Mac in „Programme“ ab, fügt sie dem Menü hinzu und macht den Befehl `modelshot` in neuen Terminals verfügbar.
 
 Wenn ein Schritt fehlschlägt, ändert sich nichts, und eine bereits installierte Kopie funktioniert weiter. Zum [Aktualisieren](page:setup-update) führen Sie denselben Befehl erneut aus.
 

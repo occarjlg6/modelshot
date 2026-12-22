@@ -31,7 +31,7 @@ Se hai installato il pacchetto manualmente, estrai quello nuovo in una nuova car
 modelshot --version
 ```
 
-Nell’applicazione, apri **Strumenti** e scegli **Informazioni su Modelshot**. Le modifiche di ogni versione sono nella [pagina delle versioni]({repo}/releases).
+Nell’applicazione, apri **Tools** (strumenti) e scegli **About Modelshot**. Le modifiche di ogni versione sono nella [pagina delle versioni]({repo}/releases).
 
 ## Torna a una versione precedente
 

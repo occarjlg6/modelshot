@@ -45,8 +45,8 @@ The owner decides when the site goes online. The first four steps are needed onc
 
 1. **Create the Worker** `modelshot-website` in Cloudflare, empty and without a `workers.dev` address. A token can only be limited to a Worker that exists.
 2. **Create the token.** Open [Account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens) and give it the role *Editor* on that one Worker. It cannot reach anything else in the account.
-3. **Save it on GitHub.** In [Settings, Environments](https://github.com/occarjlg6/modelshot/settings/environments) create `website`, limit it to the branch `main` and add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+3. **Save it on GitHub.** In [Settings, Environments](https://github.com/occarjlg6/modelshot/settings/environments) create `website`, limit it to the branch `main` and the tags `v*`, and add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 4. **Connect the address.** Run the workflow *Deploy website* once. Then open the Worker in Cloudflare and add the custom domain `modelshot.dev` under Settings, Domains & Routes. The mail records of the domain stay as they are. For `www.modelshot.dev`, add a proxied `AAAA` record with the content `100::` and a [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) to `https://modelshot.dev`.
-5. **Later changes** go online when the owner runs *Deploy website* on `main`. Publishing, editing or deleting a release runs it too, so that the download page offers the right version.
+5. **Later changes** go online when the owner runs *Deploy website* on `main`. Publishing, editing or deleting a release runs it too, so that the download page offers the right version. GitHub runs that one under the tag of the release, which is why the environment has to allow `v*`.
 
 The free plan covers the start. Files are free, and only the pages under `/marketplace/` and unknown addresses count as requests, 100,000 a day.

@@ -39,4 +39,4 @@ La suppression du compte efface immédiatement vos sessions, vos benchmarks, vos
 - la raison d’un signalement encore ouvert, sans son texte,
 - le numéro de votre compte, s’il avait été banni, ou ce numéro accompagné du nom d’un benchmark, si la modération avait masqué votre avis sur ce benchmark.
 
-Vous pouvez aussi écrire à l’adresse de contact ci-dessus pour consulter, corriger ou transférer vos données, pour en limiter l’utilisation ou pour vous y opposer. Vous pouvez adresser une réclamation à votre autorité de protection des données, qui est en Espagne l’[AEPD](https://www.aepd.es).
+Vous pouvez aussi écrire à l’adresse de contact ci-dessus pour consulter, corriger, supprimer ou transférer vos données, pour en limiter l’utilisation ou pour vous y opposer, même si vous n’avez pas de compte. Vous pouvez adresser une réclamation à votre autorité de protection des données, qui est en Espagne l’[AEPD](https://www.aepd.es).

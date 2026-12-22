@@ -151,6 +151,10 @@ select.field { padding-right: 36px; appearance: none; cursor: pointer;
 @media (forced-colors: active) {
   .button { border-color: ButtonText; }
 }
+/* These need a script. */
+@media (scripting: none) {
+  [data-search], [data-theme-switch], button[data-copy], [data-copy-from] { display: none !important; }
+}
 @media print {
   .no-print { display: none !important; }
 }

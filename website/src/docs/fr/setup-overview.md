@@ -1,6 +1,6 @@
 ---
 title: Installer Modelshot
-description: Une seule commande installe Modelshot sur Linux, macOS et Windows, uniquement pour votre compte utilisateur et sans droits d’administrateur.
+description: Une seule commande installe Modelshot sur Linux, macOS et Windows, sans droits d’administrateur.
 ---
 
 Modelshot se compose d’une application de bureau et d’une commande, `modelshot`. Les deux se trouvent dans le même paquet et utilisent les mêmes fichiers. Vous n’avez pas besoin de créer un compte ni de disposer de droits d’administrateur.
@@ -19,7 +19,7 @@ Sur Windows, collez ceci dans PowerShell :
 irm {site}/install.ps1 | iex
 ```
 
-Ouvrez ensuite **Modelshot** depuis le menu de votre système et choisissez **Lancer l’exemple hors ligne**. L’exemple n’a besoin ni de clé ni de réseau. Consultez [Vos cinq premières minutes](#your-first-five-minutes).
+Ouvrez ensuite **Modelshot** depuis le menu de votre système et choisissez **Run offline example** (lancer l’exemple hors ligne). Pour le moment, l’application est en anglais. L’exemple n’a besoin ni de clé ni de réseau. Consultez [Vos cinq premières minutes](#your-first-five-minutes).
 
 Chaque système a sa propre page, qui indique ce que le programme d’installation change et comment installer Modelshot à la main : [Linux](page:setup-linux), [macOS](page:setup-macos) et [Windows](page:setup-windows).
 
@@ -28,7 +28,7 @@ Chaque système a sa propre page, qui indique ce que le programme d’installati
 1. Il cherche la dernière version sur GitHub et télécharge le paquet pour votre système.
 2. Il compare le paquet à son SHA-256. En cas de différence, il s’arrête et n’ouvre rien.
 3. Il démarre une fois le nouveau programme pour vérifier qu’il fonctionne sur votre ordinateur.
-4. Il place l’application dans un dossier de votre compte utilisateur, l’ajoute au menu et rend la commande `modelshot` disponible dans les nouveaux terminaux.
+4. Il place l’application dans un dossier de votre compte utilisateur, ou dans Applications sur un Mac, l’ajoute au menu et rend la commande `modelshot` disponible dans les nouveaux terminaux.
 
 Si une étape échoue, rien ne change, et une copie déjà installée continue de fonctionner. Exécutez à nouveau la même commande pour [mettre à jour](page:setup-update) Modelshot.
 

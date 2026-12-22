@@ -32,7 +32,7 @@ const local = [
   [t.models.manual, t.models.manualText], [t.models.simulation, t.models.simulationText],
 ];
 const terminal = [
-  { ask: 'modelshot recheck monday.modelshot --out friday.modelshot' },
+  { ask: 'modelshot recheck monday.modelshot --allow-remote --out friday.modelshot' },
   { ask: 'modelshot compare monday.modelshot friday.modelshot --fail-on-regression' },
   { say: '  replay all categories   100.0% (25/25 graded) →  64.0% (25/25 graded)' },
   { say: '  replay math             100.0% (4/4 graded) → 100.0% (4/4 graded)' },
@@ -128,7 +128,9 @@ const terminal = [
       <h2>{t.end.heading}</h2>
       <p class="lead">{t.end.text}</p>
       {release && <Command code={code} text={`curl -fsSL ${site}/install.sh | sh`} />}
-      <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
+      {release
+        ? <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
+        : <a class="button primary" href={page('/docs/setup/from-source/')}><Icon name="code" />{use(code).download.none.build}</a>}
     </div>
   </section>
 </Base>

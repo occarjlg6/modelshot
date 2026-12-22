@@ -50,7 +50,7 @@
     },
     "review": {
       "heading": "Veja o que será enviado antes de enviar",
-      "text": "Uma revisão mostra para onde vão suas perguntas e quantas solicitações, no máximo, uma execução pode usar. Um provedor na nuvem não recebe nada até você autorizar.",
+      "text": "Uma revisão mostra para onde vão suas perguntas e quantas solicitações, no máximo, uma execução pode usar. Um provedor na nuvem não recebe nenhuma pergunta até você autorizar.",
       "link": "Saber mais sobre a revisão",
       "picture": "A revisão de um snapshot, com o número de solicitações, os tokens e a autorização que ainda falta."
     },
@@ -107,7 +107,7 @@
     "title": "Baixar o Modelshot",
     "description": "Instale o Modelshot no Linux, no macOS ou no Windows com um comando, ou baixe o pacote para o seu sistema.",
     "heading": "Baixar o Modelshot",
-    "lead": "Um só comando instala o aplicativo e o comando para o terminal, apenas para o seu usuário. Execute-o de novo para atualizar.",
+    "lead": "Um só comando instala o aplicativo e o comando para o terminal, sem privilégios de administrador. Execute-o de novo para atualizar.",
     "command": "Instalar com um comando",
     "commandUnix": "Cole isto em um terminal.",
     "commandWindows": "Cole isto no PowerShell.",
@@ -134,6 +134,7 @@
     "none": {
       "heading": "A primeira versão ainda não saiu",
       "text": "Os pacotes para Linux, macOS e Windows estão sendo preparados. O comando desta página vai funcionar assim que eles forem publicados. Até lá, você pode compilar o Modelshot a partir do código-fonte.",
+      "description": "A primeira versão do Modelshot para Linux, macOS e Windows está a caminho. Até lá, você pode compilá-la a partir do código-fonte.",
       "build": "Compilar a partir do código-fonte",
       "watch": "Ver as versões no GitHub"
     },
@@ -160,6 +161,7 @@
     "previous": "Anterior",
     "next": "Próxima",
     "untranslated": "Esta página ainda não foi traduzida, por isso aparece em inglês.",
+    "before": "Esta página descreve a versão que você pode compilar hoje. Ela lê uma cópia da lista no GitHub, sem contas nem classificações. A primeira versão publicada usará o marketplace deste site.",
     "partly": "Alguns assuntos ainda não foram traduzidos e abrem em inglês.",
     "englishOnly": "Esta página só existe em inglês.",
     "cards": {
@@ -213,7 +215,7 @@
   "market": {
     "title": "Marketplace de benchmarks",
     "description": "Listas de perguntas que as pessoas compartilham, com as respostas, para experimentar com qualquer modelo.",
-    "lead": "Listas de perguntas gratuitas que as pessoas compartilham. Leia aqui e use no Modelshot com qualquer modelo.",
+    "lead": "Listas de perguntas gratuitas que as pessoas compartilham. Veja aqui o que cada uma testa e use-as no Modelshot com qualquer modelo.",
     "search": "Pesquisar benchmarks",
     "searchButton": "Pesquisar",
     "language": "Idioma das perguntas",
@@ -254,6 +256,8 @@
       "command": "Comando para baixar o benchmark",
       "install": "Primeiro, você precisa ter o Modelshot. Você pode {link}.",
       "installLink": "baixá-lo aqui",
+      "installSoon": "Primeiro, você precisa ter o Modelshot. A primeira versão ainda não saiu, mas você pode {link}.",
+      "installSoonLink": "compilá-lo a partir do código-fonte",
       "sample": "Uma das perguntas",
       "plan": "As perguntas por nível",
       "planLabel": "Perguntas por nível: fácil {easy}, médio {medium}, difícil {hard}",
@@ -278,7 +282,8 @@
       "versions": "Versões",
       "ratings": "Classificações",
       "rate": "Você pode classificá-lo no aplicativo, em “Marketplace”.",
-      "report": "Há algo errado com este benchmark? Denuncie no aplicativo, em “Marketplace”.",
+      "report": "Há algo errado com este benchmark? Denuncie no aplicativo, em “Marketplace”, ou escreva para {contact}.",
+      "reportSoon": "Há algo errado com este benchmark? Escreva para {contact}.",
       "deleted": "Conta excluída",
       "stars": "{count} de 5 estrelas"
     },
@@ -298,7 +303,8 @@
     "terms": "Termos do marketplace",
     "privacy": "Privacidade",
     "website": "Neste site",
-    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. Seu navegador lembra se você escolheu o tema claro ou o escuro e se fechou o aviso sobre idiomas. As duas informações ficam no seu computador."
+    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. A Cloudflare, Inc. o distribui em nosso nome e recebe seu endereço IP para enviar as páginas a você e protegê-las de ataques. Temos um interesse legítimo em um site que funcione (artigo 6.º, n.º 1, alínea f, do RGPD). Não guardamos nenhum registro de quem visita cada página. Seu navegador lembra se você escolheu o tema claro ou o escuro e se escolheu um idioma ou fechou o aviso sobre idiomas. As duas informações ficam no seu computador.",
+    "soon": "As contas, a publicação, as classificações e as denúncias pelo aplicativo começam com a primeira versão do Modelshot. Até lá, uma cópia compilada a partir do código-fonte lê a lista no GitHub, que vê seu endereço IP, e o botão “Report a problem” abre lá um formulário público. Para relatar algo em particular, escreva para {contact}."
   },
   "missing": {
     "title": "Página não encontrada",

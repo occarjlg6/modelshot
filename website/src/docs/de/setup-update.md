@@ -31,7 +31,7 @@ Wenn Sie das Paket von Hand installiert haben, entpacken Sie das neue in einen n
 modelshot --version
 ```
 
-Öffnen Sie in der Anwendung **Extras** und wählen Sie **Über Modelshot**. Was sich in jeder Version geändert hat, steht auf der [Seite mit den Versionen]({repo}/releases).
+Öffnen Sie in der Anwendung **Tools** (Extras) und wählen Sie **About Modelshot**. Was sich in jeder Version geändert hat, steht auf der [Seite mit den Versionen]({repo}/releases).
 
 ## Zu einer früheren Version zurückkehren
 

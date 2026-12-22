@@ -33,7 +33,7 @@ const help = [
   { title: t.help.remove, text: t.help.removeText, to: '/docs/setup/update/' },
 ];
 ---
-<Base code={code} page="/download/" title={t.title} description={t.description}>
+<Base code={code} page="/download/" title={t.title} description={release ? t.description : t.none.description}>
   <section class="top paper">
     <div class="wrap">
       <h1>{t.heading}</h1>

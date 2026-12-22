@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist/client --quiet",
+    "build": "astro build && pagefind --site dist/client --quiet && node scripts/tidy.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test test/texts.test.mjs test/market.test.mjs test/release.test.mjs",
