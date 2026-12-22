@@ -572,6 +572,8 @@ Los proveedores del grupo **En la nube** son servicios en línea. El formulario 
 
 Deja el puntero sobre una opción para ver qué significa. En una comprobación, en una programación y durante una ejecución, **Simulación** se llama **Simulación (sin conexión)**. Fuera de estas opciones, **Servidor local** se llama **Local compatible con OpenAI**.
 
+Una llave al final de una opción indica que Modelshot tiene una [clave de API](#api-key) de ese proveedor. Un candado indica que la clave está guardada, pero que todavía no se puede leer, por ejemplo porque el almacén de contraseñas está bloqueado. Ninguno de los dos indica que el proveedor haya aceptado la clave.
+
 Modelshot solo envía texto. No activa ninguna herramienta, así que el modelo no puede buscar en la web ni ejecutar programas a través de Modelshot.
 
 Al cambiar de proveedor, algunos datos se retiran y otros se conservan:
@@ -613,7 +615,7 @@ Uso de la clave:
 
 Escribir o pegar una clave no envía nada. Si la cambias o la quitas, tienes que volver a dar tu consentimiento para una ejecución. Una programación toma su propia copia de la clave al empezar y la conserva en memoria hasta que termina, aunque quites la clave del campo. Las copias del portapapeles quedan fuera del control de Modelshot.
 
-También puedes definir una variable de entorno antes de iniciar Modelshot. En ese caso, el campo indica, por ejemplo, **Se usa OPENAI_API_KEY del entorno**. Un valor que contenga un espacio, o que empiece como la clave de otro proveedor, no se usa nunca, y la línea de debajo del campo lo indica.
+También puedes definir una variable de entorno antes de iniciar Modelshot. En ese caso, el campo muestra puntos y la línea de debajo indica, por ejemplo, **Se usa OPENAI_API_KEY del entorno**. Con **Cambiar** puedes pegar otra clave para esta sesión. Un valor que contenga un espacio, o que empiece como la clave de otro proveedor, no se usa nunca, y la línea lo indica.
 
 | Proveedor | Variable de entorno |
 | --- | --- |
@@ -626,9 +628,9 @@ Una clave en el campo tiene prioridad sobre la variable. Si cambias una variable
 
 La línea de debajo del campo indica el estado:
 
-- **Se conserva en memoria hasta que cierres Modelshot.** La clave todavía no se ha probado. La línea aparece también mientras el campo está vacío.
-- **Anthropic ha aceptado esta clave.** El proveedor ha enviado su lista de modelos. Esto no demuestra que tu cuenta tenga saldo.
-- **Tu clave guardada. Solo se envía a este proveedor.** La clave procede del almacén de contraseñas del sistema.
+- **Aún no hay clave.** Una ejecución con este proveedor necesita una.
+- **Clave lista**: una ejecución usaría esta clave. Modelshot todavía no ha cargado la lista de modelos con ella. La línea puede añadir de dónde procede: una variable de entorno, el almacén de contraseñas o esta sesión.
+- **Clave aceptada**: el proveedor ha enviado su lista de modelos. Esto no demuestra que tu cuenta tenga saldo.
 - **La clave está incompleta o contiene espacios. Cópiala otra vez.** Tiene menos de 8 caracteres o contiene un espacio.
 - **Esto parece una clave de Anthropic, no de OpenAI.** Elige el otro proveedor o pega la otra clave.
 - **OpenAI no ha aceptado esta clave. Cópiala otra vez o crea una nueva.** El proveedor la ha rechazado.
