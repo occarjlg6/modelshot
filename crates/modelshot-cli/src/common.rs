@@ -4,6 +4,7 @@ use crate::render;
 use modelshot_core::{listing::unseen, study::Record};
 use modelshot_engine::{
     display::path as shown,
+    library::{KINDS, kind},
     storage::{Document, Home},
 };
 use std::io::Write;
@@ -17,7 +18,13 @@ pub const DEFAULT_THRESHOLD: f64 = 0.05;
 /// Open a snapshot by its path, the start of its ID, `latest` or `baseline`.
 pub fn load(name: &Path) -> Result<Document> {
     let path = modelshot_engine::lookup::snapshot(name)?;
-    Document::load(&path).map_err(|e| format!("cannot read {}. {e}", shown(&path)).into())
+    Document::load(&path).map_err(|e| {
+        let file = shown(&path);
+        if kind(&path) == KINDS[0] {
+            return format!("{file} is a benchmark, not a snapshot. Read it with modelshot benchmark show {file}").into();
+        }
+        format!("cannot read {file}. {e}").into()
+    })
 }
 
 pub fn study(name: &Path) -> Result<Record> {
