@@ -4,6 +4,9 @@
 //! sizes, radii, states and feedback consistent across the application.
 //! Every custom control reports its role, name and state, reacts to Tab,
 //! Space and Enter like a native one, and shows the same focus ring.
+use crate::brands::Mark;
+use crate::find;
+use crate::help::{self, Label, Topic, named};
 use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
@@ -157,7 +160,9 @@ impl<'a> Push<'a> {
         let lead = if self.icon.is_some() { 22. } else { 0. };
         let content = lead + galley.size().x;
         let desired = vec2((content + 2. * pad).max(self.width), self.height);
+        let spot = find::spot(ui, self.text);
         let (rect, response) = ui.allocate_exact_size(desired, Sense::click());
+        find::reach(ui, spot, rect);
         response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, self.text));
         if ui.is_rect_visible(rect) {
             let near = hover_fade(ui, &response);
@@ -223,6 +228,39 @@ pub fn companion(ui: &mut Ui, text: &str) -> Response {
 
 pub fn quiet(ui: &mut Ui, text: &str) -> Response {
     Push::new(Look::Quiet, text).show(ui)
+}
+
+/// A few words in a line of small text that do something when pressed.
+pub fn action(ui: &mut Ui, text: &str) -> Response {
+    let c = colors(ui);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), medium(size::SMALL), c.accent);
+    let (rect, response) = ui.allocate_exact_size(vec2(galley.size().x, 18.), Sense::click());
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, text));
+    if ui.is_rect_visible(rect) {
+        let at = pos2(rect.left(), rect.center().y - galley.size().y / 2.);
+        let painter = ui.painter();
+        if response.hovered() {
+            let below = at.y + galley.size().y - 1.;
+            painter.hline(rect.x_range(), below, Stroke::new(1.0_f32, c.accent));
+        }
+        if response.has_focus() {
+            focus_ring(painter, rect.expand2(vec2(4., 1.)), 5, c);
+        }
+        painter.galley(at, galley, c.accent);
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The same for an address, which opens in the browser of the person.
+pub fn link(ui: &mut Ui, text: &str, address: &str) -> Response {
+    let response = action(ui, text);
+    if response.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(address));
+    }
+    response
 }
 
 /// A square button with only an icon. The name appears as a tooltip and is
@@ -427,7 +465,9 @@ pub fn tabs<T: Copy + PartialEq>(
             });
             let extra = count_galley.as_ref().map_or(0., |g| g.size().x + 6.);
             let width = name_galley.size().x + extra;
+            let spot = find::spot(ui, name);
             let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+            find::reach(ui, spot, rect.shrink2(vec2(-3., 9.)));
             response.widget_info(|| WidgetInfo::selected(Role::Tab, enabled, selected, name));
             if response.clicked() {
                 *value = *option;
@@ -557,41 +597,48 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
     }
 }
 
-/// A caption stacked above a control.
-pub fn field<R>(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 5.;
-        caption(ui, label);
-        contents(ui)
-    })
-    .inner
+/// Controls that stay themselves whatever is drawn before them. egui tells
+/// the controls of a page apart by counting them, so one more row above a text
+/// box would hand its cursor to the control that now has its number.
+pub fn fixed<R>(ui: &mut Ui, id: Id, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), contents)
+        .inner
 }
 
-/// A small circle with an information icon that explains a term on hover
-/// and on keyboard focus.
-pub fn explain(ui: &mut Ui, text: &str) {
-    let c = colors(ui);
-    let (rect, response) = ui.allocate_exact_size(vec2(16., 16.), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "More information"));
-    let near = hover_fade(ui, &response);
-    icons::paint(
-        ui.painter(),
-        rect.shrink(1.),
-        Icon::Info,
-        c.muted.lerp_to_gamma(c.ink, near),
-    );
-    if response.has_focus() {
-        focus_ring(ui.painter(), rect, 8, c);
-        response.show_tooltip_text(text);
-    } else {
-        response.on_hover_text(text);
+/// A caption stacked above a control. With a topic it gets a "?" that opens
+/// the manual, and the manual answers for the control as well.
+pub fn field<'a, R>(
+    ui: &mut Ui,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let spot = find::spot(ui, label.text);
+    let drawn = ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 5.;
+        named(ui, label, 16., |ui, text| caption(ui, text));
+        fixed(ui, ui.scope_id().with(label.text), contents)
+    });
+    find::reach(ui, spot, drawn.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
     }
+    drawn.inner
+}
+
+/// A checkbox with its name beside it.
+pub fn tick(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
+    let spot = find::spot(ui, text);
+    let response = ui.checkbox(on, text);
+    find::reach(ui, spot, response.rect);
+    response
 }
 
 /// A full width row that reacts to the pointer and keyboard as one target.
 /// Labels inside stay non-selectable so a click anywhere reaches the row.
 pub fn row(ui: &mut Ui, id: Id, name: &str, contents: impl FnOnce(&mut Ui)) -> Response {
     let c = colors(ui);
+    let spot = find::spot(ui, name);
     let background = ui.painter().add(Shape::Noop);
     let response = ui
         .scope_builder(
@@ -609,6 +656,7 @@ pub fn row(ui: &mut Ui, id: Id, name: &str, contents: impl FnOnce(&mut Ui)) -> R
             },
         )
         .response;
+    find::reach(ui, spot, response.rect.shrink(4.));
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
     let near = hover_fade(ui, &response);
@@ -650,23 +698,57 @@ pub fn fold<R>(
     state.show_body_unindented(ui, body).map(|r| r.inner)
 }
 
+/// Open what a `fold` or a `disclosure` keeps closed, to show something in it.
+pub fn unfold(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, true);
+    state.set_open(true);
+    state.store(ctx);
+}
+
+/// Close it again.
+pub fn fold_away(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, false);
+    state.set_open(false);
+    state.store(ctx);
+}
+
+/// The identity of a `disclosure`, for `unfold`.
+pub fn disclosure_id(salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
+    Id::unique(("disclosure", salt))
+}
+
 /// A quiet text toggle for optional detail. Closed by default, so the
 /// ordinary path stays short and the advanced path stays one click away.
-pub fn disclosure<R>(
+pub fn disclosure<'a, R>(
     ui: &mut Ui,
     salt: impl std::hash::Hash + std::fmt::Debug,
-    text: &str,
+    label: impl Into<Label<'a>>,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let c = colors(ui);
-    let id = Id::unique(("disclosure", salt));
+    let Label { text, topic } = label.into();
+    let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
-    let (_, rect) = ui.allocate_space(vec2(18. + galley.size().x + 8., CONTROL - 2.));
-    let response = ui.interact(rect, id.with("toggle"), Sense::click());
+    let spot = find::spot(ui, text);
+    let size = vec2(18. + galley.size().x + 8., CONTROL - 2.);
+    let toggle = |ui: &mut Ui| {
+        let (_, rect) = ui.allocate_space(size);
+        find::reach(ui, spot, rect);
+        (rect, ui.interact(rect, id.with("toggle"), Sense::click()))
+    };
+    let (rect, response) = match topic {
+        None => toggle(ui),
+        Some(topic) => line(ui, size.y, |ui| {
+            let toggled = toggle(ui);
+            help::explains(ui, toggled.0, topic);
+            help::sign(ui, topic);
+            toggled
+        }),
+    };
     let open = state.is_open();
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, open, text));
     if response.clicked() {
@@ -883,6 +965,50 @@ pub fn truncated(
     ui.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
+/// One line that keeps the start and the end of a name that is too long. Names
+/// of models often differ only in how they end.
+pub fn ends(
+    ui: &Ui,
+    text: &str,
+    font: egui::FontId,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let lay = |text: String| ui.fonts_mut(|fonts| fonts.layout_no_wrap(text, font.clone(), color));
+    let whole = lay(text.to_owned());
+    if whole.size().x <= width {
+        return whole;
+    }
+    let all: Vec<char> = text.chars().collect();
+    let cut = |keep: usize| {
+        let tail = keep * 2 / 5;
+        let start: String = all[..keep - tail].iter().collect();
+        let end: String = all[all.len() - tail..].iter().collect();
+        lay(format!("{start}…{end}"))
+    };
+    // The longest one that fits.
+    let (mut fits, mut least, mut most) = (cut(0), 1, all.len());
+    while least < most {
+        let keep = (least + most) / 2;
+        let line = cut(keep);
+        if line.size().x <= width {
+            fits = line;
+            least = keep + 1;
+        } else {
+            most = keep;
+        }
+    }
+    fits
+}
+
+/// The start of a text that may be long, for use inside a sentence.
+pub fn short(text: &str, most: usize) -> String {
+    match text.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", text[..end].trim_end()),
+        None => text.to_owned(),
+    }
+}
+
 /// A centered message for a screen with nothing to list yet.
 pub fn empty(ui: &mut Ui, icon: Icon, title: &str, detail: &str) {
     let c = colors(ui);
@@ -942,30 +1068,23 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
         if response.has_focus() {
             focus_ring(painter, rect.shrink(1.), 6, c);
         }
-        for (x, align, text, font, ink) in [
-            (
-                10.,
-                egui::Align2::LEFT_CENTER,
-                text,
-                medium(size::BODY),
-                c.ink,
-            ),
-            (
-                rect.width() - 10.,
-                egui::Align2::RIGHT_CENTER,
-                shortcut,
-                regular(size::SMALL),
-                c.muted,
-            ),
-        ] {
-            painter.text(
-                pos2(rect.left() + x, rect.center().y),
-                align,
-                text,
-                font,
-                ink,
-            );
-        }
+        let note = painter.text(
+            pos2(rect.right() - 10., rect.center().y),
+            egui::Align2::RIGHT_CENTER,
+            shortcut,
+            regular(size::SMALL),
+            c.muted,
+        );
+        let room = rect.width()
+            - 20.
+            - if shortcut.is_empty() {
+                0.
+            } else {
+                note.width() + 12.
+            };
+        let name = truncated(ui, text, medium(size::BODY), c.ink, room);
+        let at = pos2(rect.left() + 10., rect.center().y - name.size().y / 2.);
+        painter.galley(at, name, c.ink);
     }
     response
 }
@@ -991,7 +1110,8 @@ pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R)
             for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
                 state.bg_stroke = bad;
             }
-            v.selection.stroke = bad;
+            // Wider with the keyboard on it, because the color is the same.
+            v.selection.stroke = Stroke::new(3.0_f32, bad.color);
         }
         contents(ui)
     })
@@ -1014,6 +1134,7 @@ pub fn search(ui: &mut Ui, text: &mut String, prompt: &str, width: f32) -> Respo
     let c = colors(ui);
     let response = ui.add(
         egui::TextEdit::singleline(text)
+            .id_salt(prompt)
             .hint_text(prompt)
             .desired_width(width)
             .margin(Margin {
@@ -1043,24 +1164,46 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
-pub fn cell<R>(ui: &mut Ui, width: f32, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.allocate_ui_with_layout(
+pub fn cell<'a, R>(
+    ui: &mut Ui,
+    width: f32,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let spot = find::spot(ui, label.text);
+    let drawn = ui.allocate_ui_with_layout(
         vec2(width, 52.),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 5.;
-            caption(ui, label);
-            contents(ui)
+            named(ui, label, 16., |ui, text| caption(ui, text));
+            fixed(ui, ui.scope_id().with(label.text), contents)
         },
-    )
-    .inner
+    );
+    find::reach(ui, spot, drawn.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
+    }
+    drawn.inner
+}
+
+/// The title of a page or a dialog, with the "?" for all of it.
+pub fn titled(ui: &mut Ui, text: &str, topic: Topic) {
+    title(ui, text);
+    help::sign(ui, topic);
+}
+
+/// A heading with its "?".
+pub fn headed(ui: &mut Ui, text: &str, topic: Topic) {
+    named(ui, (text, topic).into(), 20., |ui, text| heading(ui, text));
 }
 
 /// The name of a group of controls on a form.
-pub fn section(ui: &mut Ui, text: &str) {
+pub fn section<'a>(ui: &mut Ui, label: impl Into<Label<'a>>) {
     ui.add_space(space::L);
-    heading(ui, text);
+    named(ui, label.into(), 20., |ui, text| heading(ui, text));
     ui.add_space(2.);
 }
 
@@ -1068,9 +1211,12 @@ pub fn section(ui: &mut Ui, text: &str) {
 /// tile carries a check mark as well as the accent outline. Without a detail
 /// it is one line high.
 pub struct Tile<'a> {
+    /// Names it by the choice, because a narrow page has more rows of them.
+    pub id: Id,
     pub width: f32,
     pub selected: bool,
-    pub icon: Option<Icon>,
+    /// Whose choice this is. It leaves the check mark to the corner.
+    pub mark: Option<Mark>,
     pub name: &'a str,
     pub detail: &'a str,
 }
@@ -1083,7 +1229,8 @@ impl Tile<'_> {
         } else {
             (58., 20.)
         };
-        let (rect, response) = ui.allocate_exact_size(vec2(self.width, height), Sense::click());
+        let (_, rect) = ui.allocate_space(vec2(self.width, height));
+        let response = ui.interact(rect, self.id, Sense::click());
         let enabled = ui.is_enabled();
         response.widget_info(|| {
             WidgetInfo::selected(Role::RadioButton, enabled, self.selected, self.name)
@@ -1105,12 +1252,16 @@ impl Tile<'_> {
             }
             let upper = rect.top() + middle;
             let mut left = rect.left() + 12.;
-            if let Some(icon) = self.icon {
+            let mut right = rect.right() - 10.;
+            if let Some(mark) = self.mark {
                 let tint = if self.selected { c.accent } else { c.secondary };
-                icons::paint_at(painter, pos2(left + 8., upper), 16., icon, tint);
-                left += 23.;
+                mark.paint_at(painter, pos2(rect.left() + 18., upper), tint);
+                left = rect.left() + 34.;
+                right = rect.right() - 6.;
+            } else if self.selected {
+                right -= 17.;
             }
-            let room = rect.right() - 10. - left - if self.selected { 17. } else { 0. };
+            let room = right - left;
             let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
@@ -1119,13 +1270,103 @@ impl Tile<'_> {
                 let at = pos2(rect.left() + 12., rect.top() + 40. - detail.size().y / 2.);
                 painter.galley(at, detail, c.muted);
             }
-            if self.selected {
+            if self.selected && self.mark.is_some() {
+                let at = pos2(rect.right() - 4., rect.top() + 4.);
+                painter.circle_filled(at, 8.5, c.sheet);
+                painter.circle_filled(at, 7., c.accent);
+                icons::paint_at(painter, at, 9., Icon::Check, c.sheet);
+            } else if self.selected {
                 let at = pos2(rect.right() - 15., upper);
                 icons::paint_at(painter, at, 13., Icon::Check, c.accent);
             }
         }
         response
     }
+}
+
+/// One line of a settings page: what it is about at the left, the control at
+/// the right. The control is laid out from the right edge.
+pub fn setting<'a>(
+    ui: &mut Ui,
+    label: impl Into<Label<'a>>,
+    detail: &str,
+    control: impl FnOnce(&mut Ui),
+) {
+    let c = colors(ui);
+    let label = label.into();
+    let name = label.text;
+    let spot = find::spot(ui, name);
+    let whole = ui.scope(|ui| {
+        egui::Sides::new()
+            .height(CONTROL + 8.)
+            .spacing(space::XXL)
+            .shrink_left()
+            .wrap()
+            .show(
+                ui,
+                |ui| {
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.;
+                        named(ui, label, 18., |ui, name| {
+                            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                        });
+                        ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
+                    });
+                },
+                |ui| ui.push_id(name, control),
+            );
+    });
+    find::reach(ui, spot, whole.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, whole.response.rect, topic);
+    }
+}
+
+/// The hairline between two settings.
+pub fn setting_divider(ui: &mut Ui) {
+    ui.add_space(2.);
+    divider(ui);
+    ui.add_space(2.);
+}
+
+/// On or off, for a choice that takes effect at once.
+pub fn switch(ui: &mut Ui, name: &str, on: &mut bool) -> Response {
+    let c = colors(ui);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(36., 22.), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let (enabled, now) = (ui.is_enabled(), *on);
+    response.widget_info(|| WidgetInfo::selected(Role::Switch, enabled, now, name));
+    if ui.is_rect_visible(rect) {
+        let turned = ui
+            .ctx()
+            .animate_bool_with_time(response.id, now, ui.style().animation_time);
+        let painter = ui.painter();
+        let track = c.control.lerp_to_gamma(c.accent, turned);
+        painter.rect_filled(rect, 11, track);
+        let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11., turned);
+        painter.circle_filled(pos2(x, rect.center().y), 7.5, c.sheet);
+        if response.has_focus() {
+            focus_ring(painter, rect.expand(2.), 13, c);
+        }
+    }
+    response
+}
+
+/// A square button with an icon and an outline, for a pair that belongs to
+/// one value.
+pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
+    let c = colors(ui);
+    let response = icon_button(ui, icon, name);
+    ui.painter().rect_stroke(
+        response.rect,
+        RADIUS,
+        Stroke::new(1.0_f32, c.line_strong),
+        StrokeKind::Inside,
+    );
+    response
 }
 
 /// A key and its value on one line, for review sheets and recorded facts.
@@ -1277,4 +1518,13 @@ pub fn number<N: egui::emath::Numeric>(
         });
     }
     response
+}
+
+/// Whether the click of this frame is the second half of a double click. The
+/// first half may have moved another control under the pointer.
+pub fn hasty(ui: &Ui) -> bool {
+    ui.input(|i| {
+        let button = egui::PointerButton::Primary;
+        i.pointer.button_double_clicked(button) || i.pointer.button_triple_clicked(button)
+    })
 }

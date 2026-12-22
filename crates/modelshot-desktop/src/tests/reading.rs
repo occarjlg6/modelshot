@@ -186,7 +186,7 @@ fn a_page_follows_the_keyboard_and_then_leaves_the_wheel_alone() {
     let mut app = w.app();
     let ctx = test_context();
     app.navigate(Page::Library);
-    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
     let place = || {
         let id = ctx.memory(|m| m.focused())?;
         ctx.viewport(|v| Some((id, v.prev_pass.widgets.get(id)?.rect)))
@@ -238,34 +238,49 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
             "{query}"
         );
     }
-    jump(&mut app, "perfect");
+    jump(&mut app, "all correct");
     assert_eq!(app.page, Page::Inspect);
     assert_eq!(app.current.as_ref().unwrap().entry.id, a.id());
+    jump(&mut app, "settings");
+    assert_eq!(app.page, Page::Settings);
     jump(&mut app, "dark");
+    app.adapt(&ctx);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     for query in ["capture", "authorize", "start schedule", "delete"] {
         let shown = jump(&mut app, query);
-        assert!(shown.contains("Nothing matches."), "{query}: {shown}");
+        // At most the manual says something about it.
+        let (_, found) = shown.split_once(&format!("{query}\n")).unwrap();
+        assert!(
+            found == "Nothing matches." || found.starts_with("In the manual\n"),
+            "{query}: {shown}"
+        );
+        app.shell.book.close();
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
-    // "Import benchmark" is what someone may type. The name is the one on
-    // the Benchmarks page.
+    jump(&mut app, "how sure a comparison");
+    assert_eq!(app.page, Page::Settings);
+    let place = app.shell.book.place;
+    let read = modelshot_guide::manual().section(place).unwrap();
+    assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");
+    app.shell.book.close();
     let shown = {
         shortcut(&mut app, &ctx, Key::K);
         frame(&mut app, &ctx, vec![Input::Text("import benchmark".into())]);
         visible(&mut app, &ctx)
     };
     key(&mut app, &ctx, Key::Escape);
-    assert!(shown.contains("Import pack…"), "{shown}");
+    assert!(shown.contains("Import benchmark…"), "{shown}");
     // Whatever the Tools menu offers is found here under the same name.
     let offered = [
         "Open snapshot…",
+        "Take the tour",
         "Run offline example",
         "Rebuild index",
         "Keyboard shortcuts",
         "About Modelshot",
     ];
+    app.navigate(Page::Library);
     let page = visible(&mut app, &ctx);
     click(&mut app, &ctx, "Tools");
     let menu = visible(&mut app, &ctx);
@@ -274,13 +289,44 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         assert!(menu.contains(name) && !page.contains(name), "{name}");
         shortcut(&mut app, &ctx, Key::K);
         frame(&mut app, &ctx, vec![Input::Text(name.into())]);
-        // Once in the search field and once in the list below it.
+        // Once in the search field and once in the list below it, before
+        // what the manual says about it.
         let shown = visible(&mut app, &ctx);
-        assert_eq!(shown.matches(name).count(), 2, "{name}: {shown}");
+        let found = shown.split("In the manual").next().unwrap();
+        assert_eq!(found.matches(name).count(), 2, "{name}: {shown}");
         key(&mut app, &ctx, Key::Escape);
     }
     assert!(app.job.is_none() && app.timer.is_none());
     assert!(!app.editor.consent && !app.editor.execute);
+}
+
+#[test]
+fn one_answer_is_not_written_as_many() {
+    let w = Workspace::new("one-answer");
+    let mut app = w.app();
+    let ctx = test_context();
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
+    app.picked(Picker::SelectPack, pack).unwrap();
+    app.editor.name = "answer sheet".into();
+    app.editor.provider = Provider::Manual;
+    let path = app.home.exports().unwrap().join("answers.json");
+    app.picked(Picker::Prepare, path.clone()).unwrap();
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    sheet["responses"][0]["answer"] = serde_json::Value::String("{}".into());
+    fs::write(&path, serde_json::to_vec(&sheet).unwrap()).unwrap();
+    app.picked(Picker::Import, path).unwrap();
+    let limit = Instant::now() + Duration::from_secs(10);
+    while app.job.is_some() && Instant::now() < limit {
+        app.poll(&ctx).unwrap();
+        std::thread::yield_now();
+    }
+    let overview = visible(&mut app, &ctx);
+    for text in [
+        "The only graded answer fell below full credit",
+        "1 of 2 has no grade.",
+    ] {
+        assert!(overview.contains(text), "missing {text:?} in {overview}");
+    }
 }
 
 #[test]
@@ -389,9 +435,13 @@ fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     let plan = Plan::new(Settings::default(), 13, 1).unwrap();
     let path = app.home.save(&mock(plan, "perfect"), None).unwrap();
     app.perform(Action::Refresh).unwrap();
-    // The example has a folder of its own, so the list does not count it.
+    // The example has a folder of its own, so the list does not count it. Its
+    // baseline stays only for a person who chooses it.
     app.perform(Action::Demo).unwrap();
+    let example = app.baseline.as_ref().unwrap().entry.path.clone();
+    app.perform(Action::Pin(example)).unwrap();
     app.navigate(Page::Snapshots);
+    visible(&mut app, &ctx);
     let shown = visible(&mut app, &ctx);
     for text in ["1 saved on this computer", "Baseline, from another folder"] {
         assert!(shown.contains(text), "missing {text:?} in {shown}");
@@ -484,4 +534,101 @@ fn first_version_snapshots_stay_readable() {
         assert!(shown.contains(text), "missing {text:?} in {shown}");
     }
     assert!(!shown.contains("Recheck"), "{shown}");
+}
+
+/// Answers by hand to a benchmark with this content.
+fn answered(app: &mut App, ctx: &Context, content: draft::Content, answers: &[&str]) {
+    app.write_benchmark();
+    click(app, ctx, "I will judge the answers myself");
+    app.library.draft.as_mut().unwrap().content = content;
+    click(app, ctx, "Save benchmark");
+    click(app, ctx, "Use in new snapshot");
+    app.editor.repeats = 1;
+    let plan = app.editor.plan(None).unwrap().0;
+    assert_eq!(plan.requests(), answers.len());
+    let capture = Capture {
+        model: Model::new(Provider::Manual, "by hand".into()),
+        plan,
+        parent_id: None,
+        answers: Some(answers.iter().map(|a| Some((*a).to_owned())).collect()),
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.page = Page::Inspect;
+}
+
+#[test]
+fn a_judgment_comes_before_the_answers_that_lost_points() {
+    let w = Workspace::new("judge-first");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut draft = draft::Draft::new(draft::Grading::Final);
+    let first = &mut draft.content.questions[0];
+    first.versions[0].prompt = "Capital of France?".into();
+    first.versions[0].reference = "Paris".into();
+    let second = draft.add(draft::Grading::Written);
+    second.versions[0].prompt = "Explain the tides.".into();
+    second.criteria = vec!["Names the moon".into()];
+    draft.content.name = "Mixed".into();
+    answered(
+        &mut app,
+        &ctx,
+        draft.content.clone(),
+        &["The answer is: Rome", "The moon pulls the sea."],
+    );
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The only graded answer fell below full credit"),
+        "{page}"
+    );
+    let sentence = "1 answer waits for your judgment. Scores leave it out until then.";
+    assert!(page.contains(sentence), "{page}");
+    click(&mut app, &ctx, "Judge 1 answer");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Judge this answer"), "{page}");
+    assert!(page.contains("The moon pulls the sea."), "{page}");
+}
+
+#[test]
+fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
+    let w = Workspace::new("to-judge");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "I will judge the answers myself");
+    let content = &mut app.library.draft.as_mut().unwrap().content;
+    content.name = "Essays".into();
+    content.questions[0].versions[0].prompt = "Explain the tides.".into();
+    content.questions[0].criteria = vec!["Names the moon".into()];
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Use in new snapshot");
+    let plan = app.editor.plan(None).unwrap().0;
+    let count = plan.requests();
+    let capture = Capture {
+        model: Model::new(Provider::Manual, "by hand".into()),
+        plan,
+        parent_id: None,
+        answers: Some(vec![Some("The moon pulls the sea.".into()); count]),
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.page = Page::Inspect;
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("waits for your judgment") || page.contains("wait for your judgment"));
+    let next = if count == 1 {
+        "Judge 1 answer".into()
+    } else {
+        format!("Judge {count} answers")
+    };
+    click(&mut app, &ctx, &next);
+    assert_eq!(app.reading.tab, Tab::Answers);
+    assert!(visible(&mut app, &ctx).contains("To judge"));
+    click(&mut app, &ctx, "Judge this answer");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Names the moon"), "{form}");
+    // Nobody has judged anything yet.
+    let review = app.review.as_ref().unwrap();
+    assert!(review.marks.iter().all(|m| m.pass.is_none()));
 }

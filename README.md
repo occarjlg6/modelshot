@@ -22,7 +22,7 @@ cargo run --locked -- demo
 
 | Replay task | Reference and baseline | Second answer | Points |
 | --- | --- | --- | --- |
-| `replay-001` · Rust iterators | `[115, 205, 6]` | `incorrect (simulated)` | 1 → 0 |
+| `replay-001` · Rust iterators | `[115, 112, 205, 115]` | `incorrect (simulated)` | 1 → 0 |
 | `replay-003` · ordering constraints | `AFJHS` | `incorrect (simulated)` | 1 → 0 |
 
 The other four replay tasks keep full credit. Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
@@ -50,7 +50,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
 - **Coverage** appears beside each score. `PARTIAL 16/25 graded` means nine responses are missing or ungraded. Inspect these separately from wrong answers. Incomplete runs stay out of trends. Strict formatting misses are flagged.
 - **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
-- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own temporary desktop key or environment keys. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
+- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own key, entered in the desktop application or taken from the environment. The desktop fills the model identifier from the list of the provider. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
 - **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
 - **Safety** keeps submitted code inert by default. Rust execution requires explicit permission and a constrained Docker setup. Historical verification and regrading never run submitted code.
 
@@ -60,12 +60,17 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 cargo run --release --locked -p modelshot-desktop
 ```
 
-Choose **Run offline example** to see two simulated changes. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. [See the desktop workflow](docs/USAGE.md#desktop).
+Choose **Take the tour** to see two simulated changes and what each part of the screen means. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
+
+## Find benchmarks that others share
+
+Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. See the [marketplace guide](docs/MARKETPLACE.md).
 
 ## Explore the project
 
 | Goal | Start here |
 | --- | --- |
+| Look up an option, a word or a problem | [Manual](docs/MANUAL.md), also in the app and with `modelshot manual` |
 | Write private benchmarks | [Author a pack](docs/BENCHMARK_PACKS.md) · [Example pack](examples/dispatch.json) |
 | Audit a score | [Snapshot format](docs/SNAPSHOT_FORMAT.md) · [Methodology](docs/METHODOLOGY.md) |
 | Understand the Rust design | [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/DECISIONS.md) |

@@ -17,9 +17,46 @@ Every hosted operation uses the user's own provider account. There is no Modelsh
 
 **Unavailable never means free.** Different API versions, organizations or account-level billing products may offer other data. Modelshot reports only evidence supported by the selected adapter. A locally running model can still consume hardware and electricity or forward traffic elsewhere. Choose a trusted local server and model. The adapter can constrain its own connection to loopback, but cannot regulate what a separate server does.
 
-On desktop, choose a hosted provider and enter the model identifier. Open **Review snapshot** or **Review schedule** to set request limits and use **Temporary API key**. Opening the review makes no requests. A nonempty entry takes precedence over that provider’s environment variable. The masked field can be cleared manually and resets on leaving review, changing provider, loading a baseline or dispatch. A schedule retains its own key until the timer and any in-flight call finish. An environment key indicator only confirms availability. Authentication requires an authorized operation. No automatic test call is made.
+## Keys in the desktop application
 
-For the CLI or as a desktop fallback, configure keys in the environment of the process that runs Modelshot. Use a scoped key and a spending limit on the provider account where available. Never paste a key into a prompt, model identifier, CLI argument, private pack or configuration file. The program has no dotenv loader. Provider requests set an authorization header in memory. Modelshot never sends its provider keys to local endpoints. Never attach raw snapshots or detailed reports to public bug reports.
+Choose a hosted provider in **New snapshot** and paste its key into **API key**, right below. **Get a key** opens the page of that provider where an account creates one. The key belongs to that provider alone and is only ever sent there. Modelshot refuses a key whose beginning names another provider. A key in the field takes precedence over the environment variable of the provider, and one that cannot be used never falls back to it.
+
+The key stays in memory while Modelshot is open, also when you change page or provider. **Remove key** forgets it. A running schedule keeps its own copy until the timer and any call on its way finish, and the form says so. Permission to send and pay is a separate choice on the review page. It is never kept, and a change of the key clears it.
+
+### Remember a key on this computer
+
+The box **Save this key securely in GNOME Keyring** is empty until you tick it. On Windows it names Windows Credential Manager. While no box is ticked, Modelshot does not open the password store of your system. When you tick it, the key goes there and never into a file of Modelshot:
+
+| System | Where the key is kept |
+| --- | --- |
+| Linux | GNOME Keyring, if it is set up, running and has a password. Nothing is saved in any other store. |
+| Windows | Credential Manager, for this computer only. The entry does not travel with a work account. It is as safe as the password of your Windows account. |
+| macOS | Not offered. A Mac ties a saved key to the signature of the program. The builds have no signature that lasts from one version to the next, so every update could ask for your password again. |
+
+GNOME Keyring encrypts with a password, usually the one you sign in with. If it has none, which some people choose so that nothing asks them for it, it writes plain text and does not say so. Modelshot therefore sends a made-up value first and looks at the files of the keyring. It saves your key only if an encrypted file has just been written and the value cannot be read in any of them. It looks again after saving and whenever it reads a saved key, and warns you if a file shows it. Other stores for Linux, such as KWallet or KeePassXC, offer the same interface. Modelshot has no way to check how they write their files, so it saves nothing in them and tells you.
+
+**What this protects.** Someone who gets your disk, a backup or a copy of your files cannot read the key without your password. A weak password protects it badly. On Windows an account without a password does not protect it at all, and Modelshot cannot tell. **What it does not protect.** A program that runs with your own account can ask the store for the key, just as Modelshot does. No password store on Linux or Windows prevents that. Leave the box empty on an account you share, and use a scoped key with a spending limit.
+
+Untick the box to delete the saved copy and go on with the key in this session. **Remove and delete** does both. If you type another key over a saved one, the saved one stays as it is. **Use it** brings it back, **Delete it** deletes it and ticking the box replaces it. If a deletion fails, the form says so. Look for *Modelshot* in the password settings of your system then. The file `kept-keys.json` in the data folder lists the names of the providers with a kept key and nothing else.
+
+## Choose from the models of a provider
+
+**Load models** beside **Model identifier** asks the provider for the models your key can use. Enter in the key field does the same. Nothing else sends that request. It never happens while you type or when a page opens. It carries your key and no question of a benchmark, and it does not count toward **Max requests**. The providers do not say whether listing is free of charge. A list proves that the provider accepted the key. It does not prove that the account has credit.
+
+| Provider | Request | Shown besides the identifier |
+| --- | --- | --- |
+| Anthropic | `GET /v1/models` | Name, release day, input tokens, retirement |
+| OpenAI | `GET /v1/models` | Release day, shutdown |
+| Gemini | `GET /v1beta/models`, those that can generate content | Name, input tokens |
+| OpenRouter | `GET /api/v1/models/user`, those with text output | Name, release day, input tokens, expiration |
+| Ollama | `GET /api/tags` on this computer | |
+| Local server | `GET /v1/models` on this computer | |
+
+Type to narrow the list, or use the arrow keys and Enter. OpenAI lists models for images, sound and embeddings without saying which is which, so Modelshot goes by the name and puts them last instead of hiding them. An identifier is never chosen for you. You can always type one that is not in the list, and it is sent exactly as typed. The list stays in memory and is not part of a snapshot.
+
+## Keys in the environment
+
+For the CLI or as a desktop fallback, configure keys in the environment of the process that runs Modelshot. Use a scoped key and a spending limit on the provider account where available. Never paste a key into a prompt, model identifier, CLI argument, private pack or configuration file. A key that begins like one of another provider is not used. A run whose questions or system prompt contain a configured key does not start. The program has no dotenv loader. Provider requests set an authorization header in memory. Modelshot never sends its provider keys to local endpoints. Never attach raw snapshots or detailed reports to public bug reports.
 
 ## Preview without sending
 
@@ -52,14 +89,14 @@ See [OpenRouter usage accounting](https://openrouter.ai/docs/use-cases/usage-acc
 - `--max-requests N` limits inference attempts per run including retries. It does not count read-only metadata lookups, such as Ollama tags or the OpenRouter charge query. A lower cap can leave later categories and the fresh track unobserved, which biases comparisons.
 - `--stop-at USD` works with OpenRouter only. It stops **after** a provider-reported amount reaches the threshold, or once a charge is missing or known to involve linked upstream billing. The final request may exceed the threshold. In a foreground schedule the threshold is cumulative for that session. An unknown charge stops a threshold-controlled session. This is an optional post-call control. The remaining threshold is stored for audit and excluded from model-configuration comparisons, calibration keys and trend grouping.
 - `--budget USD` requests a guaranteed hard spending limit. No current adapter supports that guarantee, so the command rejects the operation before dispatch. For strict budgets use provider-enforced controls.
-- `--retries` defaults to zero. Set 1–3 for transient transport failures, timeouts, rate limits and HTTP 5xx responses. Backoff begins at 500 ms and doubles. A configured stop threshold disables retries. `--timeout-seconds` defaults to 90 and accepts 1–900. A retry can cause duplicate provider work and billing.
-- Valid HTTP `Retry-After` delays in seconds or HTTP dates are respected before retrying or sending the next prompt. A wait longer than 30 seconds or the request timeout ends dispatch for this capture.
-- HTTP 401 or 403, a response containing a configured credential, or three consecutive failures of the same transport, timeout, rate limit or HTTP error type halt dispatch. Retries count. An unanswered request is a separate outcome from a request that was never sent. Evidence is retained, and an all-failed network capture exits unsuccessfully in the CLI. A stopped or wholly failed capture halts its foreground schedule.
+- `--retries` defaults to zero. Set 1–3 for transient transport failures, timeouts, rate limits and HTTP 5xx responses. Backoff begins at 500 ms and doubles. A configured stop threshold disables retries. `--timeout-seconds` defaults to 90 and accepts 1–900. An answer that stalls halfway counts as a timeout. A retry can cause duplicate provider work and billing.
+- Valid HTTP `Retry-After` delays in seconds or HTTP dates are respected before retrying or sending the next prompt. A wait longer than 30 seconds or the request timeout ends dispatch for this capture. A stop during a delay or between retries sends nothing more.
+- HTTP 401 or 403, HTTP 400 with the reason `API_KEY_INVALID` from Google, a response containing a configured credential, or three consecutive failures of the same transport, timeout, rate limit or HTTP error type halt dispatch. Retries count. An unanswered request is a separate outcome from a request that was never sent. Evidence is retained, and an all-failed network capture exits unsuccessfully in the CLI. A stopped or wholly failed capture halts its foreground schedule.
 - A compatible local endpoint can report `stop`, `eos` or `eos_token` for normal completion. Missing or unfamiliar finish reasons with answer text leave the text available for inspection and the response ungraded. Reasoning tokens may exhaust the output cap. Check truncations and graded coverage before comparing scores.
-- No built-in tool invocation is enabled. Output caps default to 512 tokens, range 1–32,768. `--temperature`, `--top-p`, `--reasoning-effort` and `--system-file` are optional. A specific model may reject a supported adapter setting. An HTTP error is preserved as an unavailable observation. Modelshot does not silently change settings to make it work.
+- No built-in tool invocation is enabled. Output caps default to 512 tokens, range 1–32,768. `--temperature`, `--top-p`, `--reasoning-effort` and `--system-file` are optional. Temperature goes from 0 to 2, and to 1 with Anthropic. A specific model may reject a supported adapter setting. An HTTP error is preserved as an unavailable observation. Modelshot does not silently change settings to make it work.
 
 ## Identity and provenance
 
 Each response keeps the requested model on the run, plus the returned identifier, explicit model revision if provided, serving provider, request ID, system fingerprint, finish status, latency and available usage counters. Gemini exposes `modelVersion`. Ollama's native adapter queries local tags before and after generation and records a matching SHA-256 manifest digest when both agree. A compatible endpoint may only report a backend fingerprint. When a provider gives an alias and no revision, the exact revision stays unknown. An alias, backend fingerprint or manifest digest cannot prove which weights served a request.
 
-Manual records distinguish consumer chat, coding agents, API calls, local runs and unknown settings. A person-entered label cannot authenticate the service. Missing metadata stays missing. The live cloud adapters use text-only requests and have been tested with fixtures, without paid API calls. See [current validation](PROJECT_STATUS.md).
+Manual records distinguish consumer chat, coding agents, API calls, local runs and unknown settings. A person-entered label cannot authenticate the service. Missing metadata stays missing. The live cloud adapters use text-only requests and have been tested with fixtures, without paid API calls. The model lists were tested the same way, with simulated servers. See [current validation](PROJECT_STATUS.md).

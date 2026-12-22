@@ -1,0 +1,310 @@
+//! What the result screens say, and that each control opens what it names.
+use super::*;
+use modelshot_core::bench::{Plan, Preset, Settings};
+use results::Tab;
+use view::Filter;
+
+/// Every place a text is painted beside the rail, from the top.
+fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
+    frame(app, ctx, vec![]);
+    let output = frame(app, ctx, vec![]);
+    let mut found: Vec<Pos2> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == text => Some(t.visual_bounding_rect().center()),
+            _ => None,
+        })
+        .collect();
+    found.retain(|at| at.x > 260.);
+    found.sort_by(|a, b| a.y.total_cmp(&b.y));
+    found
+}
+
+fn selected(app: &App) -> &str {
+    app.reading.selected.as_ref().map_or("", |(id, _)| id)
+}
+
+/// A manual answer sheet, so a test decides what each response says.
+fn sheet(plan: &Plan, name: &str, answer: impl Fn(usize) -> String) -> Record {
+    Capture {
+        model: Model::new(Provider::Manual, name.into()),
+        plan: plan.clone(),
+        parent_id: None,
+        answers: Some((0..plan.requests()).map(|n| Some(answer(n))).collect()),
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap()
+}
+
+fn quick() -> Plan {
+    let settings = Settings {
+        preset: Preset::Quick,
+        ..Default::default()
+    };
+    Plan::new(settings, 5, 1).unwrap()
+}
+
+fn open_pair(app: &mut App, before: &Record, after: &Record) {
+    let [a, b] = [before, after].map(|r| app.home.save(r, None).unwrap());
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(a)).unwrap();
+    app.perform(Action::CompareWith(b)).unwrap();
+    assert!(app.comparison.is_some());
+}
+
+/// Marks for a review that gives, or takes away, every point.
+fn review(app: &mut App, task: &str, pass: bool) {
+    app.perform(Action::PrepareReview(task.into(), 1)).unwrap();
+    let form = app.review.as_mut().unwrap();
+    form.name = "Reviewer".into();
+    for mark in &mut form.marks {
+        mark.pass = Some(pass);
+        mark.evidence = "Read against the question.".into();
+    }
+    app.perform(Action::SubmitReview).unwrap();
+}
+
+#[test]
+fn both_lists_under_the_title_open_and_choose_a_snapshot() {
+    let w = Workspace::new("title-lists");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    open_pair(&mut app, &a, &b);
+    let (first, last) = (a.id().to_owned(), b.id().to_owned());
+
+    click(&mut app, &ctx, "All correct → Some incorrect");
+    let panel = visible(&mut app, &ctx);
+    assert!(
+        panel.contains("Baseline") && panel.contains("Latest"),
+        "{panel}"
+    );
+    // The list opens and the panel stays behind it.
+    let press = |app: &mut App, name: &str, nth: usize| {
+        let at = places(app, &ctx, name)[nth];
+        press_at(app, &ctx, WINDOW, at);
+    };
+    press(&mut app, "All correct  ·  Quick", 0);
+    let named = places(&mut app, &ctx, "Some incorrect  ·  Quick");
+    assert_eq!(named.len(), 2, "one in the panel and one in the list");
+    assert!(app.reading.choosing);
+
+    // A click beside the list closes only the list. The next one closes all.
+    let beside = Pos2::new(1100., 760.);
+    press_at(&mut app, &ctx, WINDOW, beside);
+    visible(&mut app, &ctx);
+    assert!(app.reading.choosing);
+    press_at(&mut app, &ctx, WINDOW, beside);
+    visible(&mut app, &ctx);
+    assert!(!app.reading.choosing);
+
+    // The newest snapshot is the first one in the list.
+    click(&mut app, &ctx, "All correct → Some incorrect");
+    press(&mut app, "All correct  ·  Quick", 0);
+    press(&mut app, "Some incorrect  ·  Quick", 0);
+    assert_eq!(app.baseline.as_ref().unwrap().entry.id, last);
+    assert!(!app.reading.choosing);
+    assert_eq!(app.current.as_ref().unwrap().entry.id, last);
+    assert_ne!(first, last);
+}
+
+#[test]
+fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
+    let w = Workspace::new("left-search");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.reading.tab = Tab::Answers;
+    app.filter = "zzz".into();
+    assert!(visible(&mut app, &ctx).contains("No matching answers"));
+    app.reading.tab = Tab::Overview;
+    click(&mut app, &ctx, "Read 2 changed answers");
+    assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
+
+    app.filter = "zzz".into();
+    app.read(Some(Filter::All), Some(("replay-004".into(), 1)));
+    visible(&mut app, &ctx);
+    assert_eq!(selected(&app), "replay-004");
+}
+
+#[test]
+fn a_search_finds_the_names_that_the_list_shows() {
+    let w = Workspace::new("search-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let path = {
+        let (record, _) = modelshot_engine::example(17).unwrap();
+        app.home.save(&record, None).unwrap()
+    };
+    app.perform(Action::Open(path)).unwrap();
+    app.read(Some(Filter::All), None);
+    let view = app.view().unwrap();
+    let mut spaced = 0;
+    for row in &view.rows {
+        for name in [&row.skill, &row.category] {
+            let shown = style::readable(name);
+            spaced += usize::from(shown.contains(' '));
+            app.filter = shown.clone();
+            let found = view.listed(Filter::All, &app.filter);
+            assert!(found.iter().any(|r| r.id == row.id), "{shown}");
+            // The benchmark's own spelling keeps working.
+            assert!(!view.listed(Filter::All, name).is_empty(), "{name}");
+        }
+    }
+    assert!(spaced > 0, "no name has two words");
+    visible(&mut app, &ctx);
+}
+
+#[test]
+fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
+    let w = Workspace::new("graded-another-way");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (record, _) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path.clone())).unwrap();
+    review(&mut app, "replay-001", false);
+    let reviewed = app.current.as_ref().unwrap().entry.path.clone();
+    app.perform(Action::Pin(path)).unwrap();
+    app.perform(Action::CompareWith(reviewed)).unwrap();
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("1 answer was graded in another way and is left out."),
+        "{page}"
+    );
+    assert!(page.contains("kept their score"), "{page}");
+}
+
+#[test]
+fn saving_a_review_says_so_and_goes_on_with_the_next_answer() {
+    let w = Workspace::new("next-review");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settings = Settings {
+        preset: Preset::Quick,
+        writing: true,
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 5, 1).unwrap();
+    let record = sheet(&plan, "by-hand", |_| "A written answer.".into());
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.read(Some(Filter::Ungraded), None);
+    let waiting = listed(&mut app, &ctx);
+    assert_eq!(waiting.len(), 2, "{waiting:?}");
+
+    review(&mut app, &waiting[0], true);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Review saved in a new snapshot."), "{page}");
+    assert_eq!(app.reading.tab, Tab::Answers);
+    // The reviewed answer has a grade now, so the next one is on screen.
+    assert_eq!(selected(&app), waiting[1]);
+    assert_eq!(listed(&mut app, &ctx), waiting[1..]);
+
+    // In the whole list the reviewed answer stays open.
+    app.reading.filter = Some(Filter::All);
+    let last = waiting.last().unwrap();
+    review(&mut app, last, true);
+    visible(&mut app, &ctx);
+    assert_eq!(selected(&app), last);
+}
+
+#[test]
+fn pinning_the_open_snapshot_keeps_the_answer_on_screen() {
+    let w = Workspace::new("pin-in-place");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, record) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path.clone())).unwrap();
+    app.read(Some(Filter::All), Some(("fresh-004".into(), 1)));
+    visible(&mut app, &ctx);
+    app.perform(Action::Pin(path)).unwrap();
+    visible(&mut app, &ctx);
+    assert_eq!(selected(&app), "fresh-004");
+    assert_eq!(app.reading.filter, Some(Filter::All));
+}
+
+#[test]
+fn a_difference_without_a_tint_is_explained() {
+    let w = Workspace::new("line-ends");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let lines = |end: &str| {
+        (0..60)
+            .map(|n| format!("line {n}{end}"))
+            .collect::<String>()
+    };
+    let long = lines("\n");
+    let a = sheet(&plan, "a", |n| {
+        if n == 0 { long.clone() } else { "same".into() }
+    });
+    let b = sheet(&plan, "b", |n| match n {
+        0 => long.replace("line 50\n", "another line\n"),
+        1 => "same\n".into(),
+        _ => "same".into(),
+    });
+    open_pair(&mut app, &a, &b);
+    app.page = Page::Compare;
+    let tinted = "Tinted text differs between the two responses.";
+
+    app.read(Some(Filter::All), Some(("replay-002".into(), 1)));
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Only line breaks differ"), "{page}");
+    assert!(!page.contains(tinted), "{page}");
+
+    app.read(Some(Filter::All), Some(("replay-001".into(), 1)));
+    let tall = vec2(1160., 2400.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(
+        page.contains("Show all 60 lines  ·  more differences below"),
+        "{page}"
+    );
+}
+
+#[test]
+fn history_is_offered_only_when_there_is_some() {
+    let w = Workspace::new("history-offer");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&a, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    click(&mut app, &ctx, "Export report");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("There is no history to add yet."), "{page}");
+    click(&mut app, &ctx, "Include history");
+    assert!(!app.include_history);
+    drop(b);
+}
+
+#[test]
+fn a_pair_without_a_common_grade_explains_the_missing_test() {
+    let w = Workspace::new("no-common-grade");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let a = sheet(&plan, "a", |_| "same".into());
+    let b = Capture {
+        model: Model::new(Provider::Manual, "b".into()),
+        answers: Some(vec![None; plan.requests()]),
+        plan,
+        parent_id: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    open_pair(&mut app, &a, &b);
+    app.page = Page::Compare;
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("No comparable Replay scores"), "{page}");
+    assert!(
+        page.contains("No question was graded the same way in both runs."),
+        "{page}"
+    );
+}

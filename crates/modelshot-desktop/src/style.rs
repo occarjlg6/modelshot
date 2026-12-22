@@ -3,6 +3,7 @@
 //! Every color, type size, radius and spacing step used by the desktop is
 //! defined here, so the look of the whole application changes in one place.
 //! Reusable components built from these tokens live in `widgets`.
+use crate::find;
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
@@ -56,6 +57,9 @@ pub struct Palette {
     /// Behind a line, and behind the words of it, that differ between answers.
     pub differs: Color32,
     pub differs_words: Color32,
+    /// Behind a control that a search led to, and behind words in evidence.
+    pub found: Color32,
+    pub found_words: Color32,
 
     pub shadow: Color32,
     pub backdrop: Color32,
@@ -95,6 +99,8 @@ pub static LIGHT: Palette = Palette {
     on_mark: hex(0xFFFFFF),
     differs: hex(0xFBF3DF),
     differs_words: hex(0xF3D48F),
+    found: hex(0xFDEBA8),
+    found_words: hex(0xFFD84D),
     shadow: Color32::from_rgba_premultiplied(3, 5, 4, 38),
     backdrop: Color32::from_rgba_premultiplied(4, 8, 7, 90),
 };
@@ -130,6 +136,8 @@ pub static DARK: Palette = Palette {
     on_mark: hex(0x08110E),
     differs: hex(0x272011),
     differs_words: hex(0x5F4713),
+    found: hex(0x40310D),
+    found_words: hex(0x7A5C00),
     shadow: Color32::from_rgba_premultiplied(0, 0, 0, 120),
     backdrop: Color32::from_rgba_premultiplied(0, 0, 0, 140),
 };
@@ -187,11 +195,14 @@ pub const WITH_NOTES: f32 = 1240.;
 pub const SIDEBAR_WIDTH: f32 = 224.;
 pub const RAIL_WIDTH: f32 = 60.;
 /// Below this window width the sidebar becomes an icon rail.
-pub const RAIL_BELOW: f32 = 1000.;
+pub const RAIL_BELOW: f32 = 940.;
 /// The gap that separates the page from the window edges.
 pub const SHEET_MARGIN: f32 = 8.;
 /// The least room between the edges of the page and its contents.
 pub const PAGE_MARGIN: f32 = 28.;
+
+/// How long a control takes to change its look, in seconds.
+pub const ANIMATION: f32 = 0.13;
 
 /// Weights of the bundled typeface.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -315,9 +326,16 @@ fn visuals(dark: bool) -> egui::Visuals {
 }
 
 pub fn install(ctx: &egui::Context) {
+    crate::help::install(ctx);
+    crate::clicks::install(ctx);
     ctx.set_fonts(fonts());
     // Follow the system. Desktops that do not report a theme get the light one.
-    ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    ctx.options_mut(|options| {
+        options.fallback_theme = egui::Theme::Light;
+        // The application zooms by itself, see `window`, and returns to the
+        // size that suits the display instead of the smallest text it has.
+        options.zoom_with_keyboard = false;
+    });
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
         ctx.set_visuals_of(theme, visuals(theme == egui::Theme::Dark));
         ctx.style_mut_of(theme, |s| {
@@ -341,7 +359,7 @@ pub fn install(ctx: &egui::Context) {
             // text opts in to selection, see `widgets::selectable`.
             s.interaction.selectable_labels = false;
             s.interaction.tooltip_delay = 0.4;
-            s.animation_time = 0.13;
+            s.animation_time = ANIMATION;
             for (style, font) in [
                 (egui::TextStyle::Heading, semibold(size::TITLE)),
                 (egui::TextStyle::Body, regular(size::BODY)),
@@ -372,7 +390,10 @@ pub fn headline(ui: &mut Ui, text: impl Into<String>) {
 
 pub fn heading(ui: &mut Ui, text: impl Into<String>) {
     let ink = colors(ui).ink;
-    ui.label(words(text, Weight::Semibold, size::HEADING, ink));
+    let text = text.into();
+    let spot = find::spot(ui, &text);
+    let label = ui.label(words(text, Weight::Semibold, size::HEADING, ink));
+    find::reach(ui, spot, label.rect);
 }
 
 /// Supporting text. Wraps, and never competes with the content it explains.

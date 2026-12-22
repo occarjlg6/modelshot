@@ -2,13 +2,36 @@
 
 ## Desktop library
 
-1. Open **Benchmarks → New collection**. Enter a short name and version. Open **Credits and reuse terms** to identify the author, source and permissions. Add one or more problems. Fill in the prompt, private reference, explanation, category, skill, level and grading rule. For a written answer, specify each review criterion. Fixed collections run every selected problem in order on Replay. Fresh is unavailable.
-2. Alternatively choose **New rotating collection**. Prepare at least three equivalent variants per family. Review the difficulty yourself. Each snapshot uses one fixed Replay variant and one Fresh variant per family. A small pool may repeat across a longer history.
-3. Use the checkbox beside each problem, **Select all**, **Clear selection** and **Move up** to select a single problem, a subset or the entire set. Choose **Validate and preview**. Review all references and any redistribution conditions. **Add to library** saves a local immutable copy in `benchmarks/`. **Share a copy → Export pack…** saves the selected data to a new file. Deliver it separately by a channel you choose.
-4. On another machine use **Import pack…** to validate and inspect it offline. Use **Edit or select subset** to derive a collection, update its version and credit any sources. A modified hash identifies a separate collection. Choose **Use in new snapshot** and review the outgoing prompts. Choose your own provider and permissions. Start with **Simulation** and **All correct** to check the workflow without spending money.
-5. The bundled [BBEH selection](../examples/BBEH.md) exercises 30 fixed tasks. Its results describe this sample only. See the [reproduction script](../examples/build_bbeh.py) and separate upstream terms.
+1. Open **Benchmarks → New benchmark**. The first page asks one thing: how can you tell that an answer is right?
+   - **Each question has one short answer.** Modelshot reads it after “The answer is:” at the end of the reply, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter.
+   - **I will judge the answers myself.** You write what a good answer must do and score each reply afterwards.
+   - **The answer is data in JSON.** Modelshot checks every field.
 
-Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A newly authored collection defaults to private. Opening files does not run generators, contact providers or start a capture. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
+   You can also change a finished example or paste questions from a spreadsheet.
+
+   ![The first page of a new benchmark asks how you can tell that an answer is right and offers five ways to begin](images/new-benchmark.png)
+
+2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Try an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Take me there** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
+
+   ![A benchmark being written, with its name, the first question, how to check the reply, the correct answer and a field to try an answer](images/editor.png)
+
+3. **More options** holds the version, the credits and terms of reuse, and **Write several versions of each question**. With several versions, a snapshot repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a benchmark has Replay only. Each question has its own options for topic, skill, difficulty and grading.
+4. Saving writes an immutable copy to `benchmarks/`. **Edit** starts a new version and leaves the earlier one. Its checkboxes take only some of the questions. **Use in new snapshot** opens the form with the benchmark chosen, and **Your own** in that form lists all of them. Start with **Simulation** and **All correct** to check the workflow without spending money.
+5. **Share a copy → Export benchmark…** saves one file. Deliver it by a channel you choose. On another computer, **Import benchmark…** or dropping the file on the window checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another benchmark.
+
+### Questions from a spreadsheet
+
+Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer is left out. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+
+### Public example and private data
+
+The bundled [BIG-Bench Extra Hard selection](../examples/BBEH.md) exercises 30 fixed tasks. Its results describe this sample only. See the [reproduction script](../examples/build_bbeh.py) and separate upstream terms.
+
+Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A new benchmark defaults to private. Opening files does not run generators, contact providers or start a capture. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
+
+## Marketplace
+
+**Marketplace** lists benchmarks that other people share, with a description and the first question of each. Downloads are verified and saved in the same library. See the [marketplace guide](MARKETPLACE.md).
 
 ## Community format
 

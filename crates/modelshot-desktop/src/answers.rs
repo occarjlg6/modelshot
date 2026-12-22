@@ -5,6 +5,7 @@
 //! back and forth.
 use super::*;
 use crate::diff::{self, Line};
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
 use crate::view::{Filter, Row, View, outcome};
@@ -14,7 +15,7 @@ use eframe::egui::{
 };
 use modelshot_core::{
     bench::Task,
-    study::{Diagnostic, Grade, Method, Observation, Status},
+    study::{Criterion, Diagnostic, Grade, Method, Observation, Status},
 };
 use modelshot_engine::{display, storage::utc};
 
@@ -45,9 +46,9 @@ impl App {
         let c = colors(ui);
         let room = ui.available_width();
         let mut picked = None;
-        let first = (room * 0.31).clamp(236., 330.);
-        let width = self.reading.list_width.unwrap_or(first);
-        let width = width.clamp(210., (room * 0.48).max(240.));
+        let first = (room * 0.31).clamp(236., 330.).round();
+        let width = self.interface.answer_list.map_or(first, f32::from);
+        let width = width.clamp(210., (room * 0.48).max(240.).round());
         let panel = egui::Panel::left("answer-list-panel")
             .resizable(false)
             .exact_size(width)
@@ -59,6 +60,7 @@ impl App {
                 bottom: 4,
             }))
             .show(ui, |ui| {
+                help::explains(ui, ui.max_rect().expand(10.), Topic::Answers);
                 ui.spacing_mut().item_spacing.y = space::S;
                 let edge = ui.max_rect().right() + 10.;
                 ui.painter().vline(
@@ -71,7 +73,7 @@ impl App {
                 self.reading.reveal = false;
             });
         if let Some(changed) = divide(ui, panel.response.rect) {
-            self.reading.list_width = changed;
+            self.interface.answer_list = changed.map(|width| width.round() as u16);
         }
         if let Some(index) = picked {
             active = index;
@@ -87,7 +89,7 @@ impl App {
                     "No matching answers",
                     "Search looks at question IDs, categories and skills.",
                 );
-                if way_out(ui, "Clear search") {
+                if help::about(ui, Topic::Answers, |ui| way_out(ui, "Clear search")) {
                     self.filter.clear();
                 }
             });
@@ -99,6 +101,7 @@ impl App {
             self.reading.selected = Some((next.id.clone(), next.attempt));
             self.reading.reveal = true;
         }
+        guide::mark(ui, Anchor::Evidence, ui.available_rect_before_wrap());
         ScrollArea::vertical()
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
@@ -112,7 +115,9 @@ impl App {
                     })
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = space::M;
-                        follow_focus(ui, |ui| self.evidence(ui, view, row));
+                        follow_focus(ui, |ui| {
+                            help::about(ui, Topic::Evidence, |ui| self.evidence(ui, view, row));
+                        });
                     });
             });
     }
@@ -203,7 +208,9 @@ impl App {
     ) -> Option<usize> {
         let c = colors(ui);
         let mut step = None;
-        egui::Frame::new()
+        // A search can end at the name of an answer instead of its text.
+        let spot = find::spot(ui, &row.id);
+        let head = egui::Frame::new()
             .inner_margin(Margin {
                 left: 22,
                 right: 14,
@@ -220,7 +227,7 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 2.;
                             ui.add(
                                 egui::Label::new(words(
-                                    readable(&row.skill),
+                                    &row.title,
                                     Weight::Semibold,
                                     size::HEADING,
                                     c.ink,
@@ -265,12 +272,15 @@ impl App {
                         small(ui, format!("{} of {count}", active + 1));
                         if !view.pair() && self.reviewable(row) {
                             ui.add_space(6.);
-                            if secondary(ui, "Review answer")
-                                .on_hover_text(
+                            let judge = if row.waiting {
+                                primary(ui, "Judge this answer")
+                                    .on_hover_text("Say whether it meets each criterion, and why.")
+                            } else {
+                                secondary(ui, "Review answer").on_hover_text(
                                     "Record a human verdict with evidence. The original grade is kept.",
                                 )
-                                .clicked()
-                            {
+                            };
+                            if judge.about(ui, Topic::HumanReview).clicked() {
                                 self.action =
                                     Some(Action::PrepareReview(row.id.clone(), row.attempt));
                             }
@@ -278,6 +288,8 @@ impl App {
                     },
                 );
             });
+        find::reach(ui, spot, head.response.rect.shrink(8.));
+        head.response.about(ui, Topic::Answers);
         divider(ui);
         step
     }
@@ -342,8 +354,15 @@ impl App {
                 right.show(ui, id.with("after"));
             }
         }
-        if difference.is_some() {
-            difference_key(ui);
+        if let Some(difference) = &difference {
+            if difference.visible() {
+                difference_key(ui);
+            } else {
+                hint(
+                    ui,
+                    "The words are identical. Only line breaks differ, such as one at the end.",
+                );
+            }
         } else if before.response.raw.is_some() && before.response.raw == after.response.raw {
             hint(ui, "Both responses are identical, character by character.");
         }
@@ -569,7 +588,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
-        &readable(&row.skill),
+        &row.title,
         medium(size::BODY),
         c.ink,
         right - taken - 10. - left,
@@ -642,13 +661,13 @@ struct Side<'a> {
 fn run_label(ui: &mut Ui, entry: &Entry, time: &str) {
     let muted = colors(ui).muted;
     let part = |text: String| words(text, Weight::Regular, size::SMALL, muted);
-    let shown = (part(entry.model.clone()), part(format!("  ·  {time}")));
+    let shown = (part(model_name(entry).into()), part(format!("  ·  {time}")));
     let response = egui::WidgetAtom::new(shown)
         .gap(0.)
         .wrap_mode(egui::TextWrapMode::Truncate)
         .show(ui)
         .response;
-    let whole = format!("{}\n{}", entry.model, utc(entry.time_ms));
+    let whole = format!("{}\n{}", model_name(entry), utc(entry.time_ms));
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &whole));
     response.on_hover_text(whole);
 }
@@ -705,8 +724,10 @@ impl<'a> Side<'a> {
                     line(ui, 22., |ui| {
                         caption(ui, "No response");
                         small(ui, status.label());
+                        help::sign(ui, Topic::Statuses);
                     });
                     callout(ui, Tone::Neutral, outcome(status).1);
+                    help::explains(ui, ui.min_rect(), Topic::Statuses);
                 });
             }
         }
@@ -718,22 +739,24 @@ impl<'a> Side<'a> {
 
     fn scoring(&self, ui: &mut Ui, id: Id, g: &Grade) {
         let c = colors(ui);
-        ui.vertical(|ui| {
+        let shown = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             if g.unscored.is_some() {
-                caption(ui, "No score");
+                let name = ("No score", Topic::Grading);
+                help::named(ui, name.into(), 18., |ui, name| caption(ui, name));
             } else {
                 line(ui, 18., |ui| {
                     let (name, meaning) = grader(g.method);
                     caption(ui, "Why this score");
                     small(ui, name).on_hover_text(meaning);
+                    help::sign(ui, Topic::Grading);
                 });
             }
             if let Some(d) = &self.diagnostic {
                 ui.label(words(d.label(), Weight::Medium, size::BODY, c.ink));
             }
             let response = &self.observation.response;
-            match &g.unscored {
+            match self.observation.unscored(g) {
                 None => {}
                 Some(reason) if response.status == Status::Complete => {
                     callout(ui, Tone::Warn, reason);
@@ -759,13 +782,14 @@ impl<'a> Side<'a> {
                     mark_sized(ui, if full { Sign::Full } else { Sign::Below }, 18.);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 3.;
+                        let (name, explanation) = plain_words(rule);
                         ui.label(words(
-                            format!("{}/{}  {}", rule.awarded, rule.maximum, rule.name),
+                            format!("{}/{}  {name}", rule.awarded, rule.maximum),
                             Weight::Medium,
                             size::BODY,
                             c.ink,
                         ));
-                        hint(ui, &rule.explanation);
+                        hint(ui, explanation);
                     });
                 });
                 if !full {
@@ -810,6 +834,7 @@ impl<'a> Side<'a> {
                 }
             }
         });
+        shown.response.about(ui, Topic::Grading);
     }
 
     /// Everything else that was recorded, closed by default.
@@ -831,13 +856,14 @@ impl<'a> Side<'a> {
                     );
                     passage(ui, id.with("smallest"), name, &text, None);
                 }
-                disclosure(ui, ("execution", id), "Tests and diagnostics", |ui| {
+                let name = ("Tests and diagnostics", Topic::CodeExecution);
+                disclosure(ui, ("execution", id), name, |ui| {
                     let text = serde_json::to_string_pretty(exec).unwrap_or_default();
                     code(ui, id.with("execution"), &text, None);
                 });
             }
             if !o.failed_judgments.is_empty() {
-                let name = "Unusable judge responses (grade unchanged)";
+                let name = ("Unusable judge responses (grade unchanged)", Topic::AiJudge);
                 disclosure(ui, ("judgments", id), name, |ui| {
                     let text =
                         serde_json::to_string_pretty(&o.failed_judgments).unwrap_or_default();
@@ -845,13 +871,15 @@ impl<'a> Side<'a> {
                 });
             }
             if !o.reviews.is_empty() {
-                disclosure(ui, ("reviews", id), "Original and review history", |ui| {
+                let name = ("Original and review history", Topic::HumanReview);
+                disclosure(ui, ("reviews", id), name, |ui| {
                     let history = serde_json::json!({"original":o.original,"reviews":o.reviews});
                     let text = serde_json::to_string_pretty(&history).unwrap_or_default();
                     code(ui, id.with("reviews"), &text, None);
                 });
             }
-            disclosure(ui, ("metadata", id), "Response metadata", |ui| {
+            let name = ("Response metadata", Topic::Evidence);
+            disclosure(ui, ("metadata", id), name, |ui| {
                 selectable(ui, |ui| {
                     for row in display::metadata(&o.response) {
                         ui.label(words(row, Weight::Regular, size::BODY, c.secondary));
@@ -860,4 +888,18 @@ impl<'a> Side<'a> {
             });
         });
     }
+}
+
+/// The name and the reason of a grade for people. Records keep the wording of
+/// the grader, which names its method.
+fn plain_words(rule: &Criterion) -> (&str, &str) {
+    if rule.name != "BBEH v1 final answer" {
+        return (&rule.name, &rule.explanation);
+    }
+    let reason = if rule.awarded == rule.maximum {
+        "The final answer is the expected one."
+    } else {
+        "The final answer is not the expected one."
+    };
+    ("Final answer", reason)
 }

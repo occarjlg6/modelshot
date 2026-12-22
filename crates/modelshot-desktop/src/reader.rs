@@ -3,13 +3,16 @@
 //! Text is shown exactly as recorded. It wraps inside its block, can be
 //! selected or copied whole, and long content opens on request.
 use crate::diff::Line;
+use crate::find;
 use crate::icons::{self, Icon};
 use crate::style::*;
 use crate::widgets::*;
 use eframe::egui::{
     self, Color32, Id, Margin, Rect, Role, Sense, Stroke, TextFormat, Ui, WidgetInfo,
-    text::LayoutJob, vec2,
+    text::{CCursor, LayoutJob},
+    vec2,
 };
+use std::ops::Range;
 
 const PREVIEW_LINES: usize = 18;
 const PREVIEW_BYTES: usize = 2400;
@@ -97,6 +100,38 @@ fn layout(text: &str, marks: Option<&[Line]>, font: egui::FontId, c: &Palette) -
     job
 }
 
+/// Tint the words that a search led to, over whatever is behind them.
+fn tint(job: &mut LayoutJob, found: &[Range<usize>], color: Color32) {
+    let mut sections = Vec::with_capacity(job.sections.len() + 2 * found.len());
+    for section in std::mem::take(&mut job.sections) {
+        let whole = section.byte_range.start.0..section.byte_range.end.0;
+        let mut at = whole.start;
+        let mut piece = |from: usize, to: usize, marked: bool| {
+            if from < to {
+                let mut part = section.clone();
+                part.byte_range = from.into()..to.into();
+                if from > whole.start {
+                    part.leading_space = 0.;
+                }
+                if marked {
+                    part.format.background = part.format.background.blend(color);
+                }
+                sections.push(part);
+            }
+        };
+        for range in found {
+            let (start, end) = (range.start.max(at), range.end.min(whole.end));
+            if start < end {
+                piece(at, start, false);
+                piece(start, end, true);
+                at = end;
+            }
+        }
+        piece(at, whole.end, false);
+    }
+    job.sections = sections;
+}
+
 /// Evidence without a name of its own. `marks` tints lines, and the words in
 /// them, that differ from the answer beside it.
 pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
@@ -104,19 +139,28 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
     let lines = text.lines().count();
     let long = lines > PREVIEW_LINES + 6 || text.len() > PREVIEW_BYTES + 800;
     let mut expanded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    let shown = if long && !expanded {
-        let mut end = text
+    let mut end = text.len();
+    if long {
+        end = text
             .match_indices('\n')
             .nth(PREVIEW_LINES - 1)
-            .map_or(text.len(), |(i, _)| i)
+            .map_or(end, |(i, _)| i)
             .min(PREVIEW_BYTES);
         while !text.is_char_boundary(end) {
             end -= 1;
         }
-        &text[..end]
-    } else {
-        text
-    };
+    }
+    let found = find::found(ui, text);
+    if !expanded
+        && found
+            .as_ref()
+            .is_some_and(|(ranges, _)| ranges[0].end > end)
+    {
+        // The search led to a part that a preview leaves out.
+        expanded = true;
+        ui.data_mut(|d| d.insert_temp(id, true));
+    }
+    let shown = if expanded { text } else { &text[..end] };
     egui::Frame::new()
         .fill(c.sunken)
         .stroke(Stroke::new(1.0_f32, c.line))
@@ -130,10 +174,22 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
             }
             let font = egui::TextStyle::Monospace.resolve(ui.style());
             let bounds = ui.max_rect();
-            let (origin, galley, response) = egui::Label::new(layout(shown, marks, font, c))
+            let mut job = layout(shown, marks, font, c);
+            if let Some((ranges, strength)) = &found {
+                tint(&mut job, ranges, c.found_words.gamma_multiply(*strength));
+            }
+            let (origin, galley, response) = egui::Label::new(job)
                 .wrap()
                 .selectable(true)
                 .layout_in_ui(ui);
+            if let Some((ranges, _)) = &found {
+                let letters = |at: usize| shown[..at].chars().count();
+                let place = |at| galley.pos_from_cursor(CCursor::new(letters(at)));
+                let first = &ranges[0];
+                let start = place(first.start);
+                let end = place(first.end.min(shown.len()));
+                find::reach_words(ui, start.union(end).translate(origin.to_vec2()));
+            }
             if let Some(marks) = marks
                 && ui.is_rect_visible(response.rect)
             {
@@ -166,13 +222,20 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                 );
             }
             if long {
-                let label = if expanded {
+                let below = marks.is_some_and(|marks| {
+                    let seen = shown.lines().count();
+                    marks.iter().skip(seen).any(|line| line.changed)
+                });
+                let mut label = if expanded {
                     "Show less".to_owned()
                 } else if lines > PREVIEW_LINES {
                     format!("Show all {lines} lines")
                 } else {
                     "Show the whole text".to_owned()
                 };
+                if below {
+                    label.push_str("  ·  more differences below");
+                }
                 if ui
                     .link(words(label, Weight::Medium, size::SMALL, c.accent))
                     .clicked()

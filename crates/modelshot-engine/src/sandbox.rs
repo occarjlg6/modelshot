@@ -40,7 +40,7 @@ impl Sandbox {
         if !requested {
             return Self {
                 target: None,
-                disabled_reason: "Code execution disabled. Opt in with --execute-code on a supported Docker host.",
+                disabled_reason: "Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.",
             };
         }
         let target = local_host().ok().and_then(|host| {

@@ -11,4 +11,5 @@ workspace = true
 clap = { version = "4", features = ["derive"] }
 modelshot-core = { path = "../modelshot-core" }
 modelshot-engine = { path = "../modelshot-engine" }
+modelshot-guide = { path = "../modelshot-guide" }
 serde_json = "1"

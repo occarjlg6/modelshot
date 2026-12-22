@@ -5,10 +5,12 @@
 //! All numbers come from `modelshot_core::analysis`. Nothing here computes a
 //! score.
 use super::*;
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
-use crate::view::{Filter, View};
+use crate::view::{Filter, Row, View};
 use eframe::egui::{
-    self, Align, Id, IntoAtoms, Layout, Margin, Response, Role, Sense, Ui, WidgetInfo, pos2, vec2,
+    self, Align, Id, IntoAtoms, Layout, Margin, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2,
+    vec2,
 };
 use modelshot_core::bench::Plan;
 use modelshot_engine::storage::utc;
@@ -31,8 +33,8 @@ pub(super) struct Reading {
     pub selected: Option<(String, u8)>,
     /// Bring the selection into view in the list on the next frame.
     pub reveal: bool,
-    /// Room the reader gave the list, once it was changed by hand.
-    pub list_width: Option<f32>,
+    /// The panel with both snapshots of a comparison is open.
+    pub choosing: bool,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<crate::diff::Diff>)>,
 }
@@ -55,6 +57,38 @@ impl Reading {
 }
 
 impl App {
+    /// Go to a list of answers, or to one of them. A search typed earlier
+    /// must not hide what was asked for.
+    pub(super) fn read(&mut self, filter: Option<Filter>, selected: Option<(String, u8)>) {
+        self.filter.clear();
+        self.reading.open(filter, selected);
+    }
+
+    /// Show the snapshot that a review was saved to, where the reviewer left
+    /// the last one. When its answer has left the list, the next one opens.
+    pub(super) fn resume(&mut self, saved: Arc<Opened>, (task, attempt): (String, u8)) {
+        let alone = self.page == Page::Inspect;
+        let filter = self.reading.filter.filter(|_| alone);
+        let search = std::mem::take(&mut self.filter);
+        self.set_current(saved);
+        self.filter = search;
+        self.reading.open(filter.or(Some(Filter::All)), None);
+        let Some(view) = self.view() else { return };
+        let key = |row: &Row| (row.id.clone(), row.attempt);
+        let at = view
+            .rows
+            .iter()
+            .find(|row| key(row) == (task.clone(), attempt))
+            .map(|row| row.index);
+        let shown = view.listed(self.reading.filter.unwrap_or(Filter::All), &self.filter);
+        let next = shown
+            .iter()
+            .find(|row| Some(row.index) >= at)
+            .or(shown.last());
+        self.reading.selected = next.map(|row| key(row));
+        self.reading.reveal = true;
+    }
+
     /// Everything the open snapshot, or pair, shows about its answers.
     pub(super) fn view(&mut self) -> Option<Arc<View>> {
         let current = self.current.clone()?;
@@ -87,7 +121,7 @@ impl App {
                         "No snapshot is open",
                         "Choose one in Snapshots, or open a snapshot file from Tools.",
                     );
-                    if way_out(ui, "Show snapshots") {
+                    if help::about(ui, Topic::Snapshots, |ui| way_out(ui, "Show snapshots")) {
                         self.navigate(Page::Snapshots);
                     }
                 }
@@ -154,6 +188,8 @@ impl App {
         self.review.is_some()
             || self.picker.is_some()
             || self.shell.covers()
+            || self.book_covers(ctx)
+            || self.reading.choosing
             || egui::Popup::is_any_open(ctx)
     }
 
@@ -186,12 +222,14 @@ impl App {
         egui::Frame::new().inner_margin(frame).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.;
             let mut report = (self.redact, self.include_history);
+            let mut choosing = self.reading.choosing && comparing;
             let (chosen, wanted) = egui::Sides::new().height(42.).shrink_left().show(
                 ui,
-                |ui| self.identity(ui, current),
+                |ui| self.identity(ui, current, &mut choosing),
                 |ui| self.result_actions(ui, current, &mut report),
             );
             (self.redact, self.include_history) = report;
+            self.reading.choosing = choosing;
             if let Some(action) = chosen.or(wanted) {
                 self.action = Some(action);
             }
@@ -199,26 +237,32 @@ impl App {
                 ui,
                 |ui| {
                     if let Some(view) = view {
+                        // Without a change the number would read as no answers.
                         let listed = if view.pair() {
-                            view.count(Filter::Changed)
+                            Some(view.count(Filter::Changed)).filter(|n| *n > 0)
                         } else {
-                            view.rows.len()
+                            Some(view.rows.len())
                         };
                         let last = if comparing { "Analysis" } else { "Details" };
-                        tabs(
-                            ui,
-                            &mut self.reading.tab,
-                            40.,
-                            &[
-                                (Tab::Overview, "Overview", None),
-                                (Tab::Answers, "Answers", Some(listed)),
-                                (Tab::Details, last, None),
-                            ],
-                        );
+                        let choices = [
+                            (Tab::Overview, "Overview", None),
+                            (Tab::Answers, "Answers", listed),
+                            (Tab::Details, last, None),
+                        ];
+                        let names = help::about(ui, Topic::Results, |ui| {
+                            tabs(ui, &mut self.reading.tab, 40., &choices);
+                            ui.min_rect()
+                        });
+                        // Level with the names, which stand lower than the row.
+                        let side = vec2(help::SIDE, help::SIDE);
+                        let (_, mut mark) = ui.allocate_space(side);
+                        mark =
+                            Rect::from_center_size(pos2(mark.center().x, names.center().y), side);
+                        help::sign_in(ui, mark, Topic::Results);
                     }
                 },
                 |ui| {
-                    ui.push_id("scope", |ui| {
+                    let scope = ui.push_id("scope", |ui| {
                         segmented(
                             ui,
                             &mut self.page,
@@ -228,6 +272,7 @@ impl App {
                             ],
                         );
                     });
+                    scope.response.about(ui, Topic::Compare);
                 },
             );
         });
@@ -235,7 +280,7 @@ impl App {
 
     /// What is open. In a comparison the name is also the way to change
     /// either snapshot.
-    fn identity(&self, ui: &mut Ui, current: &Arc<Opened>) -> Option<Action> {
+    fn identity(&self, ui: &mut Ui, current: &Arc<Opened>, choosing: &mut bool) -> Option<Action> {
         let mut action = None;
         let pair = self
             .baseline
@@ -247,9 +292,12 @@ impl App {
             let meaning = "Scripted answers. They say nothing about a real model.";
             tags.push(("Simulated", Tone::Neutral, meaning));
         }
-        if entries.clone().any(|o| o.entry.partial()) {
+        if entries.clone().any(|o| o.entry.gaps()) {
             let meaning = "Some planned answers are missing or ungraded.";
             tags.push(("Partial", Tone::Warn, meaning));
+        } else if entries.clone().any(|o| o.entry.partial()) {
+            let meaning = "Put together from an interrupted run, with every answer graded. Trends leave it out.";
+            tags.push(("Recovered", Tone::Neutral, meaning));
         }
         // The name and the time get all the room the tags leave.
         let gap = ui.spacing().item_spacing.x;
@@ -259,14 +307,14 @@ impl App {
             Some(base) => {
                 let (a, b) = (&base.entry, &current.entry);
                 let name = if a.model == b.model {
-                    b.model.clone()
+                    model_name(b).to_owned()
                 } else {
-                    format!("{} → {}", a.model, b.model)
+                    format!("{} → {}", model_name(a), model_name(b))
                 };
                 (name, between(a.time_ms, b.time_ms))
             }
             None => (
-                current.entry.model.clone(),
+                model_name(&current.entry).to_owned(),
                 format!(
                     "{}  ·  {}",
                     provider_name(&current.entry.provider),
@@ -274,17 +322,35 @@ impl App {
                 ),
             ),
         };
-        let response = nameplate(ui, &name, &detail, pair.is_some(), room);
+        let topic = if pair.is_some() {
+            Topic::Compare
+        } else {
+            Topic::Results
+        };
+        let response = nameplate(ui, &name, &detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
-            egui::Popup::from_toggle_button_response(&response)
+            if response.clicked() {
+                *choosing = !*choosing;
+            }
+            // Its lists are popups too, and egui remembers only one popup at
+            // a time. So this panel keeps its own state, and a click that
+            // closes one of its lists leaves the panel open.
+            let closes = if egui::Popup::is_any_open(ui.ctx()) {
+                egui::PopupCloseBehavior::IgnoreClicks
+            } else {
+                egui::PopupCloseBehavior::CloseOnClickOutside
+            };
+            egui::Popup::from_response(&response)
+                .open_bool(choosing)
                 .align(egui::RectAlign::BOTTOM_START)
                 .gap(4.)
-                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .close_behavior(closes)
                 .show(|ui| {
                     egui::Frame::new().inner_margin(10).show(ui, |ui| {
                         ui.set_width(430.);
                         ui.with_layout(Layout::top_down(Align::Min), |ui| {
                             action = self.choose_pair(ui);
+                            help::explains(ui, ui.min_rect(), Topic::Compare);
                         });
                         if action.is_some() {
                             ui.close();
@@ -300,7 +366,9 @@ impl App {
             response.on_hover_text(format!("{name}\n{}", utc(current.entry.time_ms)));
         }
         for (name, tone, meaning) in tags {
-            tag(ui, name, tone).on_hover_text(meaning);
+            tag(ui, name, tone)
+                .about(ui, Topic::Tags)
+                .on_hover_text(meaning);
         }
         action
     }
@@ -313,23 +381,26 @@ impl App {
     ) -> Option<Action> {
         let mut action = None;
         ui.spacing_mut().item_spacing.x = 7.;
-        if current.study().is_some()
-            && Push::new(Look::Secondary, "Recheck")
+        if current.study().is_some() {
+            let recheck = Push::new(Look::Secondary, "Recheck")
                 .icon(Icon::Recheck)
                 .show(ui)
+                .about(ui, Topic::Recheck)
                 .on_hover_text(
                     "Ask the same questions again and compare the answers with this snapshot.",
-                )
-                .clicked()
-        {
-            action = Some(Action::Recheck);
+                );
+            guide::mark(ui, Anchor::Recheck, recheck.rect);
+            if recheck.clicked() {
+                action = Some(Action::Recheck);
+            }
         }
         let legacy_pair = self.baseline.as_ref().is_some_and(|o| o.study().is_none())
             && current.study().is_none();
         if self.page == Page::Inspect || self.comparison.is_some() || legacy_pair {
             let export = Push::new(Look::Secondary, "Export report")
                 .icon(Icon::Export)
-                .show(ui);
+                .show(ui)
+                .about(ui, Topic::Export);
             // A plain popup, not a menu: menus draw their controls without
             // frames, which would hide the checkboxes.
             egui::Popup::from_toggle_button_response(&export)
@@ -357,8 +428,12 @@ impl App {
                 Icon::BaselineSet,
                 "This snapshot is the baseline. New comparisons start from it.",
                 true,
-            );
-        } else if icon_button(ui, Icon::Baseline, "Pin this snapshot as the baseline").clicked() {
+            )
+            .about(ui, Topic::Baseline);
+        } else if icon_button(ui, Icon::Baseline, "Pin this snapshot as the baseline")
+            .about(ui, Topic::Baseline)
+            .clicked()
+        {
             action = Some(Action::Pin(current.entry.path.clone()));
         }
         action
@@ -368,14 +443,12 @@ impl App {
     fn export_controls(&self, ui: &mut Ui, (redact, history): &mut (bool, bool)) -> bool {
         let comparison = self.page == Page::Compare;
         ui.spacing_mut().item_spacing.y = 9.;
-        heading(
-            ui,
-            if comparison {
-                "Comparison report"
-            } else {
-                "Snapshot report"
-            },
-        );
+        let name = if comparison {
+            "Comparison report"
+        } else {
+            "Snapshot report"
+        };
+        headed(ui, name, Topic::Export);
         segmented(
             ui,
             redact,
@@ -396,12 +469,20 @@ impl App {
                 Tone::Warn,
                 "Full reports contain private prompts, responses, settings and review evidence.",
             );
-            ui.checkbox(history, "Include history");
+            let points = self
+                .current
+                .as_ref()
+                .map_or(0, |o| o.entry.trend(&self.history.entries).count());
+            ui.add_enabled(points > 1, egui::Checkbox::new(history, "Include history"));
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.;
                 hint(
                     ui,
-                    "History adds trend values only. It does not add other snapshots’ answers.",
+                    if points > 1 {
+                        "History adds trend values only. It does not add other snapshots’ answers."
+                    } else {
+                        "There is no history to add yet. It needs two complete snapshots of the same questions and settings."
+                    },
                 );
             });
         }
@@ -414,7 +495,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 2.;
                     line(ui, 18., |ui| {
                         ui.label(words(role, Weight::Regular, size::BODY, c.muted));
-                        let name = words(&entry.model, Weight::Medium, size::BODY, c.ink);
+                        let name = words(model_name(entry), Weight::Medium, size::BODY, c.ink);
                         ui.add(egui::Label::new(name).truncate());
                     });
                     small(ui, format!("{}  ·  {id}", when(entry.time_ms)));
@@ -439,6 +520,7 @@ impl App {
             .width(ui.available_width())
             .show(ui)
             .clicked();
+        help::explains(ui, ui.min_rect(), Topic::Export);
         if wanted {
             ui.close();
         }
@@ -461,11 +543,16 @@ impl App {
             ui.horizontal(|ui| {
                 // Two pieces, because only the first one is shortened. The
                 // time that tells two runs of one model apart always stays.
+                // Only runs of the same questions can be compared.
+                let name = |e: &Entry| match &e.benchmark {
+                    Some(benchmark) => format!("{}  ·  {benchmark}", model_name(e)),
+                    None => model_name(e).to_owned(),
+                };
                 let moment = |e: &Entry| {
                     let mark = if e.simulated { "  ·  Simulated" } else { "" };
                     format!("·  {}{mark}", when(e.time_ms))
                 };
-                let label = |e: &Entry| (e.model.clone(), moment(e)).into_atoms();
+                let label = |e: &Entry| (name(e), moment(e)).into_atoms();
                 // A picker shortens its text to the room around it, whatever
                 // its own width is, so it gets a room of that width.
                 let room = ui.available_width() - CONTROL - 8.;
@@ -489,7 +576,7 @@ impl App {
                             // the room. After that the names are shortened.
                             let font = egui::TextStyle::Button.resolve(ui.style());
                             let widest = entries.iter().map(|e| {
-                                let text = format!("{}  {}", e.model, moment(e));
+                                let text = format!("{}  {}", name(e), moment(e));
                                 truncated(ui, &text, font.clone(), c.ink, f32::INFINITY)
                                     .size()
                                     .x
@@ -508,6 +595,7 @@ impl App {
                                     });
                                 }
                             }
+                            help::explains(ui, ui.min_rect(), Topic::Compare);
                         });
                 });
                 let name = format!("Choose {} file…", role.to_lowercase());
@@ -536,7 +624,10 @@ impl App {
     /// The comparison page before there is a comparison to show.
     fn choose_page(&mut self, ui: &mut Ui) {
         ui.add_space(space::S);
-        headline(ui, "Compare snapshots");
+        line(ui, 32., |ui| {
+            headline(ui, "Compare snapshots");
+            help::sign(ui, Topic::Compare);
+        });
         hint(
             ui,
             "Choose two snapshots of the same benchmark. Recheck a saved snapshot to repeat its questions.",
@@ -544,11 +635,10 @@ impl App {
         ui.add_space(space::S);
         ui.scope(|ui| {
             ui.set_max_width(520_f32.min(ui.available_width()));
-            card(ui, |ui| {
-                if let Some(action) = self.choose_pair(ui) {
-                    self.action = Some(action);
-                }
-            });
+            let choose = |ui: &mut Ui| card(ui, |ui| self.choose_pair(ui));
+            if let Some(action) = help::about(ui, Topic::Compare, choose) {
+                self.action = Some(action);
+            }
             let (Some(a), Some(b)) = (&self.baseline, &self.current) else {
                 return;
             };
@@ -592,33 +682,41 @@ impl App {
             ui,
             "Written by the first version of Modelshot. It has no Replay and Fresh scores, and it can be read and exported but not rechecked.",
         );
-        for (i, e) in answers.iter().enumerate() {
-            card(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 10.;
-                line(ui, 22., |ui| {
-                    let sign = if full(e) { Sign::Full } else { Sign::Below };
-                    mark_sized(ui, sign, 20.);
-                    ui.label(words(&e.challenge.id, Weight::Semibold, size::BODY, c.ink));
-                    small(ui, format!("{}/{}", e.score.awarded, e.score.maximum));
+        help::about(ui, Topic::Evidence, |ui| {
+            for (i, e) in answers.iter().enumerate() {
+                card(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 10.;
+                    line(ui, 22., |ui| {
+                        let sign = if full(e) { Sign::Full } else { Sign::Below };
+                        mark_sized(ui, sign, 20.);
+                        ui.label(words(&e.challenge.id, Weight::Semibold, size::BODY, c.ink));
+                        small(ui, format!("{}/{}", e.score.awarded, e.score.maximum));
+                    });
+                    let id = Id::unique(("legacy", &row.id, i));
+                    let challenge = &e.challenge;
+                    reader::passage(ui, id.with("question"), "Question", &challenge.prompt, None);
+                    let wide = ui.available_width() >= 560.;
+                    beside(ui, if wide { 2 } else { 1 }, 16., |ui, side| {
+                        if side == 0 {
+                            let name = "Expected answer";
+                            reader::passage(
+                                ui,
+                                id.with("expected"),
+                                name,
+                                &challenge.expected,
+                                None,
+                            );
+                        }
+                        if side == 1 || !wide {
+                            let name = "Model response";
+                            reader::passage(ui, id.with("actual"), name, &e.raw_response, None);
+                        }
+                    });
+                    hint(ui, &challenge.rationale);
                 });
-                let id = Id::unique(("legacy", &row.id, i));
-                let challenge = &e.challenge;
-                reader::passage(ui, id.with("question"), "Question", &challenge.prompt, None);
-                let wide = ui.available_width() >= 560.;
-                beside(ui, if wide { 2 } else { 1 }, 16., |ui, side| {
-                    if side == 0 {
-                        let name = "Expected answer";
-                        reader::passage(ui, id.with("expected"), name, &challenge.expected, None);
-                    }
-                    if side == 1 || !wide {
-                        let name = "Model response";
-                        reader::passage(ui, id.with("actual"), name, &e.raw_response, None);
-                    }
-                });
-                hint(ui, &challenge.rationale);
-            });
-        }
-        section(ui, "Record");
+            }
+        });
+        section(ui, ("Record", Topic::Record));
         stats::facts(
             ui,
             &[

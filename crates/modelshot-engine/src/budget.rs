@@ -14,13 +14,33 @@ pub struct Estimate {
     pub max_output_tokens: u64,
 }
 
-pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
+/// Whether requests can be made with these settings. A saved model may hold
+/// more than a provider takes, so this is not part of its own validation.
+pub fn sendable(m: &Model) -> Result<(), Error> {
     m.validate()?;
     if m.provider.remote() || m.provider.local() {
         super::provider::endpoint(m)?;
     }
+    // Other providers take values up to 2. This one answers with an error.
+    if m.provider == Provider::Anthropic && m.temperature.is_some_and(|t| t > 1.0) {
+        return Err(modelshot_core::study::Error::Settings(
+            "Anthropic accepts a temperature between 0 and 1",
+        )
+        .into());
+    }
+    Ok(())
+}
+
+pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
+    sendable(m)?;
     let mut result = Estimate::default();
-    let times = u64::from(plan.repeats) * (1 + u64::from(m.retries));
+    // With a spending stop nothing is retried, so its charge is known first.
+    let retries = if m.stop_at_usd.is_some() {
+        0
+    } else {
+        m.retries
+    };
+    let times = u64::from(plan.repeats) * (1 + u64::from(retries));
     for task in &plan.tasks {
         let bytes = task.prompt.len() + m.system_prompt.as_deref().map_or(0, str::len);
         result.max_requests += times;
@@ -218,4 +238,18 @@ fn preview_counts_reachable_tasks_separately_from_repeated_attempts() {
             .coverage(&p)
             .contains("7/12 tasks (6 Replay + 1 Fresh), 13/24 attempts")
     );
+}
+
+#[test]
+fn anthropic_refuses_a_temperature_that_its_interface_does_not_take() {
+    let mut m = Model::new(Provider::Anthropic, "synthetic".into());
+    m.temperature = Some(1.0);
+    assert!(sendable(&m).is_ok());
+    m.temperature = Some(1.5);
+    let refused = sendable(&m).unwrap_err().to_string();
+    assert!(refused.contains("between 0 and 1"), "{refused}");
+    // A saved record keeps the value it was made with.
+    assert!(m.validate().is_ok());
+    m.provider = Provider::Openai;
+    assert!(sendable(&m).is_ok());
 }

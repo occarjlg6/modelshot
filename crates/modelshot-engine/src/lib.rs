@@ -2,24 +2,31 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 mod budget;
+pub mod catalog;
 pub mod checkpoint;
 pub mod display;
+pub mod interface;
 pub mod manual;
+pub mod model_list;
 mod privacy;
 mod provider;
 pub mod report;
 pub mod sandbox;
+pub mod saved;
 pub mod schedule;
 pub mod storage;
 
-pub use budget::{Estimate, billing_note, estimate};
+pub use budget::{Estimate, billing_note, estimate, sendable};
 use modelshot_core::{
     bench::{Plan, Rubric, Track},
     study::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::{SessionKey, check as ensure_private};
+pub use privacy::{
+    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner,
+    unusable_in_environment,
+};
 use provider::ClientSession;
 use std::path::{Path, PathBuf};
 
@@ -43,10 +50,24 @@ pub enum Error {
         "cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults"
     )]
     Preferences,
+    #[error(
+        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it"
+    )]
+    SavedFile,
+    #[error("{0}")]
+    Saved(&'static str),
     #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
     Reset(PathBuf),
-    #[error("invalid interval or run limits. Remote schedules need a finite run count.")]
+    #[error("a schedule needs at least one run, and a finite number of runs for a hosted provider")]
     Schedule,
+    #[error(
+        "invalid interval. Use a whole number and a unit, such as 30m, 6h or 1d, from 1s to 365d. The units are s, m, h, d and w"
+    )]
+    Interval,
+    #[error(
+        "this file uses the first snapshot format. It has one grading method and compares only with files of the same format"
+    )]
+    FirstFormat,
     #[error(transparent)]
     Legacy(#[from] modelshot_core::Error),
     #[error(transparent)]
@@ -61,6 +82,8 @@ pub enum Error {
     MissingKey(&'static str),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
+    #[error(transparent)]
+    ModelList(#[from] model_list::Trouble),
     #[error("could not initialize a verified HTTPS client")]
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]
@@ -85,6 +108,14 @@ pub enum Error {
     Judge,
     #[error("invalid simulation or provider settings")]
     Options,
+    #[error("could not read the marketplace. {0}")]
+    Marketplace(&'static str),
+    #[error(
+        "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
+    )]
+    MarketplaceSource,
+    #[error("this benchmark cannot be used: {0}")]
+    Listing(#[from] modelshot_core::listing::Rejected),
 }
 
 /// Ephemeral permissions are never read from imported files.
@@ -94,9 +125,8 @@ pub struct Permissions {
     pub execute_code: bool,
 }
 
-/// Errors may include field names, but never arbitrary JSON values or raw text.
-fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
-    let bytes = study::read_bounded(path, limit).map_err(|e| {
+fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
+    study::read_bounded(path, limit).map_err(|e| {
         let detail = match e {
             study::Error::TooLarge => {
                 format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
@@ -105,7 +135,12 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
             _ => e.to_string(),
         };
         Error::Input(path.into(), detail)
-    })?;
+    })
+}
+
+/// Errors may include field names, but never arbitrary JSON values or raw text.
+fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
+    let bytes = read_file(path, limit)?;
     serde_json::from_slice(&bytes).map_err(|e| {
         let text = e.to_string();
         let kind = ["unknown field", "missing field", "duplicate field"]
@@ -300,7 +335,7 @@ impl Capture {
                     _ => http
                         .as_mut()
                         .ok_or(Error::InvalidModel)?
-                        .complete(&task.prompt)?,
+                        .complete(&task.prompt, &cancelled)?,
                 };
                 response.validate(&model)?;
                 let execution = match (&task.rubric, response.status, &response.raw) {
@@ -364,6 +399,73 @@ pub fn no_completions(record: &Record) -> bool {
             .any(|o| o.response.status == Status::Complete)
 }
 
+/// Whether the provider said that the key itself is wrong. HTTP 403 can also
+/// mean that a good key may not use this model.
+pub fn key_refused(record: &Record) -> bool {
+    let run = record.run();
+    run.model.provider.remote()
+        && run.observations.iter().any(|o| {
+            let reason = o.response.finish_reason.as_deref().unwrap_or_default();
+            o.response.status == Status::ProviderError
+                && reason != "HTTP 403"
+                && provider::KEY_REFUSED.contains(&reason)
+        })
+}
+
+/// What stopped a capture that has no completed answer, and what to check.
+/// The first request that failed says it. Those after it were often not sent.
+pub fn failure(record: &Record) -> Option<String> {
+    if !no_completions(record) {
+        return None;
+    }
+    let run = record.run();
+    let remote = run.model.provider.remote();
+    let sent = |r: &&Response| {
+        !matches!(
+            r.status,
+            Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
+        )
+    };
+    let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    // The recorded reason is "HTTP 404" for an answer that was an error.
+    let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
+    let why = match first.status {
+        Status::Truncated => {
+            "The answers were cut off at the output token cap. Raise it to give the model room."
+                .into()
+        }
+        Status::Refused => "The provider reported a refusal instead of an answer.".into(),
+        Status::RateLimited => {
+            "The provider turned the request away because of its rate limit. Wait, or check the quota of the account."
+                .into()
+        }
+        Status::Timeout => {
+            "The model did not answer in time. Check the server, or allow a longer timeout.".into()
+        }
+        Status::TransportError if remote => {
+            "The provider could not be reached. Check the connection.".into()
+        }
+        Status::TransportError => {
+            "The local server did not answer. Check that it is running and its address.".into()
+        }
+        Status::ProviderError if provider::KEY_REFUSED.contains(&http) => {
+            format!("The provider did not accept the API key ({http}).")
+        }
+        Status::ProviderError if http == "HTTP 404" => {
+            format!("The model or the address was not found ({http}). Check the model identifier.")
+        }
+        Status::ProviderError => format!("The provider returned an error ({http})."),
+        Status::CredentialBlocked => {
+            "The reply repeated a credential, so it was discarded.".into()
+        }
+        Status::UnknownFinish => {
+            "The provider did not confirm that its answer was complete.".into()
+        }
+        _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
+    };
+    Some(format!("No answer could be graded. {why}"))
+}
+
 /// A judge is a separate, explicitly authorized request. Store the exact
 /// question, candidate evidence, rubric, settings and structured verdict.
 pub fn judge(
@@ -382,7 +484,7 @@ pub fn judge(
     }
     ensure_private(record.run())?;
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
-    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt)?;
+    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt, &|| false)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

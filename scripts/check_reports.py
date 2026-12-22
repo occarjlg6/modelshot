@@ -1,6 +1,7 @@
 """Optional end-to-end report test with Playwright, Chromium and offline mock captures."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,8 @@ def exercise(page, folder, width):
     assert page.locator("#skill").input_value() and page.locator(".item").count() == 1
     open_report("pair.html")
     assert {"Regressed", "Improved", "Newly ungraded"} <= set(options())
+    times = page.locator("#subtitle").inner_text()
+    assert len(re.findall(r"T[0-9:.]+Z", times)) == 2 and "→" in times, times
     page.select_option("#outcome", "Regressed")
     assert page.locator(".item").count() == 2
     page.locator(".item summary").first.click()

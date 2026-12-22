@@ -52,7 +52,7 @@ JSON records are authoritative. Preferences and snapshots live under the current
 
 ## ADR 013 — Foreground interval scheduling
 
-The CLI or desktop process owns a monotonic timer. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.
+The CLI or desktop process owns a monotonic timer. That clock stands still while Linux and macOS sleep, so the calendar supplies the time asleep, and a daily run stays daily. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.
 
 ## ADR 014 — One native desktop client, one engine
 
@@ -137,11 +137,11 @@ Use a typed manifest on the existing data pack. A fixed collection has literal R
 
 ## ADR 034 — Scope credentials to operations
 
-Use a provider-bound key outside the model, settings and capture types. Clear the desktop input on dispatch. A worker and an optional schedule can share the same in-memory buffer. The last owner zeroizes the buffer on drop. Clear the password field undo stack and retain environment fallback. An OS vault would need a separate explicit opt-in, service identity, account deletion, locked-session handling and tested Keychain, Windows Credential Manager and Secret Service backends. Version 0.3.0 provides transient entry without persistence. Never fall back to plaintext preferences.
+Use a provider-bound key outside the model, settings and capture types. Clear the desktop input on dispatch. A worker and an optional schedule can share the same in-memory buffer. The last owner zeroizes the buffer on drop. Clear the password field undo stack and retain environment fallback. An OS vault would need a separate explicit opt-in, service identity, account deletion, locked-session handling and tested Keychain, Windows Credential Manager and Secret Service backends. Version 0.3.0 provides transient entry without persistence. Never fall back to plaintext preferences. ADR 044 and ADR 045 replace what this says about clearing the input and about an OS vault.
 
 ## ADR 035 — Separate choosing a benchmark from sending requests
 
-The desktop starts with the local snapshot list or two first-run actions. A new run asks for provider, model and benchmark. Optional controls expand in place. Hosted and loopback requests go through a separate review showing request limits, coverage, destination and billing availability. A paid schedule has its own review. Navigating away clears the temporary key and permissions.
+The desktop starts with the local snapshot list or two first-run actions. A new run asks for provider, model and benchmark. Optional controls expand in place. Hosted and loopback requests go through a separate review showing request limits, coverage, destination and billing availability. A paid schedule has its own review. Navigating away clears the temporary key and permissions. ADR 044 lets the key stay.
 
 The editor lends the reviewed plan for display and moves that same plan to the worker on capture. Rechecks use a separate editor while the independent draft stays in memory without credentials. A comparison pin alone never imports settings into the form. Results initially emphasize changed Replay grades and availability. Full evidence, method differences and analysis remain inspectable. The arrangement leaves both snapshot schemas and the shared scoring engine unchanged.
 
@@ -151,4 +151,110 @@ A desktop page can compile, pass its logic tests and still cut a date or cover a
 
 Paint the rare states as well as the usual ones. The first set held 35 screens that ordinary use reaches. Adding 42 that it seldom reaches found overlapping columns, a note wider than its card and a form that reported a wrong setting only on the next page. Build their records with the constructors that verify a snapshot, so the tests show states that can exist and send nothing.
 
-The default fonts of the toolkit have a single weight, which left size and color as the only ways to show importance. Bundle the variable Inter font, 843 KiB, under the SIL Open Font License 1.1 after the owner's approval. One file supplies every weight and the build adds no crate. Its license travels with the source and opens inside the application. Leave the AccessKit bridge off for now. It would add 54 packages to the lockfile for a feature nobody has tested on the three platforms. The custom controls already report the role, name and state that the bridge reads. The chosen theme stays in memory because the shared preferences are a contract with the CLI.
+The default fonts of the toolkit have a single weight, which left size and color as the only ways to show importance. Bundle the variable Inter font, 843 KiB, under the SIL Open Font License 1.1 after the owner's approval. One file supplies every weight and the build adds no crate. Its license travels with the source and opens inside the application. Leave the AccessKit bridge off for now. It would add 54 packages to the lockfile, or 43 since ADR 045, for a feature nobody has tested on the three platforms. The custom controls already report the role, name and state that the bridge reads. The chosen theme stays in memory because the shared preferences are a contract with the CLI.
+
+## ADR 037 — Keep interface settings apart and help before asking
+
+The first people to try the desktop on Linux had to enlarge the text at every start, met an editor full of format terms and found no explanation of the screens.
+
+**A separate file.** `interface.json` holds the size of text, theme, sidebar, first page, motion, window size and what the person has seen of the introduction. The shared `preferences.json` describes captures, refuses unknown fields and is a contract with the CLI. Adding interface values there would break older clients and mix two reasons to change. A missing or damaged interface file gives the defaults and never stops the app, and unknown fields are ignored, because nothing in it is evidence. A window writes only the values that it changed, so two open windows do not undo each other. It never holds a permission, a key or a model.
+
+**Scale everything, not the font.** One zoom factor enlarges text, controls and spacing together, so the layout that the tests check at one size stays valid at the others. The smallest window a page supports is counted in those enlarged points. The first size comes from the height of the display, since a display with more points shows smaller letters. Someone who picks a size keeps it on every display.
+
+**A draft is not the file.** The editor used to show the fields of the file format. A `Draft` now holds what a person writes, and turns it into a benchmark with the identifiers, version and explanations that the format needs. It reports every gap by its place instead of the first refusal of the validator. The core validates the result as before, so the file format and its digest did not change. The price is a second representation that has to be kept equal in meaning, which the tests check by opening, saving and comparing existing benchmarks.
+
+**A tour over the real screens.** The eight steps point at a real simulated comparison and at the real form. Pictures or a separate help screen would age apart from the interface. A page calls `guide::mark` where it draws something the tour explains. Without that call the step has nothing to point at, and a test fails. The tour runs the offline example and gives back whatever was open. It grants no permission and never starts a run.
+
+**One question before something ends.** A draft, a judgment, a run and a schedule live in memory. Asking the window to close names everything that would end with it in one question. It floats above the page in the window itself, because a line inside a page can be scrolled out of sight. A minimized window comes back to show it. A second request counts as the answer only after the question stood for two and a half seconds without another request, which is longer than the usual delay before a held key repeats. So neither a double click on the close button nor a key held down loses anything. Rows that were pasted and not added count as part of a draft, also behind its form, and keep it from being saved without them. A run in progress is named too, because a click on the cross by mistake must not cut a long or paid run. After a yes, the window waits for the request in progress, saves its answer and closes. A request can take as long as its timeout, so **Close now** leaves without that answer, and the checkpoint keeps the others.
+
+**A control is known by its name, not by its number.** The toolkit tells controls apart by counting what was drawn before them. A larger text gives the providers one more row, and a scheduled run puts a notice above the page. Either one gave the cursor to a neighbour, so the next letters were lost and Enter chose another provider. Labelled controls, choices and the panel beside a form now carry a name of their own. A test compares every control on every screen before and after such a change, and types into every text box. When a dialog closes, the cursor goes back to where it was.
+
+## ADR 038 — Keep saved models and profiles in a file of the desktop
+
+Saved models and settings profiles need a place that survives a restart. `preferences.json` is a contract with the CLI, which rejects a field it does not know, so an older or newer client would lose its defaults over an entry it never reads. Write them to `saved.json` in the same personal folder, with its own version number. The schema has no field for a key, a permission, a benchmark or a result, and unknown fields are an error. Texts are checked for the credentials known to the session before they are stored.
+
+Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI does not read the file. Whether it should depends on the open question in [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+
+## ADR 039 — Let a profile decide every setting it covers
+
+A profile could change only the settings it names and leave the others as they were. The same profile would then give different requests depending on what the form held before. Applying a profile instead returns every setting it leaves out to its default, so its name always means the same request for a given model. Two things stay outside the rule. A system prompt in the form stays unless the profile brings its own, because dropping instructions without a word would change the experiment. The reported spending at which an OpenRouter run stops also stays, because a profile must not lift a limit on money that it cannot hold.
+
+Saving a profile leaves the system prompt out unless its author ticks a box, since the text would travel with every later run. When a profile brings a prompt, the reader's own text comes back once that profile is left. Applying one shows what it does before any request: the limits it raises or removes, the settings the provider does not take, and a cap that reaches only part of the plan. A setting that is not taken is left out. It is never replaced by something similar. A raised limit is a notice and never an authorization. The review of a paid run still starts without permission.
+
+The system prompt may hold private text, and the form used to carry it along when another provider was chosen. The identifier, the address and the prompt now belong to the provider they were typed for and return with it. Sending the same prompt to a second provider takes one explicit click. The seed, the benchmark and the limits stay, because a comparison between models needs them equal.
+
+A snapshot holds what was requested and what the provider reported. The details of a result now list them under separate headings, because a provider can accept a setting and ignore it.
+
+## ADR 040 — Name providers by initials until a logo is permitted
+
+The owner asked for permitted provider marks. The published terms were read in December 2026, some of them only through stored copies of the pages. Anthropic, OpenAI and Ollama ask for permission or grant none for this use. The Google API terms license brand features to promote the use of an API, while the page on co-branding asks for plain text and the page on product icons asks for approval. OpenRouter offers its mark for download and forbids recoloring, without stating a license. None of this clearly allows a logo as a label in a list of providers.
+
+Draw a neutral sign instead: the initials of the provider in the bundled typeface, or an icon for a simulation, manual answers and a compatible server. The name always stands beside the sign, and each sign differs in its letters or its shape and never only in color. The sign belongs to the endpoint that receives the prompts, so a routed model shows the router. No file from a provider ships with the application. `brands.rs` is the only place that maps a provider to its sign, so a mark can replace the initials once its owner permits it in writing.
+
+This is a reading of public pages by the project and not legal advice.
+
+## ADR 041 — Search one list and point at the result
+
+Ctrl+F and Ctrl+K open the same search. Two searches with different reach would make the reader choose before knowing where something is. Pages, actions, settings, saved entries and snapshots are matched by name. The answers of the open snapshot are matched by their text, which is searched once for each query. Whole phrases come before looser matches.
+
+The settings are a table in the source with a name, other words for the same thing and the place where each one lives. A test goes to every entry and checks that a control with that name is reached and highlighted, so the table cannot drift from the forms. A setting that the current form does not show is still listed. The search explains why it is missing and leads to the choice that would show it, and it never makes that choice.
+
+The highlight waits until the match is in view, stays for one second and fades. It uses its own pair of colors in each theme, and the text on it keeps a contrast of at least 4.5:1. The search moves and points. It does not change a setting, contact a server or grant a permission.
+
+## ADR 042 — Save the answer in flight when the interface fails
+
+winit 0.30 ends the process when an X11 window disappears without a request to close it. The library asks the X server about the window and unwraps the `BadWindow` or `BadDrawable` error that comes back. This happens when another program destroys the window, for example `xdotool windowclose`. Killing the connection of the application, as `xkill` does, ends the process inside Xlib. The usual ways to close a window send `WM_DELETE_WINDOW` and are not affected.
+
+No stored file was damaged in any of the forced losses, and every answer already synced could be recovered. One answer could be lost: the request in flight, which may already have been charged. When the interface fails during a capture, the job now asks the worker to stop, waits up to 120 seconds for the current request and lets it save the partial snapshot. The process then ends with the original error and exit code. The wait runs while the panic unwinds and not after it, because closing a broken X11 connection can end the process at once. The same rule covers any other panic of the interface during a capture.
+
+Two things were left out. A killed connection usually ends the process before any Rust code runs. Changing that needs a call into Xlib through `unsafe` code, which this workspace forbids, and the checkpoint already covers the case. Opening a new window after the loss was also rejected, because eframe owns the event loop and the state of the graphics connection is unknown at that point. The error itself belongs to winit.
+
+## ADR 043 — Read shared benchmarks from a plain public list
+
+People need benchmarks before they can write good ones, and ADR 033 left open where to host shared ones. Publish a static folder: one list and one file per benchmark. The clients read it without an account, a key or an identifier. A web server of any kind can hold it, and a team can point the clients at its own folder. The pack format stays the same. A listing wraps a pack with the lines a stranger needs to decide, so neither snapshots nor existing packs change.
+
+The list holds the SHA-256 of every file and enough facts to describe it. The client checks the file against both and then applies the checks of an imported pack. A published version never changes, and the tool that writes the list refuses a changed file. This finds a damaged or swapped file. It does not prove who wrote a benchmark, because whoever controls the address controls the list and its digests.
+
+Read the list only when someone opens the page. A background check would contact a server on behalf of people who never asked for it. Keep the last list for use without a connection. The rules for a listing live in `modelshot-core`, which reads no files or network, so that a future server can apply exactly the same ones.
+
+The desktop opens the report form in the browser. This turns on the `links` feature of eframe, which adds one crate, `webbrowser`. Only a click on a visible button opens a page.
+
+Accounts, publishing from the application and ratings need a server. They are planned as a separate service that offers the same list and files.
+
+## ADR 044 — Ask for the key beside the provider and list models on request
+
+First-time users did not find where the key goes. New snapshot asked for a model identifier and said nothing about a key, which only appeared on the review page. Put the field right below the provider tiles, where the question arises, and keep the key for the session. ADR 034 cleared it on every dispatch and change of page. With a model list that would mean pasting it two or three times per run, and each time leaves another copy on the clipboard. The key stays bound to its provider, outside the model, settings and capture types. Consent is what must not outlive a page, and it still does not.
+
+List models only when **Load models** or Enter in the key field is pressed. That press is the permission, so the listing needs no consent box of its own. Asking on paste would send a key that may still be incomplete or in the wrong field, and would contact a provider for someone who only looks around. The list never fills the identifier by itself and free typing always works, because a list can be incomplete and an account can have access to unlisted models. A key that begins like the key of another provider is refused before any request.
+
+Read each documented listing API separately in `model_list.rs` instead of a common client library. Bound the pages, bytes, models and time, and follow neither redirects nor addresses in an answer. OpenAI does not say what a model is for. Sort by its name and keep the doubtful ones visible at the end, since hiding a model on a guess would leave a person without a way to find it. Do not store the list or make it evidence: it changes, and the returned model identity of each answer already belongs to the snapshot.
+
+## ADR 045 — Keep a key in the password store only on request and only if it encrypts
+
+ADR 034 named what an OS vault would need. The owner asked for one on two conditions: it must be off until a person chooses it, and it must be left out where it is unsafe or a nuisance. Use GNOME Keyring through the Secret Service on Linux, and Credential Manager on Windows. One marker file lists the providers with a kept key, so that the store is never opened for a person who did not ask for it. Write the marker before the key and delete it after the key, so no key can stay behind unnoticed.
+
+GNOME Keyring stores plain text when its password is empty and reports success. This was reproduced with version 46. No interface of the Secret Service tells whether a store encrypts, so look at the files. Send a made-up value first and go on only if a file in the encrypted format of GNOME Keyring has changed and no file shows the value. A first version only searched for the value. It missed a readable keyring in another folder than the one Modelshot was started with, and it trusted every store it knew nothing about. Asking for proof turns both cases into a refusal. KWallet and KeePassXC are refused as well until somebody finds such a proof for them and tests it.
+
+Windows gives no sign of an account without a password, where Credential Manager protects little. The guide names that condition.
+
+Leave macOS out for now. The keychain ties an item to the designated requirement of the program that made it. Ad hoc signed builds have a new one each time, and Apple's engineers advise against relying on the keychain without a Developer ID. Offer it once the builds are signed. Until then a person there pastes the key once per session.
+
+Say in the guide what this does not protect from. The form first said it beside the box as well, and the owner found that too long. The label of the box now names the place where the key goes, because that is what a person wants to know before ticking it. A program with the same account can read the store on both systems, by design. The comparison that matters is with what people do otherwise: a key in a shell profile is readable by the same programs and also by anyone who gets the disk.
+
+The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depends on them. The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
+
+## ADR 046 — Keep one manual, and give every option an address in it
+
+The owner asked for a complete manual, perhaps as a PDF, and for a click beside each option that opens the exact place that explains it. A PDF alone cannot do the second part. No way to open one at a given page works with the default readers of the three platforms, and a reader in front of the application hides the option the user is asking about. Text in the application alone could not be printed, sent or read on another device.
+
+Write the manual once, as `docs/MANUAL.md`, and build it into both programs. The desktop shows it beside the page, the command line prints a section or a chapter of it, GitHub renders it, and either program writes the PDF, with links, bookmarks and a named destination for every section. The PDF is made on demand and always describes the version that is running. It takes about 1,000 lines, no new dependency and only fonts that every reader already has. Those fonts limit the text to the letters and signs of western Europe, which covers the languages planned for the interface, and a test holds the text to that.
+
+A heading is an address, by the same rule GitHub uses. A `Topic` in `help.rs` ties a part of a page to one heading. Tests paint every screen and fail when a control has no topic, when a topic has no heading or is on no screen, when a link leads nowhere, and when the command-line chapter differs from `--help`. This is stricter than a review, because an option without an explanation looks the same as any other.
+
+Ctrl with a click is answered before the control below sees it. It works as a plugin of the toolkit that removes the click from the input, so asking about a permission cannot give it and asking about **Capture snapshot** cannot start a run. The "?" signs are left out of the Tab order, where they would double the stops of a long form, and F1 does their work for the keyboard. Holding Ctrl outlines everything that can be asked about, since nothing else would reveal the gesture.
+
+People do not search with the words of a heading. The search therefore takes a whole question or a message that somebody copied, leaves out the words that say nothing, and puts a section first when the title or the same words in the same order match. A test asks it twenty questions. The search of the application, **Search…**, lists up to five sections of the manual after its own results.
+
+Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size, so during a run and over a dialog the manual does not offer the view that takes the whole page, nor the dialog that saves the PDF.
+
+The manual is in English like the interface. A translation would need both. It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.

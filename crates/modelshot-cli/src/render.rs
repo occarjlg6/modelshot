@@ -1,8 +1,8 @@
 use crate::Result;
 use modelshot_core::{
-    analysis::{self, Summary},
-    bench::Track,
-    study::{Grade, Method, Record, Status},
+    analysis::{self, Coverage, Summary},
+    bench::{Rubric, Track},
+    study::{ExecutionStatus, Grade, Method, Record, Status},
 };
 use modelshot_engine::{
     billing_note,
@@ -24,6 +24,42 @@ fn points(g: Option<&Grade>) -> String {
     }
 }
 
+fn counted(n: usize, thing: &str) -> String {
+    format!("{n} {thing}{}", if n == 1 { "" } else { "s" })
+}
+
+fn milliseconds(ms: Option<u64>) -> String {
+    ms.map_or_else(|| "unknown".into(), |ms| format!("{ms} ms"))
+}
+
+/// The graded and planned counts, without the marker that a title can carry.
+fn graded(coverage: Coverage) -> String {
+    format!("{}/{}", coverage.graded, coverage.total)
+}
+
+/// Asked to run code and unable to. The run itself is complete and saved.
+pub fn not_executed(out: &mut impl Write, r: &Record) -> Result<()> {
+    let skipped = r
+        .run()
+        .rows()
+        .filter(|(task, o)| {
+            matches!(task.rubric, Rubric::Rust { .. })
+                && o.response.status == Status::Complete
+                && o.execution
+                    .as_ref()
+                    .is_none_or(|e| e.status == ExecutionStatus::Unavailable)
+        })
+        .count();
+    if skipped > 0 {
+        writeln!(
+            out,
+            "{} not compiled or graded, because no safe sandbox is available. Run modelshot sandbox for the requirements.",
+            counted(skipped, "Rust answer")
+        )?;
+    }
+    Ok(())
+}
+
 fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<()> {
     let op = &summary.operations;
     writeln!(
@@ -37,10 +73,10 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
     if !simulated {
         writeln!(
             out,
-            "{} · median {} ms · p95 {} ms",
+            "{} · median {} · p95 {}",
             amount(op),
-            number(op.median_ms),
-            number(op.p95_ms)
+            milliseconds(op.median_ms),
+            milliseconds(op.p95_ms)
         )?;
     }
     for (name, meter) in [
@@ -62,10 +98,10 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
     for j in &summary.judging {
         writeln!(
             out,
-            "  AI judge history · {} · {} responses · {} unusable verdicts · {}",
+            "  AI judge history · {} · {} · {} · {}",
             j.provider.name(),
-            j.operations.responses,
-            j.failed_verdicts,
+            counted(j.operations.responses, "response"),
+            counted(j.failed_verdicts, "unusable verdict"),
             amount(&j.operations)
         )?;
         writeln!(out, "    {}", billing_note(j.provider))?;
@@ -130,7 +166,7 @@ pub fn summary(
         }
         writeln!(
             out,
-            "  {:6} {:16} mean {:>6} · full credit {:>6} · {} responses",
+            "  {:6} {:16} mean {:>6} · full credit {:>6} · {}",
             group.track.label(),
             group.category.as_deref().unwrap_or("all categories"),
             percent(group.mean),
@@ -150,6 +186,7 @@ pub fn inspect(
 ) -> Result<()> {
     summary(out, r, method, true)?;
     let mut matched = false;
+    let mut listed = false;
     for (t, o) in r.run().rows() {
         if task_id.is_some_and(|id| t.id != id) {
             continue;
@@ -161,6 +198,7 @@ pub fn inspect(
         if failures && g.passed() == Some(true) {
             continue;
         }
+        listed = true;
         writeln!(
             out,
             "\n{} #{} · {}/{} · level {} · {} · {}",
@@ -192,8 +230,13 @@ pub fn inspect(
                 "  Format-only miss · strict answer format was required."
             )?;
         }
-        if let Some(reason) = &g.unscored {
-            writeln!(out, "  Unscored: {reason}")?;
+        if let Some(reason) = o.unscored(&g) {
+            // The status line above already names a request that never completed.
+            if o.response.status == Status::Complete {
+                writeln!(out, "  Unscored: {reason}")?;
+            } else {
+                writeln!(out, "  Unscored: no complete answer")?;
+            }
         }
         for c in &g.criteria {
             writeln!(
@@ -266,6 +309,9 @@ pub fn inspect(
     if !matched {
         return Err("no matching task ID".into());
     }
+    if failures && !listed {
+        writeln!(out, "\nEvery answer shown here earned full credit.")?;
+    }
     Ok(())
 }
 
@@ -309,19 +355,48 @@ pub fn comparison(
         "\nMean task scores · practical threshold {:.1} pp",
         threshold * 100.
     )?;
+    let whole = [a, b].map(|r| analysis::summarize(r, method));
     for d in &cmp.groups {
         write!(
             out,
-            "  {:6} {:16} {:>6} ({}) → {:>6} ({}) · {}/{} slots",
+            "  {:6} {:16} ",
             d.track.label(),
             d.category.as_deref().unwrap_or("all categories"),
-            percent(d.before),
-            d.before_coverage.label(),
-            percent(d.after),
-            d.after_coverage.label(),
-            d.usable,
-            d.tasks
         )?;
+        if d.usable == d.tasks && !d.before_coverage.partial() && !d.after_coverage.partial() {
+            write!(
+                out,
+                "{:>6} ({}) → {:>6} ({}) · {}/{} slots",
+                percent(d.before),
+                d.before_coverage.label(),
+                percent(d.after),
+                d.after_coverage.label(),
+                d.usable,
+                d.tasks
+            )?;
+        } else {
+            // Both means rest on the matched slots only. Never print one of
+            // them beside the count of all the graded answers of its run.
+            write!(
+                out,
+                "{:>6} → {:>6} on {}/{} matched slots · PARTIAL {} graded before, {} after",
+                percent(d.before),
+                percent(d.after),
+                d.usable,
+                d.tasks,
+                graded(d.before_coverage),
+                graded(d.after_coverage)
+            )?;
+            let [before, after] = whole.each_ref().map(|summary| {
+                let own = |g: &&analysis::Aggregate| {
+                    g.track == d.track && g.category == d.category && g.skill.is_none()
+                };
+                percent(summary.groups.iter().find(own).and_then(|g| g.mean))
+            });
+            if before != percent(d.before) || after != percent(d.after) {
+                write!(out, " · every graded answer {before} → {after}")?;
+            }
+        }
         if let Some(matched) = d.matched_attempts {
             write!(
                 out,
@@ -423,7 +498,9 @@ fn replay_evidence(
         .sum::<usize>();
     writeln!(
         out,
-        "\nExact replay pairs · {drops} regressed tasks · {losses} newly ungraded attempts · fresh tasks are summarized by matched group only"
+        "\nExact replay pairs · {} · {} · fresh tasks are summarized by matched group only",
+        counted(drops, "regressed task"),
+        counted(losses, "newly ungraded attempt")
     )?;
     for ((task, x), (_, y)) in a.run().rows().zip(b.run().rows()) {
         if task.track != Track::Replay {
@@ -469,9 +546,9 @@ fn replay_evidence(
                 "  Format-only miss · the strict score includes response format."
             )?;
         }
-        for (label, g) in [("Previous", &old), ("Latest", &new)] {
+        for (label, o, g) in [("Previous", x, &old), ("Latest", y, &new)] {
             if let Some(g) = g {
-                if let Some(why) = &g.unscored {
+                if let Some(why) = o.unscored(g) {
                     writeln!(out, "  {label} · {why}")?;
                 }
                 for c in g.criteria.iter().filter(|c| c.awarded < c.maximum) {
@@ -509,6 +586,12 @@ pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<
         profile.method.label(),
         profile.duplicates
     )?;
+    if profile.levels.is_empty() {
+        writeln!(
+            out,
+            "  No Fresh questions in these snapshots, so there is nothing to profile. Fixed collections are Replay only."
+        )?;
+    }
     for level in &profile.levels {
         if let Some(msg) = level.saturation {
             writeln!(out, "  {msg} · exploratory signal")?;
@@ -583,6 +666,13 @@ pub fn history(
     }
     if history.entries.is_empty() {
         writeln!(out, "No snapshots in the personal history directory.")?;
+    } else if let Some(name) = model
+        && !history.entries.iter().any(|row| row.model == name)
+    {
+        writeln!(
+            out,
+            "No snapshots of model {name:?}. Leave out --model to list every name."
+        )?;
     }
     for ((name, _), scores) in series {
         if let Some(t) = analysis::trend(&scores, threshold) {
@@ -612,4 +702,58 @@ pub fn history(
         writeln!(out, "Invalid or unreadable snapshot: {path:?}")?;
     }
     Ok(())
+}
+
+/// Text broken at spaces, so that a terminal does not cut words. A list goes
+/// on below its first word, and code stays as it is typed.
+pub fn wrapped(text: &str, width: usize) -> String {
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        if line.starts_with("    ") {
+            lines.push(line.to_owned());
+            continue;
+        }
+        let words = line.trim_start();
+        let mark = match words.split_once(' ') {
+            Some(("-", _)) => 2,
+            Some((first, _)) if first.strip_suffix('.').is_some_and(numbers) => first.len() + 1,
+            _ => 0,
+        };
+        let start = " ".repeat(line.len() - words.len());
+        let next = format!("{start}{}", " ".repeat(mark));
+        let mut row = start;
+        let mut empty = true;
+        for word in words.split(' ') {
+            if !empty && row.chars().count() + 1 + word.chars().count() > width {
+                lines.push(std::mem::replace(&mut row, next.clone()));
+                empty = true;
+            }
+            if !empty {
+                row.push(' ');
+            }
+            row.push_str(word);
+            empty = false;
+        }
+        lines.push(row);
+    }
+    lines.join("\n")
+}
+
+fn numbers(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wrapped;
+
+    #[test]
+    fn a_terminal_gets_whole_words_and_lists_that_line_up() {
+        let text = "Seed\n\nThe same number gives the same questions again.\n\n- Empty: the date and the time decide.\n12. Then choose Review snapshot.\n    modelshot capture --seed 7 --provider ollama --model llama";
+        assert_eq!(
+            wrapped(text, 24),
+            "Seed\n\nThe same number gives\nthe same questions\nagain.\n\n- Empty: the date and\n  the time decide.\n12. Then choose Review\n    snapshot.\n    modelshot capture --seed 7 --provider ollama --model llama"
+        );
+        assert_eq!(wrapped(text, 500), text);
+    }
 }

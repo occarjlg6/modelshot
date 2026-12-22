@@ -33,6 +33,22 @@ pub fn preset(s: &str) -> std::result::Result<Preset, String> {
     }
 }
 
+/// A share or a change of a score.
+pub fn fraction(s: &str) -> std::result::Result<f64, String> {
+    s.parse()
+        .ok()
+        .filter(|n| (0.0..=1.0).contains(n))
+        .ok_or_else(|| "use a number from 0 to 1, such as 0.05 for 5 percentage points".into())
+}
+
+/// The profile behind `mock:NAME`, the spelling of the help and the guides.
+pub fn mock_profile(model: &str) -> Option<&str> {
+    if model == "mock" {
+        return Some("perfect");
+    }
+    model.strip_prefix("mock:")
+}
+
 pub fn method(s: &str) -> std::result::Result<Method, String> {
     match s {
         "deterministic" => Ok(Method::Deterministic),
@@ -168,14 +184,13 @@ impl Target {
             .model
             .as_deref()
             .unwrap_or_else(|| base.map_or(prefs.model.as_str(), |m| m.requested.as_str()));
-        if self.provider.is_none() && self.model.is_some() {
-            if let Some(name) = id.strip_prefix("mock:") {
+        if self.model.is_some() && self.provider.is_none_or(|p| p == Provider::Mock) {
+            if let Some(name) = mock_profile(id) {
                 provider = Provider::Mock;
                 id = name;
-            } else if id == "mock" {
-                provider = Provider::Mock;
-                id = "perfect";
-            } else if provider == Provider::Mock && !matches!(id, "perfect" | "regressed" | "flaky")
+            } else if self.provider.is_none()
+                && provider == Provider::Mock
+                && !matches!(id, "perfect" | "regressed" | "flaky")
             {
                 return Err("select --provider explicitly for this model, or use mock:perfect, mock:regressed or mock:flaky".into());
             }
