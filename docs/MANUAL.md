@@ -624,7 +624,7 @@ If a reply repeats your key, Modelshot throws the reply away and stops the run. 
 
 Keeps an API key after you close Modelshot, so that you need not paste it again. It goes into the password store of your system, never into a file of Modelshot, and only if you ask for it.
 
-Paste a key first. Then tick **Remember this key on this computer** below the field. The box is empty until you tick it, and each provider has its own. The review page shows the key without this box. At the next start Modelshot reads the key and puts it into the field, where it wins over an environment variable. While no box is ticked, Modelshot does not open the password store.
+Paste a key first. Then tick **Save this key securely in GNOME Keyring** below the field. On Windows the box says **Save this key securely in Windows Credential Manager**. It is empty until you tick it, and each provider has its own. The review page shows the key without this box. At the next start Modelshot reads the key and puts it into the field, where it wins over an environment variable. While no box is ticked, Modelshot does not open the password store.
 
 | System | Where the key is kept |
 | --- | --- |
@@ -649,6 +649,8 @@ To delete a saved key:
 
 What you may see below the box:
 
+- **Optional. Without it, Modelshot forgets the key when it closes.** The box is empty, and nothing is saved.
+- **Saved and encrypted. Untick it to delete it.** The store has the key that is in the field.
 - **An earlier key is still saved. Tick the box to replace it.** You typed another key. **Use it** brings the saved one back, and **Delete it** deletes it.
 - **Your key is saved. The password store is locked.** Choose **Unlock**. Your system may ask for your password. Modelshot never opens a locked store on its own.
 - **No password store answers on this computer, so the key was not saved.** Other sentences that end like this give another reason. The key works until you close Modelshot, and nothing was saved.
@@ -3191,7 +3193,7 @@ If you want less than everything, choose from this list:
 
 You never need `history.sqlite3` or `marketplace`, because Modelshot can make both again.
 
-API keys are not in the folder. If you chose [Remember this key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
+API keys are not in the folder. If you [saved a key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
 
 To move to another computer or to restore a backup:
 
@@ -3242,7 +3244,7 @@ The files are not encrypted. Anyone who can open them can read them, also in a b
 
 A report with **Aggregate only** leaves out questions, answers, names and settings. Small totals can still reveal something, so read it before you share it. See [Export a report](#export-a-report).
 
-An [API key](#api-key) is never written to a file of Modelshot. It stays in memory until you close the application. If you tick **Remember this key on this computer**, the password store of your system keeps it. That protects the key if someone copies your disk, but not from another program that runs with your account. See [Remember a key](#remember-a-key).
+An [API key](#api-key) is never written to a file of Modelshot. It stays in memory until you close the application. If you tick the box to [remember the key](#remember-a-key), the password store of your system keeps it. That protects the key if someone copies your disk, but not from another program that runs with your account. See [Remember a key](#remember-a-key).
 
 Modelshot also looks for the keys it knows in your texts and files:
 
@@ -3254,7 +3256,7 @@ Modelshot also looks for the keys it knows in your texts and files:
 
 This finds only a complete key of at least 8 characters, not a part of it or a changed form. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
 
-Before you remove Modelshot from a computer, clear **Remember this key on this computer** for each provider. The password store would keep the keys otherwise.
+Before you remove Modelshot from a computer, untick **Save this key securely in …** for each provider. The password store would keep the [saved keys](#remember-a-key) otherwise.
 
 A checksum in a snapshot shows that the file was not altered by accident. It does not prove who wrote it.
 
