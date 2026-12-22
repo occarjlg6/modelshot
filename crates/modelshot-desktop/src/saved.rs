@@ -3,7 +3,7 @@
 //! It contacts nobody, and it never brings back a key or a permission.
 use super::*;
 use crate::brands::Mark;
-use crate::editor::{effort, provider_label, setting};
+use crate::editor::{effort, provider_label, setting, shown};
 use crate::icons::{self, Icon};
 use crate::overlay::Dialog;
 use eframe::egui::{self, Align, Id, Layout, Ui};
@@ -78,8 +78,8 @@ impl ProfileForm {
             requests: text(from.max_requests),
             retries: text(from.retries),
             timeout: text(from.timeout_seconds),
-            temperature: text(from.temperature),
-            top_p: text(from.top_p),
+            temperature: from.temperature.map(shown).unwrap_or_default(),
+            top_p: from.top_p.map(shown).unwrap_or_default(),
             effort: from.reasoning_effort.clone().unwrap_or_default(),
             include: from.system_prompt.is_some(),
             system: from.system_prompt.clone().unwrap_or(system),
@@ -88,7 +88,7 @@ impl ProfileForm {
 
     fn read(&self) -> Result<Profile> {
         fn value<T: std::str::FromStr>(text: &str, name: &str) -> Result<Option<T>> {
-            match text.trim() {
+            match &*typed(text) {
                 "" => Ok(None),
                 text => match text.parse() {
                     Ok(value) => Ok(Some(value)),
@@ -816,10 +816,14 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
         let alias = input(&mut form.alias).hint_text(t!("A short name of your own"));
         ui.add(alias.desired_width(f32::INFINITY));
     });
-    let name = t!(
-        "Model identifier at {provider}",
-        provider = provider_label(provider)
-    );
+    let name = if provider == Provider::Compatible {
+        t!("Model identifier on your local server").to_owned()
+    } else {
+        t!(
+            "Model identifier at {provider}",
+            provider = provider_label(provider)
+        )
+    };
     field(ui, (name.as_str(), Topic::Model), |ui| {
         ui.add(input(&mut form.id).desired_width(f32::INFINITY));
     });
@@ -867,10 +871,14 @@ fn profile_detail(
     if live {
         caption(
             ui,
-            t!(
-                "Requested from {provider}" as setting,
-                provider = provider_label(provider)
-            ),
+            if provider == Provider::Compatible {
+                t!("Requested from your local server" as setting).to_owned()
+            } else {
+                t!(
+                    "Requested from {provider}" as setting,
+                    provider = provider_label(provider)
+                )
+            },
         );
         let (mut rows, unset) = stats::request(&applied.model);
         rows.retain(|(name, _)| ![t!("Endpoint"), t!("Tools" as setting)].contains(name));
@@ -941,7 +949,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 let valid = |text: &str, set: fn(&mut Model, f64)| {
                     let mut m = Model::new(Provider::Compatible, "model".into());
                     text.trim().is_empty()
-                        || text.trim().parse().is_ok_and(|value| {
+                        || typed(text).parse().is_ok_and(|value| {
                             set(&mut m, value);
                             m.validate().is_ok()
                         })

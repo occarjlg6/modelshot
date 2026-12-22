@@ -8,7 +8,7 @@ use modelshot_core::{
     bench::{Plan, Track},
     study::Subject,
 };
-use modelshot_engine::{billing_note, names, storage::utc};
+use modelshot_engine::{billing_note, names};
 use modelshot_lang::{Language, current};
 
 impl App {
@@ -52,7 +52,7 @@ impl App {
         headed(ui, t!("Record"), Topic::Record);
         let rows = [
             (t!("Provider"), provider_name(&row.provider).to_owned()),
-            (t!("Captured" as snapshot), utc(row.time_ms)),
+            (t!("Captured" as snapshot), exactly(row.time_ms)),
             (t!("Responses"), statuses(&summary.operations)),
             (t!("Design"), design(&record.run().plan)),
             (
@@ -127,6 +127,23 @@ fn statuses(op: &Operations) -> String {
             same!("Missing") => t!("Missing" as answers).into(),
             same!("Refused") => t!("Refused" as answers).into(),
             same!("Provider error") => t!("Provider error" as answers).into(),
+            same!("Timeout") => t!("Timeout" as answers).into(),
+            same!("Rate limited") => t!("Rate limited" as answers).into(),
+            same!("Transport error") => t!("Transport error" as answers).into(),
+            same!("Skipped by request or spending limit") => {
+                t!("Skipped by request or spending limit" as answers).into()
+            }
+            same!("Interrupted") => t!("Interrupted" as answers).into(),
+            same!("Invalid response") => t!("Invalid response" as answers).into(),
+            same!("Unknown finish reason (completion unconfirmed)") => {
+                t!("Unknown finish reason (completion unconfirmed)" as answers).into()
+            }
+            same!("Not sent after earlier failures") => {
+                t!("Not sent after earlier failures" as answers).into()
+            }
+            same!("Credential echo blocked (response discarded)") => {
+                t!("Credential echo blocked (response discarded)" as answers).into()
+            }
             other => say(other),
         };
         t!("{status}:\u{a0}{count}", status, count)

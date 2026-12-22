@@ -630,7 +630,7 @@ control, add its command and a line here.
 | Publish to the marketplace… | `modelshot marketplace prepare BENCHMARK` |
 | When the file names somebody else: `This is my own work, so leave out its earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --own-work` |
 | `Read the terms` | `modelshot marketplace publish FILE` |
-| `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of N.N.N.N of N-N-N.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
+| `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of N.N.N.N of N Dec N.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
 | `Go to Benchmarks` | `modelshot benchmark new --out SHEET` |
 | `Back` | Window only: it returns to the list. |
 

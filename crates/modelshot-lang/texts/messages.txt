@@ -310,6 +310,9 @@ incompatible snapshots for a paired report
 local storage error: {detail}
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
 {detail}. Nothing was sent
+this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
+the snapshot could not be saved in the file you named, so it is in your history, at {path}. {detail}
+the snapshot could not be saved, neither in the file you named nor in your history. {detail}. {other_detail}
 the run ended early, because the file for its answers took no more. {detail}. The answers that had arrived are saved in "{path}"
 MODELSHOT_HOME must be an absolute path
 could not find a user data folder. Set MODELSHOT_HOME

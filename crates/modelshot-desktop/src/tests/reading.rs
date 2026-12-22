@@ -4,6 +4,7 @@ use super::*;
 use egui::{Id, Key};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::draft;
+use modelshot_lang::{Language, speak_here};
 use results::Tab;
 
 fn selected(app: &App) -> &str {
@@ -64,6 +65,37 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
     key(&mut app, &ctx, Key::Enter);
     assert_eq!(app.page, Page::Inspect);
     assert!(selected(&app).starts_with("fresh-"), "{}", selected(&app));
+}
+
+#[test]
+fn a_built_in_size_has_its_name_in_every_language_and_width() {
+    let w = Workspace::new("size-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settings = Settings {
+        preset: Preset::Thorough,
+        ..Default::default()
+    };
+    let record = mock(Plan::new(settings, 3, 1).unwrap(), "perfect");
+    app.home.save(&record, None).unwrap();
+    app.history = app.home.history(false).unwrap();
+    app.page = Page::Snapshots;
+    for language in Language::ALL {
+        app.interface.language = Some(language.code().into());
+        speak_here(language);
+        let name = t!("Thorough");
+        for width in [774., 900., 1160.] {
+            let size = vec2(width, 600.);
+            frame_at(&mut app, &ctx, size, vec![]);
+            let shown = texts(frame_at(&mut app, &ctx, size, vec![])).join("\n");
+            let begins = shown.lines().any(|line| {
+                let (first, _) = line.split_once("  ·  ").unwrap_or_default();
+                let first = first.trim_end_matches('…');
+                first.chars().count() > 4 && name.starts_with(first)
+            });
+            assert!(begins, "{name} at {width}: {shown}");
+        }
+    }
 }
 
 #[test]

@@ -1401,14 +1401,34 @@ pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
     response
 }
 
-/// A key and its value on one line, for review sheets and recorded facts.
-pub fn fact(ui: &mut Ui, key: &str, value: impl Into<egui::WidgetText>) {
-    let muted = colors(ui).muted;
-    // A key wraps between its words, so the longest of them has to fit.
-    let width = key
+/// The width of the keys in a list of facts, the same for all of them. A key
+/// wraps between its words, so the longest word of the list has to fit.
+fn key_column(ui: &Ui, key: &str) -> f32 {
+    let longest = key
         .split_whitespace()
         .map(|word| text_width(ui, word, regular(size::BODY)).ceil())
         .fold(104., f32::max);
+    // The keys below this one are known from the pass before.
+    let id = ui.scope_id().with("key-column");
+    let pass = ui.ctx().cumulative_pass_nr();
+    let (now, before) = ui.data_mut(|data| {
+        let (seen, now, before) = data.get_temp_mut_or(id, (pass, 104_f32, 104_f32));
+        if *seen != pass {
+            (*seen, *before, *now) = (pass, *now, 104.);
+        }
+        *now = now.max(longest);
+        (*now, *before)
+    });
+    if now > before {
+        ui.ctx().request_discard("key-column");
+    }
+    now.max(before)
+}
+
+/// A key and its value on one line, for review sheets and recorded facts.
+pub fn fact(ui: &mut Ui, key: &str, value: impl Into<egui::WidgetText>) {
+    let muted = colors(ui).muted;
+    let width = key_column(ui, key);
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             vec2(width, 18.),

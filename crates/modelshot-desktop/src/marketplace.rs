@@ -911,7 +911,7 @@ impl App {
                     t!(
                         "{version}, added on {date} ({size})",
                         version = entry.version,
-                        date = entry.added,
+                        date = day(&entry.added),
                         size = kilobytes(entry.bytes)
                     ),
                 );

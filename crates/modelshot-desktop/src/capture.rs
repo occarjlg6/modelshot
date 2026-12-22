@@ -14,7 +14,7 @@ use eframe::egui::{
     self, Align2, CornerRadius, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use modelshot_core::bench::{Plan, Track};
-use modelshot_engine::{estimate, storage::utc};
+use modelshot_engine::{estimate, names, storage::utc};
 
 /// Below this width the panel follows the form instead of standing beside it.
 const BESIDE: f32 = 640.;
@@ -690,10 +690,14 @@ impl App {
         callout_with(
             ui,
             Tone::Warn,
-            &t!(
-                "The baseline is a simulation. Take one snapshot with {provider} first, then schedule it.",
-                provider = editor::provider_label(provider)
-            ),
+            &if provider == Provider::Compatible {
+                t!("The baseline is a simulation. Take one snapshot with your local server first, then schedule it.").to_owned()
+            } else {
+                t!(
+                    "The baseline is a simulation. Take one snapshot with {provider} first, then schedule it.",
+                    provider = editor::provider_label(provider)
+                )
+            },
             |ui| {
                 go = secondary(ui, t!("Take that snapshot"))
                     .about(ui, Topic::NewSnapshot)
@@ -863,7 +867,7 @@ impl App {
             ui.label(words(
                 match next {
                     _ if running => t!("Running now" as run).to_owned(),
-                    Some(delay) if delay.as_secs() > 0 => within(delay),
+                    Some(delay) if delay.as_secs() > 0 => names::capital(&within(delay)),
                     _ => t!("Starting" as run).to_owned(),
                 },
                 Weight::Display,
@@ -878,8 +882,8 @@ impl App {
                     ui,
                     t!(
                         "Answer {number} of {total}",
-                        number = (job.progress + 1).min(job.total.max(1)),
-                        total = job.total
+                        number = whole((job.progress + 1).min(job.total.max(1)) as u64),
+                        total = whole(job.total as u64)
                     ),
                 );
             }

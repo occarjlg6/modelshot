@@ -1122,7 +1122,7 @@ impl Connection {
                 let end = match (&model.retires, model.deprecated) {
                     (Some(date), _) => Some(t!(
                         "Retires {date}. Later rechecks may not find this model.",
-                        date
+                        date = day(date)
                     )),
                     (None, true) => {
                         Some(t!("Deprecated. Later rechecks may not find this model.").into())
@@ -1139,7 +1139,8 @@ impl Connection {
                     });
                 }
                 let tokens = model.context.map(whole);
-                let facts = match (&model.name, &model.released, tokens) {
+                let released = model.released.as_deref().map(day);
+                let facts = match (&model.name, released, tokens) {
                     (None, None, None) if own => t!("In the list of your local server.").into(),
                     (None, None, None) => t!("In the list of {provider}.", provider = who),
                     (None, Some(date), None) => t!("Released {date}.", date),
@@ -1271,7 +1272,7 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
     let (detail, ink) = match (ending(model), &model.name, &model.released) {
         (Some(end), ..) => (end, c.warn),
         (None, Some(name), _) => (name.clone(), c.muted),
-        (None, None, Some(day)) => (day.clone(), c.muted),
+        (None, None, Some(released)) => (day(released), c.muted),
         _ => return,
     };
     let room = right - left - taken - 16.;
@@ -1286,7 +1287,7 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
 /// What the provider announced about the end of a model.
 fn ending(model: &Listed) -> Option<String> {
     match (&model.retires, model.deprecated) {
-        (Some(date), _) => Some(t!("Retires {date}", date)),
+        (Some(date), _) => Some(t!("Retires {date}", date = day(date))),
         (None, true) => Some(t!("Deprecated" as model).into()),
         (None, false) => None,
     }

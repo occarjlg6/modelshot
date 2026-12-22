@@ -20,7 +20,7 @@ use modelshot_engine::{
     saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
-use modelshot_lang::{mark, name, plural, same, say, sentence, t};
+use modelshot_lang::{figure, mark, name, plural, same, say, sentence, t, typed};
 use std::{borrow::Cow, collections::BTreeMap};
 
 /// A name of the engine in the language of the moment. It has no parts that
@@ -157,7 +157,7 @@ impl Editor {
         self.settings.pack = None;
         self.clear_permissions();
         self.endpoint = m.endpoint.clone().unwrap_or_default();
-        self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
+        self.stop_at = m.stop_at_usd.map(shown).unwrap_or_default();
         self.inherited.clone_from(&self.stop_at);
         self.profile = None;
         self.before = None;
@@ -170,7 +170,7 @@ impl Editor {
 
     /// Put the settings a profile can hold into the fields.
     fn fill(&mut self, m: &Model) {
-        let text = |value: Option<f64>| value.map(|v| v.to_string()).unwrap_or_default();
+        let text = |value: Option<f64>| value.map(shown).unwrap_or_default();
         self.max_output = m.max_output_tokens.unwrap_or(512);
         self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
         self.temperature = text(m.temperature);
@@ -386,7 +386,7 @@ impl Editor {
             problem: &mut Option<&'static str>,
         ) -> Option<T> {
             // A pasted value often brings a blank or a line break along.
-            let text = text.trim();
+            let text = typed(text);
             let value = text.parse().ok();
             if value.is_none() && !text.is_empty() {
                 problem.get_or_insert(message);
@@ -438,7 +438,7 @@ impl Editor {
         text: &str,
         set: impl FnOnce(&mut Model, Option<T>),
     ) -> bool {
-        let text = text.trim();
+        let text = typed(text);
         if text.is_empty() {
             return true;
         }
@@ -1096,14 +1096,22 @@ pub fn chosen_name(provider: Provider, name: &str) -> &str {
 pub fn asked(entry: &Entry) -> String {
     let provider = provider_name(&entry.provider);
     match &entry.benchmark {
-        Some(name) => {
-            // One of the built-in sizes is saved by its English name.
-            let sizes = [Preset::Quick, Preset::Standard, Preset::Thorough];
-            let size = sizes.into_iter().map(names::preset).find(|s| s == name);
-            format!("{}  ·  {provider}", size.map_or(name.as_str(), said))
-        }
+        Some(name) => format!("{}  ·  {provider}", benchmark_label(name)),
         None => provider.to_owned(),
     }
+}
+
+/// The name of a benchmark that a snapshot keeps. One of the built-in sizes is
+/// saved by its English name.
+pub fn benchmark_label(name: &str) -> &str {
+    let sizes = [Preset::Quick, Preset::Standard, Preset::Thorough];
+    let size = sizes.into_iter().map(names::preset).find(|s| *s == name);
+    size.map_or(name, said)
+}
+
+/// A number of the engine as the language writes it in a field.
+pub fn shown(number: impl ToString) -> String {
+    figure(&number.to_string())
 }
 
 pub fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {

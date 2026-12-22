@@ -907,6 +907,13 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     assert_eq!(when(951_782_400_000), "29 Feb 2000, 00:00 UTC");
     assert_eq!(when(1_797_637_789_070), "18 Dec 2026, 23:49 UTC");
     assert_eq!(when_short(1_797_637_789_070), "18 Dec, 23:49 UTC");
+    assert_eq!(exactly(1_797_637_789_070), "18 Dec 2026, 23:49:49 UTC");
+    // A date that comes as text, and texts that are none.
+    assert_eq!(day("2027-03-01"), "1 Mar 2027");
+    assert_eq!(day("2020-01-31T00:00:00Z"), "31 Jan 2020");
+    for text in ["2027", "2027-13-01", "2027-03", "soon", "", "1-2-3"] {
+        assert_eq!(day(text), text);
+    }
     assert_eq!(points(-0.333), "−33.3 pp");
     assert_eq!(points(0.25), "+25.0 pp");
     assert_eq!(points(0.0001), "0.0 pp");

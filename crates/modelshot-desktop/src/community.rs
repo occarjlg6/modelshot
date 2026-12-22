@@ -1094,7 +1094,7 @@ impl App {
                     t!(
                         "GitHub account {number}, created on {date}.",
                         number = profile.id,
-                        date = profile.since
+                        date = day(&profile.since)
                     ),
                 );
                 let terms = profile.listings.first().map(|m| m.terms.as_str());
@@ -1103,7 +1103,7 @@ impl App {
                         ui,
                         t!(
                             "You accepted the terms of {date} when you last published.",
-                            date
+                            date = day(date)
                         ),
                     );
                 }
@@ -1919,7 +1919,7 @@ impl Form {
         ui.horizontal_wrapped(|ui| {
             // New terms need a new answer.
             let mut accepted = terms.is_some() && self.accepted.as_deref() == terms;
-            let date = terms.unwrap_or("…");
+            let date = terms.map_or("…".into(), day);
             let text = t!("I accept the terms of {site} of {date}.", site, date);
             let ready = terms.is_some();
             ui.add_enabled_ui(ready, |ui| ui.checkbox(&mut accepted, text));

@@ -96,6 +96,22 @@ fn figures_follow_the_language() {
 }
 
 #[test]
+fn a_typed_number_takes_both_decimal_signs() {
+    for same in ["0.7", " 0,7\n", "0,7"] {
+        assert_eq!(in_each(|_| typed(same).into()), ["0.7"; 6], "{same}");
+    }
+    // What a field shows is read back as the same number.
+    assert_eq!(in_each(|_| typed(&figure("12.125")).into()), ["12.125"; 6]);
+    let thousand = in_each(|_| typed("1,000").into());
+    assert_eq!(thousand[0], "1,000", "no number in English");
+    assert!(thousand[1..].iter().all(|text| text == "1.000"));
+    // None of these is one number, so nothing is guessed.
+    for odd in ["1.000,5", "1,2,3", ""] {
+        assert_eq!(in_each(|_| typed(odd).into()), [odd; 6]);
+    }
+}
+
+#[test]
 fn a_message_is_recognized_by_its_words() {
     let templates: Vec<_> = [
         r#"could not read "{path}". {detail}"#,

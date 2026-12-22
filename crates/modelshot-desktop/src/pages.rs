@@ -231,7 +231,17 @@ impl App {
                     "1 saved on this computer",
                     "{n} saved on this computer"
                 );
-                small(ui, saved).on_hover_text(folder);
+                // Beside an open manual there may be no room for all of it.
+                let words = truncated(
+                    ui,
+                    &saved,
+                    regular(size::SMALL),
+                    colors(ui).muted,
+                    f32::INFINITY,
+                );
+                if words.size().x <= ui.available_width() {
+                    small(ui, saved).on_hover_text(folder);
+                }
             },
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
@@ -630,6 +640,7 @@ fn asked_when(ui: &Ui, entry: &Entry, age: &str, width: f32) -> std::sync::Arc<e
     let (font, ink) = (regular(size::SMALL), colors(ui).muted);
     let mut line = format!("{}  ·  {age}", editor::asked(entry));
     if let Some(name) = &entry.benchmark {
+        let name = editor::benchmark_label(name);
         let rest = line[name.len()..].to_owned();
         let fits = |line: &str| {
             let text = line.to_owned();

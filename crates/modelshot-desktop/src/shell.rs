@@ -1140,8 +1140,8 @@ impl App {
             ui.label(words(
                 t!(
                     "Answer {number} of {total}",
-                    number = (done + 1).min(total.max(1)),
-                    total
+                    number = whole((done + 1).min(total.max(1)) as u64),
+                    total = whole(total as u64)
                 ),
                 Weight::Semibold,
                 size::TITLE,

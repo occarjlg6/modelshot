@@ -148,12 +148,15 @@ pub(crate) fn translated(
             let inner = match name {
                 // Only a part that is itself a message. A path or the name of
                 // a model may look like one and still is not.
-                "detail" if depth < DEPTH => translated(part, templates, known, depth + 1)
-                    // After a period it got a capital letter.
-                    .or_else(|| {
-                        let small = uncapital(part);
-                        translated(&small, templates, known, depth + 1).map(|text| capital(&text))
-                    }),
+                name if name.ends_with("detail") && depth < DEPTH => {
+                    translated(part, templates, known, depth + 1)
+                        // After a period it got a capital letter.
+                        .or_else(|| {
+                            let small = uncapital(part);
+                            translated(&small, templates, known, depth + 1)
+                                .map(|text| capital(&text))
+                        })
+                }
                 // Several names from the list.
                 "list" => part
                     .split(", ")

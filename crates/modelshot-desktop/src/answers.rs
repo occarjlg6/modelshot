@@ -801,8 +801,8 @@ impl<'a> Side<'a> {
                     let status = self.observation.response.status;
                     overview::flowing(ui, 22., |ui| {
                         caption(ui, t!("No response"));
-                        small(ui, say(status.label()));
                         help::sign(ui, Topic::Statuses);
+                        whole_words(ui, &say(status.label()));
                     });
                     callout(ui, Tone::Neutral, &say(outcome(status).1));
                     help::explains(ui, ui.min_rect(), Topic::Statuses);
@@ -826,8 +826,9 @@ impl<'a> Side<'a> {
                 overview::flowing(ui, 18., |ui| {
                     let (name, meaning) = grader(g.method);
                     caption(ui, t!("Why this score"));
-                    small(ui, name).on_hover_text(meaning);
+                    // Before the name, which can go on below.
                     help::sign(ui, Topic::Grading);
+                    whole_words(ui, name).on_hover_text(meaning);
                 });
             }
             if let Some(d) = &self.diagnostic {
@@ -1148,4 +1149,10 @@ fn plain_words<'a>(
     };
     let shown = |text: &'a str, own: bool| if own { text.into() } else { say(text) };
     (shown(&rule.name, own), shown(&rule.explanation, !automatic))
+}
+
+/// Small words in a row that flows. They go on below as one piece.
+fn whole_words(ui: &mut Ui, text: &str) -> egui::Response {
+    let text = words(text, Weight::Regular, size::SMALL, colors(ui).muted);
+    ui.add(egui::Label::new(text).extend())
 }

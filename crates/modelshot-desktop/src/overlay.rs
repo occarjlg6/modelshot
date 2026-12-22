@@ -937,7 +937,7 @@ fn keys(ui: &mut Ui) {
                 (t!("Move between controls"), words(same!("Tab then Space"))),
                 (t!("Scroll a page"), words(same!("PgUp PgDn Home End"))),
                 (t!("Text larger, smaller or automatic"), with("+ − 0")),
-                (t!("Text larger or smaller"), with(same!("then wheel"))),
+                (t!("Text larger or smaller"), with("wheel")),
                 (t!("Settings"), combined(&SETTINGS)),
                 (t!("Close a panel"), words(same!("Esc"))),
                 (t!("Show this list"), combined(&SHOW_KEYS)),

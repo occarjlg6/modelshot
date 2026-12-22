@@ -525,24 +525,11 @@ impl Moment {
         let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
         // Counted from March, so that a leap day is the last of its year.
         let shifted_month = (5 * day_of_year + 2) / 153;
-        let (month, january_or_february) = match shifted_month {
-            0 => (t!("Mar" as month), false),
-            1 => (t!("Apr" as month), false),
-            2 => (t!("May" as month), false),
-            3 => (t!("Jun" as month), false),
-            4 => (t!("Jul" as month), false),
-            5 => (t!("Aug" as month), false),
-            6 => (t!("Sep" as month), false),
-            7 => (t!("Oct" as month), false),
-            8 => (t!("Nov" as month), false),
-            9 => (t!("Dec" as month), false),
-            10 => (t!("Jan" as month), true),
-            _ => (t!("Feb" as month), true),
-        };
+        let month = (shifted_month + 2) % 12 + 1;
         Self {
             day: day_of_year - (153 * shifted_month + 2) / 5 + 1,
-            month,
-            year: year_of_era + era * 400 + i64::from(january_or_february),
+            month: month_name(month),
+            year: year_of_era + era * 400 + i64::from(month < 3),
             time: format!("{hour:02}:{minute:02}"),
         }
     }
@@ -553,6 +540,62 @@ impl Moment {
         } = self;
         t!("{day} {month} {year}", day, month, year)
     }
+}
+
+/// The month with this number, from 1 to 12.
+fn month_name(month: i64) -> &'static str {
+    match month {
+        1 => t!("Jan" as month),
+        2 => t!("Feb" as month),
+        3 => t!("Mar" as month),
+        4 => t!("Apr" as month),
+        5 => t!("May" as month),
+        6 => t!("Jun" as month),
+        7 => t!("Jul" as month),
+        8 => t!("Aug" as month),
+        9 => t!("Sep" as month),
+        10 => t!("Oct" as month),
+        11 => t!("Nov" as month),
+        _ => t!("Dec" as month),
+    }
+}
+
+/// The day of a date that comes as text, such as `2026-12-22` or
+/// `2026-12-22T18:00:00Z`. Any other text stays as it is.
+pub fn day(date: &str) -> String {
+    let read = || {
+        let (day, _) = date.split_once('T').unwrap_or((date, ""));
+        let mut parts = day.split('-').map(str::parse::<i64>);
+        let (year, month, day) = (
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+        );
+        let real = parts.next().is_none()
+            && (1000..=9999).contains(&year)
+            && (1..=12).contains(&month)
+            && (1..=31).contains(&day);
+        real.then(|| {
+            Moment {
+                day,
+                month: month_name(month),
+                year,
+                time: String::new(),
+            }
+            .date()
+        })
+    };
+    read().unwrap_or_else(|| date.to_owned())
+}
+
+/// A UTC time with its seconds, for the record of a snapshot.
+pub fn exactly(ms: u64) -> String {
+    let moment = Moment::at(ms);
+    t!(
+        "{date}, {time} UTC",
+        date = moment.date(),
+        time = format!("{}:{:02}", moment.time, ms / 1000 % 60)
+    )
 }
 
 /// A compact UTC time for lists and headings. Hover text carries the exact

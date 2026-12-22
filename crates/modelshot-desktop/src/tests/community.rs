@@ -309,7 +309,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     let form = shown(&mut app);
     assert!(!form.contains("Give it a title"), "{form}");
     assert!(place.asked("POST").is_empty(), "nobody has confirmed it");
-    assert!(form.contains("I accept the terms of 127.0.0.1 of 2026-12-22."));
+    assert!(form.contains("I accept the terms of 127.0.0.1 of 22 Dec 2026."));
     // Whoever accepted earlier terms has not accepted these.
     app.market.desk.form.as_mut().unwrap().confirm("2026-12-01");
     click(&mut app, &ctx, "Publish");

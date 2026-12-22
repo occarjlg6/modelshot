@@ -582,7 +582,9 @@ impl App {
                 // time that tells two runs of one model apart always stays.
                 // Only runs of the same questions can be compared.
                 let name = |e: &Entry| match &e.benchmark {
-                    Some(benchmark) => format!("{}  ·  {benchmark}", model_name(e)),
+                    Some(name) => {
+                        format!("{}  ·  {}", model_name(e), editor::benchmark_label(name))
+                    }
                     None => model_name(e).to_owned(),
                 };
                 let moment = |e: &Entry| {

@@ -486,23 +486,25 @@ enum Go {
 fn dim(ctx: &egui::Context, window: Rect, spot: Rect, c: &Palette) {
     let layer = LayerId::new(Order::Middle, Id::unique("tour-dim"));
     let painter = ctx.layer_painter(layer);
-    let shade = |rect: Rect| {
-        if rect.is_positive() {
-            painter.rect_filled(rect, 0, c.backdrop);
-        }
-    };
     if !spot.is_positive() {
-        shade(window);
+        painter.rect_filled(window, 0, c.backdrop);
         return;
     }
+    // One mesh. The soft edges of four separate shapes would leave lines where
+    // they meet.
+    let mut shade = egui::Mesh::default();
     let (across, down) = (window.x_range(), spot.y_range());
-    shade(Rect::from_x_y_ranges(across, window.top()..=spot.top()));
-    shade(Rect::from_x_y_ranges(
-        across,
-        spot.bottom()..=window.bottom(),
-    ));
-    shade(Rect::from_x_y_ranges(window.left()..=spot.left(), down));
-    shade(Rect::from_x_y_ranges(spot.right()..=window.right(), down));
+    for part in [
+        Rect::from_x_y_ranges(across, window.top()..=spot.top()),
+        Rect::from_x_y_ranges(across, spot.bottom()..=window.bottom()),
+        Rect::from_x_y_ranges(window.left()..=spot.left(), down),
+        Rect::from_x_y_ranges(spot.right()..=window.right(), down),
+    ] {
+        if part.is_positive() {
+            shade.add_colored_rect(part, c.backdrop);
+        }
+    }
+    painter.add(shade);
     // Rounded just as much as the line can cover of the square corner.
     painter.rect_stroke(spot, 4, Stroke::new(2.0_f32, c.accent), StrokeKind::Outside);
 }

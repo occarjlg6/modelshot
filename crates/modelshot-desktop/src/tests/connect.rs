@@ -400,7 +400,7 @@ fn the_list_is_narrowed_and_chosen_with_the_keyboard() {
         "305 models to choose from.",
         "example-one",
         "Example One",
-        "Retires 2027-03-01",
+        "Retires 1 Mar 2027",
         "Deprecated",
     ] {
         assert!(open.contains(text), "missing {text:?} in {open}");
@@ -482,10 +482,10 @@ fn an_identifier_outside_the_list_is_kept_as_typed() {
     assert!(app.perform(Action::SaveDefaults).is_err());
     app.editor.name = "example-old".into();
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("Retires 2027-03-01. Later rechecks may not find this model."));
+    assert!(form.contains("Retires 1 Mar 2027. Later rechecks may not find this model."));
     app.editor.name = "example-one".into();
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("Example One, released 2026-09-21, up to 200,000 input tokens"));
+    assert!(form.contains("Example One, released 21 Sep 2026, up to 200,000 input tokens"));
 }
 
 #[test]

@@ -32,7 +32,7 @@ t!("Open" as verb)
 - Give every part in braces a name that a translator understands, such as `{model}`. The compiler checks that each one has a value.
 - Add `as verb`, `as noun` or the like when one English word needs two translations. The translation is then at `Open|verb`.
 - The count of `plural!` is always `{n}`, and it is written with the separators of the language.
-- Use `percent`, `decimal` and `whole` for figures that are read. A number that a person types or that a provider receives keeps its period.
+- Use `percent`, `decimal`, `figure` and `whole` for figures that a person reads, also in a field. Read what a person typed through `typed`, which takes a comma and a period. A number that a provider receives or that a file holds has a period.
 - A table that is made before there is a language holds `mark!("…")` and passes it to `say` when it is drawn.
 - Write `same!("…")` for a name, an address or a word that is the same in every language, or that is sent or saved. It says that nobody forgot the text.
 
