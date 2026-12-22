@@ -789,7 +789,7 @@ Choose before your first snapshot. A [recheck](#recheck) keeps the size and the 
 
 **Your own** asks your own questions instead. The tile opens a list:
 
-- Every benchmark in [your library](#your-library), with its version and number of questions. Choose one to use it.
+- Every benchmark in [your library](#your-library), with its version and number of questions. If two would look the same, their authors or their terms are shown too. Choose one to use it.
 - **Write a new benchmark** leads to the Benchmarks page. See [New benchmark](#new-benchmark).
 - **Choose a file…** takes a benchmark file from any folder. Its name ends in `.modelshot-pack`. This does not add it to your library.
 
@@ -2242,7 +2242,7 @@ A benchmark gets here in three ways:
 
 Before the first one, the list says **No benchmarks of your own yet**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
+A row shows the name, the version, the number of questions and how long ago the file was written. If two would look the same, it also shows the author, then the terms, and at last a mark of the file. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
 
 | Control | What it does |
 | --- | --- |
@@ -2374,7 +2374,7 @@ Modelshot reads nothing from the marketplace before you open this page. Then it 
 | Message | What it means |
 | --- | --- |
 | **The marketplace is not available** | The list could not be read and there is no earlier copy. The text below it gives the reason. |
-| **Check your internet connection and try again.** | The address did not answer. An earlier list stays on the page, with a sentence such as **This list was read 1 day ago.** |
+| **Check your internet connection and try again.** | The address did not answer. An earlier list stays on the page, with a sentence such as **This list was read 1 day ago.** After 30 days it gives the date. |
 | **Nothing is published at its address yet, or this benchmark was removed.** | The address answered, but the file is not there. |
 | **It received too many requests. Try again in a few minutes.** | Wait before you choose the button again. |
 | **3 benchmarks need a newer version of Modelshot.** | These are left out. The others work as usual. |
@@ -2441,7 +2441,7 @@ Modelshot checks that the file is intact. It cannot check that every answer is r
 
 Saves a shared benchmark in your library, after a check that the file is complete and is the one the list describes. It is free and starts no run.
 
-1. Open the benchmark in the marketplace and choose **Download**. The button says **Downloading…** until the file has arrived. You can leave the page in the meantime.
+1. Open the benchmark in the marketplace and choose **Download**. The button says **Downloading…** until the file has arrived. You can leave the page in the meantime. If the download then fails, the message names the benchmark: **Not saved to your library: Reading SQL queries.**
 2. Read the message **is in your library**, which starts with the title of the benchmark.
 3. Choose **Use in new snapshot**, which takes the place of **Download**. It opens [New snapshot](#new-snapshot) with this benchmark selected. It does not choose a model, give a permission or send a question.
 
@@ -2531,7 +2531,7 @@ The marketplace learns your GitHub name and number, and the date you joined GitH
 
 You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it.
 
-**Sign out** in **Your account** ends it on this computer, even without a connection. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared.
+**Sign out** in **Your account** ends it on this computer, even without a connection. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared. If the answer does not arrive, the page says that it may have been done, and reads your account again to show how it is now.
 
 In the terminal: `modelshot marketplace login`, `modelshot marketplace logout` and `modelshot marketplace logout --everywhere`.
 
@@ -2549,7 +2549,7 @@ Choose **Your account** on the **Marketplace** page. It has up to three lists:
 
 **Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public stays in your list and cannot be used again, so a correction needs a higher version number, such as 1.1 after 1.0. A rating that a moderator hid also stays in the list after you delete it.
 
-**Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest.
+**Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest. If no answer arrives, Modelshot looks at your account again. If it is gone, the page **Sign in** opens and warns that signing in would make a new account.
 
 If a moderator has closed your account, you can still see it and delete what it has. You cannot publish or rate any longer. The page with the terms says how to object.
 
@@ -2579,7 +2579,7 @@ Nothing leaves this computer until you choose **Publish** at the end.
 
 **Look at this first** lists email addresses, personal paths and text that looks like a key. A key stops the publication. So does an API key that you entered since you started Modelshot, whatever it looks like. The rest is for you to judge. No check finds everything.
 
-If the benchmark names another author, that credit stays in the file. Tick **This is my own work** only if the earlier name is yours too.
+If the benchmark names another author or other terms, those credits stay in the file, and the form says so. Tick **This is my own work** only if the earlier name is yours too.
 
 Until a person has approved one of your benchmarks, everything you send waits, at most three versions at a time. You find the answer in **Your account**. After that, new ones appear at once, unless a moderator had to hide something of yours or the same questions before.
 
@@ -2591,7 +2591,7 @@ In the terminal: `modelshot marketplace prepare` writes the file and `modelshot 
 
 Give a benchmark one to five stars, and say in a few words what was good or wrong. Your rating helps others to choose, and it is public with your GitHub name.
 
-Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change or delete it at any time.
+Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change it at any time. **Delete…** asks once more before it deletes it.
 
 - Rate only benchmarks that you have used. The stars are about the questions, not about the model that answered them.
 - You cannot rate your own benchmark.
@@ -2634,7 +2634,7 @@ Modelshot cannot undo that. A hidden benchmark comes back only if its publisher 
 
 A reason has at least 10 characters, and the person it concerns reads it. Say what is wrong and what would make it right.
 
-**Close the account…** hides everything that an account has published and rated and closes the open reports about it. That person can no longer take part. Use it for repeated or serious abuse. You cannot close your own account here.
+**Close the account…** hides everything that an account has published and rated and closes the open reports about it. That person can no longer take part. Modelshot cannot undo this. Use it for repeated or serious abuse. You cannot close your own account here.
 
 In the terminal: `modelshot marketplace moderate`, with `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` and `close-account`.
 
