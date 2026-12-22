@@ -23,6 +23,7 @@ pub mod sandbox;
 pub mod saved;
 pub mod schedule;
 pub mod search;
+pub mod sheet;
 pub mod storage;
 pub mod vault;
 pub mod view;
@@ -129,6 +130,18 @@ pub enum Error {
         "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
     )]
     ManyRows,
+    #[error("your library cannot be read. Check that {0:?} is a folder that you can open")]
+    Library(PathBuf),
+    #[error(
+        "{0:?} holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE"
+    )]
+    Rows(PathBuf),
+    #[error(
+        "{0:?} is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name"
+    )]
+    Unfinished(PathBuf),
+    #[error("{0:?} has the ending of another kind of file. Use a name such as quiz.json")]
+    SheetName(PathBuf),
     #[error(transparent)]
     Lost(#[from] lookup::Lost),
     #[error("could not read the marketplace. {0}")]
@@ -191,7 +204,8 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
 }
 
 pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
-    let pack: modelshot_core::bench::Pack = read_input(path, 4 * 1024 * 1024)?;
+    let pack: modelshot_core::bench::Pack =
+        read_input(path, 4 * 1024 * 1024).map_err(|e| library::not_yet(path).unwrap_or(e))?;
     pack.validate()
         .map_err(|e| Error::Input(path.into(), e.to_string()))?;
     ensure_private(&pack)?;
