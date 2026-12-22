@@ -64,6 +64,8 @@ cargo run --release --locked -p modelshot-desktop
 
 Choose **Take the tour** to see two simulated changes and what each part of the screen means. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
 
+The window and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. English is the default. Choose another language on the welcome page or in **Settings**.
+
 ## Find benchmarks that others share
 
 Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need an account, with your GitHub sign-in. See the [marketplace guide](docs/MARKETPLACE.md).

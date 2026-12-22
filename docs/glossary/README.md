@@ -116,7 +116,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | latency | latencia | temps de réponse | Latenz | latência | latenza |
 | report, export | informe / exportar | rapport / exporter | Bericht / exportieren | relatório / exportar | report / esporta |
 | aggregate only, aggregate results | solo datos agregados / resultados agregados | données agrégées uniquement / résultats agrégés | nur Gesamtwerte / Gesamtwerte | só dados agregados / resultados agregados | solo dati aggregati / risultati aggregati |
-| record | archivo guardado | données du fichier | Snapshot-Datei | arquivo salvo | dati del file |
+| record | datos del archivo | données du fichier | Snapshot-Datei | dados do arquivo | dati del file |
 | integrity, SHA-256 verified, checksum | integridad / SHA-256 verificado / suma de verificación | intégrité / SHA-256 vérifié / somme de contrôle | Integrität / SHA-256 geprüft / Prüfsumme | integridade / SHA-256 verificado / soma de verificação | integrità / SHA-256 verificato / checksum |
 | recover offline | recuperar sin conexión | récupérer hors ligne | offline wiederherstellen | recuperar offline | recupera offline |
 | history, index | historial / índice | historique / index | Verlauf / Index | histórico / índice | cronologia / indice |

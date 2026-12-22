@@ -134,7 +134,7 @@ Part of the [glossary of Modelshot](README.md).
 | latency | latencia (f) |  |  | «Latencia: mediana 840 ms, p95 1204 ms». In plain text: «lo que tarda una respuesta». | retraso, demora |
 | report, export | informe / exportar (m) |  | informes | «Exportar informe». Report a problem in the marketplace is another idea: «Avisar de un problema…». | reporte (Latin America), reportar, memoria |
 | aggregate only, aggregate results | solo datos agregados / resultados agregados (m) | Solo agregados | always plural | Option of the export: no prompts, answers or names. The opposite is «Datos completos». | solo totales (scores by skill are not totals), agregado solo, datos añadidos |
-| record | archivo guardado (m) |  | archivos guardados | Section title over kind, integrity and path. Use a v2 record becomes «Usa una instantánea de la versión 2». | registro (reads as a log or a sign-up), récord, grabación, ficha |
+| record | datos del archivo (m) |  | datos del archivo | Section title over kind, integrity and path. Use a v2 record becomes «Usa una instantánea de la versión 2». | registro (reads as a log or a sign-up), récord, grabación, ficha |
 | integrity, SHA-256 verified, checksum | integridad / SHA-256 verificado / suma de verificación (f) |  |  | Row label «Integridad». «Este archivo no tiene suma de verificación propia». Same root as «verificado», and it leaves «comprobación» to the recheck. | suma de comprobación (Microsoft's word, but «comprobación» is the recheck here), integridad comprobada, checksum, hash |
 | recover offline | recuperar sin conexión | Recuperar |  | Saves the answers of an interrupted run, sends nothing. | restaurar, rescatar, recobrar |
 | history, index | historial / índice (m) |  | historiales / índices | «Reconstruir índice», «Incluir historial». | historia, lista histórica |
@@ -195,14 +195,14 @@ Part of the [glossary of Modelshot](README.md).
 | moderator | moderador (m) |  | moderadores | «Un moderador lo revisará», «Solo los moderadores lo leen». The page Moderation is «Moderación». | la moderación (for the people) |
 | subject | tipo de sistema (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | sandbox | entorno aislado (m) |  |  | Where the program of an answer runs. |  |
-| running | en marcha |  |  | Of a schedule. |  |
+| running | en marcha |  |  | Of a schedule, inside a sentence. Its state in the sidebar and beside the title is «Activa». |  |
 | credit (the author) | reconocer la autoría / reconocer al autor |  |  | What a license asks for. | citar |
 | people, others (who share benchmarks) | la comunidad |  |  | «Benchmarks compartidos por la comunidad». | la gente |
 | sign (in the answer map) | símbolo (m) |  | símbolos | «Los símbolos rellenos», «Un símbolo para cada respuesta». «Signo» is a punctuation or arithmetic sign. | signo |
 | finish reason | motivo de finalización (m) |  |  | Why the provider ended the answer. | motivo de fin |
 | Updated 3 h ago, This list was read 3 h ago | Lista actualizada hace 3 h |  |  | Same word as the button «Actualizar». | se leyó |
 | your own settings | ajustes personalizados |  |  | Beside «Ajustes predeterminados». | ajustes propios |
-| Some unavailable | Faltan respuestas |  |  | Of a comparison. |  |
+| Some unavailable | Faltan algunas |  |  | Of a simulated model. |  |
 | failed (a comparison) | no hay coincidencia |  |  | «Ha fallado» only for something that broke or a test case that did not pass. |  |
 | to test (statistics) | poner a prueba / prueba |  |  |  | probar (also means to prove) |
 | grading method, How to check the reply | método de calificación (m) |  | métodos de calificación | Values: «Respuesta corta», «Texto exacto», «Campos JSON», «Respuesta abierta». | cómo calificar la respuesta |
