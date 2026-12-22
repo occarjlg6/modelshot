@@ -747,7 +747,7 @@ What a row and the line below the field can tell you depends on the provider:
 | OpenRouter | Name, release day, input tokens, day of retirement |
 | Ollama and Local server | Only the identifier |
 
-Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
+Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Where a row has no room for the day, only **Retires** stands there, and the day appears when you point at it. Choose another one if you want to follow it for a long time.
 
 Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, like images, sound or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
 
@@ -865,7 +865,7 @@ What you see depends on the provider and on the benchmark:
 
 A schedule repeats the questions of its baseline, so it offers only the settings of the requests. The line is missing when none of these options applies.
 
-In a number field, use the minus and plus buttons, click it to type a value, or drag it. A text field with a red outline holds a value that cannot be used.
+In a number field, use the minus and plus buttons, click it to type a value, or drag it. A text that is no whole number, such as `4k`, leaves the value as it was. A text field with a red outline holds a value that cannot be used.
 
 A closed line can hide a wrong value. The button is then gray, and a red message near it says what is wrong, for example **Temperature must be between 0 and 2.** Open the line to correct it.
 
@@ -1293,7 +1293,7 @@ In the terminal, `modelshot sandbox` says whether programs can run here, and `mo
 For answers you collect yourself, for example from a chat or a program that Modelshot cannot reach. Modelshot writes the questions to a file, you fill in the answers, and it grades them.
 
 1. Choose **Manual import** and a benchmark. **Quick** means 12 answers to collect.
-2. Choose **Prepare answer sheet…** and save the file. The dialog starts in the `exports` folder and suggests the name `answers.json`. A second file, `answers.json.private.json`, appears beside it.
+2. Choose **Prepare answer sheet…** and save the file. The dialog starts in the `exports` folder and suggests the name `answers.json`, or the next free one, such as `answers-2.json`. A second file, `answers.json.private.json`, appears beside it.
 3. Open `answers.json` in a text editor. Give the model one `prompt` at a time, best in a new chat for each, so that earlier answers do not help.
 4. Put each answer in place of `null`, between double quotes. Save the file.
 5. Return to the form, choose **Manual import**, enter a **Model name** and choose **Import answers…**. Select `answers.json`.
@@ -3104,8 +3104,9 @@ How the lines are read:
 - One line of the spreadsheet is one question. Empty lines are skipped, and so is a first line such as `sep=;`, which some programs write for Excel.
 - Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings, or in a `.csv` file because it splits every line and the tab does not. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it. A comma or semicolon that makes more cells than there are headings belongs to a sentence, so that line is left out and counted.
+- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it. Up to five lines above the headings with a single cell, such as a title, are left out and counted. A comma or semicolon that makes more cells than there are headings belongs to a sentence, so that line is left out and counted.
 - A first column that only numbers the questions is left out. Its heading is `No`, `Nr`, `#`, `ID` or a similar word, or every cell below another heading is empty or a number such as `1` or `q-1`. Without headings it has to count the lines, such as 1, 2 and 3. You then read **The first column, “No”, is left out. If the questions need it, write it into them.**
+- A third column is the reason why the answer is right, whatever its heading. With another heading, such as `Options` or `Topic`, you read **The column “Options” is read as the reason and not sent to the model. If the questions need it, write it into them.**
 - Two columns can be the answer, such as `Solution` and `Answer`. Then the solution becomes the reason. With `Answer` and `Correct answer` nobody can tell, so no line is taken.
 - If a column with another heading stands before the question or between the question and its answer, such as `Topic` or `Options`, and holds texts, no line is taken either. Modelshot cannot tell whether the question needs them. The same happens with `Input`, `Question` and `Answer`. Write that text into the questions and copy the columns again.
 
@@ -3116,7 +3117,7 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 | Message | What it means |
 | --- | --- |
 | **Every line needs a question and its answer. Copy both columns at once.** | No question was found. Often only one column was copied. |
-| **1 line without a question or an answer is left out: “Capital?”.** | One of the two cells is empty. The message quotes the first such line. |
+| **1 line without a question or an answer is left out: “Capital?”.** | One of the two cells is empty, or the line is a title above the headings. The message quotes the first such line. |
 | **1 line with too many columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer, or whether the question needs another one. A cell that holds the separating sign has to stand in double quotes. |
 | **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
 
@@ -3398,7 +3399,7 @@ The button stands at the top right of **Settings**. It works at once, without a 
 | [Reduce motion](#reduce-motion) | Off |
 | [First page](#first-page) | **Snapshots** |
 | [Remember the window](#remember-the-window) | On |
-| [First steps](#first-steps) | Shown until every step is done |
+| [First steps](#first-steps) | Shown up to the fifth snapshot or until every step is done |
 | Width of the list of answers | The first width |
 
 The button does not touch your snapshots and benchmarks, the pinned [baseline](#baseline), your [saved models](#saved-models), your [settings profiles](#settings-profiles), a remembered key, or what [Save defaults](#save-defaults) kept.

@@ -1,7 +1,12 @@
 //! The editable sheet contains public prompts only. The private sibling
 //! contains the reproducibility data and never goes to the candidate.
 
-use crate::{Capture, Error, display::path as shown, ensure_private, storage::unwritable};
+use crate::{
+    Capture, Error,
+    display::path as shown,
+    ensure_private,
+    storage::{self, unwritable},
+};
 use modelshot_core::{
     bench::Plan,
     study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, write_new},
@@ -36,6 +41,15 @@ pub fn companion(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".private.json");
     name.into()
+}
+
+/// A name for a sheet in this folder. Neither it nor its private half exists,
+/// which can stay behind when a sheet is moved.
+pub fn free_name(folder: &Path) -> String {
+    storage::first_name("answers", "json", |name| {
+        let sheet = folder.join(name);
+        storage::taken(&sheet) || storage::taken(&companion(&sheet))
+    })
 }
 
 pub fn prepare(path: &Path, plan: Plan, parent_id: Option<String>) -> Result<(), Error> {
@@ -120,4 +134,18 @@ pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
         parent_id: private.parent_id,
         answers: Some(answers),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_free_name_has_room_for_both_halves() {
+        let folder = std::env::temp_dir().join(format!("modelshot-sheet-{}", std::process::id()));
+        std::fs::create_dir(&folder).unwrap();
+        assert_eq!(super::free_name(&folder), "answers.json");
+        std::fs::write(folder.join("answers.json.private.json"), "").unwrap();
+        std::fs::write(folder.join("answers-2.json"), "").unwrap();
+        assert_eq!(super::free_name(&folder), "answers-3.json");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 }

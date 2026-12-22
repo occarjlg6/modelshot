@@ -864,3 +864,38 @@ fn what_is_opened_from_the_manual_takes_its_place() {
         assert!(!app.shell.book.is_page(), "{what}");
     }
 }
+
+#[test]
+fn f1_leaves_a_part_of_a_page_where_it_was() {
+    let w = Workspace::new("small-window-manual");
+    let mut app = w.app();
+    let ctx = test_context();
+    let size = vec2(640., 340.);
+    app.navigate(Page::New);
+    for _ in 0..3 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    turn_wheel(&mut app, &ctx, size, -400.);
+    let press = |app: &mut App, key: Key| {
+        let press = Input::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        frame_at(app, &ctx, size, vec![press]);
+        (0..20).for_each(|_| drop(frame_at(app, &ctx, size, vec![])));
+    };
+    let places = |app: &mut App| {
+        let output = frame_at(app, &ctx, size, vec![]);
+        ["Model", "Simulation", "Benchmark"].map(|text| text_place(&output, text))
+    };
+    let before = places(&mut app);
+    assert!(before.iter().any(Option::is_some), "{before:?}");
+    press(&mut app, Key::F1);
+    assert!(app.shell.book.is_open());
+    press(&mut app, Key::Escape);
+    assert!(!app.shell.book.is_open());
+    assert_eq!(places(&mut app), before);
+}

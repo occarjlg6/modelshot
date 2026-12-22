@@ -41,6 +41,7 @@ pub(crate) struct Fake {
 impl vault::Store for Fake {
     fn keep(&self, provider: Provider, key: &str) -> std::result::Result<(), vault::Trouble> {
         self.called("keep", provider)?;
+        self.locked.store(false, Ordering::Release);
         self.keys.lock().unwrap().insert(provider, key.into());
         Ok(())
     }
@@ -66,6 +67,7 @@ impl vault::Store for Fake {
     }
     fn forget(&self, provider: Provider) -> std::result::Result<(), vault::Trouble> {
         self.called("forget", provider)?;
+        self.locked.store(false, Ordering::Release);
         self.keys.lock().unwrap().remove(&provider);
         Ok(())
     }
@@ -471,7 +473,7 @@ fn a_long_identifier_keeps_its_end_in_the_list() {
         .shapes
         .iter()
         .filter_map(|s| match &s.shape {
-            Shape::Text(t) if t.galley.text().starts_with("example-lab") => {
+            Shape::Text(t) if t.galley.text().starts_with("exa…/example-model") => {
                 Some(t.galley.text().to_owned())
             }
             _ => None,
@@ -481,12 +483,74 @@ fn a_long_identifier_keeps_its_end_in_the_list() {
     for (row, end) in rows.iter().zip(["instruct", ":free", ":old"]) {
         assert!(row.contains('…') && row.ends_with(end), "{row}");
     }
-    assert!(
-        output
-            .shapes
-            .iter()
-            .any(|s| matches!(&s.shape, Shape::Text(t) if t.galley.text() == "Retires 2027-03-01"))
-    );
+    // There is no room for the day, which the row tells when it is pointed at.
+    let end = text_place(&output, "Retires").unwrap();
+    ctx.all_styles_mut(|s| {
+        s.interaction.tooltip_delay = 0.;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    let size = vec2(880., 600.);
+    let over = Input::PointerMoved(end.center());
+    for events in [vec![over], vec![], vec![]] {
+        frame_at(&mut app, &ctx, size, events);
+    }
+    let all = texts(frame_at(&mut app, &ctx, size, vec![]));
+    let whole = format!("{long}:old\nRetires 2027-03-01");
+    assert!(all.contains(&whole), "{all:?}");
+}
+
+#[test]
+fn models_that_end_soon_are_still_told_apart() {
+    let w = Workspace::new("ending-models");
+    let mut app = w.app();
+    let ctx = test_context();
+    let names = [
+        "claude-3-5-sonnet-20241022",
+        "claude-3-5-haiku-20241022",
+        "claude-opus-4-20250514",
+        "claude-sonnet-4-20250514",
+    ];
+    let models = names.map(|name| Listed {
+        retires: Some("2027-02-19".into()),
+        ..listed(name)
+    });
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    let answer = Ok(Catalog {
+        provider: Provider::Anthropic,
+        models: models.into(),
+        complete: true,
+    });
+    app.connections.answer(Provider::Anthropic, answer);
+    for size in [WINDOW, vec2(880., 600.)] {
+        frame_at(&mut app, &ctx, size, vec![]);
+        let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+        for name in names {
+            assert!(page.iter().any(|text| text == name), "{name} in {page:?}");
+        }
+        let ends = page.iter().filter(|text| text.starts_with("Retires"));
+        assert_eq!(ends.count(), names.len(), "{page:?}");
+    }
+    // OpenRouter puts the maker in front, which these have in common.
+    let models = names.map(|name| Listed {
+        retires: Some("2027-02-19".into()),
+        ..listed(&format!("anthropic/{name}"))
+    });
+    let answer = Ok(Catalog {
+        provider: Provider::Anthropic,
+        models: models.into(),
+        complete: true,
+    });
+    app.connections.answer(Provider::Anthropic, answer);
+    let size = vec2(880., 600.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+    for name in names {
+        let short = format!("ant…/{name}");
+        let whole = format!("anthropic/{name}");
+        let shown = page.iter().any(|text| *text == short || *text == whole);
+        assert!(shown, "{name} in {page:?}");
+    }
 }
 
 #[test]
@@ -542,6 +606,21 @@ fn an_identifier_outside_the_list_is_kept_as_typed() {
 }
 
 #[test]
+fn enter_in_an_empty_key_field_keeps_the_cursor_there() {
+    let w = Workspace::new("empty-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    click(&mut app, &ctx, "Anthropic");
+    click(&mut app, &ctx, "Paste your Anthropic key");
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    type_text(&mut app, &ctx, "sk-ant-the-next-one");
+    let next = app.connections.key(Provider::Anthropic).unwrap().unwrap();
+    assert!(next.check(&"sk-ant-the-next-one").is_err());
+}
+
+#[test]
 fn a_refused_key_is_marked_where_it_is_entered() {
     let w = Workspace::new("refused-key");
     let mut app = w.app();
@@ -563,12 +642,32 @@ fn a_refused_key_is_marked_where_it_is_entered() {
     // A key that worked for the list can be refused later by a run.
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
-    app.connections.refused(Provider::Anthropic);
+    app.connections.answered(Provider::Anthropic, true);
     assert!(visible(&mut app, &ctx).contains("Anthropic accepted this key."));
     app.connections.sent(Provider::Anthropic);
-    app.connections.refused(Provider::Anthropic);
+    app.connections.answered(Provider::Anthropic, true);
     let form = visible(&mut app, &ctx);
     assert!(form.contains(refusal) && !form.contains("accepted this key."));
+    // The same key can work again a run later.
+    app.connections.sent(Provider::Anthropic);
+    app.connections.answered(Provider::Anthropic, false);
+    let form = visible(&mut app, &ctx);
+    assert!(
+        !form.contains(refusal) && form.contains("Load models"),
+        "{form}"
+    );
+    // One of the environment is told apart in the same way.
+    app.connections.enter(Provider::Anthropic, "");
+    app.connections.environment = vec![Provider::Anthropic];
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    assert!(visible(&mut app, &ctx).contains("Anthropic accepted this key."));
+    for _ in 0..2 {
+        app.connections.sent(Provider::Anthropic);
+        app.connections.answered(Provider::Anthropic, true);
+        let form = visible(&mut app, &ctx);
+        assert!(form.contains(refusal) && !form.contains("accepted this key"));
+    }
     // Another key is a new start.
     app.connections
         .enter(Provider::Anthropic, "another-synthetic-key");
@@ -586,6 +685,23 @@ fn a_refused_key_is_marked_where_it_is_entered() {
         assert!(form.contains(expected), "missing {expected:?} in {form}");
         // None of these says anything about the key.
         assert!(!form.contains("accepted this key") && !form.contains("did not accept"));
+    }
+    // The identifier can be typed without a list. Whoever asked with Enter is
+    // led there, and whoever used the mouse may be somewhere else by now.
+    let field = |name| Some(egui::Id::unique((name, Provider::Anthropic.name())));
+    for (enter, wanted) in [(false, None), (true, field("model identifier"))] {
+        ctx.memory_mut(|m| m.surrender_focus(m.focused().unwrap_or(egui::Id::NULL)));
+        if enter {
+            ctx.memory_mut(|m| m.request_focus(field("api key").unwrap()));
+            frame(&mut app, &ctx, vec![]);
+            key(&mut app, &ctx, egui::Key::Enter);
+        } else {
+            click(&mut app, &ctx, "Load models");
+        }
+        assert!(visible(&mut app, &ctx).contains("Cancel"));
+        refuse(&mut app, Trouble::Limited);
+        visible(&mut app, &ctx);
+        assert_eq!(ctx.memory(|m| m.focused()), wanted);
     }
 }
 
@@ -633,6 +749,20 @@ fn a_list_that_arrives_late_does_not_disturb() {
         (app.editor.seed.as_str(), app.editor.name.as_str()),
         ("12", "")
     );
+    // Nor does it pull back whoever scrolled on and pressed nothing yet.
+    let low = vec2(1160., 460.);
+    ctx.memory_mut(|m| m.surrender_focus(m.focused().unwrap_or(egui::Id::NULL)));
+    turn_wheel(&mut app, &ctx, low, -900.);
+    let there = |app: &mut App| {
+        text_place(&frame_at(app, &ctx, low, vec![]), "Model identifier").map(|r| r.top())
+    };
+    let before = there(&mut app);
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    for _ in 0..20 {
+        assert_eq!(there(&mut app), before);
+    }
+    assert_eq!(ctx.memory(|m| m.focused()), None);
     // Nor does it open over a page that was left and visited again.
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
@@ -1288,6 +1418,96 @@ fn one_password_opens_the_store_for_every_provider() {
     let calls = store.calls();
     let asked = calls.iter().filter(|call| call.starts_with("unlock"));
     assert_eq!(asked.count(), 1, "{calls:?}");
+}
+
+#[test]
+fn a_password_given_to_save_a_key_opens_the_store_as_well() {
+    let w = Workspace::new("unlock-by-saving");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut keys = store.keys.lock().unwrap();
+    keys.insert(Provider::Openai, FAKE.into());
+    drop(keys);
+    store.locked.store(true, Ordering::Release);
+    let mut app = opened(&w, &store);
+    app.home.save_kept_keys(&[Provider::Openai]).unwrap();
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    assert!(!app.connections.ready(Provider::Openai));
+    click(&mut app, &ctx, BOX);
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !app.connections.ready(Provider::Openai) {
+        assert!(Instant::now() < deadline, "{:?}", store.calls());
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(!store.calls().iter().any(|call| call.starts_with("unlock")));
+}
+
+#[test]
+fn a_typed_key_is_refused_where_it_was_pasted_by_mistake() {
+    let w = Workspace::new("pasted-key");
+    let ctx = test_context();
+    let mut app = w.app();
+    app.connections.environment.clear();
+    hosted(&mut app);
+    app.editor.name = "example-one".into();
+    let ready = |app: &mut App| {
+        visible(app, &ctx);
+        app.editor.refusal()
+    };
+    assert_eq!(ready(&mut app), None);
+    app.editor.system = format!("Use {FAKE} here.");
+    let why = ready(&mut app).unwrap();
+    assert!(
+        why.contains("a provider credential from this session"),
+        "{why}"
+    );
+    assert!(app.editor.model().is_err());
+    // A simulation is sent nowhere and gets no prompt.
+    app.editor.provider = Provider::Mock;
+    app.editor.name = "perfect".into();
+    assert_eq!(ready(&mut app), None);
+
+    // A schedule refuses at once, and not when its first run is due.
+    let plan = modelshot_core::bench::Plan::new(Default::default(), 4, 1).unwrap();
+    let record = Capture {
+        model: Model::new(Provider::Manual, "example".into()),
+        answers: Some(vec![Some("42".into()); plan.requests()]),
+        plan,
+        parent_id: None,
+    };
+    let record = record.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path.clone())).unwrap();
+    app.edit_recheck(&record);
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name = "example-one".into();
+    app.editor.system = format!("Use {FAKE} here.");
+    app.editor.consent = true;
+    let error = app.perform(Action::Arm).unwrap_err().to_string();
+    assert!(error.contains("this session"), "{error}");
+    assert!(app.timer.is_none());
+
+    // So does a review, whose texts are saved in the snapshot.
+    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    let before = app.home.history(false).unwrap().entries.len();
+    for field in 0..2 {
+        let form = app.review.as_mut().unwrap();
+        form.name = if field == 0 { FAKE } else { "Reviewer" }.into();
+        for mark in &mut form.marks {
+            mark.pass = Some(true);
+            mark.evidence = format!("Pasted {} by mistake.", if field == 0 { "" } else { FAKE });
+        }
+        let error = app.perform(Action::SubmitReview).unwrap_err().to_string();
+        assert!(error.contains("this session"), "{error}");
+        assert!(app.review.is_some());
+    }
+    assert_eq!(app.home.history(false).unwrap().entries.len(), before);
+    let files = written(&w.0);
+    assert!(!String::from_utf8_lossy(&files).contains(FAKE));
 }
 
 #[test]

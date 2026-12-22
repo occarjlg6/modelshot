@@ -843,6 +843,16 @@ impl Writing {
                 };
                 callout(ui, Tone::Neutral, &text);
             }
+            if let Some(heading) = &paste.rows.other {
+                let heading = short(first_line(heading), 40);
+                callout(
+                    ui,
+                    Tone::Neutral,
+                    &format!(
+                        "The column “{heading}” is read as the reason and not sent to the model. If the questions need it, write it into them."
+                    ),
+                );
+            }
             if paste.rows.wide > 0 {
                 let lines = counted(paste.rows.wide, "line");
                 callout(

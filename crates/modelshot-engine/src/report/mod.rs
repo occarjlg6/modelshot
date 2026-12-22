@@ -3,7 +3,7 @@
 use crate::{
     Error, billing_note, ensure_private,
     storage::{Document, Entry, utc},
-    told,
+    told, view,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use modelshot_core::{
@@ -65,6 +65,7 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
                     // A page shows the words for people. The recorded ones stay beside them.
                     let told: Vec<_> = effective.criteria.iter().map(told::criterion).collect();
                     answer["told"] = json!(told);
+                    answer["waiting"] = json!(view::waits(t, o));
                 }
                 Some(answer)
             })

@@ -51,6 +51,8 @@ struct Connection {
     endpoint: String,
     /// A list came in and has not been shown yet.
     arrived: bool,
+    /// Enter in the key field asked for it, which left the keyboard nowhere.
+    entered: bool,
     /// The provider refused the key and the field does not show it yet.
     refused: bool,
     /// A run was started with the key as it is.
@@ -148,6 +150,7 @@ impl Connection {
             Err(e) => {
                 self.refused = provider.remote()
                     && matches!(e, Error::ModelList(Trouble::Key) | Error::MissingKey(_));
+                self.arrived = !self.refused;
                 List::Failed {
                     key: self.refused,
                     text: trouble(provider, &self.endpoint, &e),
@@ -218,12 +221,18 @@ impl Connections {
         self.of(provider).sent = true;
     }
 
-    /// The provider said during that run that the key is wrong. The field says
-    /// so too, unless it was edited since.
-    pub fn refused(&mut self, provider: Provider) {
+    /// What the provider said about the key during that run. The field follows,
+    /// unless it was edited since.
+    pub fn answered(&mut self, provider: Provider, refused: bool) {
         let connection = self.of(provider);
-        if connection.sent && !connection.key.is_empty() {
+        if !connection.sent {
+            return;
+        }
+        if refused {
             connection.receive(provider, Err(Error::ModelList(Trouble::Key)));
+        } else if matches!(connection.list, List::Failed { key: true, .. }) {
+            // What an earlier answer said of the key is out of date.
+            connection.forget_list();
         }
     }
 
@@ -327,6 +336,8 @@ impl Connections {
                     Order::Forget => Done::Forgotten(Err(vault::Trouble::Refused)),
                 },
             };
+            // Saving or deleting a key opens the store as well.
+            unlocked |= matches!(result, Done::Kept(Ok(())) | Done::Forgotten(Ok(())));
             let loaded = connection.settle(result, &work);
             unlocked |= loaded && work.order == (Order::Open { asked: true });
             let next = work.next.filter(|next| match next {
@@ -414,6 +425,7 @@ impl Connections {
         };
         let connection = self.of(provider);
         connection.forget_list();
+        connection.entered = false;
         connection.endpoint = endpoint.to_owned();
         let (sender, answer) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -495,7 +507,7 @@ impl Connections {
             // Nothing keeps earlier versions of a key.
             field.state.clear_undoer();
             let elsewhere = ui.memory(|m| m.focused()).is_some_and(|other| other != id);
-            if entered && flaw.is_some()
+            if entered && (flaw.is_some() || connection.key.is_empty())
                 || std::mem::take(&mut connection.refused) && refused && !elsewhere
             {
                 // The next key replaces the one that did not work.
@@ -884,16 +896,20 @@ impl Connection {
         let covered = ui
             .memory(|m| m.top_modal_layer())
             .is_some_and(|top| top != ui.layer_id());
-        if !covered && std::mem::take(&mut self.arrived) && known {
+        if !covered && std::mem::take(&mut self.arrived) {
             // Open it for whoever is waiting, not for whoever went on.
             let waiting = [Some(id), Some(key_id(provider)), self.button];
             let focused = ui.memory(|m| m.focused());
             let elsewhere = focused.is_some_and(|other| !waiting.contains(&Some(other)));
-            if !elsewhere && self.listed(provider, name.trim()).is_none() {
+            // Whoever scrolled away meanwhile is not pulled back.
+            let here = self.entered || focused.is_some() || ui.is_rect_visible(field.rect);
+            let chosen = self.listed(provider, name.trim()).is_some();
+            if known && !elsewhere && here && !chosen {
                 show(&mut self.open, &mut self.typed, &mut self.index);
                 field.request_focus();
-            } else if focused.is_none() {
-                // Enter took the keyboard away from the key field.
+            } else if self.entered && focused.is_none() {
+                // Enter took the keyboard away from the key field. Without a
+                // list the identifier is typed here.
                 field.request_focus();
             }
         }
@@ -1217,16 +1233,20 @@ fn models(
                 if let Some(fill) = fill {
                     ui.painter().rect_filled(rect, 6, fill);
                 }
-                model_row(ui, rect, model, current == Some(i));
+                let left_out = model_row(ui, rect, model, current == Some(i));
                 if response.clicked() {
                     clicked = Some(i);
+                }
+                if let Some(all) = left_out {
+                    response.on_hover_text(all);
                 }
             }
         });
     clicked
 }
 
-fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
+/// Returns the whole text when the row has no room for all that decides.
+fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) -> Option<String> {
     let c = colors(ui);
     let painter = ui.painter();
     let middle = rect.center().y;
@@ -1243,34 +1263,51 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
     }
     let left = rect.left() + 10.;
     let end = ending(model);
-    // The end of a model matters more than its name or its age, and more than
-    // the middle of a long identifier.
-    let kept = end.as_ref().map_or(0., |end| {
-        let end = truncated(ui, end, regular(size::SMALL), c.warn, f32::INFINITY);
-        end.size().x + 16.
+    // The end of a model matters more than its name or its age. The identifier
+    // is what the person chooses, so the day goes before a part of it does.
+    let wide = |text: &str| {
+        let text = truncated(ui, text, regular(size::SMALL), c.warn, f32::INFINITY);
+        text.size().x + 16.
+    };
+    let whole = ends(ui, &model.id, medium(size::BODY), c.ink, f32::INFINITY);
+    let mut left_out = None;
+    let end = end.map(|end| {
+        if whole.size().x + wide(&end) <= right - left {
+            return end;
+        }
+        left_out = Some(format!("{}\n{end}", model.id));
+        end.split(' ').next().unwrap_or_default().to_owned()
     });
-    let id = ends(
-        ui,
-        &model.id,
-        medium(size::BODY),
-        c.ink,
-        right - left - kept,
-    );
+    let kept = end.as_deref().map_or(0., wide);
+    let room = right - left - kept;
+    // Models of one maker differ in what follows it, so the maker goes first.
+    let own = model.id.split_once('/').filter(|_| whole.size().x > room);
+    let own = own.filter(|(maker, _)| maker.chars().count() > 4);
+    let own = own.map(|(maker, own)| {
+        let maker: String = maker.chars().take(3).collect();
+        format!("{maker}…/{own}")
+    });
+    let id = own.as_ref().unwrap_or(&model.id);
+    let id = ends(ui, id, medium(size::BODY), c.ink, room);
+    if id.size().x < whole.size().x {
+        left_out.get_or_insert_with(|| model.id.clone());
+    }
     let taken = id.size().x;
     painter.galley(pos2(left, middle - id.size().y / 2.), id, c.ink);
     let (detail, ink) = match (end, &model.name, &model.released) {
         (Some(end), ..) => (end, c.warn),
         (None, Some(name), _) => (name.clone(), c.muted),
         (None, None, Some(day)) => (day.clone(), c.muted),
-        _ => return,
+        _ => return left_out,
     };
     let room = right - left - taken - 16.;
-    if room < 48. {
-        return;
+    if room < 48. && ink != c.warn {
+        return left_out;
     }
     let detail = truncated(ui, &detail, regular(size::SMALL), ink, room);
     let at = pos2(right - detail.size().x, middle - detail.size().y / 2.);
     painter.galley(at, detail, ink);
+    left_out
 }
 
 /// What the provider announced about the end of a model.
@@ -1371,6 +1408,7 @@ impl App {
             if entered && self.connections.ready(provider) {
                 let ctx = ui.ctx().clone();
                 self.connections.ask(&ctx, provider, "");
+                self.connections.of(provider).entered = true;
             }
             ui.add_space(space::XS);
         }

@@ -172,6 +172,19 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         &dir.cli(&["benchmark", "new", "--from", "Capitals.csv"], true),
         &told,
     );
+    fs::write(
+        dir.0.join("Options.csv"),
+        "My quiz;;\nquestion;answer;options\nCapital of France?;Paris;Paris or Rome\n",
+    )
+    .unwrap();
+    holds(
+        &dir.cli(&["benchmark", "check", "Options.csv"], true),
+        &[
+            "1 question found",
+            "The column “options” is read as the reason and not sent to the model.",
+            "1 line without a question or an answer is left out: “My quiz”",
+        ],
+    );
     // Another try says the same as the command itself.
     for args in [
         &["benchmark", "check", "Capitals.csv"][..],

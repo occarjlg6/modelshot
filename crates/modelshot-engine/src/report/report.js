@@ -270,7 +270,7 @@
   }
   function entry(task,first,second,tag) {
     const a=fraction(first),b=fraction(second);
-    const status=b==null?(a!=null?"Newly ungraded":"Unscored"):first && a==null?"Newly graded":first && first.grade.method!==second.grade.method?"Method changed":
+    const status=b==null?(second.waiting?"To judge":a!=null?"Newly ungraded":"Unscored"):first && a==null?"Newly graded":first && first.grade.method!==second.grade.method?"Method changed":
       a==null?b===1?"Pass":"Failure":a>b?"Regressed":a<b?"Improved":"Unchanged";
     return {task,first,second,status,tag,score:b};
   }
@@ -292,7 +292,7 @@
   for(const c of categories.sort()) node($("category"),"option",c).value=c;
   for(const s of [...new Set(run.tasks.map(t=>t.skill))].sort())node($("skill"),"option",s).value=s;
   if(!group(run,"fresh"))$("track").querySelector('[value="fresh"]').remove();
-  const order=["Regressed","Newly ungraded","Improved","Failure","Unscored","Newly graded","Method changed","Unchanged","Pass"];
+  const order=["Regressed","Newly ungraded","To judge","Improved","Failure","Unscored","Newly graded","Method changed","Unchanged","Pass"];
   rows.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
   function diff(parent,left,right) {
     if(left==null||right==null||left===right)return;
@@ -373,7 +373,7 @@
     const paired=rows.filter(r=>r.first && track!=="fresh" && (!cat||r.task.category===cat) &&
       (!skill||r.task.skill===skill) && (!method||r.second.grade.method===method));
     const canChange=paired.some(r=>fraction(r.first)!=null && fraction(r.second)!=null && r.first.grade.method===r.second.grade.method);
-    const canLose=paired.some(r=>fraction(r.first)!=null);
+    const canLose=paired.some(r=>fraction(r.first)!=null && !r.second.waiting);
     const canGain=paired.some(r=>fraction(r.first)==null && fraction(r.second)!=null);
     const choices=$("outcome");
     for(const [name,available] of [["Regressed",canChange],["Improved",canChange],["Newly ungraded",canLose],["Newly graded",canGain]]){

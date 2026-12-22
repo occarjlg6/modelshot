@@ -1493,6 +1493,17 @@ pub fn combo(salt: impl std::hash::Hash + std::fmt::Debug) -> egui::ComboBox<'st
     })
 }
 
+/// A dropdown that shows the entry the keyboard is on.
+pub trait Dropdown {
+    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R);
+}
+
+impl Dropdown for egui::ComboBox<'_> {
+    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) {
+        self.show_ui(ui, |ui| follow_focus(ui, contents));
+    }
+}
+
 /// A numeric field with a button at each end, so it needs no explanation.
 /// The number in the middle can still be typed or dragged.
 pub fn number<N: egui::emath::Numeric>(
@@ -1504,13 +1515,8 @@ pub fn number<N: egui::emath::Numeric>(
     let c = colors(ui);
     const SIDE: f32 = 28.;
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), CONTROL), Sense::hover());
-    ui.painter().rect(
-        rect,
-        RADIUS,
-        ui.visuals().text_edit_bg_color(),
-        Stroke::new(1.0_f32, c.control),
-        StrokeKind::Inside,
-    );
+    let outline = ui.painter().add(egui::Shape::Noop);
+    let fill = ui.visuals().text_edit_bg_color();
     let (low, high) = (range.start().to_f64(), range.end().to_f64());
     let edge = |x: f32| Rect::from_min_size(pos2(x, rect.top()), vec2(SIDE, rect.height()));
     let mut child = |area: Rect, name: &str| {
@@ -1531,14 +1537,40 @@ pub fn number<N: egui::emath::Numeric>(
         look.bg_fill = Color32::TRANSPARENT;
         look.bg_stroke = Stroke::NONE;
     }
+    // A text such as `4k` or `1.5` is no whole number, and its first digit is
+    // not one that somebody chose. The value from before the typing stays.
+    let typing = middle.scope_id().with("typing");
+    let (before, flawed) = middle
+        .data(|d| d.get_temp::<(f64, bool)>(typing))
+        .unwrap_or((value.to_f64(), false));
+    let flawed = std::cell::Cell::new(flawed);
+    let read = std::cell::Cell::new(false);
+    let was = value.to_f64();
     let mut response = middle
         .add(
             egui::DragValue::new(value)
                 .range(range)
                 .speed(step / 10.)
-                .custom_parser(|text| ungrouped(text).parse().ok()),
+                .custom_parser(|text| {
+                    let number = ungrouped(text).trim().parse::<i64>().ok();
+                    flawed.set(number.is_none());
+                    read.set(true);
+                    Some(number.map_or(before, |number| number as f64))
+                }),
         )
         .on_hover_text("Click to type a value, or drag to change it.");
+    // The arrow keys change the value without a text to read.
+    let stepped = !read.get() && value.to_f64() != was;
+    let state = if response.has_focus() && !stepped {
+        (before, flawed.get())
+    } else {
+        (value.to_f64(), false)
+    };
+    middle.data_mut(|d| d.insert_temp(typing, state));
+    let edge_ink = if state.1 { c.bad } else { c.control };
+    let stroke = Stroke::new(1.0_f32, edge_ink);
+    let shape = egui::epaint::RectShape::new(rect, RADIUS, fill, stroke, StrokeKind::Inside);
+    middle.painter().set(outline, shape);
     for (name, area, direction) in [
         ("Decrease", edge(rect.left()), -1.),
         ("Increase", edge(rect.right() - SIDE), 1.),

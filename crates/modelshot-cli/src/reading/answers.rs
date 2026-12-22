@@ -494,6 +494,7 @@ impl<'a> Reading<'a> {
             _ if row.regraded => "Grading method changed",
             (Sign::Lower, _) => "Regressed",
             (Sign::Higher, _) => "Improved",
+            (Sign::Ungraded, _) if row.waiting => told::note(Note::ToJudge),
             (Sign::Ungraded, _) => "Unscored",
             _ => "Unchanged",
         };

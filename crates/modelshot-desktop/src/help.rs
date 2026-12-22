@@ -556,8 +556,9 @@ pub fn asked(ctx: &Context) -> Option<Topic> {
     with(ctx, |help| help.asked.take())
 }
 
-/// The section for whatever the keyboard is on, or for the page.
-pub fn here(ctx: &Context) -> Option<Topic> {
+/// The section for whatever the keyboard is on, or for the page, and whether
+/// it is the first of these.
+pub fn here(ctx: &Context) -> Option<(Topic, bool)> {
     let focused = ctx.memory(|m| m.focused()).and_then(|id| {
         ctx.viewport(|v| {
             let widgets = &v.prev_pass.widgets;
@@ -576,7 +577,8 @@ pub fn here(ctx: &Context) -> Option<Topic> {
                 .filter(|t| t.kind == Kind::Page && t.layer == layer);
             pages.next_back().copied()
         };
-        at_focus.or_else(whole).map(|t| t.topic)
+        let one = at_focus.is_some();
+        at_focus.or_else(whole).map(|t| (t.topic, one))
     })
 }
 

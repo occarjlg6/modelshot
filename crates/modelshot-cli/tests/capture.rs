@@ -750,6 +750,9 @@ fn a_new_snapshot_uses_every_saved_default() {
             "No grade for 2 Rust programs, because --execute-code is missing",
         ],
     );
+    // Fifteen questions were never asked, so they count as no response.
+    let shown = dir.cli(&["inspect", "latest"], true);
+    says(&shown, &[" · responses 1 · retries 0 · "]);
     let told = dir.cli(&["snapshot", "--no-code", "--dry-run"], true);
     says(&told, &["Quick with open questions · 14 questions"]);
     // An address belongs to its provider, and extras to the built-in sizes.

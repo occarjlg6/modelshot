@@ -39,6 +39,13 @@ pub fn ungraded(task: &Task, answer: &Observation) -> bool {
     newest.is_none_or(|grade| grade.points().is_none())
 }
 
+/// Whether an answer is there and only a judgment is missing.
+pub fn waits(task: &Task, answer: &Observation) -> bool {
+    ungraded(task, answer)
+        && answer.response.status == Status::Complete
+        && matches!(task.rubric, Rubric::Written { .. })
+}
+
 /// How a score moved. Averages of the same grades can differ in their last
 /// digit, and that is no change.
 pub fn moved(before: f64, after: f64) -> Ordering {
@@ -230,9 +237,7 @@ impl View {
             let after = grade.as_ref().and_then(|g| g.fraction());
             let below = grade.as_ref().and_then(|g| g.passed()) == Some(false);
             // One kind of grade can be missing where another one stands.
-            let waiting = ungraded(task, new)
-                && new.response.status == Status::Complete
-                && matches!(task.rubric, Rubric::Written { .. });
+            let waiting = waits(task, new);
             let format = new.format_only(task, method);
             let plain = match after {
                 None => Sign::Ungraded,
