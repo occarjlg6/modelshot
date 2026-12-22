@@ -1,0 +1,587 @@
+//! A benchmark with the lines that describe it to a stranger.
+//!
+//! The application, the command line and the marketplace server check a
+//! listing with this same code, so none of them accepts what another one
+//! refuses. Nothing here reads a file, the environment or the network.
+use modelshot_bench::{Manifest, Pack, Rubric};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+/// Why a listing cannot be used, in words that follow "this benchmark cannot
+/// be used".
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct Rejected(pub String);
+
+pub const SCHEMA: u8 = 1;
+/// A pack of the largest accepted size and its description.
+pub const MAX_LISTING: u64 = 4 * 1024 * 1024 + 16 * 1024;
+const SAMPLE: usize = 700;
+
+/// Terms that let others use, change and share a benchmark, with a plain
+/// description of each.
+pub const LICENSES: [(&str, &str); 5] = [
+    (
+        "CC-BY-4.0",
+        "Anyone may use and change it if they credit you",
+    ),
+    ("CC0-1.0", "Anyone may use and change it without conditions"),
+    (
+        "CC-BY-SA-4.0",
+        "Credit you, and share changes under the same terms",
+    ),
+    ("MIT", "Software terms, keep the copyright notice"),
+    ("Apache-2.0", "Software terms with a patent grant"),
+];
+
+fn rejected(detail: impl Into<String>) -> Rejected {
+    Rejected(detail.into())
+}
+
+/// One line of ordinary text. Marks that reorder what a reader sees are
+/// refused, because they can make a title claim something else.
+fn line(value: &str, range: std::ops::RangeInclusive<usize>) -> bool {
+    range.contains(&value.chars().count())
+        && value.trim() == value
+        && !value.chars().any(|c| {
+            c.is_control()
+                || matches!(c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+        })
+}
+
+fn word(value: &str) -> bool {
+    (1..=64).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+}
+
+/// A word that is also safe as the start of a file name.
+fn label(value: &str) -> bool {
+    word(value) && value.starts_with(|c: char| c.is_ascii_alphanumeric())
+}
+
+fn language(value: &str) -> bool {
+    (2..=3).contains(&value.len()) && value.bytes().all(|c| c.is_ascii_lowercase())
+}
+
+fn tags(values: &[String]) -> bool {
+    (1..=5).contains(&values.len())
+        && values.iter().enumerate().all(|(i, tag)| {
+            (2..=24).contains(&tag.len())
+                && tag
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+                && !values[..i].contains(tag)
+        })
+}
+
+fn licensed(value: &str) -> bool {
+    LICENSES.iter().any(|(id, _)| *id == value)
+}
+
+fn hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
+fn date(value: &str) -> bool {
+    value.len() == 10
+        && value.bytes().enumerate().all(|(i, c)| match i {
+            4 | 7 => c == b'-',
+            _ => c.is_ascii_digit(),
+        })
+}
+
+pub fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Lowercase without the accents of Western European languages, so that
+/// "matematicas" finds "Matemáticas".
+pub fn fold(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ñ' => 'n',
+            'ç' => 'c',
+            c => c,
+        })
+        .collect()
+}
+
+/// Topics from a line of text: "Math, everyday life" gives math and
+/// everyday-life.
+pub fn topics(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for part in text.split([',', ';', '\n']) {
+        let words: Vec<_> = fold(part).split_whitespace().map(str::to_owned).collect();
+        let topic = words.join("-");
+        if !topic.is_empty() && !found.contains(&topic) {
+            found.push(topic);
+        }
+    }
+    found
+}
+
+/// A part of the description that an author fills in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Part {
+    Title,
+    Summary,
+    Language,
+    Topics,
+    Author,
+    Terms,
+    Name,
+}
+
+/// A benchmark with the lines that describe it to a stranger. The pack inside
+/// is unchanged, so the marketplace adds nothing to snapshots or packs.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Listing {
+    pub schema: u8,
+    pub title: String,
+    pub summary: String,
+    pub language: String,
+    pub tags: Vec<String>,
+    pub license: String,
+    pub pack: Pack,
+}
+
+impl Listing {
+    pub fn new(pack: Pack) -> Self {
+        Self {
+            schema: SCHEMA,
+            title: String::new(),
+            summary: String::new(),
+            language: "en".into(),
+            tags: Vec::new(),
+            license: LICENSES[0].0.into(),
+            pack,
+        }
+    }
+
+    /// Name the author and write the chosen terms into the pack, which then
+    /// gets a new digest. Earlier terms stay visible beside the new ones.
+    pub fn credit(&mut self, author: &str) -> Result<(), Rejected> {
+        let count = self.pack.families.len();
+        let manifest = self.pack.manifest.get_or_insert_with(|| Manifest {
+            schema: 1,
+            source: "Original".into(),
+            selection: "Complete pack".into(),
+            ids: (1..=count).map(|i| format!("item-{i}")).collect(),
+            ..Default::default()
+        });
+        author.trim().clone_into(&mut manifest.author);
+        let bare = |text: &str| {
+            let kept = text.chars().filter(|c| c.is_alphanumeric() || *c == '.');
+            kept.collect::<String>().to_uppercase()
+        };
+        let before = manifest.license.trim();
+        if matches!(before, "" | "Private" | "Check original terms") {
+            manifest.license.clone_from(&self.license);
+        } else if !bare(before).contains(&bare(&self.license)) {
+            manifest.license = format!("{} · earlier terms: {before}", self.license);
+        }
+        // Say what is missing in the words of the form, not of the format.
+        if let Some(problem) = self.problem() {
+            return Err(rejected(problem));
+        }
+        self.pack.seal().map_err(|e| rejected(e.to_string()))?;
+        Ok(())
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, Rejected> {
+        if bytes.len() as u64 > MAX_LISTING {
+            return Err(rejected("the file is larger than 4 MiB"));
+        }
+        let listing: Self = serde_json::from_slice(bytes)
+            // Never repeat text from the file, which can contain anything.
+            .map_err(|e| {
+                let (line, column) = (e.line(), e.column());
+                rejected(format!(
+                    "it is not a listing, see line {line}, column {column}"
+                ))
+            })?;
+        listing.validate()?;
+        Ok(listing)
+    }
+
+    /// Everything that keeps the description from being published, in the
+    /// order of the form.
+    pub fn problems(&self) -> Vec<(Part, &'static str)> {
+        let author = self.pack.manifest.as_ref().map(|m| m.author.as_str());
+        [
+            (
+                Part::Title,
+                line(&self.title, 3..=80),
+                "Give it a title of 3 to 80 characters on one line.",
+            ),
+            (
+                Part::Summary,
+                line(&self.summary, 20..=280),
+                "Describe what it tests in 20 to 280 characters on one line.",
+            ),
+            (
+                Part::Language,
+                language(&self.language),
+                "Use a language code of two or three letters, such as en or es.",
+            ),
+            (
+                Part::Topics,
+                tags(&self.tags),
+                "Add 1 to 5 different topics of 2 to 24 lowercase letters, digits or hyphens.",
+            ),
+            (
+                Part::Author,
+                author.is_some_and(|a| line(a, 2..=200)),
+                "Name an author in 2 to 200 characters on one line.",
+            ),
+            (
+                Part::Terms,
+                licensed(&self.license),
+                "Choose one of the listed reuse terms.",
+            ),
+            (
+                Part::Name,
+                label(&self.pack.name) && label(&self.pack.version),
+                "Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit.",
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(part, fine, text)| (!fine).then_some((part, text)))
+        .collect()
+    }
+
+    fn problem(&self) -> Option<&'static str> {
+        self.problems().first().map(|(_, text)| *text)
+    }
+
+    pub fn validate(&self) -> Result<(), Rejected> {
+        if self.schema != SCHEMA {
+            return Err(rejected("it needs a newer version of Modelshot"));
+        }
+        if let Some(problem) = self.problem() {
+            return Err(rejected(problem));
+        }
+        self.pack.validate().map_err(|e| rejected(e.to_string()))
+    }
+
+    pub fn file_name(&self) -> String {
+        file_name(&self.pack.name, &self.pack.version)
+    }
+
+    /// Text that people seldom mean to publish. A pattern cannot find
+    /// everything private, so this supports a reading and never replaces it.
+    pub fn remarks(&self) -> Vec<Remark> {
+        let mut found = Vec::new();
+        let mut look = |place: &str, text: &str| {
+            for (secret, what) in private_text(text) {
+                let place = place.to_owned();
+                let remark = Remark {
+                    place,
+                    what,
+                    secret,
+                };
+                if !found.contains(&remark) {
+                    found.push(remark);
+                }
+            }
+        };
+        look(
+            "The description",
+            &format!("{} {}", self.title, self.summary),
+        );
+        if let Some(m) = &self.pack.manifest {
+            for text in [&m.author, &m.source, &m.selection] {
+                look("The credits", text);
+            }
+        }
+        for (i, family) in self.pack.families.iter().enumerate() {
+            let place = self
+                .pack
+                .manifest
+                .as_ref()
+                .and_then(|m| m.ids.get(i))
+                .map_or_else(
+                    || format!("Question {}", i + 1),
+                    |id| format!("Question {id}"),
+                );
+            if let Rubric::Written { criteria } = &family.rubric {
+                look(&place, &criteria.join("\n"));
+            }
+            for example in &family.variants {
+                for text in [&example.prompt, &example.reference, &example.rationale] {
+                    look(&place, text);
+                }
+            }
+        }
+        found
+    }
+
+    /// The line of the list for this file, once it is validated.
+    pub fn entry(&self, bytes: &[u8], added: &str) -> Result<Entry, Rejected> {
+        let manifest = self
+            .pack
+            .manifest
+            .as_ref()
+            .ok_or_else(|| rejected("the benchmark has no author or terms"))?;
+        let mut grading = Vec::new();
+        let mut skills = Vec::new();
+        let mut levels = [0; 3];
+        for family in &self.pack.families {
+            let name = grading_key(&family.rubric);
+            if !grading.iter().any(|g| g == name) {
+                grading.push(name.to_owned());
+            }
+            if !skills.contains(&family.skill) {
+                skills.push(family.skill.clone());
+            }
+            if let Some(level) = levels.get_mut(usize::from(family.difficulty.saturating_sub(1))) {
+                *level += 1;
+            }
+        }
+        let prompt = self
+            .pack
+            .families
+            .first()
+            .and_then(|f| f.variants.first())
+            .map_or("", |e| e.prompt.trim());
+        let mut end = prompt.len().min(SAMPLE);
+        while !prompt.is_char_boundary(end) {
+            end -= 1;
+        }
+        let mut sample = prompt[..end].to_owned();
+        if end < prompt.len() {
+            sample.push('…');
+        }
+        Ok(Entry {
+            name: self.pack.name.clone(),
+            version: self.pack.version.clone(),
+            title: self.title.clone(),
+            summary: self.summary.clone(),
+            language: self.language.clone(),
+            tags: self.tags.clone(),
+            license: self.license.clone(),
+            author: manifest.author.clone(),
+            fixed: manifest.fixed,
+            questions: self.pack.families.len() as u32,
+            levels,
+            grading,
+            skills,
+            sample,
+            bytes: bytes.len() as u64,
+            sha256: sha256(bytes),
+            digest: self
+                .pack
+                .fingerprint()
+                .map_err(|e| rejected(e.to_string()))?,
+            added: added.to_owned(),
+            community: None,
+        })
+    }
+}
+
+pub fn file_name(name: &str, version: &str) -> String {
+    // Neither part can contain the separator.
+    format!("{name}@{version}.json")
+}
+
+/// A stable word per grading rule. Clients translate it for their readers.
+pub fn grading_key(rubric: &Rubric) -> &'static str {
+    match rubric {
+        Rubric::Exact => "exact",
+        Rubric::JsonFields => "json-fields",
+        Rubric::BbehV1 => "final-answer",
+        Rubric::Written { .. } => "written",
+        Rubric::Rust { .. } => "rust",
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Remark {
+    pub place: String,
+    pub what: &'static str,
+    /// It looks like a credential, which stops a submission.
+    pub secret: bool,
+}
+
+impl std::fmt::Display for Remark {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} contains {}", self.place, self.what)
+    }
+}
+
+fn private_text(text: &str) -> Vec<(bool, &'static str)> {
+    let mut found = Vec::new();
+    let mut add = |item| {
+        if !found.contains(&item) {
+            found.push(item);
+        }
+    };
+    if text.contains("-----BEGIN ") && text.contains("PRIVATE KEY-----") {
+        add((true, "a private key"));
+    }
+    for word in text.split(|c: char| c.is_whitespace() || "\"'`<>()[]{},;=".contains(c)) {
+        let word = word.trim_matches(|c: char| ".:!?".contains(c));
+        let tail = |prefix: &str, least: usize| {
+            word.strip_prefix(prefix).is_some_and(|rest| {
+                rest.len() >= least
+                    && rest
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+                    && rest.bytes().any(|c| c.is_ascii_digit())
+            })
+        };
+        if [
+            ("sk-", 20),
+            ("AIza", 30),
+            ("ghp_", 30),
+            ("github_pat_", 30),
+            ("AKIA", 16),
+            ("xoxb-", 20),
+        ]
+        .into_iter()
+        .any(|(prefix, least)| tail(prefix, least))
+        {
+            add((true, "what looks like an API key"));
+        }
+        if let Some((user, host)) = word.split_once('@')
+            && !user.is_empty()
+            && let Some((site, top)) = host.rsplit_once('.')
+            && !site.is_empty()
+            && top.len() >= 2
+            && top.bytes().all(|c| c.is_ascii_alphabetic())
+            && !matches!(top, "example" | "test" | "invalid")
+            && !site.ends_with("example")
+        {
+            add((false, "an email address"));
+        }
+        if ["/home/", "/Users/", "C:\\Users\\", "file://"]
+            .iter()
+            .any(|p| word.starts_with(p))
+        {
+            add((false, "a path from a personal computer"));
+        }
+    }
+    found
+}
+
+/// What the list says about a benchmark before it is downloaded.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entry {
+    pub name: String,
+    pub version: String,
+    pub title: String,
+    pub summary: String,
+    pub language: String,
+    pub tags: Vec<String>,
+    pub license: String,
+    pub author: String,
+    pub fixed: bool,
+    pub questions: u32,
+    /// How many questions the author placed at levels 1, 2 and 3.
+    pub levels: [u32; 3],
+    pub grading: Vec<String>,
+    pub skills: Vec<String>,
+    /// The start of the first question, never its answer.
+    pub sample: String,
+    pub bytes: u64,
+    /// Of the listing file.
+    pub sha256: String,
+    /// Of the pack, as its manifest and every snapshot record it.
+    pub digest: String,
+    pub added: String,
+    /// Only a marketplace with accounts has it. The file never contains it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub community: Option<Community>,
+}
+
+/// What a marketplace with accounts knows about a benchmark.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Community {
+    /// The account that published it, which is verified. The author is not.
+    pub publisher: String,
+    pub downloads: u64,
+    pub ratings: u32,
+    /// The sum of all ratings, of 1 to 5 stars each.
+    pub stars: u32,
+}
+
+impl Community {
+    pub fn average(&self) -> Option<f32> {
+        (self.ratings > 0).then(|| self.stars as f32 / self.ratings as f32)
+    }
+
+    fn sane(&self) -> bool {
+        login(&self.publisher)
+            && (u64::from(self.ratings)..=5 * u64::from(self.ratings))
+                .contains(&u64::from(self.stars))
+    }
+}
+
+/// The name of a GitHub account.
+pub fn login(value: &str) -> bool {
+    (1..=39).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+}
+
+impl Entry {
+    /// The description of a stranger is safe to show and to use in a path.
+    pub fn sane(&self) -> bool {
+        label(&self.name)
+            && label(&self.version)
+            && line(&self.title, 3..=80)
+            && line(&self.summary, 20..=280)
+            && language(&self.language)
+            && tags(&self.tags)
+            && licensed(&self.license)
+            && line(&self.author, 2..=200)
+            && (1..=50).contains(&self.questions)
+            && self.levels.iter().try_fold(0_u32, |n, x| n.checked_add(*x)) == Some(self.questions)
+            && !self.grading.is_empty()
+            && self.grading.len() <= 8
+            && self.grading.iter().all(|g| word(g))
+            && self.skills.len() <= 50
+            && self.skills.iter().all(|s| word(s))
+            && !self.sample.trim().is_empty()
+            && self.sample.len() <= SAMPLE + '…'.len_utf8()
+            && (1..=MAX_LISTING).contains(&self.bytes)
+            && hex(&self.sha256)
+            && hex(&self.digest)
+            && date(&self.added)
+            && self.community.as_ref().is_none_or(Community::sane)
+    }
+
+    /// Every word of the query appears somewhere in the description.
+    pub fn matches(&self, query: &str) -> bool {
+        let text = fold(&format!(
+            "{} {} {} {} {} {}",
+            self.title,
+            self.summary,
+            self.author,
+            self.name,
+            self.tags.join(" "),
+            self.skills.join(" ")
+        ));
+        fold(query)
+            .split_whitespace()
+            .all(|word| text.contains(word))
+    }
+
+    /// The same benchmark, whatever its version.
+    pub fn series(&self) -> String {
+        self.name.to_lowercase()
+    }
+}

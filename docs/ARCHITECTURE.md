@@ -27,10 +27,12 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-core/src/study/record.rs` | Checked creation, version 2 envelope, lineage, recovery and immutable derivation |
 | `modelshot-core/src/study/grade.rs`, `model.rs`, `money.rs` | Criteria, human and AI judgments, response metadata, exact decimal USD |
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
+| `modelshot-core/src/listing.rs` | The description of a shared benchmark and the rules for publishing one |
 | `modelshot-core/src/snapshot.rs`, `benchmark.rs`, `reasoning.rs` | Version 1 demo and compatibility contracts |
 | `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
@@ -39,6 +41,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
 | `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
+| `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons and charts |
 | `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |

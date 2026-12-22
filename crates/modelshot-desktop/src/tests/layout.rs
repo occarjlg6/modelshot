@@ -280,6 +280,13 @@ fn usual() -> Vec<Screen> {
             app.page = Page::Library;
             click(app, ctx, "BBEH · Modelshot subset");
         }),
+        screen("marketplace", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+        }),
+        screen("marketplace, benchmark", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            click(app, ctx, "Dates and calendars");
+        }),
         screen("benchmark draft", "Validate and preview", |_, app, ctx| {
             app.page = Page::Library;
             click(app, ctx, "New rotating collection");

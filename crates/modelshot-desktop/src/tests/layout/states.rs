@@ -581,6 +581,34 @@ fn lists_and_menus() -> Vec<Screen> {
                 }
             },
         ),
+        screen("marketplace, not available", "Marketplace", |_, app, _| {
+            app.page = Page::Marketplace;
+            app.market.problem = Some("Could not read the marketplace. ".repeat(3));
+        }),
+        screen("marketplace, crowded", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::crowded(app);
+            app.market.problem = Some("Could not read the marketplace.".into());
+        }),
+        screen(
+            "marketplace, nothing found",
+            "Clear the filters",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                app.market.search("no such benchmark");
+            },
+        ),
+        screen(
+            "marketplace, crowded benchmark",
+            "Download",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                market::crowded(app);
+                let catalog = app.market.catalog.as_ref().unwrap();
+                app.market.open = Some(catalog.entries[0].clone());
+                press(app, ctx, "Name and verification");
+            },
+        ),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");
         }),

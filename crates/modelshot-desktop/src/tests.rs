@@ -6,6 +6,7 @@ use std::fs;
 
 mod forms;
 mod layout;
+mod market;
 mod reading;
 
 struct Workspace(PathBuf);
@@ -932,6 +933,8 @@ fn keyboard_shortcuts_reach_each_destination_without_granting_permissions() {
     assert_eq!(app.page, Page::Library);
     shortcut(&mut app, &ctx, egui::Key::Num3);
     assert_eq!(app.page, Page::Schedule);
+    shortcut(&mut app, &ctx, egui::Key::Num4);
+    assert_eq!(app.page, Page::Marketplace);
     shortcut(&mut app, &ctx, egui::Key::Num1);
     assert_eq!(app.page, Page::Snapshots);
     shortcut(&mut app, &ctx, egui::Key::O);
@@ -974,6 +977,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     for (y, name, page) in [
         (191., "Benchmarks", Page::Library),
         (224., "Schedule", Page::Schedule),
+        (257., "Marketplace", Page::Marketplace),
         (159., "Snapshots", Page::Snapshots),
         (79., "New snapshot", Page::New),
     ] {

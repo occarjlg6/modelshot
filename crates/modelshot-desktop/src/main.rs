@@ -8,6 +8,7 @@ mod editor;
 mod icons;
 mod library;
 mod map;
+mod marketplace;
 mod overlay;
 mod overview;
 mod pages;
@@ -110,6 +111,7 @@ fn launch() -> Result<()> {
                 cc.egui_ctx.set_theme(egui::Theme::Light);
             }
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
+            app.market.connect();
             app.window_check = check_window.then_some(sender);
             Ok(Box::new(app))
         }),
@@ -147,6 +149,7 @@ enum Page {
     Snapshots,
     New,
     Library,
+    Marketplace,
     Inspect,
     Compare,
     Schedule,
@@ -249,6 +252,7 @@ struct App {
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
     library: library::Library,
+    market: marketplace::Market,
     preferences_issue: bool,
     page: Page,
     current: Option<Arc<Opened>>,
@@ -286,6 +290,7 @@ impl App {
             editor,
             draft: None,
             library: Default::default(),
+            market: Default::default(),
             preferences_issue,
             page: Page::Snapshots,
             current: None,
@@ -920,6 +925,7 @@ impl eframe::App for App {
 
 impl App {
     fn tick(&mut self, ctx: &egui::Context) {
+        self.market_poll(ctx);
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
             self.timer = None;

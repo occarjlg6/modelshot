@@ -2,6 +2,7 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 mod budget;
+pub mod catalog;
 pub mod checkpoint;
 pub mod display;
 pub mod manual;
@@ -85,6 +86,14 @@ pub enum Error {
     Judge,
     #[error("invalid simulation or provider settings")]
     Options,
+    #[error("could not read the marketplace. {0}")]
+    Marketplace(&'static str),
+    #[error(
+        "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
+    )]
+    MarketplaceSource,
+    #[error("this benchmark cannot be used: {0}")]
+    Listing(#[from] modelshot_core::listing::Rejected),
 }
 
 /// Ephemeral permissions are never read from imported files.
@@ -94,9 +103,8 @@ pub struct Permissions {
     pub execute_code: bool,
 }
 
-/// Errors may include field names, but never arbitrary JSON values or raw text.
-fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
-    let bytes = study::read_bounded(path, limit).map_err(|e| {
+fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
+    study::read_bounded(path, limit).map_err(|e| {
         let detail = match e {
             study::Error::TooLarge => {
                 format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
@@ -105,7 +113,12 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
             _ => e.to_string(),
         };
         Error::Input(path.into(), detail)
-    })?;
+    })
+}
+
+/// Errors may include field names, but never arbitrary JSON values or raw text.
+fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
+    let bytes = read_file(path, limit)?;
     serde_json::from_slice(&bytes).map_err(|e| {
         let text = e.to_string();
         let kind = ["unknown field", "missing field", "duplicate field"]

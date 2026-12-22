@@ -12,9 +12,19 @@ const WIDTH: f32 = 920.;
 
 #[derive(Default)]
 pub(super) struct Library {
-    files: Option<Vec<PathBuf>>,
+    pub files: Option<Vec<PathBuf>>,
     draft: Option<Draft>,
     pub review: Option<Pack>,
+    /// The benchmark opened from the marketplace, where Back returns to.
+    visit: Option<Pack>,
+}
+
+impl Library {
+    /// Preview a benchmark of the marketplace.
+    pub fn visit(&mut self, pack: Pack) {
+        self.visit = Some(pack.clone());
+        self.review = Some(pack);
+    }
 }
 
 struct Draft {
@@ -666,7 +676,10 @@ impl App {
             self.library.draft = self.library.review.take().map(Draft::edit);
         }
         if back {
-            self.library.review = None;
+            let shown = self.library.review.take();
+            if self.library.visit.take() == shown {
+                self.page = Page::Marketplace;
+            }
         }
         Ok(())
     }
@@ -712,6 +725,7 @@ impl App {
             self.library.files = Some(self.home.library()?);
         }
         let mut refresh = false;
+        let mut browse = false;
         let mut open = None;
         let mut example = false;
         let mut preset = None;
@@ -746,6 +760,7 @@ impl App {
                 ui,
                 |ui| heading(ui, "Your library"),
                 |ui| {
+                    browse = secondary(ui, "Browse the marketplace").clicked();
                     refresh = quiet(ui, "Refresh")
                         .on_hover_text("Read the library folder again.")
                         .clicked();
@@ -799,6 +814,9 @@ impl App {
         });
         if refresh {
             self.library.files = None;
+        }
+        if browse {
+            self.navigate(Page::Marketplace);
         }
         if let Some(preset) = preset {
             self.navigate(Page::New);

@@ -3,7 +3,8 @@
 use super::*;
 use crate::icons::{self, Icon};
 use crate::shell::{
-    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
+    GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
+    SHOW_KEYS, keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
@@ -139,6 +140,7 @@ impl App {
             (Icon::Compare, "Compare snapshots", Page::Compare),
             (Icon::Benchmarks, "Benchmarks", Page::Library),
             (Icon::Schedule, "Schedule", Page::Schedule),
+            (Icon::Market, "Marketplace", Page::Marketplace),
         ]
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
@@ -495,6 +497,7 @@ fn keys(ui: &mut Ui) {
                 ("Snapshots", combined(&GO_SNAPSHOTS)),
                 ("Benchmarks", combined(&GO_BENCHMARKS)),
                 ("Schedule", combined(&GO_SCHEDULE)),
+                ("Marketplace", combined(&GO_MARKETPLACE)),
                 ("Open a snapshot file", combined(&OPEN_FILE)),
             ],
         ),

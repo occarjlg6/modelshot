@@ -6,7 +6,7 @@
 
 The branch `ui/fable-visual-revamp` changes how the desktop looks and how its screens are organized, as described in [the user guide](USAGE.md#desktop). It builds on `ui/simplify-desktop`. The existing 0.3.0 review downloads retain the prior interface. All builds use the same Rust engine, CLI, schemas and preferences. Compare the source revisions when reporting an issue.
 
-- A sidebar holds New snapshot, a jump list, Snapshots, Benchmarks, Schedule, recent files and Tools. It becomes an icon rail in narrow windows. The open snapshot stays reachable from every page.
+- A sidebar holds New snapshot, a jump list, Snapshots, Benchmarks, Schedule, Marketplace, recent files and Tools. It becomes an icon rail in narrow windows. The open snapshot stays reachable from every page.
 - An open result has one header and three tabs. Overview states the result in one sentence, keeps graded coverage under each score and draws every answer as one sign that leads to its evidence. Answers keeps the list beside the question, the expected answer and both responses with changed lines marked. The last tab holds the record or the statistics.
 - The result separates the observed difference from the exact test. It places the test against the 5% level and says what the number means. Missing answers are described as outside the score.
 - New snapshot and Schedule keep a summary beside the form with the question count, the destination and the only main action. For a network run the next page reviews limits, cost availability, permissions and temporary credentials. Permission is never preselected. The capture button stays disabled until it is given, and the line below names what is missing. A setting the engine would refuse is outlined in the form, where it can be corrected, and holds the next step until then. A comparison pin leaves the independent editor draft untouched.
@@ -21,6 +21,7 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 ## What works
 
 - The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the five crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
+- The desktop and `modelshot marketplace` list, verify and download [benchmarks that people share](MARKETPLACE.md). `catalog/` holds eight original benchmarks with 145 questions and the BBEH subset. On Linux x86-64 the workspace with the marketplace passed 180 tests, strict Clippy, formatting and the offline demo. The list and the description were also inspected in a window of 1160 × 815 with software rendering.
 - `modelshot demo` reproduces a 12-task benchmark, saves two recheckable schema 2 records and explains two simulated replay losses. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
 - Schema 2 supports seeded replay and fresh tracks, repetitions, private data packs, Rust reading and repair, math, ordering, constrained JSON, synthetic policy rules, long context, written rubrics and optional sandboxed Rust programs.
 - Provider adapters support mock and manual inputs, Ollama, compatible loopback servers and four hosted APIs using the user's own credentials. Explicit permissions, request caps and optional foreground schedules bound dispatch. Money is recorded only from supported OpenRouter responses. Model revisions remain unknown when a provider omits them.
@@ -82,6 +83,7 @@ The [owner checklist](RELEASE.md#owner-checklist) covers first launch on persona
 
 ## Known limitations
 
+- The marketplace reads a public list that is available once `catalog/` is on the default branch. Tests use a loopback server and a folder, so the published address has not been read. Accounts, publishing from the application and ratings are not available yet. Digests in the list show damage, not authorship. The level of each starter question has not been calibrated.
 - API aliases cannot prove model versions. Hosted model support and per-request charge reporting require independent live validation before commercial reliance. A request limit bounds the number of attempts. No adapter guarantees a hard currency budget. [Provider details](PROVIDERS.md) explain unknowns and post-call thresholds.
 - Users must protect plaintext files, backups and exports. A valid content ID cannot prove authorship or provenance. There is no general cross-schema migration. A v1 demo has no fresh tasks to migrate faithfully.
 - Scheduling lasts only while a client remains active. An interrupted or timed-out request may have been billed. Recovery cannot recover an incomplete answer or stand-alone judge call.

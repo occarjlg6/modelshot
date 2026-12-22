@@ -152,3 +152,15 @@ A desktop page can compile, pass its logic tests and still cut a date or cover a
 Paint the rare states as well as the usual ones. The first set held 35 screens that ordinary use reaches. Adding 42 that it seldom reaches found overlapping columns, a note wider than its card and a form that reported a wrong setting only on the next page. Build their records with the constructors that verify a snapshot, so the tests show states that can exist and send nothing.
 
 The default fonts of the toolkit have a single weight, which left size and color as the only ways to show importance. Bundle the variable Inter font, 843 KiB, under the SIL Open Font License 1.1 after the owner's approval. One file supplies every weight and the build adds no crate. Its license travels with the source and opens inside the application. Leave the AccessKit bridge off for now. It would add 54 packages to the lockfile for a feature nobody has tested on the three platforms. The custom controls already report the role, name and state that the bridge reads. The chosen theme stays in memory because the shared preferences are a contract with the CLI.
+
+## ADR 037 — Read shared benchmarks from a plain public list
+
+People need benchmarks before they can write good ones, and ADR 033 left open where to host shared ones. Publish a static folder: one list and one file per benchmark. The clients read it without an account, a key or an identifier. A web server of any kind can hold it, and a team can point the clients at its own folder. The pack format stays the same. A listing wraps a pack with the lines a stranger needs to decide, so neither snapshots nor existing packs change.
+
+The list holds the SHA-256 of every file and enough facts to describe it. The client checks the file against both and then applies the checks of an imported pack. A published version never changes. This finds a damaged or swapped file. It does not prove who wrote a benchmark, because whoever controls the address controls the list and its digests.
+
+Read the list only when someone opens the page. A background check would contact a server on behalf of people who never asked for it. Keep the last list for use without a connection. The rules for a listing live in `modelshot-core`, which reads no files or network, so that a future server can apply exactly the same ones.
+
+The desktop opens the report form in the browser. This turns on the `links` feature of eframe, which adds one crate, `webbrowser`. Only a click on a visible button opens a page.
+
+Accounts, publishing from the application and ratings need a server. They are planned as a separate service that offers the same list and files.

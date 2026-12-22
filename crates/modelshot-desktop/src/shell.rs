@@ -19,6 +19,8 @@ pub(super) const GO_BENCHMARKS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num2);
 pub(super) const GO_SCHEDULE: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num3);
+pub(super) const GO_MARKETPLACE: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND, Key::Num4);
 pub(super) const SHOW_KEYS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash);
 
@@ -284,6 +286,9 @@ impl App {
             // An unfinished draft stays.
             self.library.review = None;
         }
+        if page == Page::Marketplace && self.page == page {
+            self.market.open = None;
+        }
         self.page = page;
         self.restore_draft();
     }
@@ -304,6 +309,8 @@ impl App {
             self.navigate(Page::Library);
         } else if pressed(&GO_SCHEDULE) {
             self.navigate(Page::Schedule);
+        } else if pressed(&GO_MARKETPLACE) {
+            self.navigate(Page::Marketplace);
         }
     }
 
@@ -375,6 +382,12 @@ impl App {
                 &GO_BENCHMARKS,
             ),
             (Icon::Schedule, "Schedule", Page::Schedule, &GO_SCHEDULE),
+            (
+                Icon::Market,
+                "Marketplace",
+                Page::Marketplace,
+                &GO_MARKETPLACE,
+            ),
         ] {
             let active = page == Page::Schedule && self.timer.is_some();
             let item = Item {
@@ -612,6 +625,7 @@ impl App {
             Page::Schedule => self.editor_page(ui, true),
             Page::Confirm { schedule } => self.confirm_page(ui, schedule),
             Page::Library => self.library_page(ui),
+            Page::Marketplace => self.market_page(ui),
             Page::Inspect | Page::Compare => self.results(ui),
         }
     }

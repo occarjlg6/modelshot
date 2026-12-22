@@ -118,7 +118,7 @@ pub fn new_private_directory(path: &Path) -> Result<(), Error> {
     }
 }
 
-fn private_dir(path: &Path) -> std::io::Result<()> {
+pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
     private_directory(true).create(path)
 }
 
@@ -640,19 +640,20 @@ impl Home {
         files.sort();
         Ok(files)
     }
+    /// The digest in the name keeps edits under one version apart.
+    pub(crate) fn pack_path(&self, name: &str, version: &str, digest: &str) -> PathBuf {
+        self.0.join("benchmarks").join(format!(
+            "pack-{name}-{version}-{}.modelshot-pack",
+            &digest[..16]
+        ))
+    }
     pub fn add_pack(&self, pack: &modelshot_core::bench::Pack) -> Result<PathBuf, Error> {
         let dir = self.0.join("benchmarks");
         private_dir(&dir)?;
         if !dir.symlink_metadata()?.is_dir() {
             return Err(Error::Options);
         }
-        let digest = pack.fingerprint()?;
-        let path = dir.join(format!(
-            "pack-{}-{}-{}.modelshot-pack",
-            pack.name,
-            pack.version,
-            &digest[..16]
-        ));
+        let path = self.pack_path(&pack.name, &pack.version, &pack.fingerprint()?);
         if path.try_exists()? && crate::load_pack(&path)? == *pack {
             return Ok(path);
         }
