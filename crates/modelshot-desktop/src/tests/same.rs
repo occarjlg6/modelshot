@@ -2,8 +2,12 @@
 //! clients start from the file below, and a test of each compares what it
 //! would send with the runs written there.
 use super::*;
-use modelshot_core::study::{Model, Observation, Response, Status, digest};
-use modelshot_engine::{asking, storage::Preferences};
+use modelshot_core::{
+    analysis,
+    bench::{Plan, Settings},
+    study::{Model, Observation, Provider, Response, Status, digest},
+};
+use modelshot_engine::{asking, draft::Draft, storage::Preferences, told, view::View};
 use serde_json::{Value, json};
 
 const CHOICES: &str = include_str!("../../../modelshot-engine/tests/fixtures/same-run.json");
@@ -101,5 +105,51 @@ fn another_provider_gets_the_same_settings_in_both_clients() {
                 "{from:?} to {to:?}"
             );
         }
+    }
+}
+
+/// Every mix of right, wrong and missing answers to one, two and three
+/// questions. A test in `overview` does the same for a comparison.
+#[test]
+fn the_window_and_the_terminal_say_the_same_about_a_snapshot() {
+    let w = Workspace::new("same-words");
+    let mut app = w.app();
+    let ctx = test_context();
+    for (questions, right, wrong) in
+        (1..=3).flat_map(|n| (0..=n).flat_map(move |a| (0..=n - a).map(move |b| (n, a, b))))
+    {
+        let mut draft = Draft::example();
+        draft.content.questions.truncate(questions);
+        let settings = Settings {
+            pack: Some(draft.pack().unwrap()),
+            ..Settings::default()
+        };
+        let plan = Plan::new(settings, 1, 1).unwrap();
+        let answers = plan.tasks.iter().enumerate().map(|(n, task)| {
+            let response = if n < right {
+                Response::answer(format!("The answer is: {}", task.reference))
+            } else if n < right + wrong {
+                Response::answer("The answer is: something else".into())
+            } else {
+                Response::unavailable(Status::Timeout)
+            };
+            Observation::new(task, 1, response, None).unwrap()
+        });
+        let answers = answers.collect();
+        let model = Model::new(Provider::Ollama, "m".into());
+        let record = Record::new(model, plan, None, answers).unwrap();
+        let coverage = analysis::summarize(&record, None).coverage();
+        let told = told::snapshot(&View::new(None, &record), coverage);
+        app.perform(Action::Open(app.home.save(&record, None).unwrap()))
+            .unwrap();
+        let page = visible(&mut app, &ctx);
+        assert!(page.contains(&told.title), "{}: {page}", told.title);
+        // Only the window leads from a lost point to the answer with a click.
+        let missing = questions - right - wrong;
+        assert!(
+            page.contains(&told.detail) || wrong > 0 && missing == 0,
+            "{}: {page}",
+            told.detail
+        );
     }
 }

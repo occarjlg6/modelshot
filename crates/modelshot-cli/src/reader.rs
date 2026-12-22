@@ -7,7 +7,8 @@
 pub fn gone() -> bool {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
     let out = std::io::stdout();
-    let mut asked = [PollFd::new(&out, PollFlags::empty())];
+    // Linux tells it without a question. macOS answers only about what is asked.
+    let mut asked = [PollFd::new(&out, PollFlags::OUT)];
     let at_once = Timespec {
         tv_sec: 0,
         tv_nsec: 0,
