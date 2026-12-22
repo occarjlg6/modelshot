@@ -84,7 +84,7 @@ fn word(value: &str) -> bool {
 
 /// A word that is also safe as the start of a file name. Windows keeps some
 /// names for devices, whatever follows their first dot.
-fn label(value: &str) -> bool {
+pub fn label(value: &str) -> bool {
     let stem = value.split('.').next().unwrap_or_default();
     let device = ["con", "prn", "aux", "nul"]
         .iter()
@@ -259,13 +259,10 @@ impl Listing {
             ids: (1..=count).map(|i| format!("item-{i}")).collect(),
             ..Default::default()
         });
-        let before = std::mem::replace(&mut manifest.author, author.trim().into());
-        if !matches!(before.trim(), "" | "Local author" | "Unknown")
-            && before.trim() != manifest.author
-        {
-            let credits = format!("{} · earlier author: {}", manifest.source, before.trim());
-            manifest.source = credits;
+        if let Some(before) = earlier_author(manifest, author) {
+            manifest.source = format!("{} · earlier author: {before}", manifest.source);
         }
+        manifest.author = author.trim().into();
         let before = manifest.license.trim();
         if matches!(before, "" | "Private" | "Check original terms") {
             manifest.license.clone_from(&self.license);
@@ -628,12 +625,48 @@ impl Community {
     }
 }
 
-/// The name of a GitHub account.
+/// The order of a list that comes with the newest first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Order {
+    #[default]
+    Newest,
+    Downloads,
+    Rating,
+}
+
+impl Order {
+    /// The higher, the earlier. The first ratings move a benchmark little,
+    /// or a single one of five stars would lead the list.
+    pub fn score(self, entry: &Entry) -> u64 {
+        let Some(community) = &entry.community else {
+            return 0;
+        };
+        match self {
+            Self::Newest => 0,
+            Self::Downloads => community.downloads,
+            Self::Rating => {
+                let (stars, count) = (u64::from(community.stars), u64::from(community.ratings));
+                1000 * (stars + 15) / (count + 5)
+            }
+        }
+    }
+}
+
+/// The author that a pack already names, when it is someone else. A published
+/// file keeps this name.
+pub fn earlier_author<'a>(manifest: &'a Manifest, author: &str) -> Option<&'a str> {
+    let before = manifest.author.trim();
+    let known = !matches!(before, "" | "Local author" | "Unknown");
+    (known && before != author.trim()).then_some(before)
+}
+
+/// The name of a GitHub account. Those that a company manages have an
+/// underscore.
 pub fn login(value: &str) -> bool {
     (1..=39).contains(&value.len())
         && value
             .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
 }
 
 impl Entry {
