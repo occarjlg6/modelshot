@@ -5,7 +5,7 @@ import Icon from '../../../../components/Icon.astro';
 import Topics from '../../../../components/Topics.astro';
 import Base from '../../../../layouts/Base.astro';
 import { languages, repo } from '../../../../../site.config.mjs';
-import { accounts, address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
+import { address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
 import { marked, path, use } from '../../../../lib/i18n';
 import release from '../../../../data/release.json';
 
@@ -32,8 +32,6 @@ const { sections, untranslated, englishOnly, source } = doc.data;
 const early = !release && doc.data.chapter === 'setup' && doc.data.slug !== 'from-source';
 /** A neighbour, whose title says when its text is in English. */
 const near = (other: typeof doc) => (titleLanguage(other) ? title(other, code) : marked(code, title(other, code), other.data.untranslated));
-// Until the manual has the chapter about accounts, it describes the list without them.
-const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chapter === 'command-line' && doc.data.slug === 'marketplace'));
 ---
 <Base code={code} page={place} title={`${name} · ${t.docs.title}`} description={doc.data.description} written={written}>
   <div class="docs">
@@ -53,7 +51,6 @@ const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chap
           <p>{t.download.none.text} <a href={path(code, '/docs/setup/from-source/')}>{t.download.none.build}</a></p>
         </div>
       )}
-      {other && <p class="notice" data-pagefind-ignore>{t.docs.before}</p>}
       <div class={`prose ${doc.data.slug}`} lang={untranslated ? 'en' : undefined}><Content /></div>
       <footer class="no-print" data-pagefind-ignore>
         {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}
