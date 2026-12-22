@@ -1536,7 +1536,7 @@ Results go to **Snapshots** and do not change the page you are on. To see what c
 
 You can take other snapshots between two runs. If one is still going when a scheduled run is due, the scheduled run waits. If you start one during a scheduled run, you only read **A run is already in progress.** Your own run can fail or be stopped without ending the schedule.
 
-If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved. Then close it again. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
+If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved, and then closes by itself. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
 
 The schedule also ends by itself. The message stands on the page **Schedule**. If you are on another page, it appears there as well.
 
