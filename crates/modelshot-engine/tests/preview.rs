@@ -52,6 +52,39 @@ fn remaining_balance_does_not_split_comparable_series_or_hide_reported_charges()
     assert!(text.contains("linked") && !text.contains("0 unreported"));
 }
 
+/// The first answer of a run with this charge, and nothing after it.
+fn stopped(charge: Option<Charge>) -> Option<String> {
+    let whole = fixture(Plan::new(Settings::default(), 45, 1).unwrap(), "5");
+    let run = whole.run();
+    let answers = run.plan.tasks.iter().enumerate().map(|(i, task)| {
+        let mut response = Response::unavailable(Status::BudgetSkipped);
+        if i == 0 {
+            response = Response::answer(task.reference.clone());
+            response.usage.charge = charge;
+        }
+        Observation::new(task, 1, response, None).unwrap()
+    });
+    let answers = answers.collect();
+    let record = Record::new(run.model.clone(), run.plan.clone(), None, answers).unwrap();
+    modelshot_engine::ended_early(&record)
+}
+
+#[test]
+fn a_limit_in_money_that_could_not_be_watched_says_so() {
+    let charge = |linked| Charge {
+        usd: "0".parse().unwrap(),
+        source: ChargeSource::OpenRouterUsageCost,
+        upstream_byok: Some(linked),
+    };
+    let linked = stopped(Some(charge(true))).unwrap();
+    assert!(linked.contains("11 of 12 were not sent"), "{linked}");
+    assert!(linked.contains("your own account"), "{linked}");
+    let missing = stopped(None).unwrap();
+    assert!(missing.contains("reported no cost"), "{missing}");
+    // A limit that was reached did what it is for.
+    assert_eq!(stopped(Some(charge(false))), None);
+}
+
 #[test]
 fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
     let a = fixture(

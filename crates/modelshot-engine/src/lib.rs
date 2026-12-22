@@ -436,23 +436,42 @@ pub fn failure(record: &Record) -> Option<String> {
 }
 
 /// Why a run with some answers was given up before its last question. The
-/// request before the first one that was not sent says it.
+/// request before the first one that was not sent says it. A limit that was
+/// reached is no reason, but one that could not be watched any more is.
 pub fn ended_early(record: &Record) -> Option<String> {
     if no_completions(record) {
         return None;
     }
     let run = record.run();
     let responses: Vec<_> = run.observations.iter().map(|o| &o.response).collect();
-    let unsent = |r: &Response| r.status == Status::NotSent;
+    let unsent = |r: &Response| matches!(r.status, Status::NotSent | Status::BudgetSkipped);
     let end = responses.iter().position(|r| unsent(r))?;
     let last = responses[..end].iter().copied().rev().find(sent)?;
     let left = responses.iter().filter(|r| unsent(r)).count();
+    let why = if responses[end].status == Status::NotSent {
+        trouble(last, run.model.provider.remote())
+    } else {
+        run.model.stop_at_usd?;
+        match last.usage.charge {
+            None => "The last request reported no cost, so the limit in USD could not be watched.",
+            Some(charge) if charge.upstream_byok == Some(true) => {
+                "This model is billed to your own account at its provider, so the limit in USD could not be watched. Remove that limit and set Max requests instead."
+            }
+            Some(_) => return None,
+        }
+        .into()
+    };
     Some(format!(
-        "The run ended early. {left} of {} {} not sent. {}",
+        "The run ended early. {left} of {} {} not sent. {why}",
         responses.len(),
         if left == 1 { "was" } else { "were" },
-        trouble(last, run.model.provider.remote())
     ))
+}
+
+/// Why an answer of a judge that did not arrive in full gave no verdict.
+pub fn unjudged(judge: &JudgeEvidence) -> Option<String> {
+    let remote = judge.model.provider.remote();
+    (judge.response.status != Status::Complete).then(|| trouble(&judge.response, remote))
 }
 
 fn sent(response: &&Response) -> bool {
@@ -493,6 +512,16 @@ fn trouble(response: &Response, remote: bool) -> String {
         }
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
+        }
+        // OpenRouter answers a wrong model with this one, and other providers
+        // an option that the model does not take.
+        Status::ProviderError if http == "HTTP 400" => {
+            format!(
+                "The provider refused the request ({http}). Check the model identifier, and leave options empty that this model does not take."
+            )
+        }
+        Status::ProviderError if http == "HTTP 402" => {
+            format!("The account at the provider has no credit left ({http}).")
         }
         Status::ProviderError => format!("The provider returned an error ({http})."),
         Status::CredentialBlocked => {

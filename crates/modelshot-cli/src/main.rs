@@ -854,10 +854,15 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 modelshot_engine::judge(&item, &task, attempt, model, target.allow_remote)?;
             save(out, &revised, path.as_deref())?;
             if revised.run().kind == study::Kind::FailedJudgment {
-                return Err(
-                    "judge returned no usable verdict. Evidence saved and previous grade retained"
-                        .into(),
-                );
+                let (_, observed) = revised.run().find(&task, attempt)?;
+                let last = observed.failed_judgments.last();
+                let why = last
+                    .and_then(|failed| modelshot_engine::unjudged(&failed.judge))
+                    .unwrap_or_else(|| "Its reply was not in the form that was asked for.".into());
+                return Err(format!(
+                    "judge returned no usable verdict. {why} Evidence saved and previous grade retained"
+                )
+                .into());
             }
         }
         Command::Export {

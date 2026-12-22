@@ -1861,7 +1861,7 @@ Says what happened to a request, and why an answer may have no grade. A request 
 | **Unconfirmed** | A local server did not say that the answer was complete. | Read the text. It is kept, but not graded. |
 | **Invalid response** | The reply had no usable text or was longer than 32 KiB, about 32,000 letters. Or a cloud provider ended it in a way that Modelshot does not know. | Read the text, if there is any. Check the [address](#server-address) of a local server. |
 
-A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help.
+A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help. The message **The run ended early.** says which of the two it was. A linked account is a key of your own that you entered on the page of OpenRouter.
 
 The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
 
@@ -3874,7 +3874,9 @@ If not one answer arrived in full, the message starts with **No answer could be 
 | **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 and HTTP 400 API_KEY_INVALID mean the same. Enter another [API key](#api-key). If a server on this computer answers so, turn off its key, because Modelshot sends none there. |
 | **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
-| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. |
+| **The provider refused the request (HTTP 400).** and what to check | The model does not exist under this name, or it does not take an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Correct the [identifier](#model-identifier), or leave the option empty. |
+| **The account at the provider has no credit left (HTTP 402).** | Add credit on the page of your provider. |
+| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. |
 | **The provider could not be reached.** | Check your internet connection. |
 | **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |

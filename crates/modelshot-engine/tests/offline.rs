@@ -230,6 +230,21 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
         Some("not a verdict")
     );
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
+    let why = |record: &Record| {
+        let (_, obs) = record.run().find("replay-007", 1).unwrap();
+        modelshot_engine::unjudged(&obs.failed_judgments[0].judge)
+    };
+    assert_eq!(why(&revised), None);
+
+    // A judge that reasons can use up its tokens before it writes anything.
+    let cut = response("").replace("\"stop\"", "\"length\"");
+    let (url, handle) = server(vec![(200, cut)]);
+    let mut m = Model::new(Provider::Compatible, "judge".into());
+    m.endpoint = Some(url);
+    let revised = judge(&record, "replay-007", 1, m, false).unwrap();
+    handle.join().unwrap();
+    let why = why(&revised).unwrap();
+    assert!(why.contains("output token cap"), "{why}");
 }
 #[test]
 fn http_auth_or_excessive_retry_after_stops_before_another_call() {
@@ -413,6 +428,8 @@ fn a_failed_run_names_its_own_reason() {
     for (reply, words) in [
         ((200, cut), "output token cap"),
         ((404, String::new()), "HTTP 404"),
+        ((400, String::new()), "Check the model identifier"),
+        ((402, String::new()), "no credit left (HTTP 402)"),
         ((401, String::new()), "API key (HTTP 401)"),
         ((429, String::new()), "rate limit"),
         ((500, String::new()), "HTTP 500"),
