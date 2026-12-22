@@ -789,7 +789,7 @@ impl App {
                 ui,
                 "Compared with",
                 // While the first one is made, there is no run before it.
-                if done == 0 || done == 1 && self.job.is_some() {
+                if done == 0 || done == 1 && self.job.as_ref().is_some_and(|job| job.scheduled) {
                     format!(
                         "{}, {}",
                         model_name(&timer.previous.entry),

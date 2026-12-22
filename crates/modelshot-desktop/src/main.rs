@@ -745,6 +745,10 @@ impl App {
 
     /// A file dropped on the window opens as what it is.
     fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        if let Some(form) = &mut self.review {
+            form.error = Some("Save or cancel this review, then drop the file again.".into());
+            return Ok(());
+        }
         if benchmark(&path) {
             self.import_benchmark(&path)
         } else {
@@ -1172,10 +1176,7 @@ impl App {
                 ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
         {
             self.end_tour(ctx, false);
-            if let Some(form) = self.review.as_mut().filter(|form| form.begun()) {
-                let text = "Save or cancel this review before you open another file.";
-                form.error = Some(text.into());
-            } else if let Err(e) = self.dropped(path) {
+            if let Err(e) = self.dropped(path) {
                 self.status = Some((e.to_string(), true));
             }
         }
