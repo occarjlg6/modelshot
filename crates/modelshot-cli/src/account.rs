@@ -2,6 +2,7 @@
 //! offers the same, and a test below stops either of them from falling behind.
 use crate::Result;
 use crate::marketplace::{choose, command, plain, questions, source};
+use crate::render::counted;
 use clap::{Args, Subcommand};
 use modelshot_engine::{
     Error,
@@ -672,12 +673,12 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
                 let e = &new.entry;
                 writeln!(
                     out,
-                    "  {} {}  {}\n      {}\n      {} questions · {} · {} · sent by {}, account {}",
+                    "  {} {}  {}\n      {}\n      {} · {} · {} · sent by {}, account {}",
                     e.name,
                     e.version,
                     e.title,
                     e.summary,
-                    e.questions,
+                    counted(e.questions, "question"),
                     e.author,
                     e.license,
                     new.login,

@@ -6,15 +6,16 @@
 //! digest of the list and validated like any other imported pack. Reading the
 //! list or a listing never starts a capture or contacts a model.
 use crate::{
-    Error, ensure_private, read_file, require_new,
+    Error, ensure_private, load_pack, read_file, require_new,
     storage::{Home, private_dir},
 };
 use modelshot_core::{
+    bench::Pack,
     listing::{self, Entry, Listing, MAX_LISTING, SCHEMA, file_name, fold},
     study::{now_ms, read_bounded, write_new},
 };
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
@@ -41,10 +42,33 @@ fn rejected(detail: impl Into<String>) -> Error {
     listing::Rejected(detail.into()).into()
 }
 
+/// Whether a file is of another kind than the one with this field. That is a
+/// better reason than the first place where it differs. A damaged file, which
+/// starts like the right one, keeps that place.
+fn unlike(bytes: &[u8], field: &str) -> bool {
+    match serde_json::from_slice::<BTreeMap<String, IgnoredAny>>(bytes) {
+        Ok(fields) => !fields.contains_key(field),
+        Err(_) => !bytes.trim_ascii_start().starts_with(b"{"),
+    }
+}
+
 /// The listing in a file together with the exact bytes that were checked.
 pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
     let bytes = read_file(path, MAX_LISTING)?;
+    if unlike(&bytes, "pack") && listing::readable(&bytes).is_ok() {
+        let detail = "expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
+        return Err(Error::Input(path.into(), detail.into()));
+    }
     Ok((Listing::decode(&bytes)?, bytes))
+}
+
+/// The benchmark that an author wants to prepare.
+pub fn unprepared(path: &Path) -> Result<Pack, Error> {
+    if unlike(&read_file(path, MAX_LISTING)?, "families") {
+        let detail = "expected a benchmark file. Export one from the application, or download one with modelshot marketplace get NAME --out FILE";
+        return Err(Error::Input(path.into(), detail.into()));
+    }
+    load_pack(path)
 }
 
 /// The bytes that an author hands in, unless they give away a credential.
@@ -548,8 +572,18 @@ impl Shelf<'_> {
         Ok((entries, bytes))
     }
 
+    /// A mistyped folder is named, and never made.
+    fn exists(&self) -> Result<(), Error> {
+        if self.0.is_dir() {
+            return Ok(());
+        }
+        let detail = "create this folder first, or choose another one";
+        Err(Error::Input(self.0.into(), detail.into()))
+    }
+
     /// One change at a time. The system releases the lock with the file.
     fn lock(&self) -> Result<std::fs::File, Error> {
+        self.exists()?;
         let mut options = std::fs::File::options();
         let lock = options
             .create(true)
@@ -590,6 +624,7 @@ impl Shelf<'_> {
 
     /// Verify every file and that the list matches them.
     pub fn check(&self) -> Result<Vec<Entry>, Error> {
+        self.exists()?;
         let (entries, bytes) = self.index("0000-00-00")?;
         if !self.same(&bytes)? {
             return Err(rejected(
@@ -606,10 +641,6 @@ impl Shelf<'_> {
             return Err(rejected(remark.to_string()));
         }
         let folder = self.0.join(LISTINGS);
-        if !self.0.is_dir() {
-            let detail = "create this folder first, or choose another one";
-            return Err(Error::Input(self.0.into(), detail.into()));
-        }
         let _lock = self.lock()?;
         if !folder.try_exists()? {
             std::fs::create_dir(&folder)?;

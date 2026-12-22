@@ -563,15 +563,24 @@ fn a_description_is_complete_before_it_is_published() {
         assert_eq!(problems.len(), 1);
         problems[0].1
     };
-    assert!(broken(|l| l.title = "  Sums".into()).contains("title"));
-    assert!(broken(|l| l.title = "Two\nlines".into()).contains("title"));
-    assert!(broken(|l| l.summary = "Sums".into()).contains("Describe"));
-    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("Describe"));
+    assert!(broken(|l| l.title = "No".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.title = "Two\nlines".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.summary = "Sums".into()).contains("20 to 280"));
+    // What nobody sees is the reason, unless the length is wrong without it.
+    let title = "title without spaces at its ends or invisible";
+    assert!(broken(|l| l.title = "Sums ".into()).contains(title));
+    assert!(broken(|l| l.title = "Sums\u{200b}".into()).contains(title));
+    assert!(broken(|l| l.title = "No \u{200b}".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("invisible"));
+    let named = |l: &mut Listing| l.pack.manifest.as_mut().unwrap().author = "\u{200b}Ana".into();
+    assert!(broken(named).contains("Name an author without"));
     assert!(broken(|l| l.language = "English".into()).contains("language"));
+    assert!(broken(|l| l.language = "EN".into()).contains("small letters"));
     assert!(broken(|l| l.tags.clear()).contains("topics"));
     assert!(broken(|l| l.tags = vec!["Math".into()]).contains("topics"));
     assert!(broken(|l| l.tags = vec!["math".into(), "math".into()]).contains("topics"));
-    assert!(broken(|l| l.license = "Private".into()).contains("terms"));
+    let terms = broken(|l| l.license = "GPL-3.0".into());
+    assert!(LICENSES.iter().all(|(id, _)| terms.contains(id)), "{terms}");
     assert!(broken(|l| l.pack.name = "-rf".into()).contains("letter or digit"));
     assert!(broken(|l| l.pack.manifest = None).contains("author"));
 
@@ -698,8 +707,9 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         let listing = with(text);
         let remarks = listing.remarks();
         assert!(remarks.iter().any(|r| r.secret), "{text}");
-        assert!(remarks[0].to_string().contains("Question item-1 contains"));
-        assert!(message(catalog::save(&listing, &file)).contains("Question item-1"));
+        // An identifier such as question-1 would repeat the word.
+        assert!(remarks[0].to_string().starts_with("Question 1 contains"));
+        assert!(message(catalog::save(&listing, &file)).contains("Question 1 contains"));
         assert!(!file.exists());
     }
     for text in [
@@ -842,6 +852,52 @@ fn the_list_always_matches_the_files() {
     assert!(shelf.check().is_err());
     assert!(shelf.rebuild(DAY).unwrap().0.is_empty());
     assert!(folder.list().entries.is_empty());
+}
+
+#[test]
+fn a_mistyped_folder_is_named_and_never_made() {
+    let folder = Folder::new();
+    let root = folder.0.join("nodir");
+    let file = folder.0.join("sent.json");
+    catalog::save(&listing("small-sums", "1", "Small sums"), &file).unwrap();
+    let shelf = Shelf(&root);
+    let expected = format!("could not read {root:?}. create this folder first");
+    assert!(message(shelf.accept(&file, DAY)).starts_with(&expected));
+    assert!(message(shelf.rebuild(DAY)).starts_with(&expected));
+    assert!(message(shelf.check()).starts_with(&expected));
+    assert!(!root.exists());
+}
+
+#[test]
+fn a_file_of_another_kind_is_told_what_it_should_be() {
+    let folder = Folder::new();
+    let good = listing("small-sums", "1", "Small sums");
+    let file = folder.0.join("file");
+    let write = |text: &str| fs::write(&file, text).unwrap();
+    let pack = serde_json::to_string(&good.pack).unwrap();
+    let prepared = serde_json::to_string(&good).unwrap();
+    for other in [&pack, "hello canary", r#"{"run":{"canary":1}}"#] {
+        write(other);
+        let refused = message(catalog::open(&file));
+        let expected = "expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
+        assert!(refused.ends_with(expected), "{refused}");
+        assert!(!refused.contains("canary"), "{refused}");
+    }
+    for other in [&prepared, "hello canary", r#"{"run":{"canary":1}}"#] {
+        write(other);
+        let refused = message(catalog::unprepared(&file));
+        assert!(refused.contains("expected a benchmark file. Export one"));
+        assert!(!refused.contains("canary"), "{refused}");
+    }
+    write(&pack);
+    assert_eq!(catalog::unprepared(&file).unwrap(), good.pack);
+    // Whoever writes one by hand needs the place of a mistake.
+    write(&pack.replacen(':', " ", 1));
+    assert!(message(catalog::unprepared(&file)).contains("line 1, column"));
+    write(&prepared.replacen(',', " ", 1));
+    assert!(message(catalog::open(&file)).contains("line 1, column"));
+    write(r#"{"schema":2,"pages":[]}"#);
+    assert!(message(catalog::open(&file)).contains("newer version"));
 }
 
 #[test]

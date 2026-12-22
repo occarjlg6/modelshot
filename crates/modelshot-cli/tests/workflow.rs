@@ -1354,7 +1354,14 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(ready.contains("both become public when"));
     assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
     // The pack names its author, which stays unless it is the same person.
-    assert!(ready.contains("also names its earlier author"), "{ready}");
+    // It brings its own period.
+    let author = "earlier author, Copyright 2025 Google LLC.";
+    assert!(ready.contains(author), "{ready}");
+    assert!(
+        ready.contains("arXiv:2310.14540. If that is you"),
+        "{ready}"
+    );
+    assert!(!ready.contains("earlier terms"), "{ready}");
     fs::remove_file(dir.0.join("to-send.json")).unwrap();
     let own = [
         "--title",
@@ -1377,7 +1384,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.cli(&accept, true).contains("Published"));
     assert!(dir.cli(&accept, false).contains("needs a new version"));
     let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
-    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+    assert_eq!(dir.cli(&check, true), "Verified 1 listing\n");
 
     let list = |extra: &[&str]| {
         let mut args = vec!["marketplace", "list", "--from", "shelf"];
@@ -1421,6 +1428,68 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     ];
     dir.cli(&out, true);
     assert!(dir.0.join("copy.json").is_file());
+}
+
+#[test]
+fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
+    let dir = Workspace::new();
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    let pack = r#"{"name":"one-sum","version":"1","families":[{"category":"math","skill":"sums","difficulty":1,"rubric":{"type":"exact"},"variants":[{"prompt":"What is 2 + 2? Ask ana@my-site.net.","reference":"4","rationale":"Two and two."}]}],"manifest":{"schema":1,"fixed":true,"author":"Ana","source":"Original","license":"CC BY-SA 3.0, ask me.","selection":"Complete pack","seed":null,"ids":["question-1"],"sha256":""}}"#;
+    let mut pack: modelshot_core::bench::Pack = serde_json::from_str(pack).unwrap();
+    pack.seal().unwrap();
+    fs::write(dir.0.join("sum.json"), serde_json::to_vec(&pack).unwrap()).unwrap();
+    let prepare = |changes: &[&str], success| {
+        let mut args = vec!["marketplace", "prepare", "sum.json", "--author", "Bob"];
+        // As it comes from the clipboard.
+        args.extend(["--title", " One sum ", "--topics", "math"]);
+        args.extend(["--summary", "A single sum that is not hard.\n"]);
+        args.extend(["--out", "sent.json"]);
+        args.extend(changes);
+        dir.cli(&args, success)
+    };
+    let unknown = prepare(&["--terms", "GPL-3.0"], false);
+    assert!(unknown.contains("Choose CC-BY-4.0, CC0-1.0,"), "{unknown}");
+    let ready = prepare(&["--terms", "CC0-1.0"], true);
+    for line in [
+        "Check before you share it: Question 1 contains an email address\n",
+        "The file also names its earlier author, Ana. If that is you, prepare it again with --own-work.\n",
+        "The file also names its earlier terms, CC BY-SA 3.0, ask me. They stay in it and in the list.\n",
+    ] {
+        assert!(ready.contains(line), "{ready}");
+    }
+
+    let market = |args: &[&str]| dir.cli(&[&["marketplace"][..], args].concat(), true);
+    market(&["accept", "sent.json", "--catalog", "shelf"]);
+    let index = market(&["index", "--catalog", "shelf"]);
+    assert_eq!(index, "1 listing. The list was up to date.\n");
+    let show = market(&["show", "one-sum", "--from", "shelf"]);
+    let credits = "\nAuthor     Bob\n           Earlier author: Ana\nTerms      CC0-1.0\n           Earlier terms: CC BY-SA 3.0, ask me.\nLanguage   en\n";
+    assert!(show.contains(credits), "{show}");
+    let get = market(&["get", "one-sum", "--from", "shelf"]);
+    assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
+
+    // The same list from a marketplace with accounts, with one entry that this
+    // version cannot show.
+    let path = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    list["accounts"] = true.into();
+    list["entries"][0]["community"] =
+        serde_json::json!({ "publisher": "bob", "downloads": 1, "ratings": 1, "stars": 4 });
+    let skip = |n: usize| {
+        let mut list = list.clone();
+        list["entries"]
+            .as_array_mut()
+            .unwrap()
+            .extend((0..n).map(|_| serde_json::json!(7)));
+        fs::write(&path, list.to_string()).unwrap();
+        market(&["list", "--from", "shelf"])
+    };
+    // Short, and without what the file said before.
+    let expected = "one-sum 1  One sum\n    A single sum that is not hard.\n    1 question · en · CC0-1.0 · Bob · 4.0 of 5, 1 rating · 1 download\n1 benchmark\n";
+    assert_eq!(skip(0), expected);
+    let one = "1 more needs a newer version of Modelshot\n";
+    assert_eq!(skip(1), format!("{expected}{one}"));
+    assert!(skip(2).ends_with("\n2 more need a newer version of Modelshot\n"));
 }
 
 /// What a marketplace on this computer was asked: method and path, the session

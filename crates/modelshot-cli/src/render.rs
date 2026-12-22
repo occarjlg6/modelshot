@@ -24,8 +24,10 @@ fn points(g: Option<&Grade>) -> String {
     }
 }
 
-fn counted(n: usize, thing: &str) -> String {
-    format!("{n} {thing}{}", if n == 1 { "" } else { "s" })
+/// Any kind of whole number, "1 question" or "2 questions".
+pub fn counted(n: impl std::fmt::Display, thing: &str) -> String {
+    let n = n.to_string();
+    format!("{n} {thing}{}", if n == "1" { "" } else { "s" })
 }
 
 fn milliseconds(ms: Option<u64>) -> String {
