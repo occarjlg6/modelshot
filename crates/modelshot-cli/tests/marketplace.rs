@@ -26,6 +26,16 @@ fn file(request: &Request) -> (u16, String) {
     read.map_or((404, String::new()), |text| (200, text))
 }
 
+/// The highest version of a benchmark of this repository.
+fn newest(name: &str) -> String {
+    let index = fs::read_to_string(Path::new(CATALOG).join("index.json")).unwrap();
+    let index: serde_json::Value = serde_json::from_str(&index).unwrap();
+    let entries = index["entries"].as_array().unwrap().iter();
+    let versions = entries.filter(|e| e["name"] == name);
+    let number = |e: &serde_json::Value| e["version"].as_str().unwrap().parse::<u32>().unwrap();
+    versions.map(number).max().unwrap().to_string()
+}
+
 fn library(dir: &Workspace) -> Vec<PathBuf> {
     let files = fs::read_dir(dir.0.join("personal/benchmarks"));
     files.map_or_else(|_| Vec::new(), |f| f.map(|e| e.unwrap().path()).collect())
@@ -40,7 +50,8 @@ fn a_list_is_narrowed_by_language_and_topics() {
     assert_eq!(list(&["--language", "ES"]), spanish);
     assert_eq!(list(&["--language", "Spanish"]), spanish);
     let one = list(&["--topic", "SQL", "--topic", "code"]);
-    assert!(one.contains("read-sql 1  ") && !one.contains("read-python"));
+    let row = format!("read-sql {}  ", newest("read-sql"));
+    assert!(one.contains(&row) && !one.contains("read-python"));
     assert!(one.contains("\n1 benchmark\nThe list comes from the folder "));
     assert!(one.ends_with("and was read just now.\n"), "{one}");
 
@@ -155,7 +166,11 @@ fn a_description_is_explained_in_words() {
     )
     .unwrap();
     let show = dir.cli(&["marketplace", "show", "read-sql", "--offline"], true);
-    assert!(show.ends_with("modelshot marketplace get read-sql@1\n"));
+    let get = format!(
+        "modelshot marketplace get read-sql@{}\n",
+        newest("read-sql")
+    );
+    assert!(show.ends_with(&get), "{show}");
     let list = dir.cli(&["marketplace", "list", "--offline"], true);
     assert!(list.contains("The list comes from https://api.modelshot.dev/v1/ and was read "));
     assert!(list.contains(" days ago, at 2025-12-17 "), "{list}");
@@ -189,7 +204,8 @@ fn every_question_can_be_read_before_anything_is_kept() {
         dir.cli(&all.concat(), success)
     };
     let first = show(&["read-sql"], true);
-    assert!(first.contains("marketplace show read-sql@1 --from "));
+    let more = format!("marketplace show read-sql@{} --from ", newest("read-sql"));
+    assert!(first.contains(&more), "{first}");
     assert!(first.contains(" --questions\n") && !first.contains("Question 18"));
     let all = show(&["read-sql", "--questions"], true);
     assert!(all.contains("Question 18 · "), "{all}");
@@ -211,7 +227,9 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
     let index = fs::read_to_string(Path::new(CATALOG).join("index.json")).unwrap();
     let mut index: serde_json::Value = serde_json::from_str(&index).unwrap();
     index["accounts"] = true.into();
-    for entry in index["entries"].as_array_mut().unwrap() {
+    let entries = index["entries"].as_array_mut().unwrap();
+    entries.retain(|e| e["version"] == newest(e["name"].as_str().unwrap()).as_str());
+    for entry in entries {
         let rated = u32::from(entry["name"] == "read-sql");
         entry["community"] = serde_json::json!({
             "publisher": "ana-lab", "downloads": 1234, "ratings": 12 * rated, "stars": 54 * rated,
@@ -322,8 +340,10 @@ fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
     fs::write(&path, &whole[..100]).unwrap();
     // A damaged copy cannot be tried, and `get` is what repairs it.
     let page = market(&dir, &["show", "read-sql"], true);
-    let repair = "Add it to your library with modelshot marketplace get read-sql@1";
-    assert!(page.contains(repair) && !page.contains("Try it"), "{page}");
+    let version = newest("read-sql");
+    let repair =
+        format!("Add it to your library with modelshot marketplace get read-sql@{version}");
+    assert!(page.contains(&repair) && !page.contains("Try it"), "{page}");
     let repaired = get(&[], true);
     assert!(repaired.contains("was damaged") && repaired.contains(".damaged"));
     assert_eq!(fs::read(&path).unwrap(), whole);
@@ -384,7 +404,7 @@ fn another_version_in_the_library_is_named() {
 #[test]
 fn earlier_authors_and_terms_are_told_before_and_after_it_is_shared() {
     let dir = Workspace::new();
-    let get = ["get", "read-sql", "--out", "sql.modelshot-pack"];
+    let get = ["get", "read-sql@1", "--out", "sql.modelshot-pack"];
     market(&dir, &get, true);
     let prepare = |file: &str, more: &[&str]| {
         let args = [
@@ -506,15 +526,15 @@ fn a_benchmark_of_ones_own_keeps_its_name() {
         "Read-SQL",
     ];
     dir.cli(&args, true);
-    let refused = market(&dir, &["get", "read-sql"], false);
+    let refused = market(&dir, &["get", "read-sql@1"], false);
     assert!(
         refused.contains("another benchmark called Read-SQL v1"),
         "{refused}"
     );
     assert!(refused.contains("--out FILE") && refused.contains("--keep-both"));
     assert_eq!(library(&dir).len(), 1);
-    market(&dir, &["get", "read-sql", "--out", "sql.json"], true);
-    market(&dir, &["get", "read-sql", "--keep-both"], true);
+    market(&dir, &["get", "read-sql@1", "--out", "sql.json"], true);
+    market(&dir, &["get", "read-sql@1", "--keep-both"], true);
     assert_eq!(library(&dir).len(), 2);
 }
 

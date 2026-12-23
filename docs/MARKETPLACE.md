@@ -136,6 +136,8 @@ A benchmark contains questions, answers and grading rules. It cannot contain a p
 
 Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listings`](../catalog/listings). The scripts in [`catalog/authoring`](../catalog/authoring) write the original ones and compute or check their answers. A second solver answered every question without seeing the references and found no difference. The level of each question is the judgment of its author and has not been calibrated with models. The original benchmarks are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited to Modelshot. The BBEH subset has [terms of its own](../examples/BBEH.md).
 
+The six original benchmarks with short answers are at version 2. It has the questions and answers of version 1 and the grading method [**Short answer**](MANUAL.md#grading) in place of BBEH v1, which gives no credit to `**The answer is:** 42`. Two snapshots can be compared only if both used the same version, so version 1 stays available.
+
 | Name | Questions | Language |
 | --- | --- | --- |
 | `comprension-lectora` | 16 | Spanish |

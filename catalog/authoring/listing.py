@@ -8,8 +8,9 @@ import json
 from pathlib import Path
 
 LISTINGS = Path(__file__).resolve().parent.parent / "listings"
-# The grader of final answers reads "**The answer is:** 7" as a wrong answer,
-# so every prompt that asks for that line says how to write it.
+# `bbeh_v1`, the rule of version 1, reads "**The answer is:** 7" as a wrong
+# answer, so every prompt that asks for that line says how to write it. The
+# versions with `short_v1` keep the same prompts.
 PLAIN = " Write that line as plain text, without bold or other markup."
 PLAIN_ES = " Escribe esa línea como texto sin formato, sin negritas ni otras marcas."
 
@@ -19,7 +20,7 @@ def compact(value):
 
 
 def problem(id, category, skill, difficulty, rubric, prompt, reference, rationale):
-    """One fixed question. `rubric` is "exact", "json_fields" or "bbeh_v1"."""
+    """One fixed question. `rubric` is "exact", "json_fields" or "short_v1"."""
     return id, dict(
         category=category,
         skill=skill,
