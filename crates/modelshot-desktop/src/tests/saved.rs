@@ -109,6 +109,36 @@ fn three_saved_models_switch_after_a_restart_and_leave_the_benchmark_alone() {
 }
 
 #[test]
+fn long_saved_models_stay_in_their_column_and_can_be_told_apart() {
+    let w = Workspace::new("saved-long");
+    let mut app = w.app();
+    let ctx = test_context();
+    let names = [
+        "sample-lab/assistant-3.1-70b-instruct-2026-12-preview-with-tools",
+        "sample-lab/assistant-3.2-70b-instruct-2026-12-preview-with-tools",
+    ];
+    let models = names.map(|id| saved(Provider::Ollama, id, None));
+    keep(&mut app, &models, &[]);
+    app.navigate(Page::New);
+    app.editor.use_model(&models[0]);
+    frame(&mut app, &ctx, vec![]);
+    let output = frame(&mut app, &ctx, vec![]);
+    let manage = text_place(&output, "Manage…").unwrap();
+    let summary = text_place(&output, "Review snapshot").unwrap();
+    assert!(manage.right() < summary.left(), "{manage:?} {summary:?}");
+    let list = Pos2::new(manage.left() - 120., manage.center().y);
+    press_at(&mut app, &ctx, WINDOW, list);
+    frame(&mut app, &ctx, vec![]);
+    let shown = texts(frame(&mut app, &ctx, vec![]));
+    let cut: Vec<_> = shown
+        .iter()
+        .filter(|t| t.starts_with("sample-lab") && t.contains('…') && t.ends_with("tools"))
+        .collect();
+    assert_eq!(cut.len(), 2, "{shown:?}");
+    assert_ne!(cut[0], cut[1]);
+}
+
+#[test]
 fn a_saved_model_can_be_named_changed_deleted_and_brought_back() {
     let w = Workspace::new("edit-model");
     let ctx = test_context();
@@ -1061,4 +1091,118 @@ fn requested_settings_stand_apart_from_what_came_back() {
     assert!(at("Not set\ntop p, reasoning effort") < split);
     assert!(split < at("example/model-2026-12-01") && split < at("Not reported"));
     assert!(!page[split..].contains("Temperature"));
+}
+
+#[test]
+fn a_long_alias_stays_in_the_column_of_the_form() {
+    let w = Workspace::new("saved-alias");
+    let mut app = w.app();
+    let ctx = test_context();
+    // The longest one that is allowed.
+    let alias = "Harbor office desk model for the weekly checks of the timetable in the year 2026";
+    let model = saved(Provider::Ollama, "assistant:70b", Some(alias));
+    keep(&mut app, slice::from_ref(&model), &[]);
+    app.navigate(Page::New);
+    app.editor.use_model(&model);
+    for size in [WINDOW, vec2(967., 679.), vec2(774., 544.)] {
+        frame_at(&mut app, &ctx, size, vec![]);
+        let output = frame_at(&mut app, &ctx, size, vec![]);
+        let summary = text_place(&output, "Review snapshot").unwrap();
+        let edit = text_place(&output, "Edit…").unwrap();
+        assert!(edit.right() < summary.left(), "{edit:?} {summary:?}");
+        let shown = texts(output);
+        let line = shown.iter().find(|t| t.starts_with("Saved as Harbor"));
+        assert!(line.is_some_and(|t| t.ends_with("2026")), "{shown:?}");
+    }
+}
+
+#[test]
+fn a_new_profile_waits_for_its_name_and_a_click_beside_it_keeps_the_words() {
+    let w = Workspace::new("profile-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    app.open_shelf(Dialog::Profiles);
+    click(&mut app, &ctx, "New profile");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text("Careful".into())]);
+    press_at(&mut app, &ctx, WINDOW, Pos2::new(8., 400.));
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Careful") && page.contains("Save profile"),
+        "{page}"
+    );
+    // Enter in the name saves the profile. Nothing else is needed for one.
+    click(&mut app, &ctx, "Careful");
+    key(&mut app, &ctx, egui::Key::Enter);
+    let kept = app.home.saved().unwrap().profiles().to_vec();
+    assert_eq!(
+        kept,
+        [Profile {
+            name: "Careful".into(),
+            ..Default::default()
+        }]
+    );
+    // The name of a copy is longer. The cursor stands behind all of it.
+    click(&mut app, &ctx, "Duplicate");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text(" two".into())]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Careful copy two"), "{page}");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
+    // In the list a click beside the dialog still closes it.
+    press_at(&mut app, &ctx, WINDOW, Pos2::new(8., 400.));
+    assert!(app.shell.dialog.is_none());
+}
+
+#[test]
+fn a_saved_model_waits_for_its_alias_and_enter_keeps_it() {
+    let w = Workspace::new("alias-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    keep(
+        &mut app,
+        &[saved(Provider::Ollama, "llama3", Some("Home"))],
+        &[],
+    );
+    app.open_shelf(Dialog::Models);
+    click(&mut app, &ctx, "Edit");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text(" server".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    let kept = app.home.saved().unwrap().models()[0].clone();
+    assert_eq!(kept.alias.as_deref(), Some("Home server"));
+}
+
+#[test]
+fn a_held_enter_opens_a_form_and_does_not_send_it() {
+    let w = Workspace::new("held-form");
+    let mut app = w.app();
+    let ctx = test_context();
+    keep(&mut app, &[], &[capped("Three requests", 3)]);
+    app.open_shelf(Dialog::Profiles);
+    let button = place(&mut app, &ctx, "Duplicate");
+    forms::tab_until(&mut app, &ctx, button);
+    let enter = |pressed, repeat| Input::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(&mut app, &ctx, vec![enter(true, false)]);
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![enter(true, true)]);
+    }
+    frame(&mut app, &ctx, vec![enter(false, false)]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Save profile"), "{page}");
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 1);
+    // The next one does.
+    frame(&mut app, &ctx, vec![Input::Text(" more".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    let page = visible(&mut app, &ctx);
+    assert!(!page.contains("Save profile"), "{page}");
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
 }

@@ -268,6 +268,15 @@ impl Guide<'_> {
         if *self.go == Some(place) {
             *self.go = None;
             response.request_focus();
+            let now = ui.input(|i| i.time);
+            ui.data_mut(|d| d.insert_temp(arriving(), (response.id, now)));
+        }
+        // The questions above fold away in steps, which moves this one. It
+        // stays in view until they have come to rest.
+        let arrived = ui.data(|d| d.get_temp::<(Id, f64)>(arriving()));
+        if arrived.is_some_and(|(id, at)| id == response.id && ui.input(|i| i.time) < at + 0.4) {
+            response.scroll_to_me(None);
+            ui.ctx().request_repaint();
         }
     }
 
@@ -275,6 +284,11 @@ impl Guide<'_> {
     fn heads(&self, wanted: impl Fn(Place) -> bool) -> bool {
         self.go.is_some_and(wanted)
     }
+}
+
+/// Which control the author was led to, and when.
+fn arriving() -> Id {
+    Id::unique("draft-arriving")
 }
 
 pub(super) fn grading_name(grading: Grading) -> &'static str {
@@ -1143,11 +1157,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         let (name, rows, prompt) = match q.grading {
             Grading::Final => (t!("Correct answer"), 1, t!("Paris")),
             Grading::Exact => (t!("Exact reply"), 1, t!("Paris")),
-            Grading::Fields => (
-                t!("Correct answer, as JSON"),
-                2,
-                same!(r#"{"city": "Paris"}"#),
-            ),
+            Grading::Fields => (t!("Correct answer, as JSON"), 2, t!(r#"{"city": "Paris"}"#)),
             Grading::Written => (t!("Reference answer (optional)"), 2, ""),
         };
         let answer = text_area(&mut q.versions[j].reference, rows).hint_text(prompt);

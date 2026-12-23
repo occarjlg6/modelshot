@@ -780,3 +780,31 @@ fn the_page_stays_in_its_place_when_nothing_is_missing_any_more() {
     click(&mut app, &ctx, "Hide");
     assert!(!visible(&mut app, &ctx).contains(ready));
 }
+
+#[test]
+fn a_new_question_comes_into_view_from_the_end_of_the_page() {
+    let w = Workspace::new("question-in-view");
+    let mut app = w.app();
+    // The other questions fold away in steps, as they do on a screen.
+    let ctx = Context::default();
+    install(&ctx);
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "Short answers");
+    click(&mut app, &ctx, "More options");
+    let size = vec2(1160., 600.);
+    for _ in 0..3 {
+        turn_wheel(&mut app, &ctx, size, -900.);
+        let output = frame_at(&mut app, &ctx, size, vec![]);
+        let add = text_place(&output, "Add question")
+            .expect("Add question")
+            .center();
+        press_at(&mut app, &ctx, size, add);
+        for _ in 0..60 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        let field = ctx.memory(|m| m.focused()).expect("the new question");
+        let rect = ctx.read_response(field).unwrap().rect;
+        assert!(rect.top() > 60. && rect.bottom() < size.y, "{rect:?}");
+    }
+}

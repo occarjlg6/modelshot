@@ -28,6 +28,8 @@ pub(super) struct Refusal {
     target: Target,
     login: String,
     note: String,
+    /// The moderator who writes it.
+    pub author: String,
     /// It is on its way to the marketplace.
     pub sent: bool,
 }
@@ -40,6 +42,7 @@ impl Refusal {
                 target: target.clone(),
                 login: login.into(),
                 note: String::new(),
+                author: String::new(),
                 sent: false,
             });
         }
@@ -183,19 +186,19 @@ struct Pressed {
     settling: bool,
     read: Option<modelshot_core::listing::Entry>,
     refusals: Vec<Refusal>,
-    /// The account to close, with its name.
-    ban: Option<(u64, String)>,
+    /// The account to close, and the entry where that was asked.
+    ban: Option<(u64, Target)>,
 }
 
 impl Pressed {
     /// Close the account of whoever published it, after a second click.
-    fn close_account(&mut self, ui: &mut Ui, account: u64, login: &str) {
+    fn close_account(&mut self, ui: &mut Ui, at: &Target, account: u64, login: &str) {
         if self.me.is_none_or(|me| me == account) {
             return;
         }
-        if self.ban.as_ref().is_none_or(|(id, _)| *id != account) {
+        if self.ban.as_ref().is_none_or(|(_, place)| place != at) {
             if quiet(ui, t!("Close the account…")).clicked() {
-                self.ban = Some((account, login.into()));
+                self.ban = Some((account, at.clone()));
             }
             return;
         }
@@ -262,7 +265,7 @@ impl Pressed {
             }
         });
         Refusal::show(&mut self.refusals, ui, &target, &mut self.decisions);
-        self.close_account(ui, new.account, &new.login);
+        self.close_account(ui, &target, new.account, &new.login);
     }
 
     fn reports(&mut self, ui: &mut Ui, group: &[&Report]) {
@@ -323,7 +326,7 @@ impl Pressed {
         });
         Refusal::show(&mut self.refusals, ui, &target, &mut self.decisions);
         if let Some(account) = first.publisher_id {
-            self.close_account(ui, account, publisher);
+            self.close_account(ui, &target, account, publisher);
         }
     }
 }
@@ -331,6 +334,11 @@ impl Pressed {
 impl App {
     pub(super) fn moderation_page(&mut self, ui: &mut Ui) {
         let desk = &mut self.market.desk;
+        if desk.profile.as_ref().is_some_and(|p| !p.moderator) {
+            // A moderator's session ended here, and somebody else signed in.
+            desk.open(View::Account, &self.home);
+            return self.account_page(ui);
+        }
         desk.read_profile();
         let deciding = desk.busy(&Task::Decide);
         if (desk.pending.is_none() || desk.old_pending) && desk.problem.is_none() && !deciding {
@@ -390,7 +398,7 @@ impl App {
                 }
             });
         });
-        desk.refusals = pressed.refusals;
+        desk.keep_refusals(pressed.refusals);
         desk.ban = pressed.ban;
         desk.read = pressed.opened;
         if !pressed.decisions.is_empty() || pressed.read.is_some() {

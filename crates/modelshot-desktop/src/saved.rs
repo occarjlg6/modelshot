@@ -49,6 +49,8 @@ struct ModelForm {
     alias: String,
     id: String,
     endpoint: String,
+    /// It has just opened, so the cursor goes to the alias.
+    opened: bool,
 }
 
 /// The fields of a profile as text. An empty one leaves the setting out.
@@ -66,6 +68,8 @@ struct ProfileForm {
     /// Starts off for a new profile, whatever the form behind it holds.
     include: bool,
     system: String,
+    /// It has just opened, so the cursor goes to the name.
+    opened: bool,
 }
 
 impl ProfileForm {
@@ -85,6 +89,7 @@ impl ProfileForm {
             effort: from.reasoning_effort.clone().unwrap_or_default(),
             include: from.system_prompt.is_some(),
             system: from.system_prompt.clone().unwrap_or(system),
+            opened: true,
         }
     }
 
@@ -166,6 +171,17 @@ impl Shelf {
         })
     }
 
+    /// The dialog of the entry being edited.
+    pub fn form_dialog(&self) -> Option<Dialog> {
+        let model = self.model.as_ref().map(|_| Dialog::Models);
+        model.or(self.profile.as_ref().map(|_| Dialog::Profiles))
+    }
+
+    /// Whether an entry is being edited.
+    pub fn in_form(&self) -> bool {
+        self.model.is_some() || self.profile.is_some()
+    }
+
     /// Leave the entry being edited. True when there was one.
     pub fn leave_form(&mut self) -> bool {
         self.error = None;
@@ -223,9 +239,15 @@ impl App {
         }
         let now = self.editor.as_saved();
         let known = self.shelf.data.models().iter().find(|m| m.same(&now));
-        let shown = match known {
-            Some(model) => titled(model),
-            None => t!("Choose a saved model").into(),
+        let shown = known.map_or(t!("Choose a saved model").into(), titled);
+        // Names often differ only in the middle or at the end.
+        let line = |ui: &Ui, model: &SavedModel, room: f32| {
+            let models = self.shelf.data.models().iter();
+            let others = models.filter(|m| m.provider == model.provider && *m != model);
+            let others: Vec<String> = others.map(titled).collect();
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let ink = egui::Color32::PLACEHOLDER;
+            ends_apart(ui, &titled(model), &others, font, ink, room)
         };
         let mut chosen = None;
         let mut manage = false;
@@ -234,12 +256,12 @@ impl App {
             let button = text_width(ui, t!("Manage…"), medium(size::BODY)) + 18.;
             let beside = help::SIDE + button + 2. * ui.spacing().item_spacing.x;
             let room = (ui.available_width() - beside.max(134.)).clamp(160., 420.);
-            combo("saved-model")
-                .width(room)
-                .truncate()
-                .selected_text(shown)
-                .height(320.)
-                .show_list(ui, |ui| {
+            let padding = 2. * ui.spacing().button_padding.x;
+            let choice = |ui: &mut Ui| {
+                // The width of a list is only its least one.
+                ui.set_max_width(room);
+                let list = combo("saved-model").width(room).truncate();
+                list.selected_text(shown).height(320.).show_list(ui, |ui| {
                     ui.set_max_width(room);
                     for provider in PROVIDERS {
                         let models = self.shelf.data.models().iter();
@@ -250,8 +272,13 @@ impl App {
                         group(ui, provider);
                         for model in models {
                             let on = model.same(&now);
-                            let label = egui::Button::selectable(on, titled(model)).truncate();
-                            if ui.add(label).on_hover_text(&model.id).clicked() {
+                            let text = line(ui, model, ui.available_width() - padding);
+                            let entry = ui.add(egui::Button::selectable(on, text));
+                            let role = egui::Role::Button;
+                            entry.widget_info(|| {
+                                egui::WidgetInfo::selected(role, true, on, titled(model))
+                            });
+                            if entry.on_hover_text(titled(model)).clicked() {
                                 chosen = Some(model.clone());
                             }
                         }
@@ -261,6 +288,8 @@ impl App {
                         ui.close();
                     }
                 });
+            };
+            ui.scope(choice);
             help::sign(ui, Topic::SavedModels);
             manage = quiet(ui, t!("Manage…")).clicked();
         })
@@ -290,13 +319,20 @@ impl App {
             Some(model) => {
                 let c = colors(ui);
                 icons::icon(ui, Icon::Check, 14., c.good);
-                small(
-                    ui,
-                    match &model.alias {
-                        Some(alias) => t!("Saved as {alias}" as model, alias),
-                        None => t!("Saved on this computer" as model).into(),
-                    },
-                );
+                let text = match &model.alias {
+                    Some(alias) => t!("Saved as {alias}" as model, alias),
+                    None => t!("Saved on this computer" as model).into(),
+                };
+                // The button keeps its place beside a long alias.
+                let font = regular(size::SMALL);
+                let button = truncated(ui, t!("Edit…"), medium(size::BODY), c.ink, f32::INFINITY);
+                let room = ui.available_width() - button.size().x - 48.;
+                let line = ends(ui, &text, font, c.muted, room.max(80.));
+                let cut = line.text() != text;
+                let line = ui.label(line);
+                if cut {
+                    line.on_hover_text(text);
+                }
                 edit = quiet(ui, t!("Edit…")).clicked();
             }
             // Modelshot never asks a model whose answers are imported.
@@ -664,6 +700,7 @@ impl App {
                     id: old.id.clone(),
                     endpoint: old.endpoint.clone().unwrap_or_default(),
                     old,
+                    opened: true,
                 });
             }
             Ask::ChangeModel(old, new) => {
@@ -843,10 +880,20 @@ fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
 fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<Ask> {
     let provider = form.old.provider;
     let mut ask = None;
+    let mut entered = false;
+    // Enter in any of the fields saves the entry.
+    let mut line = |ui: &mut Ui, name: &str, field: egui::TextEdit<'_>| {
+        let id = Id::unique(("saved-model", name));
+        entered |= enter_in(ui, id);
+        ui.add(field.id(id).desired_width(f32::INFINITY))
+    };
     ui.spacing_mut().item_spacing.y = space::S;
     field(ui, (t!("Alias (optional)"), Topic::SavedModels), |ui| {
         let alias = input(&mut form.alias).hint_text(t!("A short name of your own"));
-        ui.add(alias.desired_width(f32::INFINITY));
+        let alias = line(ui, "alias", alias);
+        if std::mem::take(&mut form.opened) {
+            cursor_behind(&alias, &form.alias);
+        }
     });
     let name = if provider == Provider::Compatible {
         t!("Model identifier on your local server").to_owned()
@@ -857,13 +904,13 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
         )
     };
     field(ui, (name.as_str(), Topic::Model), |ui| {
-        ui.add(input(&mut form.id).desired_width(f32::INFINITY));
+        line(ui, "id", input(&mut form.id));
     });
     if provider.local() {
         let name = t!("Server address on this computer");
         field(ui, (name, Topic::ServerAddress), |ui| {
             let address = input(&mut form.endpoint).hint_text(editor::usual_address(provider));
-            ui.add(address.desired_width(f32::INFINITY));
+            line(ui, "address", address);
         });
     }
     if let Some(error) = error {
@@ -871,7 +918,7 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
     }
     ui.add_space(space::XS);
     ui.horizontal(|ui| {
-        if primary(ui, t!("Save changes")).clicked() {
+        if primary(ui, t!("Save changes")).clicked() || entered {
             let text = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
             let new = SavedModel {
                 alias: text(&form.alias),
@@ -964,6 +1011,7 @@ fn profile_detail(
 
 fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Option<Ask> {
     let mut ask = None;
+    let mut entered = false;
     let room = (ui.ctx().content_rect().height() - 250.).max(220.);
     egui::ScrollArea::vertical()
         .id_salt("profile-form")
@@ -974,8 +1022,13 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
             follow_focus(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
                 field(ui, (t!("Profile name"), Topic::Profiles), |ui| {
+                    let id = Id::unique("profile-name");
+                    entered = enter_in(ui, id);
                     let name = input(&mut form.name).hint_text(t!("For example Single request"));
-                    ui.add(name.desired_width(f32::INFINITY));
+                    let name = ui.add(name.id(id).desired_width(f32::INFINITY));
+                    if std::mem::take(&mut form.opened) {
+                        cursor_behind(&name, &form.name);
+                    }
                 });
                 hint(ui, t!("An empty field keeps the default shown in it."));
                 let valid = |text: &str, set: fn(&mut Model, f64)| {
@@ -1044,7 +1097,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
     }
     ui.add_space(space::XS);
     let ends = ui.horizontal(|ui| {
-        if primary(ui, t!("Save profile")).clicked() {
+        if primary(ui, t!("Save profile")).clicked() || entered {
             ask = Some(match form.read() {
                 Ok(new) => match form.old.clone() {
                     Some(old) => Ask::ChangeProfile(old, Some(new)),

@@ -546,7 +546,7 @@ impl Connections {
                 let name = editor::provider_label(provider);
                 t!("Paste your {provider} key", provider = name)
             };
-            let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
+            let entered = enter_in(ui, id);
             let flaw = flaw(provider, &connection.key);
             let refused = matches!(connection.list, List::Failed { key: true, .. });
             // While a key is being typed it is not wrong yet. Enter ends that.
@@ -976,14 +976,7 @@ impl Connection {
         if focus {
             field.request_focus();
         }
-        if !field.has_focus() {
-            // The field shows the start of a name that is longer.
-            let font = egui::TextStyle::Body.resolve(ui.style());
-            let whole = truncated(ui, name, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
-            if whole.size().x > field.rect.width() - if known { 39. } else { 18. } {
-                field.clone().on_hover_text(name.as_str());
-            }
-        }
+        tell_whole(ui, &field, name, if known { 39. } else { 18. });
         // A dialog or the manual over the form comes first.
         let covered = ui
             .memory(|m| m.top_modal_layer())
@@ -1128,12 +1121,7 @@ impl Connection {
             self.open = false;
             self.index = None;
             // Put the cursor behind the new text, where typing goes on.
-            let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
-            let end = egui::text::CCursor::new(name.chars().count());
-            let range = egui::text::CCursorRange::one(end);
-            state.cursor.set_char_range(Some(range));
-            state.store(ui.ctx(), id);
-            field.request_focus();
+            cursor_behind(&field, name);
         }
     }
 
