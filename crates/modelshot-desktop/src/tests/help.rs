@@ -1075,4 +1075,29 @@ fn tab_enters_the_manual_at_the_section_that_was_asked_for() {
         assert!(!app.shell.book.is_open());
     }
     assert_eq!(next[0], next[1]);
+
+    // The same when the search has opened it, also over the page.
+    for (size, page) in [(wide, false), (SMALL, false), (wide, true)] {
+        ctx.memory_mut(|m| m.stop_text_input());
+        press(&mut app, size, Key::Tab);
+        let at = ctx.memory(|m| m.focused()).unwrap();
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame_at(&mut app, &ctx, size, vec![]);
+        let words = if page { "Manual" } else { "capture" };
+        app.shell.jump = Some(crate::overlay::Jump::new(words));
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        press(&mut app, size, Key::Enter);
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        assert!(app.shell.book.is_open() && app.shell.book.is_page() == page);
+        press(&mut app, size, Key::Escape);
+        assert!(!app.shell.book.is_open());
+        ctx.memory_mut(|m| m.stop_text_input());
+        assert_eq!(app.shell.left(), Some(at), "{size} {page}");
+        press(&mut app, size, Key::Tab);
+        assert_ne!(ctx.memory(|m| m.focused()), Some(at), "{size} {page}");
+    }
 }

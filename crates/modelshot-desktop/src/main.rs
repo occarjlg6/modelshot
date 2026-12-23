@@ -717,7 +717,7 @@ impl App {
         self.timer = None;
         if failed {
             // Nobody would see it in a window that closes.
-            self.shell.closing = None;
+            self.stay_open();
         }
         // Its own page already says it. Said twice it reads as two problems.
         if self.page == Page::Schedule {
@@ -1582,11 +1582,20 @@ impl App {
         }
     }
 
+    /// The window stays, and with it a form that has words nobody saved yet.
+    pub(crate) fn stay_open(&mut self) {
+        if self.shell.closing.take().is_some() {
+            self.shell.dialog = self.shelf.form_dialog();
+        }
+    }
+
     /// Put away what floats above the page, so a question can be answered.
     fn uncover(&mut self, ctx: &egui::Context) {
         self.end_tour(ctx, false);
         self.shell.jump = None;
-        self.shell.dialog = None;
+        if self.shell.dialog.take().is_some() && self.shelf.in_form() {
+            self.shell.behind = Some(ctx.memory(|m| m.focused()));
+        }
         self.picker = None;
         // The manual too, if it explained one of these.
         if self.shell.book.over {
@@ -1633,7 +1642,7 @@ impl App {
         if let Err(e) = self.poll(ctx) {
             self.fail(&*e);
             // Nobody would see it in a window that closes.
-            self.shell.closing = None;
+            self.stay_open();
         }
         if !requested && self.job.is_none() && self.shell.closing == Some(Closing::Sure) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);

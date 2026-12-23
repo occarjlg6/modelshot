@@ -398,7 +398,7 @@ The provider returned an error ({code}). Check the settings, because not every m
 The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
 The reply repeated a credential, so it was discarded.
 The provider did not confirm that its answer was complete.
-The reply could not be read as an answer. Check the provider and the address.
+The reply could not be read as an answer, or it was longer than 32 KiB. Check the provider, the address and the output token cap.
 
 # crates/modelshot-engine/src/lib.rs, gave_up: why, how many requests were not sent, and what to check
 {detail}, so 1 of {count} requests was not sent. {other_detail}
@@ -477,7 +477,7 @@ Not sent, because the run stopped after earlier failures.
 Discarded
 Unconfirmed
 The provider did not confirm that the answer is complete.
-The provider's reply could not be read as an answer.
+The provider's reply could not be read as an answer, or it was longer than 32 KiB.
 
 # crates/modelshot-engine/src/draft.rs, Question::new (first topic and skill, through names::readable)
 General

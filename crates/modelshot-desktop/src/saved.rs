@@ -36,6 +36,8 @@ pub(super) struct Shelf {
     /// It was deleted with the keyboard, which goes on at Undo.
     undoing: bool,
     error: Option<String>,
+    /// How many forms have been opened.
+    forms: u32,
 }
 
 #[derive(Clone)]
@@ -51,6 +53,8 @@ struct ModelForm {
     endpoint: String,
     /// It has just opened, so the cursor goes to the alias.
     opened: bool,
+    /// Its fields are new, so Undo does not bring the words of another entry.
+    number: u32,
 }
 
 /// The fields of a profile as text. An empty one leaves the setting out.
@@ -70,10 +74,12 @@ struct ProfileForm {
     system: String,
     /// It has just opened, so the cursor goes to the name.
     opened: bool,
+    /// The same as for a model.
+    number: u32,
 }
 
 impl ProfileForm {
-    fn new(old: Option<Profile>, from: &Profile, system: String) -> Self {
+    fn new(old: Option<Profile>, from: &Profile, system: String, number: u32) -> Self {
         fn text(value: Option<impl ToString>) -> String {
             value.map(|v| v.to_string()).unwrap_or_default()
         }
@@ -90,6 +96,7 @@ impl ProfileForm {
             include: from.system_prompt.is_some(),
             system: from.system_prompt.clone().unwrap_or(system),
             opened: true,
+            number,
         }
     }
 
@@ -534,7 +541,8 @@ impl App {
     pub(super) fn profiles_dialog(&mut self, ui: &mut Ui) {
         if let Some(form) = &mut self.shelf.profile {
             let error = self.shelf.error.clone();
-            if let Some(ask) = profile_form(ui, form, error.as_deref()) {
+            let ask = ui.push_id(form.number, |ui| profile_form(ui, form, error.as_deref()));
+            if let Some(ask) = ask.inner {
                 self.ask(ask);
             }
             return;
@@ -695,12 +703,14 @@ impl App {
                 self.editor.use_profile(Some(&profile));
             }
             Ask::EditModel(old) => {
+                self.shelf.forms += 1;
                 self.shelf.model = Some(ModelForm {
                     alias: old.alias.clone().unwrap_or_default(),
                     id: old.id.clone(),
                     endpoint: old.endpoint.clone().unwrap_or_default(),
                     old,
                     opened: true,
+                    number: self.shelf.forms,
                 });
             }
             Ask::ChangeModel(old, new) => {
@@ -711,7 +721,9 @@ impl App {
                 self.shelf.deleted = deleted;
             }
             Ask::EditProfile(old, from, system) => {
-                self.shelf.profile = Some(ProfileForm::new(old, &from, system));
+                self.shelf.forms += 1;
+                let form = ProfileForm::new(old, &from, system, self.shelf.forms);
+                self.shelf.profile = Some(form);
             }
             Ask::ChangeProfile(old, new) => {
                 self.free_of_keys(|key| key.check(&new))?;
@@ -879,11 +891,12 @@ fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
 
 fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<Ask> {
     let provider = form.old.provider;
+    let number = form.number;
     let mut ask = None;
     let mut entered = false;
     // Enter in any of the fields saves the entry.
     let mut line = |ui: &mut Ui, name: &str, field: egui::TextEdit<'_>| {
-        let id = Id::unique(("saved-model", name));
+        let id = Id::unique(("saved-model", number, name));
         entered |= enter_in(ui, id);
         ui.add(field.id(id).desired_width(f32::INFINITY))
     };
@@ -1022,7 +1035,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
             follow_focus(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
                 field(ui, (t!("Profile name"), Topic::Profiles), |ui| {
-                    let id = Id::unique("profile-name");
+                    let id = Id::unique(("profile-name", form.number));
                     entered = enter_in(ui, id);
                     let name = input(&mut form.name).hint_text(t!("For example Single request"));
                     let name = ui.add(name.id(id).desired_width(f32::INFINITY));

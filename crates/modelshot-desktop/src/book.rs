@@ -304,6 +304,20 @@ impl App {
         }
     }
 
+    /// Open it from the search, at a place or where it was left.
+    pub(super) fn open_found(&mut self, ctx: &egui::Context, place: Option<Place>) {
+        if !self.shell.book.is_open() {
+            self.shell.book.left = self.shell.left_under();
+        }
+        match place {
+            Some(place) => self.shell.book.read(place),
+            None => self.shell.book.open_page(),
+        }
+        if self.floating(ctx) {
+            self.shell.go_on_from(None);
+        }
+    }
+
     /// Whether it lies over the page, and takes the keyboard.
     pub(super) fn floating(&self, ctx: &egui::Context) -> bool {
         matches!(
@@ -317,9 +331,9 @@ impl App {
         let focus = self.shell.book.focus.filter(|_| self.floating(ctx));
         let last = self.shell.left();
         let mine = last.is_none() || last == self.shell.book.inside;
+        let left = self.shell.book.left.take();
         if self.shell.book.is_open() && (mine || self.floating(ctx)) {
             // Tab goes on from the page, and not from the manual that is gone.
-            let left = self.shell.book.left.take();
             self.shell.go_on_from(left);
         }
         self.shell.book.close();

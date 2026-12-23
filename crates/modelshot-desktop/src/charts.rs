@@ -8,8 +8,8 @@ use crate::icons::{self, Icon};
 use crate::style::*;
 use crate::widgets::*;
 use eframe::egui::{
-    self, Align2, Color32, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, pos2,
-    vec2,
+    self, Align2, Color32, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui,
+    emath::GuiRounding, pos2, vec2,
 };
 use modelshot_core::analysis::Interval;
 use modelshot_core::listing::RECENT;
@@ -473,13 +473,21 @@ impl Daily {
     /// only the line, and a day before the benchmark was public only a dot.
     fn paint(self, painter: &Painter, area: Rect, recent: &Recent, c: &Palette) {
         const CUT: f32 = 2.;
+        let pixels = painter.pixels_per_point();
+        let area = area.round_to_pixels(pixels);
         let step = self.bar + self.gap;
         let x = |place: usize| area.left() + place as f32 * step;
         let bottom = area.bottom() - 1.;
+        // Whole pixels, and not a filled rectangle: one that is so small can
+        // fall between two of them, and then nothing is painted.
+        let dot = egui::Vec2::splat(pixels.round().max(1.) / pixels);
+        let mut dots = egui::Mesh::default();
         for place in 0..recent.before() {
-            let at = pos2(x(place) + (self.bar / 2.).floor(), bottom);
-            painter.rect_filled(Rect::from_min_size(at, vec2(1., 1.)), 0, c.control);
+            let at = pos2(x(place) + (self.bar / 2.).floor(), area.bottom() - dot.y);
+            let at = at.round_to_pixels(pixels);
+            dots.add_colored_rect(Rect::from_min_size(at, dot), c.control);
         }
+        painter.add(dots);
         let ground = Rect::from_min_max(pos2(x(recent.before()), bottom), area.max);
         painter.rect_filled(ground, 0, c.line_strong);
         // The highest day that goes beyond the scale, to say how far.

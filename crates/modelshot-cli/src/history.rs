@@ -1,7 +1,7 @@
 //! The snapshots of this computer: the list, the pinned baseline and trends.
 use crate::{
     common::{self, DEFAULT_THRESHOLD, Result, load},
-    options::{fraction, no_key},
+    options::{fraction, no_key, some},
     reading::answers::line,
     render::percent,
 };
@@ -27,11 +27,6 @@ fn earliest(text: &str) -> std::result::Result<u64, String> {
         .ok_or_else(|| "use an age such as 7d or 12h, or a date such as 2026-12-01".into())
 }
 
-fn newest(text: &str) -> std::result::Result<usize, String> {
-    let number = text.parse().ok().filter(|n| *n > 0);
-    number.ok_or_else(|| "use a whole number from 1, such as 5".into())
-}
-
 #[derive(Args)]
 pub struct List {
     /// Read every snapshot again instead of trusting the index
@@ -47,7 +42,7 @@ pub struct List {
     #[arg(long, value_name = "TIME", value_parser = earliest)]
     since: Option<u64>,
     /// Show only the newest ones, this many
-    #[arg(long, value_name = "NUMBER", value_parser = newest)]
+    #[arg(long, value_name = "NUMBER", value_parser = some)]
     last: Option<usize>,
     /// Write one JSON array for programs, with the full ID and the path of each snapshot
     #[arg(long)]

@@ -3,7 +3,7 @@
 use super::{day, line, place, short, size};
 use crate::{
     common::{self, Result, plain},
-    options::no_key,
+    options::{count, no_key},
 };
 use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
@@ -185,10 +185,10 @@ pub struct Show {
     #[arg(long, value_enum, requires = "question", value_name = "PART")]
     field: Option<Field>,
     /// Only this version of a question that has several, counted from 1
-    #[arg(long, value_name = "NUMBER", requires = "question")]
+    #[arg(long, value_parser = count::<usize>, value_name = "NUMBER", requires = "question")]
     version_of_question: Option<usize>,
     /// Which questions a built-in size shows. A snapshot with the same seed asks them
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u64>, value_name = "NUMBER")]
     seed: Option<u64>,
 }
 

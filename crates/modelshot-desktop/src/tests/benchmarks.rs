@@ -180,6 +180,52 @@ fn a_double_click_on_remove_takes_one_question() {
     assert_eq!(draft(&app).content.questions.len(), count - 1);
 }
 
+#[test]
+fn a_question_removed_with_the_keyboard_comes_back_with_it() {
+    let w = Workspace::new("keyboard-remove");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Edit an example");
+    let before = draft(&app).content.clone();
+    let prompt = before.questions[1].versions[0].prompt.clone();
+    // The page scrolls along with the cursor.
+    let on_it = |app: &mut App| {
+        let row = at(app, &ctx, prompt.lines().next().unwrap());
+        let last = last_in_line(&ctx, row);
+        let id = ctx.memory(|m| m.focused());
+        // The row itself, which opens the question, lies below the button.
+        let on = id.and_then(|id| ctx.read_response(id));
+        on.is_some_and(|control| control.interact_rect.center() == last)
+    };
+    for _ in 0..60 {
+        if on_it(&mut app) {
+            break;
+        }
+        key(&mut app, &ctx, egui::Key::Tab);
+    }
+    assert!(on_it(&mut app));
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(
+        draft(&app).content.questions.len(),
+        before.questions.len() - 1
+    );
+    frame(&mut app, &ctx, vec![]);
+    let undo = place(&mut app, &ctx, "Undo");
+    assert!(forms::cursor_at(&ctx, undo));
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(draft(&app).content, before);
+    // The button is gone, and Tab goes on beside it, not at the top.
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    key(&mut app, &ctx, egui::Key::Tab);
+    frame(&mut app, &ctx, vec![]);
+    let id = ctx.memory(|m| m.focused()).unwrap();
+    let next = ctx.read_response(id).unwrap().rect.center();
+    assert!((next.y - undo.y).abs() < 120., "{next} {undo}");
+}
+
 /// The control at the end of the line that a text is in.
 fn last_in_line(ctx: &Context, text: Pos2) -> Pos2 {
     let ends = ctx.viewport(|viewport| {

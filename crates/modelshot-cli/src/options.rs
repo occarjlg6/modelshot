@@ -56,12 +56,18 @@ pub fn decimal<T: FromStr<Err: Display>>(s: &str) -> std::result::Result<T, Stri
 }
 
 /// A whole number, also one in groups of three such as 1,000.
-pub fn count(s: &str) -> std::result::Result<u32, String> {
+pub fn count<T: FromStr<Err = ParseIntError>>(s: &str) -> std::result::Result<T, String> {
     let number = numbers::ungrouped(s);
     number.parse().map_err(|e: ParseIntError| match e.kind() {
         IntErrorKind::PosOverflow => "this number is too large".into(),
         _ => "use a whole number, such as 1000".into(),
     })
+}
+
+/// How many entries of a list to show.
+pub fn some(s: &str) -> std::result::Result<usize, String> {
+    let number = count(s).ok().filter(|n| *n > 0);
+    number.ok_or_else(|| "use a whole number from 1, such as 5".into())
 }
 
 /// A share or a change of a score.
@@ -107,7 +113,7 @@ pub struct Suite {
     #[arg(long,value_parser=preset, value_name = "SIZE")]
     pub preset: Option<Preset>,
     /// The number that decides the questions, chosen for you if omitted
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u64>, value_name = "NUMBER")]
     pub seed: Option<u64>,
     /// How often to ask each question, 1 to 10
     #[arg(long, value_name = "NUMBER")]
@@ -221,16 +227,16 @@ pub struct Target {
     #[arg(long, value_name = "LEVEL")]
     pub reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long, value_parser = count, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     pub max_output_tokens: Option<u32>,
     /// How long to wait for one answer, 1 to 900
-    #[arg(long, value_parser = count, value_name = "SECONDS")]
+    #[arg(long, value_parser = count::<u32>, value_name = "SECONDS")]
     pub timeout_seconds: Option<u32>,
     /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     pub retries: Option<u8>,
     /// The most requests of one run, retries included
-    #[arg(long, value_parser = count, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     pub max_requests: Option<u32>,
     /// Stop once OpenRouter has reported this many USD. The last request can go over it
     #[arg(long, value_parser = decimal::<Usd>, value_name = "USD")]

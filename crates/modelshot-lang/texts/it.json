@@ -770,7 +770,6 @@
   "No password store is available on this computer, so the key was not saved.": "Nessun archivio delle password disponibile su questo computer, quindi la chiave non è stata salvata.",
   "No profiles yet": "Ancora nessun profilo",
   "No question has been sent yet": "Ancora nessuna domanda inviata",
-  "No question is graded in both runs": "Nessuna domanda è valutata in entrambe le esecuzioni",
   "No question is graded the same way in both runs": "Nessuna domanda è valutata allo stesso modo in entrambe le esecuzioni",
   "No question was graded the same way in both runs.": "Nessuna domanda è stata valutata allo stesso modo in entrambe le esecuzioni.",
   "No repeated question kept its score.": "Nessuna domanda ripetuta ha mantenuto il punteggio.",
@@ -782,7 +781,6 @@
   "No score": "Nessun punteggio",
   "No score without a graded answer": "Nessun punteggio senza una risposta valutata",
   "No server responded at {address}. Start it, or change the address in {advanced_settings}.": "Nessun server ha risposto all’indirizzo {address}. Avvia il server o cambia l’indirizzo in {advanced_settings}.",
-  "No skill is graded in both runs": "Nessuna abilità è valutata in entrambe le esecuzioni",
   "No skill is graded the same way in both runs": "Nessuna abilità è valutata allo stesso modo in entrambe le esecuzioni",
   "No snapshot is open": "Nessuno snapshot aperto",
   "No space left on device (os error {code})": "Spazio esaurito sul dispositivo (os error {code})",
@@ -1190,8 +1188,8 @@
   "Send it with my GitHub name": "Inviala con il mio nome GitHub",
   "Send the report": "Invia segnalazione",
   "Sending…": "Invio…",
-  "Sent by someone without an account|report": "Inviata da qualcuno senza account",
   "Sent by {account}|report": "Inviata da {account}",
+  "Sent without a name|report": "Inviata senza nome",
   "Sep|month": "set",
   "Server address on this computer": "Indirizzo del server su questo computer",
   "Sets every setting to its default.": "Riporta tutte le impostazioni ai valori predefiniti.",
@@ -1433,11 +1431,11 @@
   "The provider returned an error ({code}). Check the settings, because not every model takes all of them.": "Il provider ha restituito un errore ({code}). Verifica le impostazioni, perché non tutti i modelli le supportano tutte.",
   "The provider returned an error ({code}). Try again later.": "Il provider ha restituito un errore ({code}). Riprova più tardi.",
   "The provider returned an error.": "Il provider ha restituito un errore.",
-  "The provider's reply could not be read as an answer.": "I dati inviati dal provider non sono leggibili come risposta.",
+  "The provider's reply could not be read as an answer, or it was longer than 32 KiB.": "I dati inviati dal provider non sono leggibili come risposta oppure superano i 32 KiB.",
   "The provider’s rate limit rejected the request.": "Il provider ha respinto la richiesta per il suo limite di frequenza.",
   "The provider’s rate limit rejected the request. Wait, or check the quota of the account.": "Il provider ha respinto la richiesta per il suo limite di frequenza. Attendi, oppure verifica la quota dell’account.",
   "The question, the expected answer, both responses and the reason for each lost point.": "La domanda, la risposta attesa, le due risposte del modello e il motivo di ogni punto perso.",
-  "The reply could not be read as an answer. Check the provider and the address.": "I dati ricevuti non sono leggibili come risposta. Verifica il provider e l’indirizzo.",
+  "The reply could not be read as an answer, or it was longer than 32 KiB. Check the provider, the address and the output token cap.": "I dati ricevuti non sono leggibili come risposta oppure superano i 32 KiB. Verifica il provider, l’indirizzo e «Max token di output».",
   "The reply has to be only the answer, or end with “The answer is: …”.": "Il testo deve contenere solo la risposta, oppure terminare con “The answer is: …”.",
   "The reply must be one JSON object with the same fields and values. Their order does not matter.": "La risposta deve essere un unico oggetto JSON con gli stessi campi e valori. Il loro ordine non conta.",
   "The reply repeated a credential, so it was discarded.": "La risposta ripeteva una credenziale, quindi è stata scartata.",
@@ -2149,19 +2147,10 @@
   "{automatic} shows the names while the window has room for them.": "“{automatic}” mostra i nomi se nella finestra c’è spazio.",
   "{before} before, {after} after": "{before} prima, {after} dopo",
   "{before} to {after}": "da {before} a {after}",
-  "{before} → {after} on the skills graded in both runs": "{before} → {after} sulle abilità valutate in entrambe le esecuzioni",
   "{before} → {after} on the skills graded the same way in both runs": "{before} → {after} sulle abilità valutate allo stesso modo in entrambe le esecuzioni",
-  "{before} → {after} on the {n} attempts graded in both runs": {
-    "one": "{before} → {after} sull’unica prova valutata in entrambe le esecuzioni",
-    "other": "{before} → {after} sulle {n} prove valutate in entrambe le esecuzioni"
-  },
   "{before} → {after} on the {n} attempts graded the same way in both runs": {
     "one": "{before} → {after} sull’unica prova valutata allo stesso modo in entrambe le esecuzioni",
     "other": "{before} → {after} sulle {n} prove valutate allo stesso modo in entrambe le esecuzioni"
-  },
-  "{before} → {after} on the {n} questions graded in both runs": {
-    "one": "{before} → {after} sull’unica domanda valutata in entrambe le esecuzioni",
-    "other": "{before} → {after} sulle {n} domande valutate in entrambe le esecuzioni"
   },
   "{before} → {after} on the {n} questions graded the same way in both runs": {
     "one": "{before} → {after} sull’unica domanda valutata allo stesso modo in entrambe le esecuzioni",

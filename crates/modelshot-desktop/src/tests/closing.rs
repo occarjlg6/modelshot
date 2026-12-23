@@ -627,13 +627,47 @@ fn an_open_form_comes_back_after_the_question() {
     click(&mut app, &ctx, "New profile");
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![Input::Text("Careful".into())]);
+    let form = |app: &mut App, name: &str| {
+        for _ in 0..3 {
+            frame(app, &ctx, vec![]);
+        }
+        let page = visible(app, &ctx);
+        assert!(page.contains("Save profile"), "{page}");
+        assert!(page.lines().any(|line| line == name), "{page}");
+    };
     assert!(stays(&mut app, &ctx));
     click(&mut app, &ctx, "Keep it open");
-    let page = visible(&mut app, &ctx);
-    assert!(
-        page.contains("Careful") && page.contains("Save profile"),
-        "{page}"
-    );
+    form(&mut app, "Careful");
+    frame(&mut app, &ctx, vec![Input::Text("ly".into())]);
+    form(&mut app, "Carefully");
+    // Escape answers the question, however long it is held.
+    let escape = |pressed, repeat| Input::Key {
+        key: Key::Escape,
+        physical_key: None,
+        pressed,
+        repeat,
+        modifiers: egui::Modifiers::NONE,
+    };
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![escape(true, false)]);
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![escape(true, true)]);
+    }
+    frame(&mut app, &ctx, vec![escape(false, false)]);
+    form(&mut app, "Carefully");
+    frame(&mut app, &ctx, vec![Input::Text(" done".into())]);
+    form(&mut app, "Carefully done");
+    // The question can also end by itself, with a schedule that fails.
+    arm(&mut app);
+    let (worker, _) = busy(&mut app, true);
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    let failure = Event::Done(Err("The disk is full.".into()));
+    worker.send(failure).unwrap();
+    step(&mut app, &ctx);
+    assert!(app.shell.closing.is_none());
+    form(&mut app, "Carefully done");
 }
 
 #[test]

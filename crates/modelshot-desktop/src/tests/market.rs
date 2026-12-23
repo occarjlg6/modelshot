@@ -2,7 +2,7 @@
 //! address on this computer where nobody listens. Nothing is sent out.
 use super::*;
 use modelshot_core::listing::{self, Community, Entry as Item, Order};
-use modelshot_engine::catalog::Source;
+use modelshot_engine::catalog::{Recent, Source};
 
 /// The catalog of this repository, which is also what the project publishes.
 pub fn shelf() -> Source {
@@ -21,6 +21,52 @@ pub fn wait(app: &mut App, ctx: &Context) {
         std::thread::sleep(Duration::from_millis(5));
     }
     frame(app, ctx, vec![]);
+}
+
+#[test]
+fn the_dots_of_the_days_before_a_publication_fill_whole_pixels() {
+    let ctx = test_context();
+    let community = Community {
+        publisher: "somebody".into(),
+        downloads: 4,
+        ratings: 0,
+        stars: 0,
+        since: Some("2026-12-21".into()),
+        until: Some("2026-12-22".into()),
+        days: vec![3, 1],
+    };
+    let recent = Recent::of(&community).unwrap();
+    let daily = charts::Daily {
+        bar: 3.,
+        gap: 1.,
+        height: 20.,
+        scale: 5,
+    };
+    for (zoom, space) in [(1., 0.5), (1., 7.3), (0.8, 3.1), (1.2, 10.45), (1.5, 1.9)] {
+        ctx.set_zoom_factor(zoom);
+        let mut shapes = Vec::new();
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(Default::default(), |ui| {
+                ui.add_space(space);
+                daily.show(ui, &recent);
+            });
+            output.textures_delta.clear();
+            shapes = output.shapes;
+        }
+        let dots = shapes.iter().find_map(|s| match &s.shape {
+            Shape::Mesh(mesh) => Some(mesh),
+            _ => None,
+        });
+        let dots = dots.unwrap();
+        assert_eq!(dots.vertices.len(), 4 * 28);
+        for corners in dots.vertices.chunks(4) {
+            let [a, b] = [corners[0], corners[3]].map(|corner| corner.pos * ctx.pixels_per_point());
+            for edge in [a.x, a.y, b.x, b.y] {
+                assert!((edge - edge.round()).abs() < 0.01, "{a} {b} at {zoom}");
+            }
+            assert!(b.x - a.x > 0.9 && b.y - a.y > 0.9, "{a} {b} at {zoom}");
+        }
+    }
 }
 
 pub fn visit(app: &mut App, ctx: &Context) {

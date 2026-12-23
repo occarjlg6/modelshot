@@ -388,16 +388,16 @@ pub struct Settings {
     #[arg(long, value_name = "LEVEL")]
     reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long, value_parser = count, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     max_output_tokens: Option<u32>,
     /// How long to wait for one answer, 1 to 900
-    #[arg(long, value_parser = count, value_name = "SECONDS")]
+    #[arg(long, value_parser = count::<u32>, value_name = "SECONDS")]
     timeout_seconds: Option<u32>,
     /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     retries: Option<u8>,
     /// The most requests of one run, retries included
-    #[arg(long, value_parser = count, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     max_requests: Option<u32>,
     /// The system prompt: a text that is sent before every question. An empty one sends none
     #[arg(long, value_name = "TEXT")]

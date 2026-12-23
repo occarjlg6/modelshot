@@ -120,12 +120,12 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
     let page = visible(&mut app, &ctx);
     for text in [
         format!(
-            "{} → {} on the 4 questions graded in both runs",
+            "{} → {} on the 4 questions graded the same way in both runs",
             pct(replay.before),
             pct(replay.after)
         ),
         // Fresh asks other questions of the same skills.
-        "on the skills graded in both runs".into(),
+        "on the skills graded the same way in both runs".into(),
         points(replay.effect.unwrap()),
         "6/6 graded before, 4/6 after".into(),
         format!("Every graded answer: {} → 100.0%", pct(before.replay)),

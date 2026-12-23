@@ -117,6 +117,19 @@ fn numbers_are_typed_as_in_the_window() {
     for part in ["top-p 0.9", "Stop after USD 0.05"] {
         assert!(told.contains(part), "{told}");
     }
+
+    let study = ["power", "--pairs", "0,200", "--discordance", "0,30"];
+    let told = dir.cli(&[&study[..], &["--effect", "-0,15"]].concat(), false);
+    assert!(told.contains("use a whole number"), "{told}");
+    let study = ["power", "--pairs", "200", "--discordance"];
+    let [comma, point] = [["0,30", "-0,125"], ["0.30", "-0.125"]]
+        .map(|[pairs, effect]| dir.cli(&[&study[..], &[pairs, "--effect", effect]].concat(), true));
+    assert_eq!(comma, point);
+    let shown = |seed| dir.cli(&["benchmark", "show", "quick", "--seed", seed], true);
+    assert_eq!(shown("1,234"), shown("1234"));
+    dir.cli(&["config", "--max-output-tokens", "1,000"], true);
+    let kept = dir.cli(&["config"], true);
+    assert!(kept.contains("1000") || kept.contains("1,000"), "{kept}");
 }
 
 #[test]
