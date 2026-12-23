@@ -10,7 +10,9 @@
     "language": "Idioma",
     "theme": "Cambiar entre tema claro y oscuro",
     "copy": "Copiar",
+    "copyLine": "Copiar este comando",
     "copied": "Copiado",
+    "system": "Sistema operativo",
     "close": "Cerrar",
     "hint": "Esta página está disponible en español.",
     "hintLink": "Leer en español"

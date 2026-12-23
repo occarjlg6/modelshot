@@ -7,13 +7,11 @@ Le paquet contient l’application de bureau et la commande `modelshot`, qui uti
 
 ## Script d’installation
 
-Sur Linux et macOS, exécutez dans un terminal :
+Exécutez dans un terminal, ou dans PowerShell sur Windows :
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
-
-Sur Windows, exécutez dans PowerShell :
 
 ```powershell
 irm {site}/install.ps1 | iex

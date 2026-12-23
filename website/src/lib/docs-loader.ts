@@ -4,6 +4,8 @@ import type { Loader, LoaderContext } from 'astro/loaders';
 import { existsSync, readFileSync } from 'node:fs';
 import { chapters, type Page } from '../../docs.config';
 import { contact, languages, operator, repo, site } from '../../site.config.mjs';
+import { blocks } from './commands';
+import { use, type Language } from './i18n';
 import { align, split, summary, type Group, type Section } from './manual';
 import { anchor } from './manual';
 import texts from '../i18n/en.json';
@@ -218,20 +220,20 @@ export function assemble(language: string): Entry[] {
 }
 
 /** Wide tables scroll on their own, and each heading links to itself. */
-export function finish(html: string): string {
-  return html
+export function finish(html: string, code: Language): string {
+  return blocks(html
     // A line never ends between the hyphens of an option and its name.
     .replace(/(<code[^>]*>)([^<]*)(?=<\/code>)/g, (_, tag, text) =>
       tag + text.replace(/(?<![\w-])--[a-z][\w-]*/g, '<span class="whole">$&</span>'))
-    // Lets a path in a narrow column or a long command break after a slash.
-    .replace(/<td[^>]*>[\s\S]*?<\/td>|<pre[\s\S]*?<\/pre>/g, (part) => part.replace(/<code[^>]*>[\s\S]*?<\/code>/g, (code) =>
+    // Lets a path in a narrow column break after a slash.
+    .replace(/<td[^>]*>[\s\S]*?<\/td>/g, (part) => part.replace(/<code[^>]*>[\s\S]*?<\/code>/g, (code) =>
       code.replace(/(?<!<)([/\\])(?=[^<\s])/g, '$1<wbr>')))
     .replace(/<table(?=[\s>])/g, '<div class="table"><table')
     .replaceAll('</table>', '</table></div>')
     // An address on the reader's own computer is an example, not a link.
     .replace(/<a href="http:\/\/(?:127\.0\.0\.1|localhost)[^"]*">([\s\S]*?)<\/a>/g, '$1')
     .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, (heading, tag, id, text) =>
-      text.includes('<a ') ? heading : `<${tag} id="${id}"><a class="anchor" href="#${id}">${text}</a></${tag}>`);
+      text.includes('<a ') ? heading : `<${tag} id="${id}"><a class="anchor" href="#${id}">${text}</a></${tag}>`), use(code).site);
 }
 
 /**
@@ -309,7 +311,7 @@ export function docs(): Loader {
             const names = new Map(anchors.map((a, i) => [a.slice(2), wanted[i]!.slice(2)]));
             rendered.html = rendered.html.replace(/<(h[2-4]) id="([^"]*)"/g, (_, tag, id) => `<${tag} id="${names.get(id)}"`);
             data.sections = data.sections.map((s) => ({ ...s, id: names.get(s.id) ?? s.id }));
-            rendered.html = finish(data.englishOnly || data.chapter === 'command-line' ? stack(rendered.html) : rendered.html);
+            rendered.html = finish(data.englishOnly || data.chapter === 'command-line' ? stack(rendered.html) : rendered.html, code);
             if (data.englishOnly && !data.source) {
               rendered.html = rendered.html.replace('<h2 ', () => `${index(rendered.metadata!.headings!)}<h2 `);
             }
@@ -355,7 +357,7 @@ export function legal(): Loader {
               id,
               data: await parseData({ id, data: { language: code, title, version, untranslated: code !== 'en' && !own } }),
               body,
-              rendered: { ...rendered, html: finish(rendered.html) },
+              rendered: { ...rendered, html: finish(rendered.html, code) },
               digest: generateDigest(text),
             });
           }

@@ -10,7 +10,9 @@
     "language": "Language",
     "theme": "Switch between light and dark theme",
     "copy": "Copy",
+    "copyLine": "Copy this command",
     "copied": "Copied",
+    "system": "Operating system",
     "close": "Close",
     "hint": "This page is available in English.",
     "hintLink": "Read in English"

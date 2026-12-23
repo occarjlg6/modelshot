@@ -193,6 +193,7 @@ const terminal = [
 
   .end { border-top: 1px solid var(--line); padding-block: clamp(64px, 8vw, 112px); }
   .end .wrap { display: grid; justify-items: start; gap: 20px; }
+  .end :global(.command) { width: min(100%, 34rem); }
 
   @media (max-width: 860px) {
     .hero .wrap, .feature .wrap, .terminal .wrap { grid-template-columns: minmax(0, 1fr); }

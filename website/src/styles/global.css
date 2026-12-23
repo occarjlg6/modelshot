@@ -27,6 +27,7 @@
   --paper: light-dark(#e6f3ec, #0d2520);
   --paper-line: light-dark(#d3e7dd, #14332b);
   --code: light-dark(#f4f7f5, #0c1110);
+  --chip: light-dark(#edf2ef, #202927);
   /* Bars of counts. They are grey, because green says that something is good. */
   --control: light-dark(#80908a, #6c7d77);
   /* The questions as tiles, from easy to hard. */
@@ -84,9 +85,9 @@ code, pre, kbd { font-family: var(--mono); font-size: 0.875em; font-variant-liga
 pre code { font-size: inherit; }
 :not(pre) > code {
   padding: 0.12em 0.36em;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 5px;
-  background: var(--code);
+  background: var(--chip);
   overflow-wrap: anywhere;
 }
 kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: 0.75rem; color: var(--muted); }

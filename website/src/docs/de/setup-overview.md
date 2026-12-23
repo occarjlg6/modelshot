@@ -7,13 +7,11 @@ Das Paket enthält die Desktop-App und den Befehl `modelshot`. Beide verwenden d
 
 ## Installationsskript
 
-Unter Linux und macOS in einem Terminal ausführen:
+In einem Terminal ausführen, unter Windows in PowerShell:
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
-
-Unter Windows in PowerShell ausführen:
 
 ```powershell
 irm {site}/install.ps1 | iex
