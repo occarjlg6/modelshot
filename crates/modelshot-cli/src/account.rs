@@ -5,7 +5,7 @@ use crate::marketplace::{Place, Reading, questions};
 use clap::{Args, Subcommand, builder::PossibleValue};
 use modelshot_engine::{
     Error,
-    account::{DEVICE_PAGE, Decision, Given, Profile, REASONS, Rating, Service, Session, State},
+    account::{DEVICE_PAGE, Decision, Given, Opinions, Profile, REASONS, Service, Session, State},
     catalog,
     display::{counted, typed},
     storage::{Home, utc},
@@ -415,11 +415,23 @@ fn show(out: &mut impl Write, host: &str, profile: &Profile) -> Result<()> {
     Ok(())
 }
 
-fn ratings(out: &mut impl Write, found: &[Rating]) -> Result<()> {
-    if found.is_empty() {
+fn ratings(out: &mut impl Write, found: &Opinions) -> Result<()> {
+    let counts = found.counts.filter(|c| c.iter().any(|n| *n > 0));
+    if found.ratings.is_empty() && counts.is_none() {
         writeln!(out, "Nobody has rated it yet.")?;
     }
-    for rating in found {
+    if let Some(counts) = counts {
+        let all: u64 = counts.into_iter().map(u64::from).sum();
+        let width = counts.into_iter().max().unwrap_or(0).to_string().len();
+        for (i, n) in counts.into_iter().enumerate().rev() {
+            // Ten signs are everybody, and any rating at all has one.
+            let filled = (u64::from(n) * 10).div_ceil(all) as usize;
+            let bar = "█".repeat(filled) + &"░".repeat(10 - filled);
+            writeln!(out, "{} of 5  {bar}  {n:>width$}", i + 1)?;
+        }
+        writeln!(out)?;
+    }
+    for rating in &found.ratings {
         let account = rating
             .account
             .map(|n| format!("  account {n}"))

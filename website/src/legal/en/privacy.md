@@ -7,7 +7,7 @@ version: "2026-12-22"
 
 ## If you only read or download
 
-There are no cookies, no identifiers and no analytics. Your IP address reaches Cloudflare, which runs the servers. For a minute it serves to limit the number of requests and to count a repeated download once. After that minute it is forgotten. It is never written to our database. Each benchmark has a count of downloads that says nothing about who made them.
+There are no cookies, no identifiers and no analytics. Your IP address reaches Cloudflare, which runs the servers. For a minute it serves to limit the number of requests and to count a repeated download once. After that minute it is forgotten. It is never written to our database. Each benchmark has a count of its downloads on each day, which says nothing about who made them.
 
 ## If you sign in
 

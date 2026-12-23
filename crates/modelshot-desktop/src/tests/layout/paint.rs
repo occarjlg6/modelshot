@@ -4,7 +4,9 @@
 //! MODELSHOT_PAINT=pictures MODELSHOT_LANGUAGE=de cargo test -p modelshot-desktop paint_every -- --ignored
 //! ```
 //!
-//! `MODELSHOT_SCREEN` picks the screens that have these words in their name.
+//! `MODELSHOT_SCREEN` picks the screens that have these words in their name,
+//! `MODELSHOT_SIZE` such as `940x640` the size of the window, and
+//! `MODELSHOT_THEME` the theme, `light` or `dark`.
 use super::*;
 use eframe::icon_data::IconDataExt;
 use egui::{
@@ -167,6 +169,7 @@ fn paint_every_screen() {
     };
     fs::create_dir_all(&folder).unwrap();
     let ctx = test_context();
+    let theme = asked("MODELSHOT_THEME");
     let mut pictures = Pictures::default();
     let mut number = 0;
     each_screen(&Fixture::new("paint"), &ctx, |screen, app| {
@@ -175,6 +178,11 @@ fn paint_every_screen() {
             return;
         }
         app.interface.language = Some(language.code().into());
+        match theme.as_str() {
+            "light" => ctx.set_theme(Theme::Light),
+            "dark" => ctx.set_theme(Theme::Dark),
+            _ => {}
+        }
         speak_here(language);
         let mut draw = |app: &mut App| {
             let mut input = RawInput {

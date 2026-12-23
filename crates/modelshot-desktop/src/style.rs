@@ -66,6 +66,11 @@ pub struct Palette {
     pub found: Color32,
     pub found_words: Color32,
 
+    /// The questions of a benchmark as tiles: easy, medium and hard, and the
+    /// line around them. The website draws them the same.
+    pub levels: [Color32; 3],
+    pub level_line: Color32,
+
     pub shadow: Color32,
     pub backdrop: Color32,
 }
@@ -106,6 +111,8 @@ pub static LIGHT: Palette = Palette {
     differs_words: hex(0xF3D48F),
     found: hex(0xFDEBA8),
     found_words: hex(0xFFD84D),
+    levels: [hex(0xF7FCF9), hex(0xA5DAC5), hex(0x0D7663)],
+    level_line: hex(0x4F9A82),
     shadow: Color32::from_rgba_premultiplied(3, 5, 4, 38),
     backdrop: Color32::from_rgba_premultiplied(4, 8, 7, 90),
 };
@@ -143,6 +150,8 @@ pub static DARK: Palette = Palette {
     differs_words: hex(0x5F4713),
     found: hex(0x40310D),
     found_words: hex(0x7A5C00),
+    levels: [hex(0x102B25), hex(0x2B6656), hex(0x7FE0C6)],
+    level_line: hex(0x69BFA5),
     shadow: Color32::from_rgba_premultiplied(0, 0, 0, 120),
     backdrop: Color32::from_rgba_premultiplied(0, 0, 0, 140),
 };
@@ -573,29 +582,35 @@ fn month_name(month: i64) -> &'static str {
 /// The day of a date that comes as text, such as `2026-12-22` or
 /// `2026-12-22T18:00:00Z`. Any other text stays as it is.
 pub fn day(date: &str) -> String {
-    let read = || {
-        let (day, _) = date.split_once('T').unwrap_or((date, ""));
-        let mut parts = day.split('-').map(str::parse::<i64>);
-        let (year, month, day) = (
-            parts.next()?.ok()?,
-            parts.next()?.ok()?,
-            parts.next()?.ok()?,
-        );
-        let real = parts.next().is_none()
-            && (1000..=9999).contains(&year)
-            && (1..=12).contains(&month)
-            && (1..=31).contains(&day);
-        real.then(|| {
-            Moment {
-                day: day_name(day),
-                month: month_name(month),
-                year,
-                time: String::new(),
-            }
-            .date()
-        })
-    };
-    read().unwrap_or_else(|| date.to_owned())
+    dated(date).map_or_else(|| date.to_owned(), |moment| moment.date())
+}
+
+/// The same without its year, for the ends of a chart.
+pub fn day_short(date: &str) -> String {
+    dated(date).map_or_else(
+        || date.to_owned(),
+        |Moment { day, month, .. }| t!("{day} {month}", day, month),
+    )
+}
+
+fn dated(date: &str) -> Option<Moment> {
+    let (day, _) = date.split_once('T').unwrap_or((date, ""));
+    let mut parts = day.split('-').map(str::parse::<i64>);
+    let (year, month, day) = (
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+    );
+    let real = parts.next().is_none()
+        && (1000..=9999).contains(&year)
+        && (1..=12).contains(&month)
+        && (1..=31).contains(&day);
+    real.then(|| Moment {
+        day: day_name(day),
+        month: month_name(month),
+        year,
+        time: String::new(),
+    })
 }
 
 /// A UTC time with its seconds, for the record of a snapshot.

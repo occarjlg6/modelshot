@@ -7,7 +7,7 @@ Il titolare del trattamento di questi dati è {operator}. Contatto: [{contact}](
 
 ## Se leggi o scarichi soltanto
 
-Non ci sono cookie, identificatori o strumenti di analisi. Il tuo indirizzo IP arriva a Cloudflare, che gestisce i server. Per un minuto serve a limitare il numero di richieste e a contare una sola volta un download ripetuto. Trascorso quel minuto, viene dimenticato. Non viene mai scritto nel nostro database. Ogni benchmark ha un conteggio dei download che non dice nulla su chi li ha fatti.
+Non ci sono cookie, identificatori o strumenti di analisi. Il tuo indirizzo IP arriva a Cloudflare, che gestisce i server. Per un minuto serve a limitare il numero di richieste e a contare una sola volta un download ripetuto. Trascorso quel minuto, viene dimenticato. Non viene mai scritto nel nostro database. Ogni benchmark ha un conteggio dei download di ogni giorno, che non dice nulla su chi li ha fatti.
 
 ## Se accedi
 

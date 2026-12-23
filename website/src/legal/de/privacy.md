@@ -7,7 +7,7 @@ Verantwortlich für diese Daten im Sinne der DSGVO ist {operator}. Kontakt: [{co
 
 ## Wenn Sie nur lesen oder herunterladen
 
-Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adresse erreicht Cloudflare, das die Server betreibt. Eine Minute lang dient sie dazu, die Zahl der Anfragen zu begrenzen und einen wiederholten Download nur einmal zu zählen. Nach dieser Minute wird sie vergessen. Sie wird nie in unsere Datenbank geschrieben. Zu jedem Benchmark gibt es eine Downloadzahl. Sie sagt nichts darüber, wer ihn heruntergeladen hat.
+Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adresse erreicht Cloudflare, das die Server betreibt. Eine Minute lang dient sie dazu, die Zahl der Anfragen zu begrenzen und einen wiederholten Download nur einmal zu zählen. Nach dieser Minute wird sie vergessen. Sie wird nie in unsere Datenbank geschrieben. Zu jedem Benchmark gibt es eine Downloadzahl für jeden Tag. Sie sagt nichts darüber, wer ihn heruntergeladen hat.
 
 ## Wenn Sie sich anmelden
 

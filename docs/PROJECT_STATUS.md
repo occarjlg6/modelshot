@@ -65,6 +65,19 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 
+## Marketplace redesign under review
+
+The owner found the list of shared benchmarks too condensed and asked for the author, the date and a chart of the latest downloads. [ADR 060](DECISIONS.md#adr-060--show-how-a-shared-benchmark-is-received-without-calling-it-good) explains the decisions and [the manual](MANUAL.md#marketplace-page) the pages.
+
+- Each row of the list has the author, the date, the number and difficulty of the questions, the downloads of the last 30 days as bars and the rating. All rows share one scale.
+- The page of a benchmark shows the same with labels, the skills it tests, a sample question, how answers are graded and what people wrote.
+- `modelshot marketplace list`, `show` and `ratings` print the same data, and `--sort recent-downloads` is new. The pages of the website under `/marketplace/` use it too.
+- The marketplace server has counted downloads by day since 22 December 2026, after the owner agreed. It keeps one number for each benchmark and day, and nothing about who downloads.
+
+**Local verification.** On Linux x86-64, with the work of `main`, all 874 Rust tests pass, and three are ignored because they write pictures, open the password store or use the clipboard. Strict Clippy with Rust 1.97 and 1.100.1, formatting, the 76 tests of the website, its build and the 13 tests of the built pages pass too. The screens were painted and looked at with the counts of the first day and with imagined ones of three months, in six languages and at sizes from 774 × 544 to 1440 × 952. The website was read in Chromium against a stand-in server with the same two lists.
+
+**Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. No native speaker has read the new texts in the five translations. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
+
 ## Sidebar button and keyboard layouts
 
 The owner asked for a small button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) explains the rules and [the manual](MANUAL.md#keyboard-shortcuts) the use.

@@ -62,6 +62,17 @@ export function tag(code: string): string {
   return languages.find((l) => l.code === code)?.tag ?? 'en';
 }
 
+/** A number with its noun, such as `1 download` or `1,234 downloads`. */
+export function plural(code: string, count: number, single: string, many: string): string {
+  return count === 1 ? single : fill(many, { count: new Intl.NumberFormat(tag(code)).format(count) });
+}
+
+/** What the bars of the last 30 days show, in words. */
+export function lastDays(code: string, { sum, peak }: { sum: number; peak: number }): string {
+  const t = use(code).market;
+  return sum ? fill(plural(code, sum, t.recent1, t.recent), { most: new Intl.NumberFormat(tag(code)).format(peak) }) : t.recent0;
+}
+
 /** The name of a language in the language of the page. It stands alone, so it starts with a capital. */
 export function spoken(code: string, language: string): string {
   const own = tag(code);
@@ -71,17 +82,18 @@ export function spoken(code: string, language: string): string {
   return name.charAt(0).toLocaleUpperCase(own) + name.slice(1);
 }
 
-/** A topic of the marketplace. Publishers write their own, and the address keeps what they wrote. */
+/** A topic of the marketplace. Publishers write their own, as `time-zones`, and the address keeps what they wrote. */
 export function topicName(code: string, name: string): string {
   const known: Record<string, string> = use(code).market.topics;
-  return Object.hasOwn(known, name) ? known[name]! : name;
+  const words = name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ');
+  return Object.hasOwn(known, name) ? known[name]! : words;
 }
 
-/** A short date without numbers for the month, such as `22. Dez. 2026`. */
-export function day(code: string, value: string | number): string {
+/** A short date without numbers for the month, such as `22. Dez. 2026`. The ends of a chart need no year. */
+export function day(code: string, value: string | number, year = true): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  const text = new Intl.DateTimeFormat(tag(code), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
+  const text = new Intl.DateTimeFormat(tag(code), { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(date);
   // Portuguese adds "de" twice, which the application leaves out.
   return code === 'pt' ? text.replaceAll(' de ', ' ') : text;
 }
