@@ -299,6 +299,13 @@ pub struct Response {
     pub prior_failures: Vec<Status>,
 }
 
+/// Whether a text can name a kind of compression, such as `Q4_K_M`. It comes
+/// from the file of a model, and pictures and reports show it.
+pub fn is_quantization(text: &str) -> bool {
+    let sign = |b: u8| b.is_ascii_alphanumeric() || b"_-.".contains(&b);
+    (1..=32).contains(&text.len()) && text.bytes().all(sign)
+}
+
 impl Response {
     pub fn unavailable(status: Status) -> Self {
         Self {
@@ -344,7 +351,10 @@ impl Response {
                 || !id.strip_prefix("sha256:").is_some_and(|hash| {
                     hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
                 })
-        }) || self.quantization.is_some() && self.local_digest.is_none()
+        }) || self
+            .quantization
+            .as_deref()
+            .is_some_and(|level| self.local_digest.is_none() || !is_quantization(level))
         {
             return Err(Error::Inconsistent);
         }
@@ -357,7 +367,6 @@ impl Response {
                 &self.system_fingerprint,
                 &self.serving_provider,
                 &self.local_digest,
-                &self.quantization,
                 &self.finish_reason,
             ]
             .iter()

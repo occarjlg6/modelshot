@@ -415,6 +415,12 @@ fn charges_and_local_digests_must_match_their_source() {
     // How it is compressed says nothing without the digest that it belongs to.
     r.quantization = Some("Q4_K_M".into());
     r.validate(&local).unwrap();
+    // It goes into pictures, so a file cannot hold just any text there.
+    for no in ["", " ", "/home/ana/model", "10.0.0.7:80", &"Q".repeat(33)] {
+        let mut r = r.clone();
+        r.quantization = Some(no.into());
+        assert!(r.validate(&local).is_err(), "{no:?}");
+    }
     r.local_digest = None;
     assert!(r.validate(&local).is_err());
 }

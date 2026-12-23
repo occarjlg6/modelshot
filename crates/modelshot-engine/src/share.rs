@@ -75,8 +75,13 @@ pub fn picture(before: Option<&Record>, latest: &Record, name: bool) -> Result<C
         None => single(latest, name),
         Some(before) => pair(before, latest, name),
     }?;
-    // The names in it were typed by somebody.
-    if holds_key(&text(&card)) {
+    // The names in it were typed by somebody. A server chose the others, and a
+    // long one of those is cut only after this look at it.
+    let records = before.into_iter().chain([latest]);
+    let mut reported = records.map(|record| Reported::of(record.run()));
+    if reported.any(|said| said.versions.iter().any(|name| holds_key(name)))
+        || holds_key(&text(&card))
+    {
         return Err(Refusal::Key);
     }
     Ok(card)
@@ -170,6 +175,21 @@ fn misformatted(full: usize, coverage: Coverage) -> Option<String> {
     Some(said)
 }
 
+/// The same count for both runs of a comparison, from the answers that it
+/// compares. An answer that only one run has says nothing about a change.
+fn misformatted_pairs(before: &Record, latest: &Record) -> [usize; 2] {
+    let mut found = [0; 2];
+    for (old, new) in before.run().rows().zip(latest.run().rows()) {
+        let method = |(task, answer): (&Task, &Observation)| Some(graded(task, answer)?.0);
+        if new.0.track == Track::Replay && method(old).is_some() && method(old) == method(new) {
+            for (n, (task, answer)) in found.iter_mut().zip([old, new]) {
+                *n += usize::from(answer.format_only(task, None));
+            }
+        }
+    }
+    found
+}
+
 /// The score of one set of questions. What has no grade could have been right
 /// or wrong, and a picture is read at a glance, so an incomplete score is not
 /// shown as one number but as the two that it lies between.
@@ -254,15 +274,12 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         names[1] += " (another model ID)";
     }
     // An answer that scored lower shows no reason, and this is the mildest one.
-    let formats = [before, latest].map(|record| {
-        let summary = summarize(record, None);
-        let replay = summary.track(Track::Replay);
-        replay.map_or(0, |group| group.coverage().format_only)
-    });
+    let [a, b] = misformatted_pairs(before, latest);
     let mut facts = Vec::new();
-    if formats != [0, 0] {
-        let [a, b] = formats;
-        facts.push(format!("Right answers in the wrong format: {a} → {b}"));
+    if a + b > 0 {
+        facts.push(format!(
+            "Right answers in the wrong format: {a} → {b} on the same questions"
+        ));
     }
     facts.extend(fresh(before, latest));
     facts.push(benchmark(&[before, latest], name));
@@ -456,10 +473,9 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
         let group = summary.track(Track::Fresh).filter(|g| g.responses > 0)?;
         let view = View::new(None, record);
         let (score, _) = known(group, &view.rows.iter().collect::<Vec<_>>());
-        let coverage = group.coverage();
-        Some((group.mean.map(|_| score), coverage.total - coverage.graded))
+        Some((group.mean.map(|_| score), group.coverage()))
     };
-    let ((old, lost), (new, open)) = (told(before)?, told(latest)?);
+    let ((old, first), (new, last)) = (told(before)?, told(latest)?);
     let asked = |record: &Record| -> BTreeSet<String> {
         let tasks = record.run().plan.tasks.iter();
         let fresh = tasks.filter(|task| task.track == Track::Fresh);
@@ -478,7 +494,8 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
     } else {
         format!("{n} changing questions in each run, some of them the same")
     };
-    let missing = match lost + open {
+    let ungraded = |coverage: Coverage| coverage.total - coverage.graded;
+    let missing = match ungraded(first) + ungraded(last) {
         0 => String::new(),
         1 => ". 1 answer has no grade".into(),
         n => format!(". {n} answers have no grade"),
@@ -509,8 +526,12 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
             .map(|score| score.unwrap_or_else(|| "no score".into()))
             .join(" → "),
     };
+    let format = match (first.format_only, last.format_only) {
+        (0, 0) => String::new(),
+        (a, b) => format!(". Right in the wrong format: {a} → {b}"),
+    };
     Some(format!(
-        "Also asked: {questions}, {scores}, not tested{missing}"
+        "Also asked: {questions}, {scores}, not tested{format}{missing}"
     ))
 }
 
@@ -706,7 +727,8 @@ fn setup(record: &Record) -> Option<String> {
 /// weights later, so it does not say which ones these were.
 #[derive(Default)]
 struct Reported {
-    /// For Ollama the start of the digest, as `ollama list` shows it.
+    /// For Ollama the start of the digest, as `ollama list` shows it. The other
+    /// names are whole.
     versions: BTreeSet<String>,
     levels: BTreeSet<String>,
 }
@@ -727,12 +749,11 @@ impl Reported {
             } else {
                 let names = [&answer.model_version, &answer.returned_model];
                 let names = names.into_iter().flatten().map(|name| public(name));
-                let name = names.into_iter().find(|name| !name.is_empty());
-                name.map(|name| shortened(&name))
+                let mut names = names.filter(|name| !name.is_empty());
+                names.next().filter(|name| !is_place(name))
             };
             said.versions.extend(version);
-            let level = answer.quantization.as_deref().map(clean);
-            said.levels.extend(level.filter(|level| !level.is_empty()));
+            said.levels.extend(answer.quantization.clone());
         }
         said
     }
@@ -740,10 +761,40 @@ impl Reported {
     /// Whether the picture says less without it, because the server used
     /// another name than the one it was asked for.
     fn matters(&self, model: &Model) -> bool {
-        let asked = model.requested.to_lowercase();
-        let known = |name: &String| asked.contains(&name.to_lowercase());
-        !self.versions.iter().all(known)
+        let asked = public(&model.requested).to_lowercase();
+        let same = |said: &String| {
+            let (said, mut asked) = (said.to_lowercase(), asked.as_str());
+            // `lab/model:free` can come back as `lab/model` and as `model`.
+            if said != asked && !said.contains('/') {
+                asked = asked.rsplit('/').next().unwrap_or(asked);
+            }
+            if said != asked && !said.contains(':') {
+                asked = asked.split(':').next().unwrap_or(asked);
+            }
+            said == asked
+        };
+        self.versions.len() > 1 || !self.versions.iter().all(same)
     }
+}
+
+/// Whether a name that a server returned tells where something is. Nobody has
+/// typed it, so its owner may not know that it is there.
+fn is_place(name: &str) -> bool {
+    let numbers = |host: &str| {
+        let parts: Vec<&str> = host.split('.').collect();
+        parts.len() == 4 && parts.iter().all(|part| part.parse::<u8>().is_ok())
+    };
+    let host = |word: &str| {
+        let word = word.split('/').next().unwrap_or(word);
+        let (host, port) = word.rsplit_once(':').unwrap_or((word, ""));
+        let port = port.parse::<u16>().is_ok();
+        numbers(host) || port && (host.contains('.') || host.eq_ignore_ascii_case("localhost"))
+    };
+    let mut words = name.split([' ', '(', ')', '[', ']', '=', ',', '@']);
+    name.contains(":/")
+        || name.contains('\\')
+        || name.find('@').is_some_and(|at| at > 0)
+        || words.any(|word| word.starts_with(['/', '~']) || host(word))
 }
 
 /// A long name without its middle. What tells versions apart is mostly at the
@@ -764,8 +815,8 @@ fn shortened(name: &str) -> String {
 fn listed(names: &BTreeSet<String>) -> Option<String> {
     match Vec::from_iter(names).as_slice() {
         [] => None,
-        [one] => Some((*one).clone()),
-        [one, other] => Some(format!("{one} and {other}")),
+        [one] => Some(shortened(one)),
+        [one, other] => Some(format!("{} and {}", shortened(one), shortened(other))),
         more => Some(format!("{} different", more.len())),
     }
 }
@@ -778,8 +829,10 @@ fn versions(runs: &[&Run]) -> Option<(String, bool)> {
     if !each.any(|(said, run)| said.matters(&run.model)) {
         return None;
     }
+    // An earlier version of Modelshot recorded less, so a gap is not always one
+    // of the server.
     let told = |names: Vec<Option<String>>| {
-        let known = |name: Option<String>| name.unwrap_or_else(|| "not reported".into());
+        let known = |name: Option<String>| name.unwrap_or_else(|| "not recorded".into());
         let mut names: Vec<String> = names.into_iter().map(known).collect();
         names.dedup();
         names.join(" → ")
@@ -793,7 +846,7 @@ fn versions(runs: &[&Run]) -> Option<(String, bool)> {
         levels.retain(Option::is_some);
     }
     let mut line = format!("Reported model version: {}", told(versions));
-    if levels.iter().any(Option::is_some) {
+    if !levels.is_empty() && levels.iter().all(Option::is_some) {
         line += &format!(" · quantization {}", told(levels));
     }
     Some((line, differ))
@@ -823,6 +876,14 @@ fn model(model: &Model) -> String {
 /// of a computer are nobody's business.
 fn public(name: &str) -> String {
     let name = clean(name);
+    // An address is not a name. What it leads to can be one.
+    let name = match name.split_once("://") {
+        Some((_, rest)) => match rest.split_once('/') {
+            Some((_, path)) => format!("/{path}"),
+            None => return String::new(),
+        },
+        None => name,
+    };
     let letter = |drive: &str| drive.len() == 1 && drive.chars().all(|c| c.is_ascii_alphabetic());
     // A tag can follow the name of the file.
     let file = match name.rsplit_once(':') {
@@ -835,7 +896,6 @@ fn public(name: &str) -> String {
         .any(|ending| file.ends_with(ending));
     let folder = name.starts_with(['/', '~', '.'])
         || name.contains('\\')
-        || name.contains("://")
         || name
             .split_once(":/")
             .is_some_and(|(drive, _)| letter(drive))

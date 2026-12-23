@@ -104,8 +104,8 @@ fn pair(names: &[&str], way: Way, own: bool, each: usize) -> Card {
             (Open, "2 left out, not graded alike".into()),
         ],
         facts: vec![
-            "Right answers in the wrong format: 5 → 17".into(),
-            "Also asked: 100 new questions in each run, 84% → 76%, not tested".into(),
+            "Right answers in the wrong format: 5 → 17 on the same questions".into(),
+            "Also asked: 100 new questions in each run, 84% → 76%, not tested. Right in the wrong format: 3 → 12".into(),
             "Before: Ollama · temperature 0".into(),
             "After: LM Studio · temperature 0".into(),
             "Reported model version: f38aa0c53da5 → 17052f91a42e · quantization MXFP4 → Q4_K_M".into(),

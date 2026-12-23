@@ -393,7 +393,7 @@ fn what_changed_besides_the_model_is_said() {
     let words = text(&card);
     assert!(!words.contains("the server reports"), "{words}");
     assert!(
-        words.contains("version: model-2026-05 → not reported\n"),
+        words.contains("version: model-2026-05 → not recorded\n"),
         "{words}"
     );
     // Nor is another setup of the server another version of the model.
@@ -749,12 +749,56 @@ fn the_exact_version_of_the_model_is_said_as_far_as_the_server_does() {
     );
     let routed = |asked, name| single(Provider::Openrouter, asked, &named(name));
     assert_eq!(routed("lab/model:free", "lab/model"), None);
+    assert_eq!(routed("lab/model:free", "model"), None);
+    assert_eq!(routed("lab/model:free", "LAB/model:free"), None);
+    let echo: &'static str = format!("lab/{}", "very-long-".repeat(12)).leak();
+    assert_eq!(routed(echo, echo), None);
+    assert_eq!(routed("模型-7b", "模型-7b"), None);
+    // Another model often has a name that is a part of the requested one.
+    for (asked, said) in [
+        ("gpt-4o-mini", "gpt-4o"),
+        ("lab/model:70b", "lab/model:8b"),
+        ("lab/model-lite", "lab/model"),
+        ("lab/model", "other/model"),
+    ] {
+        assert_eq!(routed(asked, said).as_deref(), Some(said));
+    }
+    let two = |i: usize, r: &mut Response| {
+        r.returned_model = Some(["model", "model-mini"][i % 2].into());
+    };
+    assert_eq!(
+        single(Provider::Openai, "model-mini", &two).unwrap(),
+        "model and model-mini"
+    );
     // The folders of a computer stay private here too.
     let served = |name| single(Provider::Compatible, "model", &named(name));
     assert_eq!(
         served("/home/ana/weights/Big-Q4_K_M.gguf").unwrap(),
         "Big-Q4_K_M.gguf"
     );
+    // A server chose this name, and nobody may have looked at it.
+    for place in [
+        "http://192.168.1.20:8080",
+        "https://gpu.example.lan",
+        "192.168.1.20",
+        "gpu.example.lan:8080/model",
+        "localhost:8080",
+        "file:/home/ana/models/Big",
+        "Big (/home/ana/models/Big)",
+        "Big from ~/models",
+        "ana@gpu.example.lan:/srv/Big",
+    ] {
+        assert_eq!(served(place), None, "{place}");
+    }
+    for name in [
+        "@cf/lab/llama-3.1-8b",
+        "accounts/lab/models/llama-v3p1",
+        "llama-3.1-8b:latest",
+    ] {
+        assert_eq!(served(name).as_deref(), Some(name));
+    }
+    assert_eq!(served("https://hub.example/lab/Big").unwrap(), "Big");
+    assert_eq!(served(r"C:\Users\Ana\Big").unwrap(), "Big");
     let long = format!("lab/{}-2026-08-07", "very-long-".repeat(12));
     let long: &'static str = long.leak();
     let short = openai(long).unwrap();
@@ -809,11 +853,9 @@ fn a_comparison_shows_both_versions_once() {
             ("b", "Q4_K_M"),
             "aaaaaaaaaaaa → bbbbbbbbbbbb · quantization F16 → Q4_K_M",
         ),
-        (
-            ("", ""),
-            ("a", "F16"),
-            "not reported → aaaaaaaaaaaa · quantization not reported → F16",
-        ),
+        (("", ""), ("a", "F16"), "not recorded → aaaaaaaaaaaa"),
+        // Nobody blames the server for what an earlier version left out.
+        (("a", ""), ("b", "F16"), "aaaaaaaaaaaa → bbbbbbbbbbbb"),
     ] {
         let (before, after) = (run(before.0, before.1, 0), run(after.0, after.1, 9));
         let card = picture(Some(&before), &after, true).unwrap();
@@ -878,9 +920,28 @@ fn right_answers_in_the_wrong_format_are_told_from_wrong_ones() {
         (&bad, &good, format!("{most} → 0")),
     ] {
         let words = text(&picture(Some(a), b, true).unwrap());
-        let line = format!("- Right answers in the wrong format: {counts}\n");
+        let line = format!("- Right answers in the wrong format: {counts} on the same questions\n");
         assert!(words.contains(&line), "{words}");
+        assert!(!words.contains("Right in the wrong format"), "{words}");
     }
+    // An answer that one run does not have changed nothing.
+    let gone = |i: usize, task: &Task| wordy(6)(i, task).filter(|_| i > 2);
+    let words = text(&picture(Some(&bad), &run(&gone), true).unwrap());
+    let shown = words.split_once("wrong format: ").unwrap().1;
+    let (counts, _) = shown.split_once(" on the same questions").unwrap();
+    let (a, b) = counts.split_once(" → ").unwrap();
+    assert!(a == b && a != most.to_string(), "{words}");
+    // The new questions have a count of their own.
+    let all = |_: usize, task: &Task| Some(format!("The answer is **{}**.", task.reference));
+    let words = text(&picture(Some(&good), &run(&all), true).unwrap());
+    let rest = format(&run(&all)) - most;
+    assert!(rest > 0);
+    assert!(
+        words.contains(&format!(
+            "not tested. Right in the wrong format: 0 → {rest}\n"
+        )),
+        "{words}"
+    );
     let words = text(&picture(Some(&good), &run(&wrong(3)), true).unwrap());
     assert!(!words.contains("wrong format"), "{words}");
 }
@@ -913,6 +974,17 @@ fn answers_typed_in_by_hand_say_where_they_come_from() {
 fn a_name_that_looks_like_a_key_makes_no_picture() {
     let name = format!("sk-ant-{}", "a1B2".repeat(8));
     let record = answered(&name, plan(Preset::Quick, 1), right);
+    assert_eq!(picture(None, &record, true), Err(Refusal::Key));
+    // A long name from the server is cut, which must not hide the key in it.
+    let plan = plan(Preset::Quick, 1);
+    let said = format!("my-own-model/key={name}{}", "Zz9".repeat(12));
+    let record = versioned(
+        Model::new(Provider::Compatible, "a".into()),
+        plan,
+        &|_, r| {
+            r.returned_model = Some(said.clone());
+        },
+    );
     assert_eq!(picture(None, &record, true), Err(Refusal::Key));
 }
 

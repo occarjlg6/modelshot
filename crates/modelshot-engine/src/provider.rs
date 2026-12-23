@@ -6,7 +6,9 @@ use crate::{
     budget::{Budget, from_generation, from_usage},
     keys, privacy,
 };
-use modelshot_core::study::{MAX_IDENTITY, MAX_RESPONSE, Model, Provider, Response, Status, Usage};
+use modelshot_core::study::{
+    MAX_IDENTITY, MAX_RESPONSE, Model, Provider, Response, Status, Usage, is_quantization,
+};
 use reqwest::{
     blocking::{Client, RequestBuilder},
     header::HeaderValue,
@@ -287,10 +289,7 @@ fn find_weights(tags: &Value, requested: &str) -> Option<Weights> {
         .unwrap_or(model["digest"].as_str()?);
     // Ollama says "unknown" for a kind that it has no name for.
     let level = model["details"]["quantization_level"].as_str();
-    let level = level.filter(|level| {
-        let sign = |b: u8| b.is_ascii_alphanumeric() || b"_-.".contains(&b);
-        (1..=32).contains(&level.len()) && level.bytes().all(sign) && *level != "unknown"
-    });
+    let level = level.filter(|level| is_quantization(level) && *level != "unknown");
     (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| Weights {
         digest: format!("sha256:{id}"),
         quantization: level.map(str::to_owned),

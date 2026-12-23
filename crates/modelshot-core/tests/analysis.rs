@@ -139,6 +139,24 @@ fn evaluation_methods_do_not_silently_change_the_fresh_estimand() {
 }
 
 #[test]
+fn a_calibration_takes_snapshots_from_before_the_quantization_was_recorded() {
+    let run = |seed, level: Option<&str>| {
+        let plan = Plan::new(Settings::default(), seed, 1).unwrap();
+        let row = |task: &Task| {
+            let mut answer = Response::answer(task.reference.clone());
+            answer.local_digest = Some(format!("sha256:{}", "a".repeat(64)));
+            answer.quantization = level.map(str::to_owned);
+            Observation::new(task, 1, answer, None).unwrap()
+        };
+        let rows = plan.tasks.iter().map(row).collect();
+        let model = Model::new(Provider::Ollama, "local".into());
+        Record::new(model, plan, None, rows).unwrap()
+    };
+    let mut group = Calibration::new(&run(1, None), Method::Deterministic).unwrap();
+    group.add(&run(2, Some("Q4_K_M"))).unwrap();
+}
+
+#[test]
 fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
     fn trial(seed: u64, version: &str, mixed: bool) -> Record {
         let plan = Plan::new(Settings::default(), seed, 3).unwrap();
