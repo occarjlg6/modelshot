@@ -1,13 +1,13 @@
 ---
 title: Privacidad en el marketplace de Modelshot
-version: "2026-12-22"
+version: "2026-12-23"
 ---
 
 {operator} es responsable del tratamiento de estos datos. Contacto: [{contact}](mailto:{contact}).
 
 ## Si solo lees o descargas
 
-No hay cookies, ni identificadores, ni herramientas de analítica. Tu dirección IP llega a Cloudflare, que gestiona los servidores. Durante un minuto sirve para limitar el número de solicitudes y para contar una sola vez una descarga repetida. Pasado ese minuto, se olvida. Nunca se guarda en nuestra base de datos. Cada benchmark tiene un recuento de sus descargas de cada día, que no dice nada sobre quién las ha hecho.
+No hay cookies, ni identificadores, ni herramientas de analítica. Tu dirección IP llega a Cloudflare, que gestiona los servidores. Durante un minuto sirve para limitar el número de solicitudes y para contar una sola vez una descarga repetida. Pasado ese minuto, se olvida, salvo que Cloudflare bloquee una solicitud, por ejemplo porque hay demasiadas. En ese caso, Cloudflare guarda un registro de esa solicitud con tu dirección IP durante un máximo de 31 días. Nunca guardamos tu dirección IP en nuestra base de datos. Cada benchmark tiene un recuento de sus descargas de cada día, que no dice nada sobre quién las ha hecho.
 
 ## Si inicias sesión
 
