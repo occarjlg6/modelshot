@@ -105,6 +105,17 @@ The owner had two other AI models review the code and the program, without seein
 
 **Next.** The rule for short answers gives no points to `Answer: 42` or to `**The answer is:** 42`. It needs a new version, so that older snapshots keep their grades. An AI judge still takes one answer at a time. Screen readers remain [a decision for the owner](DECISIONS.md#adr-036--check-every-screen-as-painted-shapes).
 
+## Right answers in the wrong format
+
+In the run with real models, all five final answers of one model that lost points were right and only broke the format. The owner asked for a second result beside the score, which stays strict. [ADR 062](DECISIONS.md#adr-062--count-right-answers-in-the-wrong-format-beside-the-strict-score) holds the decision.
+
+- **Every category of the built-in benchmark is read.** Before, only integers in Markdown, vectors with other spaces and JSON in a code fence were recognized. Now the final answer is also found in bold, in a box, after "Answer:" or at the end of an explanation, for numbers, vectors, orderings and JSON.
+- **An answer that is not certain is counted apart** as unclear and never as right. Exact texts of other benchmarks stay unverified, because their form is unknown.
+- **Where it shows.** Below the score of each track in the desktop, in comparisons for both runs, in the terminal, the report and the table by skill. An answer that needed reading says what was read.
+- **Grades and files stay as they were.** The counts are derived when a snapshot is read, so older snapshots show them too. The history index is built again once.
+
+**Local verification.** Tables with about 130 answers written by hand cover all forms and languages of an announcement. Free models answered about 240 generated questions at no cost. The AI model that wrote this change read the results one by one and found no wrong answer that was taken as right. No person has checked them. Some right answers stay unclear, such as an answer that is given twice in one line. Repeated text of 32 KiB, made to be slow, took at most 0.14 seconds for each answer.
+
 ## Manual and help under review
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
