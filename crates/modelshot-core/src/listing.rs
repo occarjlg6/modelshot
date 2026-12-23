@@ -614,7 +614,7 @@ pub fn grading_key(rubric: &Rubric) -> &'static str {
     match rubric {
         Rubric::Exact => "exact",
         Rubric::JsonFields => "json-fields",
-        Rubric::BbehV1 => "final-answer",
+        Rubric::BbehV1 | Rubric::ShortV1 => "final-answer",
         Rubric::Written { .. } => "written",
         Rubric::Rust { .. } => "rust",
     }
@@ -637,9 +637,7 @@ pub fn grading_detail(key: &str) -> &'static str {
     match key {
         "exact" => "The whole answer has to match the reference.",
         "json-fields" => "The answer is a JSON object, and every field counts.",
-        "final-answer" => {
-            "Only the text after “The answer is:” counts, so a model can reason first."
-        }
+        "final-answer" => "Only the final answer counts, so a model can reason first.",
         "written" => "You or a judge model grade each answer by its criteria.",
         _ => "This kind of grading has its own rules.",
     }

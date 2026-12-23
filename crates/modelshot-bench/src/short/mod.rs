@@ -76,6 +76,19 @@ impl Reading {
             Self::Several(_) | Self::None => false,
         }
     }
+
+    /// Whether the text is meant as an answer: the reply says so, or it is
+    /// about as short as the reference. Otherwise it is a line of a reply that
+    /// never comes to one.
+    pub fn brief(&self, reference: &str) -> bool {
+        let words = |text: &str| text.split_whitespace().count();
+        match self {
+            Self::Answer { text, announced } => {
+                *announced || words(text) <= words(reference).max(3)
+            }
+            Self::Several(_) | Self::None => false,
+        }
+    }
 }
 
 /// Whether a reply gives the answer of the reference.
@@ -83,19 +96,42 @@ pub fn matches(reply: &str, reference: &str) -> bool {
     read(reply).matches(reference)
 }
 
-/// Why a reference cannot be used, or `None` when it can.
-pub fn flaw(reference: &str) -> Option<&'static str> {
+/// Why a reference cannot be used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flaw {
+    Lines,
+    Long,
+    /// 1,234 can mean two numbers.
+    Comma,
+    /// Not even the same text would match it.
+    Unread,
+}
+
+impl Flaw {
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Lines => "a short answer has one line",
+            Self::Long => "a short answer has up to 500 characters",
+            Self::Comma => "a comma before three digits can mean thousands or decimals",
+            Self::Unread => "no reply could match this short answer",
+        }
+    }
+}
+
+/// What is wrong with a reference, or `None` when it can be used. Only a new
+/// benchmark asks, so this can become stricter without a second version.
+pub fn flaw(reference: &str) -> Option<Flaw> {
     let text = clean(reference);
     if text.trim().contains('\n') {
-        return Some("a short answer has one line");
+        return Some(Flaw::Lines);
     }
     if text.chars().count() > 500 {
-        return Some("a short answer has at most 500 characters");
+        return Some(Flaw::Long);
     }
     if Number::ambiguous(text.trim_matches(|c: char| !c.is_ascii_digit())) {
-        return Some("a comma before three digits can mean thousands or decimals");
+        return Some(Flaw::Comma);
     }
     let reply = format!("I read the text twice.\n\nThe answer is: {}", text.trim());
     let found = matches(reference, reference) && matches(&reply, reference);
-    (!found).then_some("no reply could match this short answer")
+    (!found).then_some(Flaw::Unread)
 }

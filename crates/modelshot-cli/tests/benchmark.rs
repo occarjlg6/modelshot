@@ -73,8 +73,8 @@ fn a_benchmark_is_written_in_a_sheet_checked_saved_and_asked() {
     holds(
         &ready,
         &[
+            "Name: It is saved as Historia-de-Espana.",
             "Nothing is missing · Historia-de-Espana v1 · 1 question · fixed",
-            "It is saved as \"Velázquez\"",
         ],
     );
     assert!(library(&dir).is_empty());
@@ -356,8 +356,10 @@ fn an_edit_makes_a_new_version_and_leaves_the_first_one() {
         ],
     );
 
-    // A sheet that nobody changed holds the same questions.
-    dir.cli(&["benchmark", "edit", "example", "--out", "all.json"], true);
+    // A sheet that nobody changed holds the same questions. Only the rule for
+    // short answers is the present one.
+    let written = dir.cli(&["benchmark", "edit", "example", "--out", "all.json"], true);
+    holds(&written, &["The earlier version keeps BBEH v1."]);
     let sheet = json_of(&dir, "all.json");
     assert_eq!(sheet["questions"].as_array().unwrap().len(), 30);
     dir.cli(&["benchmark", "save", "all.json"], true);
@@ -379,7 +381,28 @@ fn an_edit_makes_a_new_version_and_leaves_the_first_one() {
         json_of(&dir, "copy.modelshot-pack"),
         json_of(&dir, "first.modelshot-pack"),
     );
-    assert_eq!(copy["families"], first["families"]);
+    let asked = |pack: &Value| {
+        let families = pack["families"].as_array().unwrap().iter();
+        let asked = families.map(|f| f["variants"].clone());
+        asked.collect::<Vec<_>>()
+    };
+    assert_eq!(asked(&copy), asked(&first));
+    for (file, name, rule) in [
+        ("copy", "Checked by Short answer 30", "short_v1"),
+        ("first", "Checked by Short answer (BBEH v1) 30", "bbeh_v1"),
+    ] {
+        let file = format!("{file}.modelshot-pack");
+        holds(&dir.cli(&["benchmark", "show", &file], true), &[name]);
+        let families = json_of(&dir, &file)["families"].clone();
+        for family in families.as_array().unwrap() {
+            assert_eq!(family["rubric"], json!({"type": rule}));
+        }
+    }
+    let first_rule = ["benchmark", "check", "first.modelshot-pack"];
+    holds(
+        &dir.cli(&first_rule, true),
+        &["Note · 30 questions use BBEH v1, the first rule for short answers."],
+    );
     assert_eq!(copy["manifest"]["ids"], first["manifest"]["ids"]);
     assert_eq!(
         (&copy["version"], &first["version"]),
@@ -502,7 +525,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         {"question": "Say hi", "rule": "exact", "answer": "hi"},
         {"question": "Why?", "rule": "written", "criteria": ["Says why"]},
         {"question": "Not finished"},
-        {"question": "And so on?", "answer": "etc..."},
+        {"question": "How many?", "answer": "1,234"},
     ]});
     fs::write(dir.0.join("mix.json"), sheet.to_string()).unwrap();
     let args = |question, answer| {
@@ -519,6 +542,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
     for (question, answer) in [
         ("1", r#"{"n": 3, "city": "Paris"}"#),
         ("question-2", "Let me think.\nThe answer is: **carla**."),
+        ("2", "Anna is the oldest.\n\n**Final answer**\nCarla"),
         ("3", "hi"),
     ] {
         holds(
@@ -536,6 +560,11 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         ("2", "Anna", "No credit. The final answer differs."),
         (
             "2",
+            "The answer is Carla. Wait, Anna.",
+            "No credit. The reply gives more than one final answer.",
+        ),
+        (
+            "2",
             "It is Carla, I think",
             "or end with “The answer is: …”",
         ),
@@ -548,7 +577,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
     for (question, why) in [
         ("4", "Its criteria are in the field criteria of the sheet"),
         ("5", "modelshot benchmark check mix.json\n"),
-        ("6", "no reply can match the answer"),
+        ("6", "cannot be used as it is written"),
         ("7", "from 1 to 6"),
     ] {
         holds(&refused(&dir, &args(question, "x")).1, &[why]);

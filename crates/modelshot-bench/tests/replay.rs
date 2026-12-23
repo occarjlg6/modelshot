@@ -302,3 +302,38 @@ fn a_question_that_cannot_be_used_is_named_with_what_is_wrong() {
     assert!(message.contains(&format!("question {id}: ")), "{message}");
     assert!(message.contains("exactly 1 variant"), "{message}");
 }
+
+#[test]
+fn a_new_benchmark_has_short_answers_that_a_reply_can_match() {
+    let mut pack: Pack =
+        serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack")).unwrap();
+    pack.families.truncate(2);
+    pack.manifest.as_mut().unwrap().ids.truncate(2);
+    let answer = |pack: &mut Pack, text: &str| {
+        let family = &mut pack.families[1];
+        family.rubric = Rubric::ShortV1;
+        family.variants[0].reference = text.into();
+        pack.seal()
+    };
+    for (text, what) in [
+        ("Paris\nLyon", "one line"),
+        (&*"word ".repeat(101), "up to 500 characters"),
+        ("1,234", "can mean thousands or decimals"),
+        ("The answer is 42", "no reply could match"),
+    ] {
+        let message = answer(&mut pack, text).unwrap_err().to_string();
+        assert!(message.contains(what), "{message}");
+    }
+    answer(&mut pack, "1234").unwrap();
+    let settings = Settings {
+        pack: Some(pack.clone()),
+        ..Default::default()
+    };
+    let mut plan = Plan::new(settings, 0, 1).unwrap();
+    // A saved plan stays readable, whatever a new benchmark is refused for.
+    answer(&mut pack, "1,234").unwrap_err();
+    plan.tasks[1].reference = "1,234".into();
+    plan.settings.pack = Some(pack.clone());
+    plan.validate().unwrap();
+    assert!(Plan::new(plan.settings, 0, 1).is_err());
+}

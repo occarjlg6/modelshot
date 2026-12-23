@@ -1,4 +1,4 @@
-use crate::{Error, MAX_PROMPT, Rubric, Task, Track, stream::Stream};
+use crate::{Error, MAX_PROMPT, Rubric, Task, Track, short, stream::Stream};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -114,8 +114,24 @@ impl Pack {
         Ok(())
     }
 
-    /// New packs must have one consistent grading shape per family.
+    /// New packs must have one consistent grading shape per family, and short
+    /// answers that a reply can match.
     pub fn validate(&self) -> Result<(), Error> {
+        self.validate_planned()?;
+        for (i, f) in self.families.iter().enumerate() {
+            let mut answers = f.variants.iter().map(|v| &v.reference);
+            if f.rubric == Rubric::ShortV1
+                && let Some(flaw) = answers.find_map(|answer| short::flaw(answer))
+            {
+                return Err(self.at(i, flaw.text()));
+            }
+        }
+        Ok(())
+    }
+
+    /// What a plan asks of a pack with a manifest, also when it is read again.
+    /// Nothing can be added here, because a saved plan would become unreadable.
+    pub(crate) fn validate_planned(&self) -> Result<(), Error> {
         self.validate_recorded()?;
         for (i, f) in self.families.iter().enumerate() {
             if f.rubric == Rubric::JsonFields {

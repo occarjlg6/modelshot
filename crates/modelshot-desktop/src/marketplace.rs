@@ -336,9 +336,7 @@ pub(super) fn grading_detail(key: &str) -> &'static str {
     match key {
         "exact" => t!("The whole answer has to match the reference."),
         "json-fields" => t!("The answer is a JSON object, and every field counts."),
-        "final-answer" => {
-            t!("Only the text after “The answer is:” counts, so a model can reason first.")
-        }
+        "final-answer" => t!("Only the final answer counts, so a model can reason first."),
         "written" => t!("You or a judge model grade each answer by its criteria."),
         _ => t!("This kind of grading has its own rules."),
     }

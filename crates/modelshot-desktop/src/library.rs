@@ -98,7 +98,8 @@ fn rubric_name(rubric: &Rubric) -> &'static str {
     match rubric {
         Rubric::Exact => t!("Exact text"),
         Rubric::JsonFields => t!("JSON fields"),
-        Rubric::BbehV1 => t!("Short answer"),
+        Rubric::BbehV1 => t!("Short answer (BBEH v1)"),
+        Rubric::ShortV1 => t!("Short answer"),
         Rubric::Written { .. } => t!("Written answer"),
         Rubric::Rust { .. } => t!("Rust submission"),
     }

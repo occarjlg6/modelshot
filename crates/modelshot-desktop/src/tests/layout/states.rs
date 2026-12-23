@@ -341,7 +341,7 @@ pub fn pack() -> Pack {
     let families = vec![
         family("exact-wording", Rubric::Exact, "Yes"),
         family("fields", Rubric::JsonFields, r#"{"allowed":true}"#),
-        family("final-answer", Rubric::BbehV1, "(B)"),
+        family("final-answer", Rubric::ShortV1, "(B)"),
         family(
             "explanation",
             Rubric::Written { criteria },

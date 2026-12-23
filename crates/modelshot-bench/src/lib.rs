@@ -79,7 +79,11 @@ impl Track {
 pub enum Rubric {
     Exact,
     JsonFields,
+    /// The first rule for short answers. BBEH-Modelshot-30 uses it, and so does
+    /// every benchmark that was made with it.
     BbehV1,
+    /// The final answer of a reply. See `short`.
+    ShortV1,
     /// Free text requires deliberate review. Never infer prose quality from keyword overlap.
     Written {
         criteria: Vec<String>,
@@ -183,7 +187,7 @@ impl Plan {
                 return Err(Error::Settings);
             }
             if pack.manifest.is_some() {
-                pack.validate()?;
+                pack.validate_planned()?;
                 if pack.fixed() && (fresh_seed != 0 || replay_seed != 0) {
                     return Err(Error::Settings);
                 }

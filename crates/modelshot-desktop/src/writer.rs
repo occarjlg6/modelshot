@@ -290,7 +290,7 @@ fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
             t!(
-                "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter. Accents do."
+                "Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do."
             )
         }
         Grading::Exact => {

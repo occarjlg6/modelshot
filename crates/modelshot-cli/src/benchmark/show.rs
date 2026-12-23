@@ -349,8 +349,8 @@ impl Show {
             .transpose()?;
         let Some(field) = self.field else {
             full(out, at, q, version, self.hide_answers)?;
-            if let Some(rule) = sheet::rule(&q.rubric) {
-                writeln!(out, "  How it is checked\n    {}", rule.hint())?;
+            if let Some((_, accepts)) = sheet::rule(&q.rubric) {
+                writeln!(out, "  How it is checked\n    {accepts}")?;
             }
             return Ok(());
         };
@@ -443,7 +443,7 @@ fn grading(out: &mut impl Write, questions: &[Question]) -> Result<()> {
 }
 
 fn rule_name(rubric: &Rubric) -> &'static str {
-    sheet::rule(rubric).map_or("Rust program", sheet::Rule::name)
+    sheet::rule(rubric).map_or("Rust program", |(name, _)| name)
 }
 
 fn brief(out: &mut impl Write, i: usize, q: &Question) -> Result<()> {
