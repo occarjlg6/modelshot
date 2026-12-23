@@ -239,7 +239,13 @@ impl Opened {
         let document = Document::load(&path).map_err(|e| {
             let name = path.file_name().unwrap_or(path.as_os_str());
             let why = if path.exists() {
-                sentence(&e.to_string())
+                match &e {
+                    // It can be good JSON, such as a report.
+                    modelshot_engine::Error::Json(_) => {
+                        t!("The file is not a snapshot, or it is damaged.").into()
+                    }
+                    _ => sentence(&e.to_string()),
+                }
             } else {
                 t!(
                     "There is no such file. If the list still shows it, choose {rebuild_index} in {tools}.",
@@ -1679,6 +1685,7 @@ impl App {
             ui.ctx().memory_mut(|m| m.set_modal_layer(layer));
         }
         self.type_ahead(ui.ctx());
+        self.tab_goes_on(ui.ctx());
         if matches!(self.page, Page::New | Page::Schedule) {
             let held = self.free_of_keys(|key| key.check(&self.editor.system));
             self.editor.leak = held.err().map(|e| e.to_string());
@@ -1760,6 +1767,10 @@ impl App {
             && let Err(e) = self.picked(picker, path)
         {
             self.fail(&*e);
+        }
+        if self.picker.is_none() {
+            let book = &mut self.shell.book;
+            book.back_from_dialog |= std::mem::take(&mut book.returns);
         }
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
         {

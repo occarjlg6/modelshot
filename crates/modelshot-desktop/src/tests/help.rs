@@ -393,6 +393,66 @@ fn the_manual_is_saved_as_a_pdf_and_never_replaces_a_file() {
 }
 
 #[test]
+fn the_button_of_the_pdf_has_the_cursor_again_after_the_file_dialog() {
+    let w = Workspace::new("pdf-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    ctx.enable_accesskit();
+    for size in [SMALL, WINDOW] {
+        let press = |app: &mut App, code: Key| {
+            for pressed in [true, false] {
+                let event = Input::Key {
+                    key: code,
+                    physical_key: None,
+                    pressed,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                };
+                frame_at(app, &ctx, size, vec![event]);
+            }
+        };
+        // The sign has no text to look for, only a name.
+        let sign = |app: &mut App| {
+            frame_at(app, &ctx, size, vec![]);
+            let output = frame_at(app, &ctx, size, vec![]);
+            let update = output.platform_output.accesskit_update.unwrap();
+            let named = |(_, n): &&(_, egui::accesskit::Node)| n.label() == Some("Save as PDF…");
+            let node = update.nodes.iter().find(named).unwrap();
+            let area = node.1.bounds().unwrap();
+            let middle = |a: f64, b: f64| ((a + b) / 2.) as f32;
+            Pos2::new(middle(area.x0, area.x1), middle(area.y0, area.y1))
+        };
+        app.navigate(Page::New);
+        frame_at(&mut app, &ctx, size, vec![]);
+        press(&mut app, Key::F1);
+        let at = sign(&mut app);
+        for _ in 0..80 {
+            if forms::cursor_at(&ctx, at) {
+                break;
+            }
+            press(&mut app, Key::Tab);
+        }
+        assert!(forms::cursor_at(&ctx, at));
+        press(&mut app, Key::Enter);
+        for _ in 0..4 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        assert!(matches!(app.picker, Some(Picker::Manual)));
+        // One Escape leaves a dialog in which nothing was typed. Another one
+        // would close the manual.
+        press(&mut app, Key::Escape);
+        for _ in 0..4 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        assert!(app.picker.is_none());
+        let at = sign(&mut app);
+        assert!(forms::cursor_at(&ctx, at), "{size:?}");
+        app.close_book(&ctx);
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+}
+
+#[test]
 fn holding_ctrl_shows_what_can_be_asked_and_a_shortcut_does_not() {
     let w = Workspace::new("hold");
     let mut app = w.app();
@@ -898,4 +958,49 @@ fn f1_leaves_a_part_of_a_page_where_it_was() {
     press(&mut app, Key::Escape);
     assert!(!app.shell.book.is_open());
     assert_eq!(places(&mut app), before);
+}
+
+#[test]
+fn a_manual_that_opens_again_starts_at_its_top_and_a_message_is_in_front() {
+    let w = Workspace::new("manual-again");
+    let mut app = w.app();
+    let ctx = test_context();
+    let press = |app: &mut App, code: Key| {
+        let events = [true, false].map(|pressed| Input::Key {
+            key: code,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        });
+        frame_at(app, &ctx, SMALL, events.into());
+    };
+    app.navigate(Page::New);
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    let mut starts = Vec::new();
+    for time in ["first", "second"] {
+        press(&mut app, Key::F1);
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        assert!(app.floating(&ctx));
+        // What the page or a link had is gone, as after a click on the page.
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        press(&mut app, Key::Tab);
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        starts.push(ctx.memory(|m| m.focused()).unwrap());
+        for _ in 0..6 {
+            press(&mut app, Key::Tab);
+        }
+        app.status = Some((format!("Saved the manual, the {time} time."), false));
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        let text = app.status.clone().unwrap().0;
+        let output = frame_at(&mut app, &ctx, SMALL, vec![]);
+        let said = text_place(&output, &text).unwrap().center();
+        let front = ctx.layer_id_at(said).unwrap();
+        assert_eq!(front.id, egui::Id::unique("toast"), "the {time} time");
+        press(&mut app, Key::Escape);
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        assert!(!app.shell.book.is_open());
+    }
+    assert_eq!(starts[0], starts[1]);
 }

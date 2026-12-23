@@ -97,6 +97,10 @@ pub(super) struct Shell {
     parts: u32,
     /// Who has the cursor on the page, and in a review over it.
     page_cursor: Cursor,
+    /// The last control that had the cursor.
+    left: Option<Id>,
+    /// The control that got the cursor back for one frame, to go on from it.
+    from: Option<Id>,
     form_cursor: Cursor,
     /// Frames until the cursor has left a list that closed.
     listed: u8,
@@ -153,6 +157,11 @@ fn contents_id() -> Id {
 }
 
 impl Shell {
+    /// Another text covers the page, so Tab starts from its top.
+    pub fn forget_cursor(&mut self) {
+        self.left = None;
+    }
+
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
         self.jump.is_some()
@@ -998,6 +1007,31 @@ impl App {
         (self.page, running, self.shell.book.is_page(), contents)
     }
 
+    /// Enter takes the cursor out of a field. Tab goes on from there, and not
+    /// from the start of the window.
+    pub(super) fn tab_goes_on(&mut self, ctx: &egui::Context) {
+        let from = self.shell.from.take();
+        if let Some(id) = ctx.memory(|m| m.focused()) {
+            if from == Some(id) {
+                // The field of a number asks for the cursor twice in a frame,
+                // and so keeps it in the first one.
+                ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+            }
+            self.shell.left = Some(id);
+            return;
+        }
+        let tab = ctx.input(|i| i.key_pressed(Key::Tab));
+        let left = self.shell.left.filter(|_| tab);
+        let there = left.and_then(|id| ctx.read_response(id));
+        let reached =
+            |r: &egui::Response| r.enabled() && ctx.memory(|m| m.allows_interaction(r.layer_id));
+        if let Some(field) = there.filter(reached) {
+            field.request_focus();
+            self.shell.from = left;
+            ctx.request_repaint();
+        }
+    }
+
     /// Who was writing goes on writing once nothing covers the page.
     fn return_cursor(&mut self, ctx: &egui::Context) {
         // A list that was opened with the keyboard has the cursor in it.
@@ -1228,8 +1262,17 @@ impl App {
             return;
         };
         let mut close = false;
-        egui::Area::new(Id::unique("toast"))
-            .order(egui::Order::Foreground)
+        let toast = Id::unique("toast");
+        // A new message lies in front, also when the manual was opened later
+        // than the message before it.
+        let said = ctx.data(|d| d.get_temp::<String>(toast));
+        let layer = egui::LayerId::new(egui::Order::Foreground, toast);
+        if said.as_ref() != Some(text) || !ctx.memory(|m| m.areas().visible_last_frame(&layer)) {
+            ctx.move_to_top(layer);
+            ctx.data_mut(|d| d.insert_temp(toast, text.clone()));
+        }
+        egui::Area::new(toast)
+            .order(layer.order)
             .pivot(Align2::RIGHT_BOTTOM)
             .fixed_pos(sheet.max - vec2(16., 16.))
             .show(ctx, |ui| {

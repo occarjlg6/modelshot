@@ -971,7 +971,8 @@ pub(super) fn flowing<R>(ui: &mut Ui, height: f32, contents: impl FnOnce(&mut Ui
 /// A text link in the accent color.
 pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
     let accent: Color32 = colors(ui).accent;
-    ui.link(words(text, Weight::Medium, size::BODY, accent))
+    let link = ui.link(words(text, Weight::Medium, size::BODY, accent));
+    ringed(ui, link)
 }
 
 #[cfg(test)]

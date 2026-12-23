@@ -1249,7 +1249,7 @@ Un programme écrit par un modèle peut contenir n’importe quoi. Modelshot ne 
 
 1. Installez Docker sur cet ordinateur, avec des conteneurs Linux. Un Docker installé sur un autre ordinateur est refusé.
 2. Téléchargez la seule image de conteneur acceptée par Modelshot. Modelshot ne la télécharge jamais de lui-même.
-3. Vérifiez le résultat avec `modelshot sandbox`. La commande nomme l’image, puis affiche `Docker prerequisites available`, ou `sandbox unavailable` avec la liste des éléments requis.
+3. Vérifiez le résultat avec `modelshot sandbox`. La commande nomme l’image, puis affiche `Docker is ready`, ou `no Rust program can run here` avec la raison.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4646,7 +4646,7 @@ Le message commence par **Impossible d’ouvrir** et le nom du fichier. Dans un 
 | --- | --- |
 | **Ce fichier n’existe pas.** | Il a été déplacé, renommé ou supprimé. S’il figure encore dans la liste, choisissez **Reconstruire l’index** dans **Outils**. |
 | **Le SHA-256 de l’instantané ne correspond pas.** | Le contenu a changé après l’enregistrement, à cause d’une modification ou d’une copie endommagée. Copiez de nouveau le fichier depuis sa source. |
-| **Document JSON non valide.** | Le fichier est tronqué, ou ce n’est pas un instantané. |
+| **Le fichier n’est pas un instantané, ou il est endommagé.** | C’est un autre type de fichier, ou il en manque une partie. |
 | **JSON de l’instantané non valide** | Des parties du fichier manquent ou sont inconnues. Il provient peut-être d’une version plus récente de Modelshot. |
 | **Schéma ou version de la notation non pris en charge.** ou **Version de benchmark non prise en charge.** | Une version plus récente l’a écrit. Mettez Modelshot à jour. |
 | **Données enregistrées, cas d’exécution, paramètres ou notation incohérents.** | Les parties du fichier ne concordent pas. Ne vous fiez pas à ses scores. |

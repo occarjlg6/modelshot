@@ -140,8 +140,9 @@ pub(super) struct Desk {
     /// What a moderator has opened and may approve.
     pub read: Vec<File>,
     pub refusals: Vec<Refusal>,
-    /// The account that a moderator is about to close.
-    pub ban: Option<(u64, String)>,
+    /// The account that a moderator is about to close, and the entry where
+    /// that was asked.
+    pub ban: Option<(u64, Target)>,
     /// What waits for a second click.
     pub sure: Option<Task>,
     /// Someone deleted the account, and no answer says whether it is gone.
@@ -572,6 +573,7 @@ impl Desk {
         self.opinions.retain(|o| o.login == session.login);
         self.complaints
             .retain(|_, c| c.login.is_empty() || c.login == session.login);
+        self.refusals.retain(|r| r.author == session.login);
         self.tasks.retain(|(t, ..)| !matches!(t, Task::Ratings(_)));
         self.ratings = None;
         self.session = Some(session);
@@ -592,6 +594,15 @@ impl Desk {
         self.kept.extend(before.filter(|f| f.pack.is_some()));
     }
 
+    /// Keep the reasons of whoever is signed in.
+    pub fn keep_refusals(&mut self, mut refusals: Vec<Refusal>) {
+        if let Some(session) = &self.session {
+            let new = refusals.iter_mut().filter(|r| r.author.is_empty());
+            new.for_each(|r| r.author.clone_from(&session.login));
+        }
+        self.refusals = refusals;
+    }
+
     pub fn read_profile(&mut self) {
         if (self.profile.is_none() || self.old_profile) && self.problem.is_none() {
             self.signed(Task::Profile, |service, session| {
@@ -609,6 +620,8 @@ pub(super) fn confirm(
     (act, keep): (&str, &str),
 ) -> Option<bool> {
     let mut answer = None;
+    // Another question can have the same words elsewhere on the page.
+    let new = passes_shown(ui, ui.next_auto_id().with(("question", text))) < 2;
     let question = ui.scope(|ui| {
         callout_with(ui, Tone::Warn, text, |ui| {
             ui.horizontal(|ui| {
@@ -621,7 +634,7 @@ pub(super) fn confirm(
             });
         });
     });
-    if passes_shown(ui, egui::Id::unique(("question", text))) < 2 {
+    if new {
         // It can open below what the window shows.
         ui.scroll_to_rect(question.response.rect, None);
     }
@@ -707,6 +720,7 @@ impl App {
         };
         // Whoever signs in again goes on with the words they had.
         desk.forget();
+        desk.refusals.iter_mut().for_each(|r| r.sent = false);
         if let Some(service) = &desk.service {
             let _ = service.forget(&self.home, &ended);
         }
@@ -766,6 +780,7 @@ impl App {
             }
             // Whoever has gone to another page no longer asks for it.
             Task::Ratings(name) if *name != desk.about || desk.view.is_some() => {}
+            Task::Pending if desk.view != Some(View::Moderation) => {}
             Task::Profile | Task::Ratings(_) | Task::Pending => {
                 match task {
                     Task::Profile => desk.profile = None,
@@ -1143,7 +1158,7 @@ impl App {
         }
     }
 
-    fn account_page(&mut self, ui: &mut Ui) {
+    pub(super) fn account_page(&mut self, ui: &mut Ui) {
         let desk = &mut self.market.desk;
         desk.read_profile();
         let settling = desk.settling();
@@ -1759,7 +1774,7 @@ impl App {
                 });
             }
         }
-        desk.refusals = refusals;
+        desk.keep_refusals(refusals);
         desk.decide(decisions);
         if sign_in {
             desk.look(&self.home);
@@ -2230,6 +2245,8 @@ impl Desk {
         } = self.complaints.entry(entry.name.clone()).or_default();
         if let Some(session) = &self.session {
             login.clone_from(&session.login);
+        } else if detail.is_empty() {
+            login.clear();
         }
         let mut send = false;
         disclosure(

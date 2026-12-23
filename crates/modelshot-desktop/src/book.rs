@@ -76,6 +76,11 @@ pub(super) struct Book {
     used: Option<Id>,
     /// It was asked for from a dialog, so it lies on top of that dialog.
     pub over: bool,
+    /// Somebody chose to save the manual with the keyboard. After the file
+    /// dialog the button gets the cursor back.
+    pub returns: bool,
+    /// The file dialog has closed, and the button has no cursor yet.
+    pub back_from_dialog: bool,
 }
 
 enum Step {
@@ -161,6 +166,7 @@ impl Book {
         self.back.clear();
         self.query.clear();
         self.focus = None;
+        self.back_from_dialog = false;
     }
 
     /// Somebody went to another page, so the book makes room for it.
@@ -264,6 +270,11 @@ impl App {
                 ));
             }
             self.shell.book.read(place);
+            if !floating && self.floating(ctx) {
+                // Tab starts at the top of the manual, and not where somebody
+                // left it the last time.
+                self.shell.forget_cursor();
+            }
             help::reveal(ctx, asked.filter(|_| !whole));
         }
         // What was opened last closes first.
@@ -497,8 +508,14 @@ impl Book {
                 if free && icon_button(ui, Icon::Widen, t!("Read the whole manual")).clicked() {
                     step = Some(Step::Widen);
                 }
-                if free && icon_button(ui, Icon::Export, t!("Save as PDF…")).clicked() {
-                    step = Some(Step::Save);
+                if free {
+                    let save = icon_button(ui, Icon::Export, t!("Save as PDF…"));
+                    if save.clicked() {
+                        self.returns = save.has_focus();
+                        step = Some(Step::Save);
+                    } else if std::mem::take(&mut self.back_from_dialog) {
+                        save.request_focus();
+                    }
                 }
                 if toggle_icon(ui, Icon::Benchmarks, t!("Contents"), self.contents).clicked() {
                     step = Some(Step::Contents);

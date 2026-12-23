@@ -1249,7 +1249,7 @@ Ein von einem Modell geschriebenes Programm kann beliebigen Code enthalten. Mode
 
 1. Installieren Sie Docker auf diesem Computer, mit Linux-Containern. Docker auf einem anderen Computer wird abgelehnt.
 2. Laden Sie das einzige Image herunter, das Modelshot akzeptiert. Ein Image ist der fertige Inhalt eines Containers. Modelshot lädt es nie von selbst herunter.
-3. Prüfen Sie das Ergebnis mit `modelshot sandbox`. Der Befehl nennt das Image und meldet dann `Docker prerequisites available` oder `sandbox unavailable` mit einer Liste der Voraussetzungen.
+3. Prüfen Sie das Ergebnis mit `modelshot sandbox`. Der Befehl nennt das Image und meldet dann `Docker is ready` oder `no Rust program can run here` mit dem Grund.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4646,7 +4646,7 @@ Die Meldung beginnt mit dem Namen der Datei und **konnte nicht geöffnet werden*
 | --- | --- |
 | **Diese Datei ist nicht vorhanden.** | Sie wurde verschoben, umbenannt oder gelöscht. Steht sie noch in der Liste, wählen Sie **Index neu aufbauen** unter **Extras**. |
 | **Der SHA-256 des Snapshots stimmt nicht überein.** | Der Inhalt hat sich nach dem Speichern geändert, durch eine Bearbeitung oder eine beschädigte Kopie. Kopieren Sie die Datei erneut von ihrem Ursprung. |
-| **Ungültiges JSON-Dokument.** | Die Datei ist abgeschnitten, oder sie ist kein Snapshot. |
+| **Die Datei ist kein Snapshot, oder sie ist beschädigt.** | Es ist eine andere Art von Datei, oder ein Teil von ihr fehlt. |
 | **Ungültiges Snapshot-JSON** | Teile der Datei fehlen oder sind unbekannt. Sie kann von einer neueren Version von Modelshot stammen. |
 | **Schema oder Bewertungsversion wird nicht unterstützt.** oder **Die Version des Benchmarks wird nicht unterstützt.** | Eine neuere Version hat sie geschrieben. Aktualisieren Sie Modelshot. |
 | **Antwortdaten, Testfälle, Einstellungen oder Bewertung sind widersprüchlich.** | Die Teile der Datei passen nicht zusammen. Vertrauen Sie ihren Scores nicht. |

@@ -976,14 +976,7 @@ impl Connection {
         if focus {
             field.request_focus();
         }
-        if !field.has_focus() {
-            // The field shows the start of a name that is longer.
-            let font = egui::TextStyle::Body.resolve(ui.style());
-            let whole = truncated(ui, name, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
-            if whole.size().x > field.rect.width() - if known { 39. } else { 18. } {
-                field.clone().on_hover_text(name.as_str());
-            }
-        }
+        tell_whole(ui, &field, name, if known { 39. } else { 18. });
         // A dialog or the manual over the form comes first.
         let covered = ui
             .memory(|m| m.top_modal_layer())

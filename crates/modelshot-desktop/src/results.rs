@@ -374,7 +374,15 @@ impl App {
         } else {
             Topic::Results
         };
-        let response = nameplate(ui, &name, detail, pair.is_some(), room).about(ui, topic);
+        let shown = match &pair {
+            Some(base) if base.entry.model != current.entry.model => {
+                let names = [model_name(&base.entry), model_name(&current.entry)];
+                both_names(ui, names, room)
+            }
+            _ => name.clone(),
+        };
+        let response = nameplate(ui, (&name, &shown), detail, pair.is_some(), room);
+        let response = response.about(ui, topic);
         if let Some(base) = &pair {
             *title = Some(response.id);
             if response.clicked() {
@@ -407,12 +415,13 @@ impl App {
                         }
                     });
                 });
+            let of = |entry: &Entry| format!("{}  ·  {}", model_name(entry), utc(entry.time_ms));
             response.on_hover_text(format!(
                 "{}  {}\n{}  {}\n{}",
                 t!("Baseline"),
-                utc(base.entry.time_ms),
+                of(&base.entry),
                 t!("Latest" as snapshot),
-                utc(current.entry.time_ms),
+                of(&current.entry),
                 t!("Select other snapshots.")
             ));
         } else {
@@ -646,20 +655,36 @@ impl App {
                     }
                 };
                 let label = |e: &Entry| (name(e), moment(e)).into_atoms();
+                // A long model name makes room for the benchmark after it.
+                let font = egui::TextStyle::Button.resolve(ui.style());
+                let wide = |text: &str| {
+                    truncated(ui, text, font.clone(), c.ink, f32::INFINITY)
+                        .size()
+                        .x
+                };
+                let chosen = |e: &Entry, room: f32| {
+                    let left = room - wide(&moment(e)) - 60.;
+                    let name = match &e.benchmark {
+                        Some(benchmark) if wide(&name(e)) > left => {
+                            let rest = format!("  ·  {}", editor::benchmark_label(benchmark));
+                            let left = (left - wide(&rest)).max(60.);
+                            let model = ends(ui, model_name(e), font.clone(), c.ink, left);
+                            format!("{}{rest}", model.text())
+                        }
+                        _ => name(e),
+                    };
+                    (name, moment(e)).into_atoms()
+                };
                 // A picker shortens its text to the room around it, whatever
                 // its own width is, so it gets a room of that width.
                 let room = ui.available_width() - CONTROL - 8.;
+                let chosen = item.as_ref().map(|o| chosen(&o.entry, room));
                 ui.allocate_ui(vec2(room, CONTROL), |ui| {
                     combo(("select", i))
                         .width(room)
                         .height(320.)
                         .truncate()
-                        .selected_text(
-                            item.as_ref()
-                                .map_or(t!("Select a saved snapshot").into_atoms(), |o| {
-                                    label(&o.entry)
-                                }),
-                        )
+                        .selected_text(chosen.unwrap_or(t!("Select a saved snapshot").into_atoms()))
                         .show_list(ui, |ui| {
                             let entries = &self.history.entries;
                             if entries.is_empty() {
@@ -970,11 +995,38 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
 
 /// A name over a line of detail, both cut to the room there is. As a menu it
 /// reacts like a button and shows an arrow.
-fn nameplate(ui: &mut Ui, name: &str, detail: &str, menu: bool, room: f32) -> Response {
+/// Two names in the title of a comparison. Where both do not fit, each of them
+/// gets shorter, so the second one never disappears.
+fn both_names(ui: &Ui, [a, b]: [&str; 2], room: f32) -> String {
+    const ARROW: &str = " → ";
+    let c = colors(ui);
+    let font = semibold(size::HEADING);
+    let wide = |text: &str| {
+        truncated(ui, text, font.clone(), c.ink, f32::INFINITY)
+            .size()
+            .x
+    };
+    let room = room.max(140.) - 20. - wide(ARROW);
+    let (first, second) = (wide(a), wide(b));
+    let short = |text: &str, other: f32| {
+        let most = (room / 2.).max(room - other);
+        ends(ui, text, font.clone(), c.ink, most).text().to_owned()
+    };
+    format!("{}{ARROW}{}", short(a, second), short(b, first))
+}
+
+/// The name as it is `shown`, and the whole one for a screen reader.
+fn nameplate(
+    ui: &mut Ui,
+    (name, shown): (&str, &str),
+    detail: &str,
+    menu: bool,
+    room: f32,
+) -> Response {
     let c = colors(ui);
     let arrow = if menu { 20. } else { 0. };
     let room = room.max(140.);
-    let name_galley = truncated(ui, name, semibold(size::HEADING), c.ink, room - arrow);
+    let name_galley = truncated(ui, shown, semibold(size::HEADING), c.ink, room - arrow);
     let detail_galley = truncated(ui, detail, regular(size::SMALL), c.muted, room);
     let width = (name_galley.size().x + arrow).max(detail_galley.size().x);
     let sense = if menu { Sense::click() } else { Sense::hover() };

@@ -711,10 +711,14 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let mut id = small(&row.id, c.muted, f32::INFINITY);
     let whole = ends.iter().find(|end| id.size().x + end.size().x <= room);
     if let Some(end) = whole.or(ends.last()).cloned() {
-        // Its number at the end is what differs from the row above.
-        let mut rest = row.id.chars();
+        // Its number at the end is what differs from the row above. A
+        // built-in ID starts with its track, so its first letter stays.
+        let track = row.id.starts_with(row.track.label());
+        let (start, rest) = row.id.split_at(if track { 1 } else { 0 });
+        let mut rest = rest.chars();
         while id.size().x + end.size().x > room && rest.next().is_some() {
-            id = small(&format!("…{}", rest.as_str()), c.muted, f32::INFINITY);
+            let cut = format!("{start}…{}", rest.as_str());
+            id = small(&cut, c.muted, f32::INFINITY);
         }
         let at = pos2(left, lower - id.size().y / 2.);
         let next = at + vec2(id.size().x, 0.);
@@ -1106,7 +1110,7 @@ fn metadata(r: &Response) -> Vec<String> {
         line([
             fact(
                 r.latency_ms,
-                |ms| t!("Latency {ms} ms", ms),
+                |ms| t!("Latency {ms} ms", ms = modelshot_lang::whole(ms)),
                 t!("Latency unknown"),
             ),
             fact(

@@ -1249,7 +1249,7 @@ Um programa escrito por um modelo pode conter qualquer coisa, por isso o Modelsh
 
 1. Instale o Docker neste computador, com contêineres Linux. Um Docker em outro computador é recusado.
 2. Baixe a única imagem que o Modelshot aceita. O Modelshot nunca a baixa por conta própria.
-3. Verifique o resultado com `modelshot sandbox`. O comando mostra o nome da imagem e depois `Docker prerequisites available`, ou `sandbox unavailable` com uma lista do que é necessário.
+3. Verifique o resultado com `modelshot sandbox`. O comando mostra o nome da imagem e depois `Docker is ready`, ou `no Rust program can run here` com o motivo.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4646,7 +4646,7 @@ A mensagem começa com **Não foi possível abrir** e o nome do arquivo. Em um t
 | --- | --- |
 | **Esse arquivo não existe.** | Ele foi movido, renomeado ou excluído. Se a lista ainda o mostrar, selecione **Reconstruir índice** em **Ferramentas**. |
 | **O SHA-256 do snapshot não confere.** | O conteúdo mudou depois de salvo, por uma edição ou por uma cópia danificada. Copie o arquivo de novo da origem dele. |
-| **Documento JSON inválido.** | O arquivo está cortado ou não é um snapshot. |
+| **O arquivo não é um snapshot ou está danificado.** | É outro tipo de arquivo ou falta uma parte dele. |
 | **JSON do snapshot inválido** | Partes do arquivo faltam ou são desconhecidas. Ele pode ser de uma versão mais nova do Modelshot. |
 | **Esquema ou versão das regras da nota sem suporte.** ou **Versão do benchmark sem suporte.** | Uma versão mais nova o gravou. Atualize o Modelshot. |
 | **Dados, casos de execução, configuração ou notas inconsistentes.** | As partes do arquivo não combinam entre si. Não confie nas pontuações dele. |

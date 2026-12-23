@@ -445,7 +445,11 @@ fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
     match (op.median_ms, op.p95_ms) {
         (Some(median), Some(p95)) => rows.push((
             t!("Latency"),
-            t!("median {median} ms, p95 {p95} ms", median, p95),
+            t!(
+                "median {median} ms, p95 {p95} ms",
+                median = whole(median),
+                p95 = whole(p95)
+            ),
         )),
         _ => missing.push(t!("latency")),
     }
@@ -894,7 +898,9 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
                 effect,
                 c.ink,
             );
-            axis.effect(painter, lane(rect), d.effect, d.interval, c);
+            if drawn {
+                axis.effect(painter, lane(rect), d.effect, d.interval, c);
+            }
             let tested = |y: f32, text: &str, ink| {
                 painter.text(
                     pos2(rect.left() + test, rect.center().y + y),

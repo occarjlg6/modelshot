@@ -1292,6 +1292,14 @@ fn a_question_at_the_end_of_the_page_comes_into_view() {
     }
     let answer = place_of(&mut app, &ctx, "Stay signed in");
     assert!(answer.bottom() < WINDOW.y, "{answer:?}");
+    // The other button of the page asks with the same words at its start.
+    app.market.desk.settle();
+    click(&mut app, &ctx, "Sign out");
+    for _ in 0..30 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    let answer = place_of(&mut app, &ctx, "Stay signed in");
+    assert!((60. ..WINDOW.y).contains(&answer.top()), "{answer:?}");
 }
 
 fn place_of(app: &mut App, ctx: &Context, wanted: &str) -> egui::Rect {
@@ -1647,6 +1655,109 @@ fn hiding_answers_the_reports_with_one_decision() {
     click(&mut app, &ctx, "Reading SQL queries");
     market::wait(&mut app, &ctx);
     assert!(place.asked("GET ratings").last().unwrap().1.is_some());
+}
+
+#[test]
+fn a_reason_waits_for_the_moderator_who_wrote_it() {
+    let w = Workspace::new("reason-author");
+    let ctx = test_context();
+    let ended = Arc::new(AtomicBool::new(false));
+    let now = ended.clone();
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("boss");
+            profile["moderator"] = true.into();
+            (200, profile.to_string())
+        }
+        "GET moderation" => {
+            let report = |id: u64, name: &str| {
+                json!({
+                    "id": id, "name": name, "version": "1", "reason": "copied", "detail": "From a book.",
+                    "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
+                })
+            };
+            let reports = [report(3, "extract-facts"), report(4, "read-sql")];
+            (
+                200,
+                json!({ "waiting": [], "reports": reports }).to_string(),
+            )
+        }
+        "POST moderation" if now.load(Ordering::Relaxed) => {
+            (401, json!({ "error": "Sign in again." }).to_string())
+        }
+        "POST moderation" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("boss"));
+    let moderate = |app: &mut App| {
+        let App { market, home, .. } = app;
+        market.desk.open(View::Moderation, home);
+        market::wait(app, &ctx);
+        app.market.desk.settle();
+    };
+    moderate(&mut app);
+
+    // Two reports of one publisher ask about the account only where asked.
+    let tall = vec2(1160., 2600.);
+    let output = frame_at(&mut app, &ctx, tall, vec![]);
+    let button = text_place(&output, "Close the account…").unwrap();
+    press_at(&mut app, &ctx, tall, button.center());
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![]));
+    let times = |text: &str| page.iter().filter(|t| *t == text).count();
+    assert_eq!(
+        (times("Close the account"), times("Close the account…")),
+        (1, 1)
+    );
+
+    layout::press(&mut app, &ctx, "Hide it…");
+    let refusal = app.market.desk.refusals.last_mut().unwrap();
+    refusal.explain("It copies a book.");
+    ended.store(true, Ordering::Relaxed);
+    layout::press(&mut app, &ctx, "Hide version 1");
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("POST moderation").len(), 1);
+    assert!(app.market.desk.session.is_none());
+    ended.store(false, Ordering::Relaxed);
+    // The same moderator goes on with it, also after another decision.
+    app.market.desk.adopt(session("boss"));
+    moderate(&mut app);
+    layout::press(&mut app, &ctx, "Close the report");
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("POST moderation").len(), 2);
+    assert!(visible(&mut app, &ctx).contains("It copies a book."));
+    // Nobody else gets it.
+    app.market.desk.adopt(session("bob"));
+    assert!(app.market.desk.refusals.is_empty() && app.market.desk.unsent().is_empty());
+}
+
+#[test]
+fn whoever_is_no_moderator_gets_their_account_and_no_refusal() {
+    let w = Workspace::new("no-moderator");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("bob").to_string()),
+        "GET moderation" => {
+            let error = "Only moderators can do this.";
+            (
+                403,
+                json!({ "error": error, "code": "moderators" }).to_string(),
+            )
+        }
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("bob"));
+    let App { market, home, .. } = &mut app;
+    market.desk.open(View::Moderation, home);
+    market::wait(&mut app, &ctx);
+    let page = visible(&mut app, &ctx);
+    assert_eq!(app.market.desk.view, Some(View::Account), "{page}");
+    assert!(!page.contains("not available"), "{page}");
+    // Nor does the refusal keep the page from reading itself again.
+    assert!(app.market.desk.problem.is_none());
 }
 
 #[test]

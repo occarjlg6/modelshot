@@ -257,6 +257,15 @@ pub fn action(ui: &mut Ui, text: &str) -> Response {
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// The outline that shows the cursor on a link of the toolkit, which has none.
+pub fn ringed(ui: &Ui, link: Response) -> Response {
+    if link.has_focus() {
+        let around = link.rect.expand2(vec2(4., 1.));
+        focus_ring(ui.painter(), around, 5, colors(ui));
+    }
+    link
+}
+
 /// The same for an address, which opens in the browser of the person.
 pub fn link(ui: &mut Ui, text: &str, address: &str) -> Response {
     let response = action(ui, text);
@@ -1025,6 +1034,23 @@ pub fn truncated(
     ui.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
+/// The whole text of a field that shows only a part of it, while nobody types
+/// there. The `rest` of its width is not for the text.
+pub fn tell_whole(ui: &Ui, field: &Response, text: &str, rest: f32) {
+    if field.has_focus() {
+        return;
+    }
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let whole = truncated(ui, text, font, Color32::PLACEHOLDER, f32::INFINITY);
+    if whole.size().x > field.rect.width() - rest {
+        // The field itself tells its text to a screen reader, as its value.
+        field.clone().on_hover_ui(|ui| {
+            ui.set_max_width(ui.spacing().tooltip_width);
+            ui.label(text);
+        });
+    }
+}
+
 /// One line that keeps the start and the end of a name that is too long. Names
 /// of models often differ only in how they end.
 pub fn ends(
@@ -1624,13 +1650,12 @@ pub trait Dropdown {
 
 impl Dropdown for egui::ComboBox<'_> {
     fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) {
+        let panel = ui.layer_id();
         self.show_ui(ui, |ui| {
-            // The click that opens a list in a panel brings that panel to the
-            // front as well, and egui then keeps their older order. Whatever
-            // opens later belongs in front of the list.
-            if passes_shown(ui, ui.scope_id().with("in-front")) < 3 {
-                ui.ctx().move_to_top(ui.layer_id());
-                ui.ctx().request_repaint();
+            // Every press in a panel brings it to the front. Its list stays
+            // right above it, and below whatever opens later.
+            if panel.order == ui.layer_id().order {
+                ui.ctx().set_sublayer(panel, ui.layer_id());
             }
             follow_focus(ui, contents)
         });
@@ -1649,6 +1674,7 @@ pub fn number<N: egui::emath::Numeric>(
     const SIDE: f32 = 28.;
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), CONTROL), Sense::hover());
     let outline = ui.painter().add(egui::Shape::Noop);
+    let around = ui.painter().clone();
     let fill = ui.visuals().text_edit_bg_color();
     let (low, high) = (range.start().to_f64(), range.end().to_f64());
     let edge = |x: f32| Rect::from_min_size(pos2(x, rect.top()), vec2(SIDE, rect.height()));
@@ -1660,6 +1686,8 @@ pub fn number<N: egui::emath::Numeric>(
     let mut middle = child(rect.shrink2(vec2(SIDE, 1.)), "value");
     middle.spacing_mut().button_padding.x = 2.;
     middle.spacing_mut().interact_size.x = 0.;
+    // More digits than fit do not cover the buttons.
+    middle.shrink_clip_rect(rect.shrink2(vec2(SIDE, 0.)));
     let widgets = &mut middle.visuals_mut().widgets;
     for look in [
         &mut widgets.inactive,
@@ -1703,7 +1731,7 @@ pub fn number<N: egui::emath::Numeric>(
     let edge_ink = if state.1 { c.bad } else { c.control };
     let stroke = Stroke::new(1.0_f32, edge_ink);
     let shape = egui::epaint::RectShape::new(rect, RADIUS, fill, stroke, StrokeKind::Inside);
-    middle.painter().set(outline, shape);
+    around.set(outline, shape);
     for (name, area, direction) in [
         (t!("Decrease" as action), edge(rect.left()), -1.),
         (t!("Increase" as action), edge(rect.right() - SIDE), 1.),
@@ -1717,10 +1745,14 @@ pub fn number<N: egui::emath::Numeric>(
             next
         };
         let mut side = child(area.shrink(3.), name);
-        side.add_enabled_ui(next != now, |ui| {
+        // At the end of the range the button keeps the cursor it has, so that
+        // Tab goes on from there.
+        let more = next != now;
+        let kept = side.scope_id().with("cursor");
+        let cursor = side.data(|d| d.get_temp(kept)).unwrap_or(false);
+        side.add_enabled_ui(more || cursor, |ui| {
             let (area, button) = ui.allocate_exact_size(ui.available_size(), Sense::click());
-            let enabled = ui.is_enabled();
-            button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
+            button.widget_info(|| WidgetInfo::labeled(Role::Button, more, name));
             let near = hover_fade(ui, &button);
             let painter = ui.painter();
             painter.rect_filled(area, RADIUS - 2, c.pressed.gamma_multiply(near));
@@ -1728,13 +1760,19 @@ pub fn number<N: egui::emath::Numeric>(
                 focus_ring(painter, area, RADIUS - 2, c);
                 ui.data_mut(|d| d.insert_temp(running_button(), button.id));
             }
+            let cursor_now = button.has_focus();
+            ui.data_mut(|d| d.insert_temp(kept, cursor_now));
+            if !more && cursor {
+                ui.multiply_opacity(ui.visuals().disabled_alpha);
+            }
+            let painter = ui.painter();
             let icon = if direction < 0. {
                 Icon::Dash
             } else {
                 Icon::Plus
             };
             icons::paint_at(painter, area.center(), 13., icon, c.secondary);
-            if button.clicked() {
+            if more && button.clicked() {
                 *value = N::from_f64(next);
                 response.mark_changed();
             }

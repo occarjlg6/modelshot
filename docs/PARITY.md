@@ -684,7 +684,7 @@ control, add its command and a line here.
 | Hide version NAME, Hide every version | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
 | `Close the report` `Close the reports` | `modelshot marketplace moderate close-reports NAME VERSION --report NUMBER` |
 | `Close the account` | `modelshot marketplace moderate close-account NUMBER --yes` |
-| Close the account… | `modelshot marketplace moderate close-account NUMBER` says what would happen and closes nothing |
+| `Close the account…` | `modelshot marketplace moderate close-account NUMBER` says what would happen and closes nothing |
 | `Back` `Cancel` | Window only: they leave the page or the question without a decision. |
 
 ## [New benchmark](MANUAL.md#new-benchmark)

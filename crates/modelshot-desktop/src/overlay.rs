@@ -109,6 +109,8 @@ struct Choice {
     detail: String,
     /// Where the searched words stand in the detail.
     marked: Option<Range<usize>>,
+    /// More words that lead to it, which the row does not show.
+    also: &'static str,
     target: Target,
 }
 
@@ -120,6 +122,7 @@ impl Choice {
             name: name.into(),
             detail: String::new(),
             marked: None,
+            also: "",
             target,
         }
     }
@@ -220,8 +223,10 @@ impl App {
                 help::page(ui, ui.min_rect(), topic);
                 close
             });
-        // Escape leaves an entry that is being edited before the dialog.
-        let done = modal.should_close() && !self.shelf.leave_form();
+        // Escape leaves an entry that is being edited before the dialog. A
+        // click beside it leaves what was typed there alone.
+        let beside = modal.backdrop_response.clicked() && self.shelf.in_form();
+        let done = !beside && modal.should_close() && !self.shelf.leave_form();
         if modal.inner || done {
             self.shelf.leave_form();
             self.shell.dialog = None;
@@ -289,7 +294,13 @@ impl App {
             (Icon::Settings, t!("Settings"), Page::Settings),
         ]
         .into_iter()
-        .map(|(icon, name, page)| Choice::new(t!("Go to"), icon, name, Target::Page(page)))
+        .map(|(icon, name, page)| Choice {
+            also: match page {
+                Page::Schedule => t!("schedule plan repeat"),
+                _ => "",
+            },
+            ..Choice::new(t!("Go to"), icon, name, Target::Page(page))
+        })
         .collect();
         found.push(Choice {
             detail: t!("Help").into(),
@@ -397,7 +408,8 @@ impl App {
         let query = folded(jump.query.trim());
         let mut choices = self.choices(ctx, &query);
         choices.retain(|choice| {
-            let text = folded(&format!("{} {}", choice.name, choice.detail));
+            let text = [&choice.name, &choice.detail, choice.also].join(" ");
+            let text = folded(&text);
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
         });
