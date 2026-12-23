@@ -334,7 +334,7 @@ Each row shows:
 
 At the end of a row, the bookmark pins the snapshot as the baseline, and the filled one removes the pin. The two arrows, **Compare with the baseline**, are on the other rows once there is a baseline.
 
-Nothing in the app deletes a snapshot. To remove one, open it, choose **Details** and read its path beside **File**. Delete that file yourself, then choose **Rebuild index** under **Tools**.
+Nothing in the app deletes a snapshot. To remove one, open it, choose **Details** and read its path beside **File**. Delete that file yourself, and it leaves the list.
 
 > Modelshot cannot bring back a file that you deleted. Keep a copy if you may need it again.
 
@@ -363,7 +363,7 @@ A passed check means that the file is whole and its scores fit its answers. It d
 
 The snapshot opens under **This snapshot**. If you use the dialog while a comparison is on the screen, the file becomes the later snapshot of that comparison instead.
 
-The file stays where it is, and it is not added to the list in **Snapshots**. To keep it there, copy it into the `snapshots` folder of your [data folder](#data-folder), under a name that is not in use and ends in `.modelshot`. Then choose **Rebuild index** under **Tools**.
+The file stays where it is, and it is not added to the list in **Snapshots**. To keep it there, copy it into the `snapshots` folder of your [data folder](#data-folder), under a name that is not in use and ends in `.modelshot`.
 
 You cannot drop a file while a run that you started is in progress, or while a [review](#review-an-answer) is open. A message then asks you to drop it again later. A scheduled run does not get in the way.
 
@@ -426,10 +426,11 @@ Messages about the baseline:
 | **Pinned for this session. Only personal snapshot pins are restored on restart.** | The file is not in your saved list, so it is the baseline only until you close the app. The next start has none. |
 | **PARTIAL baseline pinned. Missing answers may bias comparisons.** | Some answers have no grade. A complete snapshot is a better choice. |
 | **The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots.** | The file was moved, deleted or altered since the last start. Pin another one. |
+| **The baseline was changed in the terminal or in another window.** | This window now has the same baseline, or none if it was unpinned there. A form for a new snapshot or a schedule keeps the earlier one until you leave it. |
 
 A file from the first version of Modelshot can be pinned, but its questions cannot be asked again. Choose a newer snapshot for a recheck or a schedule.
 
-In the terminal, `modelshot baseline SNAPSHOT` pins one, `modelshot baseline` shows it and `modelshot baseline --clear` unpins it. It is the same baseline as in the app.
+In the terminal, `modelshot baseline SNAPSHOT` pins one, `modelshot baseline` shows it and `modelshot baseline --clear` unpins it. It is the same baseline as in the app, and an open window takes it over. If you pin another one there during a run in the window, the result is still compared with the snapshot that the run repeated.
 
 ### Simulated and partial tags
 
@@ -495,7 +496,7 @@ Two or more files hold the same snapshot. The list shows it once. The number in 
 
 The list still works, but it can take longer to load. Your snapshots are not affected. See [Rebuild index](#rebuild-index).
 
-If you moved or replaced files yourself, choose **Rebuild index** under **Tools** to update these notices.
+The notices are updated when you move, replace or delete one of these files.
 
 In the terminal, `modelshot history` names these files, and `modelshot recover FILE` saves the answers of an interrupted run.
 
@@ -2451,12 +2452,12 @@ A row shows the name, the version, the number of questions and how long ago the 
 | Control | What it does |
 | --- | --- |
 | A row | Reads the file again, checks it and [shows what is inside](#preview-a-benchmark). |
-| **Refresh** | Reads the folder again. Use it after you add or remove a file outside the app. |
+| **Refresh** | Reads the folder again at once. The list also follows every change in the folder by itself, such as a benchmark that you download in the terminal. |
 | **Browse the marketplace** | Opens the [public list](#marketplace-page) of benchmarks that other people share. |
 
 **This file cannot be read** stands in a row if the file is damaged or was changed by hand. Its name in the list is then the name of the file. Choose the row to see the reason, and look it up in [A benchmark is not accepted](#a-benchmark-is-not-accepted).
 
-Each benchmark is one file in the folder `benchmarks` of your [data folder](#data-folder). The page has no button to delete one. Delete the file in that folder, then choose **Refresh**. A `.modelshot-pack` file that you copy into the folder appears in the list the same way.
+Each benchmark is one file in the folder `benchmarks` of your [data folder](#data-folder). The page has no button to delete one. Delete the file in that folder, and it leaves the list. A `.modelshot-pack` file that you copy into the folder appears in the list.
 
 Every snapshot keeps its own copy of the questions and answers it used. So you can delete a benchmark here and still read, compare and recheck the snapshots made with it.
 
@@ -3554,10 +3555,9 @@ In the terminal, the only keys are Ctrl and C, which end a run in order.
 
 Reads every snapshot file again and recreates the index used by the snapshot list. The snapshots are not modified.
 
-Rebuild it when the list does not match the files on the disk:
+The list follows the `snapshots` folder while the app is open, including snapshots that a command in a terminal saves. Rebuild the index in two cases:
 
-- You copied, renamed, replaced or deleted files in the `snapshots` folder while the app was open.
-- A command in a terminal saved a snapshot while the app was open.
+- The list still does not match the files on the disk.
 - The Snapshots page shows **Index unavailable. Reading local files directly.** The index is damaged or cannot be opened. The list still works, but can take longer to load.
 
 Choose **Tools**, then **Rebuild index**. With many or large files this can take a while. At the end one of two messages appears:
@@ -3565,7 +3565,7 @@ Choose **Tools**, then **Rebuild index**. With many or large files this can take
 - **Re-read snapshot files and rebuilt history.** The list is up to date.
 - **Re-read snapshot files. The index could not be written, so they are read every time.** The list is right, but the [data folder](#data-folder) cannot be written. Check the permissions of that folder and the free space on the disk.
 
-Modelshot also reads the folder at each start and after each run, so you rarely need this. Only files directly in `snapshots` whose names end in `.modelshot` are listed.
+Modelshot also reads the folder at each start and after each change, so you rarely need this. Only files directly in `snapshots` whose names end in `.modelshot` are listed.
 
 Every file is checked on the way. A file that fails is shown as **Invalid snapshot** and stays where it is. The same snapshot under two names counts once. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
@@ -3659,7 +3659,7 @@ To move to another computer or to restore a backup:
 
 1. Install Modelshot there and start it once, so that the data folder exists. Then close it.
 2. Copy your files into the same places inside that folder. Do not replace a file you still need.
-3. Start the app. The snapshots appear in the list. If the app was open while you copied, choose **Rebuild index** under **Tools**.
+3. Start the app. The snapshots appear in the list.
 
 The same snapshot under two names counts once. To check one file, give its path to this command:
 

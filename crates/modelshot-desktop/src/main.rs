@@ -9,7 +9,9 @@ mod clicks;
 mod community;
 mod connect;
 mod editor;
+mod files;
 mod find;
+mod follow;
 mod guide;
 mod help;
 mod icons;
@@ -173,6 +175,9 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
             app.checking = check_window;
             app.market.connect();
+            if !check_window {
+                app.follow(&cc.egui_ctx);
+            }
             app.window_check = check_window.then_some(sender);
             Ok(Box::new(app))
         }),
@@ -419,6 +424,7 @@ struct App {
     interface: Interface,
     window: window::Keeper,
     history: History,
+    follower: follow::Follower,
     editor: Editor,
     connections: connect::Connections,
     shelf: saved::Shelf,
@@ -474,6 +480,7 @@ impl App {
         let prefs = home.settings();
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
+        let follower = follow::Follower::new(&home);
         let history = home.history(false)?;
         let connections = connect::Connections::new(&home);
         let shelf = saved::Shelf::load(&home);
@@ -483,6 +490,7 @@ impl App {
             home,
             window: window::Keeper::new(interface.clone()),
             history,
+            follower,
             editor,
             connections,
             shelf,
@@ -526,15 +534,17 @@ impl App {
         };
         // Only a verified ID in this personal history may be restored.
         // Leave the editor, execution permission and remote consent alone.
-        if let Some(id) = app.home.pinned_id() {
-            if let Some(entry) = app.history.entries.iter().find(|e| e.id == id)
+        let mut pinned = app.home.pinned_id();
+        if let Some(id) = &pinned {
+            if let Some(entry) = app.history.entries.iter().find(|e| e.id == *id)
                 && let Ok(opened) = Opened::load(entry.path.clone())
-                && opened.entry.id == id
+                && opened.entry.id == *id
             {
                 app.baseline = Some(Arc::new(opened));
             } else {
                 // Told once. There is nothing left to unpin by hand.
                 let _ = app.home.pin(None);
+                pinned = None;
                 app.status = Some((
                     t!(
                         "The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in {snapshots}.",
@@ -544,6 +554,7 @@ impl App {
                 ));
             }
         }
+        app.note_pin(pinned);
         if let Some(path) = startup {
             let pin = app.status.take();
             match app.dropped(path) {
@@ -747,7 +758,7 @@ impl App {
         let provider = job.provider;
         drop(job);
         let opened = Arc::new(Opened::load(path)?);
-        self.history = self.home.history(false)?;
+        self.read_history(false)?;
         let failed = opened.study().is_some_and(no_completions);
         let refused = opened.study().is_some_and(modelshot_engine::key_refused);
         if !scheduled && (refused || !failed) {
@@ -786,16 +797,29 @@ impl App {
         } else {
             let recheck = base.is_some();
             let mut pinned = Ok(());
+            let mut own = None;
             if let Some(base) = base {
+                own = self.replaced.take();
                 // It served as the baseline, so it is remembered like one. The
-                // example and outside files leave the saved pin alone.
-                if self.in_history(&base.entry.id) {
-                    pinned = self.home.pin(Some(&base.entry.id));
+                // example and outside files leave the saved pin alone, and so
+                // does a run that took longer than the choice of another one.
+                // One whose file is gone since then is no choice any more.
+                let newer = self.newer_pin();
+                if newer.is_some_and(|id| id.is_none_or(|id| self.in_history(&id))) {
+                    own.get_or_insert_with(|| self.baseline.clone());
+                } else {
+                    own = None;
+                    if self.in_history(&base.entry.id) {
+                        pinned = self.pin(Some(&base.entry.id));
+                    }
                 }
                 self.baseline = Some(base);
-                self.replaced = None;
             }
             self.set_current(opened.clone());
+            if recheck {
+                // The one that was chosen meanwhile comes after this result.
+                self.replaced = own;
+            }
             if recheck && self.comparison.is_some() && !failed {
                 self.page = Page::Compare;
             }
@@ -848,9 +872,7 @@ impl App {
     /// in its checkpoint, and that is where the reader is taken.
     fn unsaved_run(&mut self, job: &Job, why: &str) -> Box<dyn std::error::Error> {
         let known = std::mem::take(&mut self.history.pending);
-        if let Ok(history) = self.home.history(false) {
-            self.history = history;
-        }
+        let _ = self.read_history(false);
         if self.history.pending.iter().all(|file| known.contains(file)) {
             return why.into();
         }
@@ -920,12 +942,20 @@ impl App {
             Picker::Picture => t!("Save image"),
         };
         // Presentation only: a named dialog in the middle of the window.
-        self.file_dialog = FileDialog::new()
+        let start = files::whole(destination.clone());
+        let disk = files::Files {
+            start: start.clone(),
+        };
+        self.file_dialog = FileDialog::with_file_system(Arc::new(disk))
+            // On Windows, resolving a path waits for every drive, also for a
+            // server that is gone, and turns drive letters into names nobody
+            // can paste. Elsewhere it completes what is typed, such as "..".
+            .canonicalize_paths(cfg!(not(windows)))
             .title(title)
             .labels(dialog_labels())
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
-            .initial_directory(destination.clone())
+            .initial_directory(start)
             .allow_file_overwrite(false)
             .add_quick_access(same!("Modelshot"), |places| {
                 for (name, folder) in [
@@ -988,6 +1018,7 @@ impl App {
     }
 
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
+        let path = files::whole(path);
         if matches!(picker, Picker::ImportPack | Picker::SelectPack) {
             self.folder = path.parent().map(Into::into);
         }
@@ -1165,8 +1196,13 @@ impl App {
             }
             Action::Pin(path) => {
                 let old = Arc::new(Opened::load(path)?);
-                let in_history = self.in_history(&old.entry.id);
-                self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
+                let mut in_history = self.in_history(&old.entry.id);
+                if !in_history {
+                    // The terminal can have saved it a moment ago.
+                    self.read_history(false)?;
+                    in_history = self.in_history(&old.entry.id);
+                }
+                self.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.gaps();
                 // Selecting a file for comparison must not silently adopt its
                 // model, system prompt, private pack or endpoint for a new run.
@@ -1200,7 +1236,7 @@ impl App {
                 self.status = Some((message.into(), partial));
             }
             Action::Unpin => {
-                self.home.pin(None)?;
+                self.unpin()?;
                 self.baseline = None;
                 self.replaced = None;
                 self.editor.paired = false;
@@ -1241,7 +1277,7 @@ impl App {
                 self.status = Some((message, false));
             }
             Action::Refresh => {
-                self.history = self.home.history(true)?;
+                self.read_history(true)?;
                 let done = if self.history.cache_available {
                     t!("Re-read snapshot files and rebuilt history.")
                 } else {
@@ -1253,7 +1289,7 @@ impl App {
             }
             Action::Recover(file) => {
                 let recovered = self.home.recover_and_archive(&file);
-                self.history = self.home.history(false)?;
+                self.read_history(false)?;
                 let (saved, archive) = match recovered {
                     // Another window saved or recovered it in the meantime.
                     Err(_) if !file.exists() => {
@@ -1398,7 +1434,7 @@ impl App {
                     ));
                 } else {
                     let path = self.home.save(&record, None)?;
-                    self.history = self.home.history(false)?;
+                    self.read_history(false)?;
                     self.set_current(Arc::new(Opened::load(path)?));
                 }
             }
@@ -1463,7 +1499,7 @@ impl App {
                 let updated = record.review(&form.task, form.attempt, review)?;
                 let answer = (form.task.clone(), form.attempt);
                 let path = self.home.save(&updated, None)?;
-                self.history = self.home.history(false)?;
+                self.read_history(false)?;
                 self.resume(Arc::new(Opened::load(path)?), answer);
                 self.status = Some((
                     t!("Review saved in a new snapshot. The earlier one stays as it was.").into(),
@@ -1619,6 +1655,7 @@ impl App {
         }
         self.market_poll(ctx);
         self.desk_poll(ctx);
+        self.keep_up(ctx);
         // A close request wins a race against a newly due paid run.
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested {

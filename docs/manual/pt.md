@@ -334,7 +334,7 @@ Cada linha mostra:
 
 No fim de uma linha, o marcador fixa o snapshot como referência, e o marcador preenchido o desafixa. As duas setas, **Comparar com a referência**, aparecem nas outras linhas quando há uma referência.
 
-O aplicativo não exclui snapshots. Para remover um, abra-o, selecione **Detalhes** e veja o caminho ao lado de **Arquivo**. Exclua esse arquivo manualmente e depois selecione **Reconstruir índice** em **Ferramentas**.
+O aplicativo não exclui snapshots. Para remover um, abra-o, selecione **Detalhes** e veja o caminho ao lado de **Arquivo**. Exclua esse arquivo manualmente, e o snapshot sai da lista.
 
 > O Modelshot não pode recuperar um arquivo excluído. Guarde uma cópia se talvez precisar dele de novo.
 
@@ -363,7 +363,7 @@ Uma verificação bem-sucedida significa que o arquivo está íntegro e que as n
 
 O snapshot é aberto em **Este snapshot**. Se você usar a caixa de seleção com uma comparação na tela, o arquivo passa a ser o snapshot mais recente dessa comparação.
 
-O arquivo fica onde está e não é adicionado à lista **Snapshots**. Para incluí-lo na lista, copie-o para a pasta `snapshots` da [pasta de dados](#data-folder), com um nome que não esteja em uso e que termine em `.modelshot`. Depois selecione **Reconstruir índice** em **Ferramentas**.
+O arquivo fica onde está e não é adicionado à lista **Snapshots**. Para incluí-lo na lista, copie-o para a pasta `snapshots` da [pasta de dados](#data-folder), com um nome que não esteja em uso e que termine em `.modelshot`.
 
 Não é possível soltar um arquivo enquanto uma execução iniciada por você está em andamento nem enquanto uma [revisão](#review-an-answer) está aberta. Nesse caso, uma mensagem pede que você o solte de novo mais tarde. Uma execução agendada não impede a abertura.
 
@@ -426,10 +426,11 @@ Mensagens sobre a referência:
 | **Fixada para esta sessão. Ao reiniciar, só snapshots pessoais voltam a ficar fixados.** | O arquivo não está na lista de snapshots salvos, por isso só é a referência até você fechar o aplicativo. Na próxima abertura, não haverá nenhuma. |
 | **Referência PARCIAL fixada. Respostas ausentes podem distorcer as comparações.** | Algumas respostas não têm nota. Um snapshot completo é uma escolha melhor. |
 | **O arquivo do snapshot fixado não foi encontrado ou foi alterado, por isso nenhum snapshot está fixado agora. Escolha uma referência em Snapshots.** | O arquivo foi movido, excluído ou alterado desde a última abertura. Fixe outro. |
+| **A referência foi alterada no terminal ou em outra janela.** | Esta janela agora tem a mesma referência, ou nenhuma se ela foi desafixada lá. Um formulário de novo snapshot ou de agendamento mantém a anterior até você sair dele. |
 
 Um arquivo da primeira versão do Modelshot pode ser fixado, mas suas perguntas não podem ser repetidas. Para um novo teste ou um agendamento, escolha um snapshot mais novo.
 
-No terminal, `modelshot baseline SNAPSHOT` fixa um snapshot, `modelshot baseline` mostra qual está fixado e `modelshot baseline --clear` o desafixa. A referência é a mesma do aplicativo.
+No terminal, `modelshot baseline SNAPSHOT` fixa um snapshot, `modelshot baseline` mostra qual está fixado e `modelshot baseline --clear` o desafixa. A referência é a mesma do aplicativo, e uma janela aberta se atualiza sozinha. Se você fixar outra ali durante uma execução da janela, o resultado continua sendo comparado com o snapshot que a execução repetiu.
 
 ### Etiquetas Simulação e Parcial
 
@@ -495,7 +496,7 @@ Dois ou mais arquivos contêm o mesmo snapshot. A lista o mostra uma vez, e o n�
 
 A lista continua funcionando, mas pode demorar mais para carregar. Seus snapshots não são afetados. Veja [Reconstruir índice](#rebuild-index).
 
-Se você moveu ou substituiu arquivos manualmente, selecione **Reconstruir índice** em **Ferramentas** para atualizar estes avisos.
+Os avisos são atualizados quando você move, substitui ou exclui um desses arquivos.
 
 No terminal, `modelshot history` lista esses arquivos, e `modelshot recover FILE` salva as respostas de uma execução interrompida.
 
@@ -2451,12 +2452,12 @@ Uma linha mostra o nome, a versão, o número de perguntas e há quanto tempo o 
 | Controle | O que faz |
 | --- | --- |
 | Uma linha | Lê o arquivo de novo, verifica-o e [mostra o conteúdo](#preview-a-benchmark). |
-| **Atualizar** | Lê a pasta de novo. Use depois de adicionar ou remover um arquivo fora do aplicativo. |
+| **Atualizar** | Lê a pasta de novo na hora. A lista também acompanha sozinha qualquer mudança na pasta, como um benchmark que você baixa no terminal. |
 | **Explorar o marketplace** | Abre a [lista pública](#marketplace-page) de benchmarks que outras pessoas compartilham. |
 
 **Não é possível ler este arquivo** aparece em uma linha se o arquivo está danificado ou foi alterado manualmente. O nome na lista é então o nome do arquivo. Selecione a linha para ver o motivo e procure-o em [Um benchmark não é aceito](#a-benchmark-is-not-accepted).
 
-Cada benchmark é um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). A página não tem um botão para excluir benchmarks. Exclua o arquivo nessa pasta e depois selecione **Atualizar**. Um arquivo `.modelshot-pack` que você copia para a pasta aparece na lista da mesma forma.
+Cada benchmark é um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). A página não tem um botão para excluir benchmarks. Exclua o arquivo nessa pasta, e o benchmark sai da lista. Um arquivo `.modelshot-pack` que você copia para a pasta aparece na lista.
 
 Cada snapshot guarda sua própria cópia das perguntas e respostas que usou. Por isso, você pode excluir um benchmark aqui e ainda ler, comparar e testar de novo os snapshots feitos com ele.
 
@@ -3554,10 +3555,9 @@ No terminal, o único atalho é Ctrl+C, que encerra uma execução de forma orde
 
 Lê de novo cada arquivo de snapshot e recria o índice usado pela lista de snapshots. Os snapshots não são modificados.
 
-Reconstrua-o quando a lista não corresponder aos arquivos no disco:
+A lista acompanha a pasta `snapshots` enquanto o aplicativo está aberto, inclusive os snapshots que um comando salva em um terminal. Reconstrua o índice em dois casos:
 
-- Você copiou, renomeou, substituiu ou excluiu arquivos na pasta `snapshots` com o aplicativo aberto.
-- Um comando em um terminal salvou um snapshot com o aplicativo aberto.
+- A lista continua sem corresponder aos arquivos no disco.
 - A página Snapshots mostra **Índice indisponível. Lendo os arquivos locais diretamente.** O índice está danificado ou não pode ser aberto. A lista ainda funciona, mas pode demorar mais para carregar.
 
 Selecione **Ferramentas** e depois **Reconstruir índice**. Com muitos arquivos ou com arquivos grandes, isso pode demorar um pouco. No fim, aparece uma destas duas mensagens:
@@ -3565,7 +3565,7 @@ Selecione **Ferramentas** e depois **Reconstruir índice**. Com muitos arquivos 
 - **Arquivos de snapshot lidos de novo e histórico reconstruído.** A lista está atualizada.
 - **Arquivos de snapshot lidos de novo. Não foi possível gravar o índice, por isso eles são lidos todas as vezes.** A lista está certa, mas não é possível gravar na [pasta de dados](#data-folder). Verifique as permissões dessa pasta e o espaço livre no disco.
 
-O Modelshot também lê a pasta cada vez que é iniciado e depois de cada execução, por isso você raramente precisa disto. Só são listados os arquivos que estão diretamente em `snapshots` e cujo nome termina em `.modelshot`.
+O Modelshot também lê a pasta cada vez que é iniciado e depois de cada mudança, por isso você raramente precisa disto. Só são listados os arquivos que estão diretamente em `snapshots` e cujo nome termina em `.modelshot`.
 
 Cada arquivo é verificado durante a leitura. Um arquivo que não passa aparece como **Snapshot inválido** e permanece onde está. O mesmo snapshot com dois nomes conta uma vez. Veja [Arquivos interrompidos, danificados e duplicados](#interrupted-damaged-and-duplicate-files).
 
@@ -3659,7 +3659,7 @@ Para passar para outro computador ou restaurar um backup:
 
 1. Instale o Modelshot no outro computador e inicie-o uma vez, para que a pasta de dados exista. Depois feche-o.
 2. Copie seus arquivos para os mesmos lugares dentro dessa pasta. Não substitua um arquivo de que você ainda precisa.
-3. Inicie o aplicativo. Os snapshots aparecem na lista. Se o aplicativo estava aberto durante a cópia, selecione **Reconstruir índice** em **Ferramentas**.
+3. Inicie o aplicativo. Os snapshots aparecem na lista.
 
 O mesmo snapshot com dois nomes conta uma vez. Para verificar um arquivo, informe o caminho dele neste comando:
 

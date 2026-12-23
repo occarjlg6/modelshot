@@ -7,9 +7,10 @@ use modelshot_core::{
     bench::{Preset, Track},
     study::{Kind, MAX_DOCUMENT, Model, Provider, Record, digest, now_ms, read_bounded, write_new},
 };
-use rusqlite::{Connection, ErrorCode, OpenFlags, params};
+use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -219,7 +220,7 @@ impl Home {
 
     /// Save a content ID only. Never resolve an arbitrary path from preferences.
     pub fn pin(&self, id: Option<&str>) -> Result<(), Error> {
-        let path = self.0.join("baseline.id");
+        let path = self.pin_path();
         if let Some(id) = id {
             if !valid_id(id) {
                 return Err(Error::Options);
@@ -233,8 +234,12 @@ impl Home {
         Ok(())
     }
 
+    pub fn pin_path(&self) -> PathBuf {
+        self.0.join("baseline.id")
+    }
+
     pub fn pinned_id(&self) -> Option<String> {
-        let path = self.0.join("baseline.id");
+        let path = self.pin_path();
         if !path.symlink_metadata().ok()?.is_file() {
             return None;
         }
@@ -538,11 +543,14 @@ impl Home {
                 history.damaged = Some(backup);
             }
         }
-        let tx = db.as_mut().and_then(|db| db.transaction().ok());
-        history.cache_available = tx.is_some();
-        if let Some(tx) = &tx {
-            let _ = tx.execute_batch("CREATE TEMP TABLE live (name TEXT PRIMARY KEY);");
-        }
+        // Nothing is held while the files are read. Other windows read the same
+        // folder at the same moment, and each would shut the others out.
+        let mut find = db.as_ref().and_then(|db| {
+            let row = "SELECT summary, modified FROM snapshots WHERE name=?1 AND size=?2
+                       AND length(summary)<65536";
+            db.prepare(row).ok()
+        });
+        let (mut live, mut learned) = (BTreeSet::new(), Vec::new());
         for file in fs::read_dir(self.snapshots())? {
             let entry = file?;
             let path = entry.path();
@@ -550,7 +558,8 @@ impl Home {
                 continue;
             }
             if path.extension().is_some_and(|e| e == "pending") {
-                if !crate::checkpoint::in_use(&path) {
+                // A run that ends now takes its file away.
+                if !crate::checkpoint::in_use(&path) && path.exists() {
                     history.pending.push(path);
                 }
                 continue;
@@ -571,64 +580,43 @@ impl Home {
             // Decode the same bytes on a cache miss.
             let source = Sha256::digest(&bytes);
             let name = entry.file_name().into_string().ok();
-            if let (Some(tx), Some(name)) = (&tx, &name) {
-                let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
-                if !rebuild
-                    && let Ok((json, kept)) = tx.query_row::<(String, String), _, _>(
-                        "SELECT summary, modified FROM snapshots WHERE name=?1 AND size=?2
-                         AND length(summary)<65536",
-                        params![name, size],
-                        |row| Ok((row.get(0)?, row.get(1)?)),
-                    )
-                    && kept == stamp(&source, &json)
-                    && let Ok(mut summary) = serde_json::from_str::<Entry>(&json)
-                    && summary.sane()
-                    && ensure_private(&summary).is_ok()
-                {
-                    summary.path = path;
-                    history.entries.push(summary);
-                    continue;
-                }
+            if !rebuild
+                && let (Some(find), Some(name)) = (&mut find, &name)
+                && let Ok((json, kept)) = find
+                    .query_row::<(String, String), _, _>(params![name, size], |row| {
+                        Ok((row.get(0)?, row.get(1)?))
+                    })
+                && kept == stamp(&source, &json)
+                && let Ok(mut summary) = serde_json::from_str::<Entry>(&json)
+                && summary.sane()
+                && ensure_private(&summary).is_ok()
+            {
+                summary.path = path;
+                history.entries.push(summary);
+                live.insert(name.clone());
+                continue;
             }
             match Document::decode(&bytes).and_then(|d| Entry::from_document(&d, path.clone())) {
                 Ok(summary) => {
-                    if let (Some(tx), Some(name)) = (&tx, &name) {
+                    if let Some(name) = name {
                         let json = serde_json::to_string(&summary)?;
-                        if tx
-                            .execute(
-                                "INSERT OR REPLACE INTO snapshots VALUES (?1,?2,?3,?4)",
-                                params![name, size, stamp(&source, &json), json],
-                            )
-                            .is_err()
-                        {
-                            history.cache_available = false;
-                        }
+                        learned.push((name.clone(), size, stamp(&source, &json), json));
+                        live.insert(name);
                     }
                     history.entries.push(summary);
                 }
-                Err(_) => {
-                    history.invalid.push(path);
-                    if let (Some(tx), Some(name)) = (&tx, &name) {
-                        let _ = tx.execute("DELETE FROM snapshots WHERE name=?1", [name]);
-                    }
-                }
+                Err(_) => history.invalid.push(path),
             }
         }
-        if let Some(tx) = tx {
-            history.cache_available &= tx
-                .execute(
-                    "DELETE FROM snapshots WHERE name NOT IN (SELECT name FROM live)",
-                    [],
-                )
-                .is_ok()
-                && tx.commit().is_ok();
-        }
+        drop(find);
+        history.cache_available = db.is_some_and(|mut db| learn(&mut db, &live, &learned).is_ok());
+        history.pending.sort();
         history
             .entries
             .sort_by(|a, b| (a.time_ms, &a.path).cmp(&(b.time_ms, &b.path)));
         // Copies of a record represent the same observations, even if the
         // JSON was reformatted. Preserve every file and count the ID once.
-        let mut ids = std::collections::BTreeSet::new();
+        let mut ids = BTreeSet::new();
         history.entries.retain(|entry| {
             if ids.insert(entry.id.clone()) {
                 return true;
@@ -638,6 +626,38 @@ impl Home {
         });
         Ok(history)
     }
+}
+
+/// Take these rows into the index, and out of it what has no `live` file. That
+/// is one short step, and whoever meets it waits for a moment.
+fn learn(
+    db: &mut Connection,
+    live: &BTreeSet<String>,
+    rows: &[(String, i64, String, String)],
+) -> rusqlite::Result<()> {
+    let mut gone = Vec::new();
+    let mut names = db.prepare("SELECT rowid, name FROM snapshots")?;
+    let mut found = names.query([])?;
+    while let Some(row) = found.next()? {
+        let name = row.get_ref(1)?.as_str();
+        if !name.is_ok_and(|name| live.contains(name)) {
+            gone.push(row.get::<_, i64>(0)?);
+        }
+    }
+    drop(found);
+    drop(names);
+    if rows.is_empty() && gone.is_empty() {
+        return Ok(());
+    }
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for row in gone {
+        tx.execute("DELETE FROM snapshots WHERE rowid=?1", [row])?;
+    }
+    for (name, size, stamp, json) in rows {
+        let row = "INSERT OR REPLACE INTO snapshots VALUES (?1,?2,?3,?4)";
+        tx.execute(row, params![name, size, stamp, json])?;
+    }
+    tx.commit()
 }
 
 /// Binds a row of the index to the bytes of its file and to its own summary.

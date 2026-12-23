@@ -334,7 +334,7 @@ Ogni riga mostra:
 
 Alla fine di una riga, il segnalibro imposta lo snapshot come riferimento, e quello pieno rimuove l’impostazione. Le due frecce, **Confronta con il riferimento**, compaiono sulle altre righe quando è impostato uno snapshot di riferimento.
 
-Nessuna funzione dell’app elimina uno snapshot. Per rimuoverne uno, aprilo, scegli **Dettagli** e leggi il percorso accanto a **File**. Elimina il file manualmente, poi scegli **Ricostruisci indice** in **Strumenti**.
+Nessuna funzione dell’app elimina uno snapshot. Per rimuoverne uno, aprilo, scegli **Dettagli** e leggi il percorso accanto a **File**. Elimina il file manualmente e lo snapshot scompare dall’elenco.
 
 > Modelshot non può recuperare un file che hai eliminato. Conservane una copia se può servirti di nuovo.
 
@@ -363,7 +363,7 @@ Una verifica superata significa che il file è integro e che i punteggi corrispo
 
 Lo snapshot si apre in **Questo snapshot**. Se usi la finestra di selezione mentre è visualizzato un confronto, il file diventa invece lo snapshot successivo di quel confronto.
 
-Il file resta dove si trova e non viene aggiunto all’elenco in **Snapshot**. Per aggiungerlo, copialo nella cartella `snapshots` della [cartella dei dati](#data-folder), con un nome non ancora usato che termini con `.modelshot`. Poi scegli **Ricostruisci indice** in **Strumenti**.
+Il file resta dove si trova e non viene aggiunto all’elenco in **Snapshot**. Per aggiungerlo, copialo nella cartella `snapshots` della [cartella dei dati](#data-folder), con un nome non ancora usato che termini con `.modelshot`.
 
 Non puoi trascinare un file mentre è in corso un’esecuzione avviata da te o mentre è aperta una [valutazione](#review-an-answer). Un messaggio ti chiede di trascinarlo di nuovo più tardi. Un’esecuzione pianificata non lo impedisce.
 
@@ -426,10 +426,11 @@ Messaggi sullo snapshot di riferimento:
 | **Riferimento impostato per questa sessione. Al riavvio vengono ripristinati solo i riferimenti scelti tra i tuoi snapshot.** | Il file non è nell’elenco salvato, quindi fa da riferimento solo finché non chiudi l’app. All’avvio successivo non ce n’è nessuno. |
 | **Riferimento INCOMPLETO impostato. Le risposte mancanti possono falsare i confronti.** | Alcune risposte non hanno una valutazione. È preferibile uno snapshot completo. |
 | **Lo snapshot di riferimento manca o è stato modificato, quindi ora non è impostato nessun riferimento. Scegline uno in Snapshot.** | Dopo l’ultimo avvio il file è stato spostato, eliminato o modificato. Imposta un altro riferimento. |
+| **Il riferimento è stato modificato nel terminale o in un’altra finestra.** | Questa finestra ha ora lo stesso riferimento, o nessuno se lì è stato rimosso. Un modulo per un nuovo snapshot o per una pianificazione mantiene quello precedente finché non lo chiudi. |
 
 Un file della prima versione di Modelshot si può impostare come riferimento, ma le sue domande non si possono porre di nuovo. Per ripetere un test o pianificarlo, scegli uno snapshot più recente.
 
-Nel terminale, `modelshot baseline SNAPSHOT` imposta il riferimento, `modelshot baseline` lo mostra e `modelshot baseline --clear` lo rimuove. È lo stesso dell’app.
+Nel terminale, `modelshot baseline SNAPSHOT` imposta il riferimento, `modelshot baseline` lo mostra e `modelshot baseline --clear` lo rimuove. È lo stesso dell’app, e una finestra aperta si aggiorna da sola. Se lì ne imposti un altro durante un’esecuzione della finestra, il risultato viene comunque confrontato con lo snapshot che l’esecuzione ha ripetuto.
 
 ### Etichette Simulato e Incompleto
 
@@ -495,7 +496,7 @@ Due o più file contengono lo stesso snapshot. L’elenco lo mostra una volta so
 
 L’elenco funziona ancora, ma il caricamento può richiedere più tempo. Gli snapshot non ne risentono. Vedi [Ricostruisci indice](#rebuild-index).
 
-Se hai spostato o sostituito dei file, scegli **Ricostruisci indice** in **Strumenti** per aggiornare questi avvisi.
+Gli avvisi si aggiornano quando sposti, sostituisci o elimini uno di questi file.
 
 Nel terminale, `modelshot history` elenca questi file, e `modelshot recover FILE` salva le risposte di un’esecuzione interrotta.
 
@@ -2451,12 +2452,12 @@ Una riga mostra il nome, la versione, il numero di domande e da quanto tempo è 
 | Controllo | Funzione |
 | --- | --- |
 | Una riga | Legge di nuovo il file, lo verifica e [ne mostra il contenuto](#preview-a-benchmark). |
-| **Aggiorna** | Legge di nuovo la cartella. Usalo dopo aver aggiunto o rimosso un file fuori dall’app. |
+| **Aggiorna** | Legge subito di nuovo la cartella. L’elenco segue anche da solo ogni modifica della cartella, come un benchmark scaricato dal terminale. |
 | **Esplora il marketplace** | Apre l’[elenco pubblico](#marketplace-page) dei benchmark condivisi da altre persone. |
 
 **Questo file non è leggibile** compare in una riga se il file è danneggiato o è stato modificato a mano. Nell’elenco c’è allora il nome del file. Scegli la riga per leggere il motivo, e cercalo in [Benchmark non accettato](#a-benchmark-is-not-accepted).
 
-Ogni benchmark è un file nella sottocartella `benchmarks` della [cartella dei dati](#data-folder). La pagina non ha un pulsante per eliminarne uno. Elimina il file in quella cartella, poi scegli **Aggiorna**. Allo stesso modo, un file `.modelshot-pack` copiato nella cartella compare nell’elenco.
+Ogni benchmark è un file nella sottocartella `benchmarks` della [cartella dei dati](#data-folder). La pagina non ha un pulsante per eliminarne uno. Elimina il file in quella cartella e il benchmark scompare dall’elenco. Un file `.modelshot-pack` copiato nella cartella compare nell’elenco.
 
 Ogni snapshot conserva una propria copia delle domande e delle risposte usate. Perciò puoi eliminare qui un benchmark e continuare a leggere, confrontare e ripetere gli snapshot che lo hanno usato.
 
@@ -3554,10 +3555,9 @@ Nel terminale, l’unica scorciatoia è Ctrl e C, che termina un’esecuzione in
 
 Legge di nuovo tutti i file di snapshot e ricrea l’indice usato dall’elenco degli snapshot. Gli snapshot non vengono modificati.
 
-Ricostruisci l’indice quando l’elenco non corrisponde ai file sul disco:
+L’elenco segue la cartella `snapshots` mentre l’app è aperta, compresi gli snapshot salvati da un comando in un terminale. Ricostruisci l’indice in due casi:
 
-- Hai copiato, rinominato, sostituito o eliminato file nella cartella `snapshots` mentre l’app era aperta.
-- Un comando in un terminale ha salvato uno snapshot mentre l’app era aperta.
+- L’elenco continua a non corrispondere ai file sul disco.
 - La pagina Snapshot mostra **Indice non disponibile. Lettura diretta dei file locali.** L’indice è danneggiato o non si può aprire. L’elenco funziona comunque, ma può richiedere più tempo per il caricamento.
 
 Scegli **Strumenti**, poi **Ricostruisci indice**. Con molti file o con file grandi può volerci un po’ di tempo. Al termine compare uno di questi due messaggi:
@@ -3565,7 +3565,7 @@ Scegli **Strumenti**, poi **Ricostruisci indice**. Con molti file o con file gra
 - **File di snapshot riletti e cronologia ricostruita.** L’elenco è aggiornato.
 - **File di snapshot riletti. Non è stato possibile scrivere l’indice, quindi i file vengono letti ogni volta.** L’elenco è corretto, ma non è possibile scrivere nella [cartella dei dati](#data-folder). Verifica i permessi della cartella e lo spazio libero sul disco.
 
-Modelshot legge la cartella anche a ogni avvio e dopo ogni esecuzione, quindi questa funzione serve di rado. L’elenco contiene solo i file che si trovano direttamente in `snapshots` e il cui nome termina con `.modelshot`.
+Modelshot legge la cartella anche a ogni avvio e dopo ogni modifica, quindi questa funzione serve di rado. L’elenco contiene solo i file che si trovano direttamente in `snapshots` e il cui nome termina con `.modelshot`.
 
 Durante la lettura ogni file viene verificato. Un file che non supera la verifica compare come **Snapshot non valido** e resta dove si trova. Lo stesso snapshot con due nomi conta una volta sola. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
@@ -3659,7 +3659,7 @@ Per passare a un altro computer o ripristinare un backup:
 
 1. Installa Modelshot sull’altro computer e avvialo una volta, in modo che venga creata la cartella dei dati. Poi chiudilo.
 2. Copia i tuoi file nelle stesse posizioni all’interno di quella cartella. Non sostituire un file che ti serve ancora.
-3. Avvia l’app. Gli snapshot compaiono nell’elenco. Se l’app era aperta durante la copia, scegli **Ricostruisci indice** in **Strumenti**.
+3. Avvia l’app. Gli snapshot compaiono nell’elenco.
 
 Lo stesso snapshot con due nomi conta una volta sola. Per verificare un file, indicane il percorso in questo comando:
 

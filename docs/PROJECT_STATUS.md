@@ -2,6 +2,21 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [Apache License 2.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Lists that follow the data folder
+
+The owner downloaded a benchmark in a terminal on Windows with the window open. The Benchmarks page still said that there were none, and the file dialog showed "Application Data", a folder that nobody may open. [ADR 063](DECISIONS.md#adr-063--look-at-the-data-folder-instead-of-asking-the-system) explains the decisions.
+
+- Benchmarks, snapshots, interrupted runs, saved models and profiles that the terminal or another window changes appear about a second later, without **Refresh** or **Rebuild index**.
+- The file dialog on Windows leaves out what Windows marks as hidden and as part of the system. A folder without permission says so in words.
+- `modelshot marketplace get` says that the benchmark is in the library and where the window shows it. It no longer prints a path that looks like a file to import.
+- A baseline that the terminal or another window pins becomes the baseline of the window, which says so. The window used to go on with the earlier one, so both gave different comparisons. An unpin in the window, and a recheck that ends there, no longer replace the one that another program pinned meanwhile. A snapshot that the terminal saved a moment ago can be pinned.
+- In the file dialog on Windows, the button `C:` leads to the drive and not to the folder where the program was started. The dialog no longer asks every drive when it opens, so one that is gone does not hold it up, and the folders of such a drive keep their usual names. On Linux, the list of devices names this computer and mounted disks only.
+- Two windows that read the history at the same moment no longer say that the index is unavailable.
+
+**Local verification.** Linux passed 985 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. In the real window under Xvfb, a benchmark downloaded in the terminal, one moved away and back, a snapshot, a run that was killed and its recovery appeared without a click, and two open windows stayed in step. A test on the Windows runner makes such a link, looks at the painted dialog and lists the real folder of its user.
+
+**Known limits.** The defaults of a form, keys saved in the terminal and the account of the marketplace do not follow, on purpose. The correction of the dialog was not seen on a Windows desktop used by a person. The library of the dialog still asks a drive on the thread of the window for a path that is typed and when a file is saved there, and Modelshot asks for the Downloads folder of the user, so a drive that is gone can hold it up in those cases. After a relative path or `..` is typed on Windows, the button for the parent folder does not lead to its parent. No network drive was available for a test. The library also sorts capitals before small letters.
+
 ## Website
 
 `website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. It is online at https://modelshot.dev since 2026-12-22, before the first release, as the owner decided. Until a release is published, every page with the install command says so.

@@ -341,15 +341,16 @@ impl App {
         if let Some(base) = baseline.filter(|e| matches(e)) {
             // The count beside the title covers this list only. The example, or
             // a file opened from elsewhere, can be the baseline without being in it.
-            let saved = self.history.entries.iter().any(|e| e.id == base.id);
-            let name = if saved {
+            // Its file can have another name since it was opened.
+            let saved = self.history.entries.iter().find(|e| e.id == base.id);
+            let name = if saved.is_some() {
                 t!("Baseline")
             } else if base.path.starts_with(self.home.snapshots()) {
                 t!("Baseline, its file is no longer here")
             } else {
                 t!("Baseline, from another folder")
             };
-            groups.push((name, vec![base]));
+            groups.push((name, vec![saved.unwrap_or(base)]));
         }
         let mut from = 0;
         for (name, until) in ages() {

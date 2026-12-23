@@ -334,7 +334,7 @@ Jede Zeile zeigt:
 
 Das Lesezeichen am Ende einer Zeile legt den Snapshot als Vergleichsbasis fest. Das gefüllte Lesezeichen hebt das wieder auf. Die beiden Pfeile, **Mit der Basis vergleichen**, erscheinen in den anderen Zeilen, sobald es eine Vergleichsbasis gibt.
 
-Die App hat keine Funktion zum Löschen von Snapshots. Um einen zu entfernen, öffnen Sie ihn, wählen Sie **Details** und lesen Sie neben **Datei** seinen Pfad ab. Löschen Sie diese Datei selbst und wählen Sie dann **Index neu aufbauen** im Menü **Extras**.
+Die App hat keine Funktion zum Löschen von Snapshots. Um einen zu entfernen, öffnen Sie ihn, wählen Sie **Details** und lesen Sie neben **Datei** seinen Pfad ab. Löschen Sie diese Datei selbst, und der Snapshot verschwindet aus der Liste.
 
 > Modelshot kann gelöschte Dateien nicht zurückholen. Behalten Sie eine Kopie, wenn Sie die Datei möglicherweise noch brauchen.
 
@@ -363,7 +363,7 @@ Eine bestandene Prüfung heißt, dass die Datei unversehrt ist und ihre Scores z
 
 Der Snapshot wird unter **Dieser Snapshot** geöffnet. Verwenden Sie den Dialog, während ein Vergleich angezeigt wird, wird die Datei stattdessen zum späteren Snapshot dieses Vergleichs.
 
-Die Datei bleibt an ihrem Ort und erscheint nicht in der Liste unter **Snapshots**. Um sie aufzunehmen, kopieren Sie sie in den Ordner `snapshots` im [Datenordner](#data-folder), unter einem noch freien Namen mit der Endung `.modelshot`. Wählen Sie dann **Index neu aufbauen** im Menü **Extras**.
+Die Datei bleibt an ihrem Ort und erscheint nicht in der Liste unter **Snapshots**. Um sie aufzunehmen, kopieren Sie sie in den Ordner `snapshots` im [Datenordner](#data-folder), unter einem noch freien Namen mit der Endung `.modelshot`.
 
 Sie können keine Datei auf das Fenster ziehen, während ein von Ihnen gestarteter Durchlauf läuft oder eine [Beurteilung](#review-an-answer) geöffnet ist. Eine Meldung fordert Sie dann auf, die Datei später erneut auf das Fenster zu ziehen. Geplante Durchläufe schränken das nicht ein.
 
@@ -426,10 +426,11 @@ Meldungen zur Vergleichsbasis:
 | **Für diese Sitzung festgelegt. Nach einem Neustart wird nur eine Vergleichsbasis aus Ihren eigenen Snapshots wiederhergestellt.** | Die Datei gehört nicht zu Ihren gespeicherten Snapshots und ist deshalb nur bis zum Schließen der App die Vergleichsbasis. Nach dem nächsten Start ist keine festgelegt. |
 | **UNVOLLSTÄNDIGE Vergleichsbasis festgelegt. Fehlende Antworten können Vergleiche verzerren.** | Einige Antworten sind nicht bewertet. Ein vollständiger Snapshot eignet sich besser. |
 | **Die Vergleichsbasis fehlt oder wurde geändert, daher ist jetzt keine festgelegt. Wählen Sie eine unter „Snapshots“.** | Die Datei wurde seit dem letzten Start verschoben, gelöscht oder geändert. Legen Sie einen anderen Snapshot fest. |
+| **Die Vergleichsbasis wurde im Terminal oder in einem anderen Fenster geändert.** | Dieses Fenster hat jetzt dieselbe Vergleichsbasis, oder keine, wenn sie dort entfernt wurde. Ein Formular für einen neuen Snapshot oder einen Zeitplan behält die frühere, bis Sie es verlassen. |
 
 Eine Datei aus der ersten Version von Modelshot lässt sich als Vergleichsbasis festlegen, aber ihre Fragen können nicht erneut gestellt werden. Wählen Sie für einen erneuten Test oder einen Zeitplan einen neueren Snapshot.
 
-Im Terminal legt `modelshot baseline SNAPSHOT` eine Vergleichsbasis fest, `modelshot baseline` zeigt sie an und `modelshot baseline --clear` entfernt sie. Es ist dieselbe Vergleichsbasis wie in der App.
+Im Terminal legt `modelshot baseline SNAPSHOT` eine Vergleichsbasis fest, `modelshot baseline` zeigt sie an und `modelshot baseline --clear` entfernt sie. Es ist dieselbe Vergleichsbasis wie in der App, und ein offenes Fenster übernimmt sie. Wenn Sie dort während eines Durchlaufs im Fenster eine andere festlegen, wird das Ergebnis weiterhin mit dem Snapshot verglichen, den der Durchlauf wiederholt hat.
 
 ### Kennzeichnungen „Simuliert“ und „Unvollständig“
 
@@ -495,7 +496,7 @@ Mehrere Dateien enthalten denselben Snapshot. Die Liste zeigt ihn einmal. Die Za
 
 Die Liste funktioniert weiterhin, lädt aber möglicherweise langsamer. Ihre Snapshots sind nicht betroffen. Siehe [Index neu aufbauen](#rebuild-index).
 
-Wenn Sie Dateien selbst verschoben oder ersetzt haben, wählen Sie **Index neu aufbauen** im Menü **Extras**, um diese Hinweise zu aktualisieren.
+Die Hinweise werden aktualisiert, wenn Sie eine dieser Dateien verschieben, ersetzen oder löschen.
 
 Im Terminal nennt `modelshot history` diese Dateien, und `modelshot recover FILE` speichert die Antworten eines unterbrochenen Durchlaufs.
 
@@ -2451,12 +2452,12 @@ Eine Zeile zeigt den Namen, die Version, die Zahl der Fragen und das Alter der D
 | Bedienelement | Funktion |
 | --- | --- |
 | Eine Zeile | Liest die Datei erneut, prüft sie und [zeigt den Inhalt](#preview-a-benchmark). |
-| **Aktualisieren** | Liest den Ordner erneut. Verwenden Sie die Schaltfläche, nachdem Sie außerhalb der App eine Datei hinzugefügt oder entfernt haben. |
+| **Aktualisieren** | Liest den Ordner sofort erneut. Die Liste übernimmt Änderungen im Ordner auch von selbst, etwa einen Benchmark, den Sie im Terminal herunterladen. |
 | **Marketplace durchsuchen** | Öffnet die [öffentliche Liste](#marketplace-page) der Benchmarks, die andere teilen. |
 
 **Diese Datei kann nicht gelesen werden** steht in einer Zeile, wenn die Datei beschädigt ist oder von Hand geändert wurde. In der Liste erscheint sie dann unter ihrem Dateinamen. Wählen Sie die Zeile, um den Grund zu sehen, und schlagen Sie ihn unter [Benchmark wird nicht akzeptiert](#a-benchmark-is-not-accepted) nach.
 
-Jeder Benchmark ist eine Datei im Ordner `benchmarks` im [Datenordner](#data-folder). Auf der Seite gibt es keine Schaltfläche zum Löschen. Löschen Sie die Datei in diesem Ordner und wählen Sie dann **Aktualisieren**. Eine `.modelshot-pack`-Datei, die Sie in den Ordner kopieren, erscheint ebenso in der Liste.
+Jeder Benchmark ist eine Datei im Ordner `benchmarks` im [Datenordner](#data-folder). Auf der Seite gibt es keine Schaltfläche zum Löschen. Löschen Sie die Datei in diesem Ordner, und der Benchmark verschwindet aus der Liste. Eine `.modelshot-pack`-Datei, die Sie in den Ordner kopieren, erscheint in der Liste.
 
 Jeder Snapshot behält eine eigene Kopie der verwendeten Fragen und Antworten. Sie können einen Benchmark hier also löschen und die damit erstellten Snapshots weiterhin lesen, vergleichen und wiederholen.
 
@@ -3554,10 +3555,9 @@ Im Terminal gibt es nur Strg+C. Damit beenden Sie einen Durchlauf geordnet.
 
 Liest jede Snapshot-Datei erneut und erstellt den Index neu, den die Liste der Snapshots verwendet. Die Snapshots werden dabei nicht verändert.
 
-Bauen Sie ihn neu auf, wenn die Liste nicht zu den Dateien auf dem Datenträger passt:
+Die Liste übernimmt Änderungen im Ordner `snapshots`, solange die App offen ist, auch Snapshots, die ein Befehl in einem Terminal speichert. Bauen Sie den Index in zwei Fällen neu auf:
 
-- Sie haben Dateien im Ordner `snapshots` kopiert, umbenannt, ersetzt oder gelöscht, während die App offen war.
-- Ein Befehl in einem Terminal hat einen Snapshot gespeichert, während die App offen war.
+- Die Liste passt trotzdem nicht zu den Dateien auf dem Datenträger.
 - Die Seite „Snapshots“ zeigt **Index nicht verfügbar. Die lokalen Dateien werden direkt gelesen.** Der Index ist beschädigt oder lässt sich nicht öffnen. Die Liste funktioniert trotzdem, kann aber langsamer laden.
 
 Wählen Sie **Extras** und dann **Index neu aufbauen**. Bei vielen oder großen Dateien kann das eine Weile dauern. Am Ende erscheint eine von zwei Meldungen:
@@ -3565,7 +3565,7 @@ Wählen Sie **Extras** und dann **Index neu aufbauen**. Bei vielen oder großen 
 - **Snapshot-Dateien erneut gelesen und Verlauf neu aufgebaut.** Die Liste ist aktuell.
 - **Snapshot-Dateien erneut gelesen. Der Index konnte nicht geschrieben werden, deshalb werden sie jedes Mal gelesen.** Die Liste stimmt, aber in den [Datenordner](#data-folder) kann nicht geschrieben werden. Prüfen Sie die Zugriffsrechte dieses Ordners und den freien Platz auf dem Datenträger.
 
-Modelshot liest den Ordner auch bei jedem Start und nach jedem Durchlauf, sodass ein Neuaufbau selten nötig ist. In der Liste stehen nur Dateien, die direkt in `snapshots` liegen und deren Name auf `.modelshot` endet.
+Modelshot liest den Ordner auch bei jedem Start und nach jeder Änderung, sodass ein Neuaufbau selten nötig ist. In der Liste stehen nur Dateien, die direkt in `snapshots` liegen und deren Name auf `.modelshot` endet.
 
 Dabei wird jede Datei geprüft. Eine Datei, die die Prüfung nicht besteht, erscheint als **Ungültiger Snapshot** und bleibt, wo sie ist. Derselbe Snapshot unter zwei Namen zählt einmal. Siehe [Unterbrochene, beschädigte und doppelte Dateien](#interrupted-damaged-and-duplicate-files).
 
@@ -3659,7 +3659,7 @@ So ziehen Sie auf einen anderen Computer um oder stellen eine Sicherungskopie wi
 
 1. Installieren Sie Modelshot dort und starten Sie es einmal, damit es den Datenordner gibt. Schließen Sie es dann.
 2. Kopieren Sie Ihre Dateien an dieselben Stellen in diesem Ordner. Ersetzen Sie keine Datei, die Sie noch brauchen.
-3. Starten Sie die App. Die Snapshots erscheinen in der Liste. War die App beim Kopieren offen, wählen Sie **Index neu aufbauen** unter **Extras**.
+3. Starten Sie die App. Die Snapshots erscheinen in der Liste.
 
 Derselbe Snapshot unter zwei Namen zählt einmal. Um eine einzelne Datei zu prüfen, geben Sie diesem Befehl ihren Pfad:
 

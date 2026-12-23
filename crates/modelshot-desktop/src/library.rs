@@ -244,6 +244,7 @@ impl App {
     /// What the library folder holds, read once.
     pub(super) fn saved_benchmarks(&mut self) -> &[Saved] {
         if self.library.saved.is_none() {
+            self.note_library();
             let found = match self.home.benchmarks() {
                 Ok(found) => found,
                 Err(_) => {

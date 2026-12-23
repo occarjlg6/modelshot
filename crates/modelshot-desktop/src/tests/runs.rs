@@ -16,7 +16,7 @@ fn baseline(app: &App) -> Option<&str> {
 }
 
 /// Run the background work until the job is over.
-fn wait(app: &mut App) {
+pub(super) fn wait(app: &mut App) {
     let ctx = Context::default();
     let limit = Instant::now() + Duration::from_secs(60);
     while app.job.is_some() {
@@ -27,7 +27,7 @@ fn wait(app: &mut App) {
 }
 
 /// A run without a worker, and the end of it that the test sends.
-fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
+pub(super) fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
     let (sender, events) = mpsc::channel();
     if scheduled && let Some(timer) = &mut app.timer {
         let due = timer.clock.wait(Instant::now()).unwrap();
@@ -485,7 +485,7 @@ fn a_run_that_cannot_be_saved_leads_to_the_answers_it_kept() {
     app.page = Page::Confirm { schedule: false };
     let events = pretend(&mut app, false);
     let kept = app.home.snapshots().join("capture-1-1.pending");
-    fs::write(&kept, "").unwrap();
+    fs::write(&kept, "the first row").unwrap();
     events
         .send(Event::Done(Err("No space left on device".into())))
         .unwrap();
