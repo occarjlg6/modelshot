@@ -13,7 +13,7 @@ The current development build delivers an offline-first evaluation workflow from
 | M6 · Reporting | Interactive self-contained HTML and structured JSON with configuration changes, charts, side-by-side replay answers, text diffs, assertions and aggregate-only export | Accessibility and very large report testing across browsers |
 | M7 · Advanced evaluation | Generated policies, multi-hop retrieval, rubric-based writing, explicit AI judges, human overrides and a synthetic multi-file Rust repair task | Extend to more domains, larger repositories and independently validated rubrics |
 | M8 · Desktop | Native Rust client sharing capture, evidence, comparisons, review, recovery, scheduling and reports with the CLI | Physical-device usability, first-launch and accessibility review on all three platforms |
-| M9 · Distribution | Native desktop and CLI packaging for four OS/CPU targets, checksums, first-run guide and manual draft staging | Decide licensing and contribution terms, disclosures, supported platforms, signing and publication. No public release yet |
+| M9 · Distribution | Native desktop and CLI packaging for four OS/CPU targets, checksums, first-run guide, manual draft staging and the Apache 2.0 license | Decide disclosures, supported platforms, signing and publication. No public release yet |
 
 ## Review priorities
 
@@ -23,6 +23,6 @@ The [QA review](docs/QA_REVIEW.md) records the disposition of the 0.2.0 audit an
 
 1. Follow the [owner checklist](docs/RELEASE.md#owner-checklist) on personal devices. Include first launch from a downloaded ZIP, keyboard access and reopening a copied snapshot without its index.
 2. Review evidence, statistical interpretation and spending boundaries with real users. Keep default tests synthetic. Review the sandbox with a security specialist before inviting hostile submissions.
-3. Choose distribution terms, verify GitHub private vulnerability reporting and decide whether to distribute previews without verified publisher signatures. Follow [release preparation](docs/RELEASE.md) for any intentional distribution.
+3. Verify GitHub private vulnerability reporting and decide whether to distribute previews without verified publisher signatures. Follow [release preparation](docs/RELEASE.md) for any intentional distribution.
 
 Further benchmark languages, arbitrary agent tool use, cloud sync and unattended background services have no current implementation commitment. Preserve local ownership, inspectability and consent when assessing future features.

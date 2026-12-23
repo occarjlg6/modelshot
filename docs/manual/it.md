@@ -2499,7 +2499,7 @@ Prima di eseguirlo con un modello reale, tieni presente che:
 - Le domande sono pubbliche. Un modello può averle viste durante l’addestramento, quindi un punteggio alto può dipendere dalla memoria.
 - La selezione è piccola e non ufficiale. Non confrontare il punteggio con risultati pubblicati, e non considerarlo una misura delle capacità generali.
 
-Le domande appartengono ai loro autori e sono condivise con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se modifichi una copia o la cedi ad altri, conserva l’autore, la licenza e il testo sulla fonte. Quel testo chiede di tenere le domande fuori dai dati di addestramento.
+Le domande appartengono ai loro autori e sono condivise con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se modifichi una copia o la cedi ad altri, conserva l’autore, la licenza e il testo sulla fonte. Le domande di ragionamento spaziale contengono testo di [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, con [licenza MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Il benchmark non include questa licenza: aggiungi il suo testo alla copia che cedi. Il testo sulla fonte chiede di tenere le domande fuori dai dati di addestramento.
 
 Nel terminale, `modelshot benchmark show example` lo descrive, e `modelshot snapshot --pack example` lo usa.
 
@@ -3480,7 +3480,7 @@ Scegli **Strumenti** in fondo alla barra laterale.
 | **Ricostruisci indice** | Legge di nuovo tutti gli snapshot salvati e ricrea l’elenco. Vedi [Ricostruisci indice](#rebuild-index). |
 | **Sistema**, **Chiaro**, **Scuro** | Impostano i colori. Vedi [Tema](#theme). |
 | **Scorciatoie da tastiera** | Mostra l’elenco delle scorciatoie. Vedi [Scorciatoie da tastiera](#keyboard-shortcuts). |
-| **Informazioni su Modelshot** | Mostra la versione. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
+| **Informazioni su Modelshot** | Mostra la versione, il copyright e la licenza di Modelshot. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
 
 **Esegui esempio offline** non richiede un account, una chiave API né una connessione di rete. I due snapshot hanno 12 domande ciascuno. Il primo contiene solo risposte corrette, il secondo alcune sbagliate, così puoi vedere come appare un calo. Le domande sono sempre le stesse.
 
@@ -3786,7 +3786,7 @@ modelshot history
 | `key`, `models`, `saved` | [Comandi per chiavi e modelli](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Comandi per progettare uno studio](#study-design-commands) |
 
-`modelshot help` e `modelshot --help` elencano tutti i comandi in gruppi, con le variabili e i codici di uscita descritti più avanti. `modelshot snapshot --help` spiega le opzioni di un comando, e `modelshot --version` mostra la versione.
+`modelshot help` e `modelshot --help` elencano tutti i comandi in gruppi, con le variabili e i codici di uscita descritti più avanti. `modelshot snapshot --help` spiega le opzioni di un comando, e `modelshot --version` mostra la versione e la licenza.
 
 Le parole in maiuscolo indicano valori da sostituire. Scrivi i decimali come `0.7` o `0,7`, e i numeri interi come `1000` o `1,000`. Un `\` alla fine di una riga significa che il comando continua nella riga successiva. In PowerShell omettilo, e scrivi l’intero comando su una sola riga.
 

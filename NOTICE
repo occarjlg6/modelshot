@@ -1,0 +1,16 @@
+Modelshot
+Copyright 2026 Jose Lopez Garcia
+
+This product includes questions from BIG-Bench Extra Hard
+(https://github.com/google-deepmind/bbeh), Copyright 2025 Google LLC, under
+the Creative Commons Attribution 4.0 International license
+(https://creativecommons.org/licenses/by/4.0/). Modelshot selected and
+repackaged them. Its rules for their answers are adapted from
+bbeh/evaluate.py of the same project, under the Apache License, Version 2.0.
+
+The spatial questions contain text from SpatialEvalLLM
+(https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro
+Yamada, under the MIT License.
+
+This product includes the Inter typeface (https://github.com/rsms/inter),
+Copyright 2016 The Inter Project Authors, under the SIL Open Font License 1.1.

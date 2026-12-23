@@ -2499,7 +2499,7 @@ Know this before you run it with a real model:
 - The questions are public. A model may have seen them in training, so a high score can be memory.
 - The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
 
-The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. That text asks to keep the questions out of training data.
+The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. The spatial reasoning questions contain text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, under the [MIT License](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). The benchmark does not include that license, so add its text to a copy that you pass on. The text about the source asks to keep the questions out of training data.
 
 In the terminal, `modelshot benchmark show example` describes it, and `modelshot snapshot --pack example` uses it.
 
@@ -3480,7 +3480,7 @@ Choose **Tools** at the bottom of the sidebar.
 | **Rebuild index** | Reads every saved snapshot again and makes a fresh list. See [Rebuild index](#rebuild-index). |
 | **System**, **Light**, **Dark** | Choose the colors. See [Theme](#theme). |
 | **Keyboard shortcuts** | Shows the list of keys. See [Keyboard shortcuts](#keyboard-shortcuts). |
-| **About Modelshot** | Shows the version. **Typeface license** opens the license of the letters on the screen. |
+| **About Modelshot** | Shows the version, the copyright and the license of Modelshot. **Typeface license** opens the license of the letters on the screen. |
 
 **Run offline example** requires no account, API key or network connection. Its two snapshots have 12 questions each. The first has only correct answers, the second has some wrong ones, so you can see what a loss looks like. The questions are the same each time.
 
@@ -3786,7 +3786,7 @@ modelshot history
 | `key`, `models`, `saved` | [Key and model commands](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Study design commands](#study-design-commands) |
 
-`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
+`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version and the license.
 
 Words in capital letters are placeholders for values. Write decimals as `0.7` or `0,7`, and whole numbers as `1000` or `1,000`. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
 

@@ -69,5 +69,8 @@ no evidence about the quality of any real model.
 Your saved files are local and unencrypted. Keep snapshots, full reports,
 credentials and personal paths out of public bug reports. See SECURITY.md.
 
+Modelshot is open source under the Apache License 2.0. See LICENSE and
+NOTICE, and THIRD_PARTY_NOTICES.txt for the software it includes.
+
 For the terminal workflow, run ./modelshot demo from the extracted
 folder (on Windows use .\modelshot.exe demo). See docs/USAGE.md for more.

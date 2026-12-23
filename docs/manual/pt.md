@@ -2499,7 +2499,7 @@ Saiba isto antes de executá-lo com um modelo real:
 - As perguntas são públicas. Um modelo pode tê-las visto no treinamento, por isso uma pontuação alta pode ser resultado de memorização.
 - A seleção é pequena e não oficial. Não compare a pontuação dela com resultados publicados nem a interprete como uma medida de capacidade geral.
 
-As perguntas pertencem aos autores delas e são compartilhadas sob a [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se você mudar ou passar adiante uma cópia, mantenha o autor, a licença e o texto sobre a fonte. Esse texto pede que as perguntas fiquem fora dos dados de treinamento.
+As perguntas pertencem aos autores delas e são compartilhadas sob a [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se você mudar ou passar adiante uma cópia, mantenha o autor, a licença e o texto sobre a fonte. As perguntas de raciocínio espacial contêm texto do [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, sob a [licença MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). O benchmark não inclui essa licença: acrescente o texto dela à cópia que você passar adiante. O texto sobre a fonte pede que as perguntas fiquem fora dos dados de treinamento.
 
 No terminal, `modelshot benchmark show example` descreve este benchmark, e `modelshot snapshot --pack example` o usa.
 
@@ -3480,7 +3480,7 @@ Selecione **Ferramentas** no fim da barra lateral.
 | **Reconstruir índice** | Lê de novo todos os snapshots salvos e cria uma lista nova. Veja [Reconstruir índice](#rebuild-index). |
 | **Sistema**, **Claro**, **Escuro** | Definem as cores. Veja [Tema](#theme). |
 | **Atalhos de teclado** | Mostra a lista de teclas. Veja [Atalhos de teclado](#keyboard-shortcuts). |
-| **Sobre o Modelshot** | Mostra a versão. **Licença da fonte** abre a licença das letras usadas na tela. |
+| **Sobre o Modelshot** | Mostra a versão, os direitos autorais e a licença do Modelshot. **Licença da fonte** abre a licença das letras usadas na tela. |
 
 **Executar exemplo offline** não exige conta, chave de API nem conexão de rede. Os dois snapshots têm 12 perguntas cada um. O primeiro só tem respostas certas, e o segundo tem algumas erradas, para mostrar como é uma perda. As perguntas são sempre as mesmas.
 
@@ -3786,7 +3786,7 @@ modelshot history
 | `key`, `models`, `saved` | [Comandos de chaves e modelos](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Comandos de planejamento de estudos](#study-design-commands) |
 
-`modelshot help` e `modelshot --help` listam todos os comandos em grupos, além das variáveis e dos códigos de saída abaixo. `modelshot snapshot --help` explica as opções de um comando, e `modelshot --version` mostra a versão.
+`modelshot help` e `modelshot --help` listam todos os comandos em grupos, além das variáveis e dos códigos de saída abaixo. `modelshot snapshot --help` explica as opções de um comando, e `modelshot --version` mostra a versão e a licença.
 
 Palavras em letras maiúsculas representam valores. Escreva os decimais como `0.7` ou `0,7`, e os números inteiros como `1000` ou `1,000`. Um `\` no fim de uma linha significa que o comando continua na linha seguinte. No PowerShell, omita-o e escreva o comando inteiro em uma linha.
 

@@ -34,6 +34,11 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(
     version,
+    long_version = concat!(
+        env!("CARGO_PKG_VERSION"),
+        "\nCopyright 2026 Jose Lopez Garcia",
+        "\nOpen source under the Apache License 2.0"
+    ),
     about = "Ask language models questions, grade and save their answers, and see later what changed",
     after_help = "\
 Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.
