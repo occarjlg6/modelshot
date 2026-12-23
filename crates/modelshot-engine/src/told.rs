@@ -32,6 +32,7 @@ pub fn sign(sign: Sign) -> &'static str {
         Sign::Ungraded => "Ungraded",
         Sign::Lost => "Lost its grade",
         Sign::Gained => "Newly graded",
+        Sign::Regraded => note(Note::MethodChanged),
         Sign::Same => "Unchanged score",
     }
 }
@@ -41,6 +42,7 @@ pub fn tallied((of, count): (Sign, usize)) -> String {
     let name = match of {
         Sign::Format => "right content, wrong format",
         Sign::Lost if count > 1 => "lost their grade",
+        Sign::Regraded => "graded in another way",
         of => sign(of),
     };
     format!("{count} {}", name.to_lowercase())
@@ -167,9 +169,15 @@ pub fn comparison(moves: &Moves) -> Finding {
     let quiet = n > 0 && moves.lower + moves.higher == 0;
     let alone = n == 1 && !quiet;
     let left = moves.lost + moves.waiting + moves.regraded;
-    let rest = !alone && (!quiet || left == 0);
+    let rest = !alone && (!quiet || left == 0 && !moves.regraded_copy);
     let rest = rest.then(|| others(moves));
-    let parts: Vec<String> = [rest, waiting, lost, regraded]
+    // What moved is then the work of a grader, and the title is what people
+    // remember.
+    let (title, moved) = match moves.regraded_copy {
+        true => (REGRADED.into(), Some(format!("{title}."))),
+        false => (title, None),
+    };
+    let parts: Vec<String> = [moved, rest, waiting, lost, regraded]
         .into_iter()
         .flatten()
         .collect();
@@ -178,6 +186,8 @@ pub fn comparison(moves: &Moves) -> Finding {
         detail: parts.join(" "),
     }
 }
+
+const REGRADED: &str = "The same answers, graded again";
 
 /// What happened to the questions that the title does not count.
 fn others(moves: &Moves) -> String {
@@ -198,6 +208,11 @@ fn others(moves: &Moves) -> String {
 /// How sure a difference is. The title has no period.
 pub fn certainty(certainty: Certainty) -> Finding {
     let (title, detail) = match certainty {
+        Certainty::SameAnswers => (
+            "No exact test",
+            "Both snapshots hold the same answers, so a test would say nothing about the model."
+                .to_owned(),
+        ),
         Certainty::SeveralAttempts => (
             "No exact test",
             "It needs a single attempt per question, and these runs have several.".to_owned(),
@@ -350,6 +365,7 @@ mod tests {
     #[test]
     fn a_comparison_says_what_moved_and_what_is_left_out() {
         let none = Moves {
+            regraded_copy: false,
             waiting: 0,
             lower: 0,
             higher: 0,
@@ -414,10 +430,28 @@ mod tests {
                 "No comparable Replay scores",
                 "No repeated question was graded the same way in both snapshots. 2 answers were graded in another way and are left out.",
             ),
+            // The model said the same, so what moved must not be the title.
+            (
+                Moves {
+                    regraded_copy: true,
+                    lower: 2,
+                    same: 4,
+                    ..none
+                },
+                "The same answers, graded again",
+                "2 of 6 Replay questions scored lower. The other 4 kept their score.",
+            ),
+            (
+                Moves {
+                    regraded_copy: true,
+                    ..none
+                },
+                "The same answers, graded again",
+                "All 6 comparable questions kept their score.",
+            ),
         ] {
             let told = comparison(&moves);
-            assert_eq!(told.title, title);
-            assert!(told.detail.starts_with(detail), "{}", told.detail);
+            assert_eq!((told.title.as_str(), told.detail.as_str()), (title, detail));
         }
     }
 

@@ -6,7 +6,7 @@ use crate::{
     budget::{Budget, from_generation, from_usage},
     keys, privacy,
 };
-use modelshot_core::study::{MAX_RESPONSE, Model, Provider, Response, Status, Usage};
+use modelshot_core::study::{MAX_IDENTITY, MAX_RESPONSE, Model, Provider, Response, Status, Usage};
 use reqwest::{
     blocking::{Client, RequestBuilder},
     header::HeaderValue,
@@ -207,6 +207,11 @@ impl<'a> ClientSession<'a> {
             return Ok(Response::unavailable(Status::Cancelled));
         }
         let before = self.local_digest();
+        // The server takes up to two seconds for that, and a stop can come
+        // meanwhile. The question itself was not sent yet.
+        if cancelled() {
+            return Ok(Response::unavailable(Status::Cancelled));
+        }
         let start = Instant::now();
         let mut failures = Vec::new();
         loop {
@@ -550,7 +555,9 @@ fn parse_response(model: &Model, v: &Value) -> Response {
             usage.output = u["completion_tokens"].as_u64();
             usage.reasoning = u["completion_tokens_details"]["reasoning_tokens"].as_u64();
             let c = &v["choices"][0];
-            if let Some(refusal) = c["message"]["refusal"].as_str() {
+            let refusal = c["message"]["refusal"].as_str();
+            // Some servers write an empty text where nothing was refused.
+            if let Some(refusal) = refusal.filter(|text| !text.trim().is_empty()) {
                 (Some(refusal.into()), Some("refusal"))
             } else {
                 (
@@ -582,22 +589,29 @@ fn parse_response(model: &Model, v: &Value) -> Response {
     } else {
         (answer, status)
     };
+    // One name that is too long for a record costs neither the answer nor what
+    // is known about its price.
+    let short = |name: Option<&str>| {
+        name.filter(|name| name.len() <= MAX_IDENTITY)
+            .map(str::to_owned)
+    };
     Response {
         status,
         raw: answer,
-        request_id: v[if model.provider == Provider::Gemini {
-            "responseId"
-        } else {
-            "id"
-        }]
-        .as_str()
-        .map(str::to_owned),
-        returned_model: returned.map(str::to_owned),
-        model_version: version.map(str::to_owned),
-        system_fingerprint: v["system_fingerprint"].as_str().map(str::to_owned),
-        serving_provider: v["provider"].as_str().map(str::to_owned),
+        request_id: short(
+            v[if model.provider == Provider::Gemini {
+                "responseId"
+            } else {
+                "id"
+            }]
+            .as_str(),
+        ),
+        returned_model: short(returned),
+        model_version: short(version),
+        system_fingerprint: short(v["system_fingerprint"].as_str()),
+        serving_provider: short(v["provider"].as_str()),
         local_digest: None,
-        finish_reason: reason.map(str::to_owned),
+        finish_reason: short(reason),
         usage,
         latency_ms: None,
         prior_failures: vec![],
@@ -685,6 +699,73 @@ mod tests {
             assert_eq!(r.raw.as_deref(), Some("fragment"));
             assert_eq!(r.status, expected);
         }
+    }
+
+    #[test]
+    fn an_empty_refusal_hides_no_answer() {
+        for provider in [Provider::Compatible, Provider::Openai, Provider::Openrouter] {
+            let model = Model::new(provider, "request".into());
+            let told = |refusal: Value| {
+                let reply = json!({"choices":[{"message":{"content":"42","refusal":refusal},
+                    "finish_reason":"stop"}]});
+                let response = parse_response(&model, &reply);
+                (response.status, response.raw, response.finish_reason)
+            };
+            let answered = (Status::Complete, Some("42".into()), Some("stop".into()));
+            for nothing in [json!(null), json!(""), json!(" \n")] {
+                assert_eq!(told(nothing), answered);
+            }
+            let reason = "I cannot help with that.";
+            let refused = (Status::Refused, Some(reason.into()), Some("refusal".into()));
+            assert_eq!(told(json!(reason)), refused);
+        }
+    }
+
+    #[test]
+    fn a_name_that_is_too_long_costs_neither_the_answer_nor_its_price() {
+        let long = "x".repeat(MAX_IDENTITY + 1);
+        let model = Model::new(Provider::Openrouter, "request".into());
+        let reply = |field: &str| {
+            let mut reply = json!({"id":"gen-1","model":"a/b","system_fingerprint":"fp",
+                "provider":"Host","choices":[{"message":{"content":"42"},"finish_reason":"stop"}],
+                "usage":{"prompt_tokens":10,"completion_tokens":2,"cost":0.25,"is_byok":false}});
+            reply[field] = json!(long);
+            reply.to_string()
+        };
+        for field in ["id", "model", "system_fingerprint", "provider"] {
+            let (origin, worker) = crate::model_list::tests::serve(vec![("200 OK", reply(field))]);
+            let client = client(true, Duration::from_secs(5)).unwrap();
+            let (response, ..) = receive(&model, client.post(origin));
+            worker.join().unwrap();
+            assert_eq!(response.status, Status::Complete, "{field}");
+            assert_eq!(response.raw.as_deref(), Some("42"));
+            assert_eq!(response.usage.input, Some(10));
+            assert!(response.usage.charge.is_some(), "{field}");
+            let kept = [
+                &response.request_id,
+                &response.returned_model,
+                &response.system_fingerprint,
+                &response.serving_provider,
+            ];
+            assert_eq!(kept.iter().filter(|name| name.is_none()).count(), 1);
+        }
+    }
+
+    #[test]
+    fn a_stop_while_the_server_names_its_models_sends_no_question() {
+        let (origin, worker) =
+            crate::model_list::tests::serve(vec![("200 OK", r#"{"models":[]}"#.into())]);
+        let mut model = Model::new(Provider::Ollama, "local".into());
+        model.endpoint = Some(origin);
+        let mut session = ClientSession::with_key(&model, false, None).unwrap();
+        // The stop comes after the look that precedes each question.
+        let looks = std::cell::Cell::new(0);
+        let stopped = || looks.replace(looks.get() + 1) > 0;
+        let response = session.complete("Question", &stopped).unwrap();
+        assert_eq!(response, Response::unavailable(Status::Cancelled));
+        let asked = worker.join().unwrap();
+        assert_eq!(asked.len(), 1);
+        assert!(asked[0].to_lowercase().starts_with("get /api/tags"));
     }
 
     #[test]

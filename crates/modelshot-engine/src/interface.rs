@@ -5,11 +5,8 @@
 //! costs a few clicks, so a value that cannot be read falls back to its default
 //! instead of stopping the application. It never holds a key, a permission or
 //! consent.
-use crate::{
-    Error,
-    storage::{Home, unwritable},
-};
-use modelshot_core::study::{now_ms, read_bounded, write_new};
+use crate::{Error, storage::Home};
+use modelshot_core::study::{now_ms, read_bounded};
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::{fs, path::PathBuf};
 
@@ -171,26 +168,22 @@ impl Home {
     /// may have saved it. The file is replaced in one step. One that could not
     /// be read is put aside first, so nothing a person wrote by hand is lost.
     pub fn save_interface(&self, interface: &Interface, before: &Interface) -> Result<(), Error> {
+        // Two windows that close together save at the same moment.
+        let _lock = self.lock()?;
         let path = self.interface_path();
-        let stamp = format!("{}-{}", std::process::id(), now_ms()?);
         let found = self.read_interface();
         let merged = match &found {
             Some(file) => interface.over(before, file.clone().sane()),
             None => interface.clone(),
         };
         if path.symlink_metadata().is_ok() && found.is_none() {
+            let stamp = format!("{}-{}", std::process::id(), now_ms()?);
             fs::rename(
                 &path,
                 self.0.join(format!("interface-damaged-{stamp}.json")),
             )?;
         }
-        let temp = self.0.join(format!("interface-{stamp}.tmp"));
-        write_new(&temp, &serde_json::to_vec_pretty(&merged)?).map_err(|e| unwritable(&temp, e))?;
-        if let Err(error) = fs::rename(&temp, path) {
-            let _ = fs::remove_file(temp);
-            return Err(error.into());
-        }
-        Ok(())
+        self.replace(&path, &serde_json::to_vec_pretty(&merged)?)
     }
 }
 
@@ -305,6 +298,29 @@ mod tests {
         home.save_interface(&first, &before).unwrap();
         assert_eq!(home.interface().theme, Theme::Light);
         assert_eq!(home.interface().text_size, Some(180));
+
+        // Both close at the same moment, and this takes the folder with it.
+        fs::remove_dir_all(&root).unwrap();
+        let wide = |width| Window {
+            width,
+            height: 700,
+            maximized: false,
+        };
+        for round in 0..50 {
+            let before = home.interface();
+            let mut size = before.clone();
+            size.window = Some(wide(900 + round));
+            let mut list = before.clone();
+            list.answer_list = Some(300 + round);
+            std::thread::scope(|scope| {
+                for mine in [&size, &list] {
+                    scope.spawn(|| home.save_interface(mine, &before).unwrap());
+                }
+            });
+            let read = home.interface();
+            assert_eq!(read.window, size.window);
+            assert_eq!(read.answer_list, list.answer_list);
+        }
         fs::remove_dir_all(root).unwrap();
     }
 }

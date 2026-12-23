@@ -96,6 +96,49 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
 }
 
 #[test]
+fn a_comparison_of_some_attempts_counts_them_and_not_their_questions() {
+    let w = Workspace::new("shared-attempts");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = Plan::new(Default::default(), 42, 2).unwrap();
+    let run = |plan| {
+        let capture = Capture {
+            model: Model::new(Provider::Mock, "regressed".into()),
+            plan,
+            parent_id: None,
+            answers: None,
+        };
+        capture.run(Permissions::default(), |_, _, _| {}).unwrap()
+    };
+    let (before, after) = (run(plan.clone()), run(plan.recheck(9).unwrap()));
+    // Every question still counts, but one answer has no counterpart.
+    let review = Review {
+        reviewer: "Ana".into(),
+        recorded_ms: 1,
+        verdict: Verdict {
+            marks: vec![Mark {
+                pass: true,
+                evidence: "Read by a person.".into(),
+            }],
+        },
+        judge: None,
+    };
+    let after = after.review("replay-001", 1, review).unwrap();
+    let [before, after] = [before, after].map(|r| app.home.save(&r, None).unwrap());
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(before)).unwrap();
+    app.perform(Action::CompareWith(after)).unwrap();
+    let page = visible(&mut app, &ctx);
+    for text in [
+        "on the 11 attempts graded the same way in both runs",
+        "12/12 graded before, 12/12 after",
+        "Every graded answer: ",
+    ] {
+        assert!(page.contains(text), "missing {text:?} in {page}");
+    }
+}
+
+#[test]
 fn a_comparison_without_gaps_keeps_both_scores_plain() {
     let w = Workspace::new("whole-questions");
     let mut app = w.app();

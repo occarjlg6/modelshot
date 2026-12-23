@@ -1144,7 +1144,7 @@ A system prompt goes only to the provider for which you typed it. If you choose 
 
 To keep a system prompt for later runs, include it in a [settings profile](#settings-profiles).
 
-A text that is too long shows **System prompt exceeds 16 KiB.**
+A text that is too long shows **System prompt exceeds 16 KiB.** One that holds what looks like an API key is refused, because the prompt is sent and saved with the snapshot.
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ These lines are for a terminal on Linux or macOS. On Windows, type the long numb
 
 Each program gets its own container without network and without access to your files. It may use one processor, 768 MiB of memory, 15 seconds to compile and 3 seconds to run.
 
-- A program that does not compile, or that stops with an error, gets no points.
+- A program that does not compile, stops with an error or prints more than 16 KiB gets no points.
 - A program that takes too long gets no grade. The answer shows **Sandbox deadline exceeded. No correctness score.**
 - If the box was empty, the program is saved without a grade. The answer shows **Running code was not allowed for this run, so this program was saved and not run.**
-- If Docker was not ready, there is no grade either. The answer shows **No safe sandbox was available, so this program was not run. The diagnostics say what it needs.**
+- If Docker was not ready or failed, there is no grade either. The answer shows **The sandbox was not available or failed, so this program has no score. The diagnostics say why.**
 
-**Tests and diagnostics** below the answer holds the details. If Docker was not ready, it lists what Modelshot needs. For a program that ran, it holds every test. Modelshot then runs the program once more with small inputs, to find a simple example of a mistake. That does not change the score.
+**Tests and diagnostics** below the answer holds the details. If Docker was not ready, it lists what Modelshot needs. For a program that ran, it holds every test. Modelshot then runs the program once more with small inputs, to find a simple example of a mistake. That does not change the score. If the output or the messages are longer than 16 KiB, only their start is saved, and a line says so.
 
 Decide before the run. A program that was saved without running cannot be run later. Only a person can still grade it. See [Review an answer](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ To compare snapshots you already have:
 2. Under **Baseline**, open the list and pick the earlier snapshot. This also pins it as the baseline.
 3. Under **Latest**, pick the later one.
 
-Each list starts with the newest snapshot. A row gives the model, the benchmark and the time, because only two runs of the same questions can be compared. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
+Each list starts with the newest snapshot. A row gives the model, the benchmark and the time, because only two runs of the same questions can be compared. Two snapshots of the same second also show the start of their ID. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
 
 To change either snapshot later, choose the title of the comparison, which has a small arrow beside the model name. Both lists open under it. They close after your choice, or when you click somewhere else.
 
 The folder buttons, **Choose baseline file…** and **Choose latest file…**, open a file from another place. As a baseline it stays pinned only until you close the app.
 
-The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they wait for your [judgment](#review-an-answer), lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
+The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they wait for your [judgment](#review-an-answer), lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both. **The same answers, graded again** means that one snapshot is a regraded or reviewed copy of the other. The model answered only once then, so a different score says nothing about it.
 
 An amber box warns you: **Both selections are the same snapshot.** or **Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.**
 
@@ -1743,7 +1743,7 @@ In a comparison of two complete runs you also see:
 - a sign: an arrow down for lower, an arrow up for higher, an equals sign for no change
 - the earlier score, such as **Was 100.0%**, and a bar from 0 to 100% with a mark at that score. The part that was lost is tinted red, and a gained part is green.
 
-If one of the two runs has gaps, the change itself stands in large type. Below it you read the score before and after, and on how many questions both rest, such as **on the 5 questions graded in both runs**. Every question that only one run has graded is left out. If each run alone has another score, **Every graded answer:** shows it. For the comparison, trust the first pair.
+If one of the two runs has gaps, the change itself stands in large type. Below it you read the score before and after, and on how many questions both rest, such as **on the 5 questions graded in both runs**. If each question was asked several times, the line counts attempts instead. Every answer that only one run has graded is left out. If each run alone has another score, **Every graded answer:** shows it. For the comparison, trust the first pair.
 
 An answer that was graded by another method than before, for example by a person instead of the automatic check, is left out in the same way. If nothing else is missing, the line then ends with **graded the same way in both runs**.
 
@@ -1812,7 +1812,7 @@ The exact test is McNemar's test. It counts the answers that moved between full 
 | **Unlikely if nothing changed** | p is 5% or less, left of the dashed **5% threshold**. |
 | **Inconclusive** | Random variation cannot be ruled out. |
 | **Nothing to test** | No answer moved between full credit and less. |
-| **No exact test** | The questions were asked several times each, or none was graded the same way in both runs. |
+| **No exact test** | The questions were asked several times each, none was graded the same way in both runs, or both snapshots hold the same answers. |
 
 The smallest splits below the threshold are 6 to 0, 8 to 1 and 10 to 2. With six Replay questions, all six must move in the same direction. Use **Standard** or **Thorough** to detect smaller changes.
 
@@ -1844,21 +1844,22 @@ The card is called **Every answer**. Each row is a category, and each column is 
 | **Scored higher** | Solid green, arrow up | More points than in the baseline. |
 | **Lost its grade** | Solid amber, dash | Graded in the baseline, not graded now. |
 | **Newly graded** | Solid gray, plus | Not graded in the baseline, graded now. |
+| **Grading method changed** | Solid gray, two arrows | Graded in both runs, but by another method, such as a rule before and a person now. The two scores are not compared. |
 | **Full credit** | Pale green, check mark | Every point. |
 | **Below full credit** | Pale red, cross | At least one point lost. |
 | **Format-only** | Red outline, lines of text | Right content in the wrong form. It still loses points. |
 | **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. A written answer that waits for your [judgment](#review-an-answer) looks like this too, also if the baseline had a grade. |
 | **Unchanged score** | Gray, equals sign | Stands beside a score, never in the map. |
 
-With many answers the signs shrink and lose their icons. Then a triangle pointing down scored lower, one pointing up scored higher, a filled circle lost its grade and a ring is newly graded. A pale square has full credit, and one with an outline is below it. An outline with a line inside is format-only, and a dashed one is ungraded.
+With many answers the signs shrink and lose their icons. Then a triangle pointing down scored lower, one pointing up scored higher, a filled circle lost its grade, a ring is newly graded and a diamond was graded by another method. A pale square has full credit, and one with an outline is below it. An outline with a line inside is format-only, and a dashed one is ungraded.
 
-The line above the map explains the signs that occur and counts them, for example **2 scored lower** or **2 lost their grade**. Format-only is called **right content, wrong format** there.
+The line above the map explains the signs that occur and counts them, for example **2 scored lower** or **2 lost their grade**. Format-only is called **right content, wrong format** there, and another method **graded in another way**.
 
 Rest the pointer on a sign to read the question ID, the skill and the score. Choose it to read the answer. With the keyboard, press Tab until a sign in the map is outlined, move with the arrow keys and press Enter.
 
 In a comparison:
 
-- A Replay answer with the same score as before has a pale or outlined sign, which shows that score. It still counts as changed if the grading method is another one.
+- A Replay answer with the same score as before has a pale or outlined sign, which shows that score.
 - The Fresh column shows the **latest run** only. A Fresh sign opens under **This snapshot**, because it has no earlier answer.
 - The map counts answers, while the first line of the page counts questions. The numbers differ when questions have several attempts, or when an answer was graded by another method than before.
 
@@ -1940,7 +1941,7 @@ If nothing came back, you read **No response** and the [status](#response-status
 | --- | --- |
 | **Awaiting a human or AI rubric review.** | A written answer needs a [review](#review-an-answer). |
 | **Running code was not allowed for this run, so this program was saved and not run.** | The box for [code execution](#code-execution) was not ticked. |
-| **No safe sandbox was available, so this program was not run. The diagnostics say what it needs.** | The protected place for programs, which needs Docker, was not ready. See [Code execution](#code-execution). |
+| **The sandbox was not available or failed, so this program has no score. The diagnostics say why.** | The protected place for programs, which needs Docker, was not ready or failed. See [Code execution](#code-execution). |
 | **Sandbox deadline exceeded. No correctness score.** | The program took too long. |
 
 Some parts are folded. Choose a line to open it:
@@ -2040,7 +2041,7 @@ What you wrote is not lost by accident. Escape closes the form only while it is 
 
 > Your name and your reasons are saved in the snapshot and appear in full reports.
 
-If something is missing, a message names it: **Enter a reviewer name (up to 256 bytes).**, **Say whether the answer passed criterion 1.** or **Say why for criterion 1 (up to 2048 bytes).** A byte is about one letter.
+If something is missing, a message names it: **Enter a reviewer name (up to 256 bytes).**, **Say whether the answer passed criterion 1.** or **Say why for criterion 1 (up to 2048 bytes).** A byte is about one letter. A name or a reason that looks like an API key is refused, because it would be saved in the snapshot.
 
 A comparison pairs only answers that were graded by the same method. If you review an answer in one snapshot, review the same answer in the other. Snapshots with a review are left out of the [score history](#score-history).
 
@@ -2225,7 +2226,7 @@ It is the main part of the **Analysis** tab in a comparison. **Replay, all** and
 
 A point is red for lower, green for higher and gray for no change. A hollow point has no interval. The usual reasons are too few questions, answers that hardly differ, or Fresh questions that were in both runs. Rest the pointer on a row to read the reason.
 
-The exact test and the interval are explained in [Interpreting score changes](#interpreting-score-changes). In statistics the test is called McNemar's exact test. It counts answers that went from full credit to less, or back. A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
+The exact test and the interval are explained in [Interpreting score changes](#interpreting-score-changes). In statistics the test is called McNemar's exact test. It counts answers that went from full credit to less, or back. A dash means that there is no test. This is so for all of Fresh, for questions that were asked several times and for two snapshots with the same answers.
 
 With several categories, one of them can fall below the 5% threshold by chance. **Holm** is p after a correction for that, which has the name of its author. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
 
@@ -2252,9 +2253,12 @@ Then **Limits of this comparison** lists what applies:
 | **Reversed lineage** | Baseline and latest are in reverse order. Swap them. |
 | **The second run is not a direct child** | The latest was not made as a recheck of exactly this baseline. The questions still match. |
 | **Review history is present** | A person or a judge reviewed an answer in one of the files. Look at those answers. |
+| **Both snapshots hold the same answers** | One is a regraded or reviewed copy of the other. The model answered only once, so there is no test and no interval. |
+| **The AI judge or its settings are not the same** | Another judge, or the same one with other settings, can score the same answer differently. |
+| **Not the same person graded both runs** | Two people can score the same answer differently. The names under **Reviewer name** differ. |
 | **Fresh prompts overlap** | Some new questions were in both runs, so Fresh gets no interval. |
 | **Fresh operation counts differ** | The mix of new questions changed. See [Fresh operations](#fresh-operations). |
-| **Fresh groups with mixed evaluation methods** | Groups graded in different ways were left out. |
+| **Fresh groups with mixed grading methods** | Groups graded in different ways were left out. |
 | **Replay and fresh scores diverged further** | The gap between the two scores grew by 5 points or more. |
 
 The last line uses the word contamination. It means that a model has seen the questions before, for example in training. A growing gap alone does not show that.
@@ -2306,13 +2310,13 @@ A confirmation starts with **Saved report to** and names the file. An existing f
 | Choice | What the file holds |
 | --- | --- |
 | **Full evidence** | Questions, expected answers, responses, settings, cost and reviews. |
-| **Aggregate only** | Scores, coverage, number of answers per status, and the cautions of a comparison. |
+| **Aggregate only** | Scores, coverage, number of answers per status, and for a comparison its cautions and what changed between the runs. |
 
 **Full evidence** is selected at first.
 
 > A full report contains private prompts, responses, settings and review evidence. Read the file yourself before you send it to anyone.
 
-**Aggregate only** leaves out the model, the cost and all texts. For a benchmark from a file it gives only the totals, without the names of its categories. The scores remain, and someone who knows the benchmark may still recognize the run.
+**Aggregate only** leaves out the model, the cost and all texts. Of a changed setting it gives the name and not the values, such as **Changed between the runs: the model, the system prompt.** For a benchmark from a file it gives only the totals, without the names of its categories. The scores remain, and someone who knows the benchmark may still recognize the run.
 
 **Include history** is there with **Full evidence** and is off at first. It adds the scores and dates of earlier complete snapshots with the same benchmark, model and settings, but not their answers. The report draws a chart from them. The box is gray with **There is no history to add yet.** if there are fewer than two such snapshots. Reviewed, regraded, recovered and partial snapshots have no history.
 
@@ -4045,7 +4049,7 @@ If the questions of your own benchmark change, each one has a Replay version and
 | `--diff` | Off | Shows line by line how the two answers to a question differ |
 | `--fresh` | Off | Shows the Fresh answers of the newer snapshot too. They have no earlier answer. |
 | `--threshold N` | 0.05 | The smallest change that you would care about, 0 to 1. The value 0.05 is 5 percentage points. |
-| `--fail-on-regression` | Off | Ends with exit code 1 if any Replay question scored lower, or if none can be compared |
+| `--fail-on-regression` | Off | Ends with exit code 1 if any Replay question scored lower, if none can be compared, or if both snapshots hold the same answers |
 
 `--fail-on-regression` is for scripts. It reacts to one lost answer, which chance alone can cause. It is not proof that the model changed. See [Interpreting score changes](#interpreting-score-changes). A bad result without this option still ends with 0.
 
@@ -4125,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | From the name of the file, or `html` | `html` for reading in a browser, `json` for other programs |
 | `--redact` | Off | Leaves out questions, answers, names and settings |
 | `--with-history` | Off | Adds the scores of earlier comparable snapshots from your list. Not together with `--redact` or `--method`. |
-| `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades. With `ai` and `human` the report leaves out the answers that have no such grade. |
+| `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades. With `ai` and `human` the report leaves out the answers that have no such grade. A comparison still lists an answer that has one in only one of the two runs. |
 | `--out FILE` | See below | The new report, or a folder for it. A name without `.html` or `.json` gets the ending. |
 
 Without `--out`, the report of a snapshot that you named by its file goes beside it. Any other goes to the `exports` folder of your data folder.
@@ -4598,7 +4602,7 @@ These messages appear only in a terminal:
 - **The judge answered, but its verdict could not be kept.** No file took it, and the request can have cost money. **The last answer is lost** says the same of the last answer of a run, and the command behind it saves the answers before that one. **no answer of this run is kept** means that nothing is left to save.
 - **the output could not be written** and a reason, such as a full disk, mean that the text for the screen or for your file was cut off. If the message names a snapshot, that one is saved. If it names none, no snapshot was made.
 - **the snapshot could not be saved in the file you named, so it is in your history** means that no answer is lost. The message names the file.
-- **the run ended early, because the file for its answers took no more** often means a full disk. The answers that had arrived are saved. Make room and take a new snapshot.
+- **the run ended early, because the file for its answers took no more** often means a full disk. The answers that had arrived are saved. Make room and take a new snapshot. If the message says that a snapshot holds up to 64 MiB, use fewer questions or attempts, because the answers are too long for one file.
 - **the snapshot is saved in** a file, **but the file with the answers of its run could not be moved away** means that nothing is missing. Delete the file that ends in `.pending`.
 - **the schedule ended after 1 of 3 runs** and a reason appear when `watch` ends early. The message then names the command that goes on with the runs that are left. Add the other options you gave. If the amount of `--stop-at` is used up, there is no such command.
 
@@ -4739,6 +4743,7 @@ These messages appear only in a terminal:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** has the same cause and remedy as the table above.
 - **cannot compare different snapshot schemas** means that one of the two comes from the first version.
 - **no comparable replay answers. Regression check is inconclusive.** The questions match, but no pair has two grades.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** One is a regraded or reviewed copy of the other. Compare with a snapshot of another run.
 - **observed a lower replay task score.** This is the result you asked for with `--fail-on-regression`, not a defect.
 
 ### A benchmark is not accepted

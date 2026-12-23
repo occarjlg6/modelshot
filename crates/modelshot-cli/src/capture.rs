@@ -1326,8 +1326,8 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result
             percent(group.before),
             percent(group.after)
         )?;
-        if group.usable < group.tasks {
-            write!(out, " on {} of {}", group.usable, group.tasks)?;
+        if !group.complete() {
+            write!(out, " {}", render::basis(group))?;
         }
     }
     write!(

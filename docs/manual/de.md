@@ -1144,7 +1144,7 @@ Ein System-Prompt geht nur an den Anbieter, für den Sie ihn eingegeben haben. W
 
 Um einen System-Prompt für spätere Durchläufe zu speichern, schließen Sie ihn in ein [Einstellungsprofil](#settings-profiles) ein.
 
-Bei einem zu langen Text erscheint **Der System-Prompt überschreitet 16 KiB.**
+Bei einem zu langen Text erscheint **Der System-Prompt überschreitet 16 KiB.** Ein Text, der etwas enthält, das wie ein API-Schlüssel aussieht, wird abgelehnt, weil der Prompt gesendet und mit dem Snapshot gespeichert wird.
 
 | Standard | Zulässig | Mit „Als Standard speichern“ gespeichert | Im Snapshot gespeichert |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Diese Zeilen gelten für ein Terminal unter Linux oder macOS. Unter Windows gebe
 
 Jedes Programm erhält einen eigenen Container ohne Netzwerk und ohne Zugriff auf Ihre Dateien. Es darf einen Prozessor, 768 MiB Arbeitsspeicher, 15 Sekunden zum Kompilieren und 3 Sekunden zum Ausführen verwenden.
 
-- Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte.
+- Ein Programm, das sich nicht kompilieren lässt, mit einem Fehler abbricht oder mehr als 16 KiB ausgibt, erhält keine Punkte.
 - Ein Programm, das zu lange braucht, erhält keine Bewertung. Bei der Antwort steht **Das Zeitlimit der Sandbox wurde überschritten. Kein Score für die Richtigkeit.**
 - War das Kästchen leer, wird das Programm ohne Bewertung gespeichert. Bei der Antwort steht **Das Ausführen von Code war für diesen Durchlauf nicht erlaubt, deshalb wurde dieses Programm gespeichert und nicht ausgeführt.**
-- War Docker nicht bereit, gibt es ebenfalls keine Bewertung. Bei der Antwort steht **Es war keine sichere Sandbox verfügbar, deshalb wurde dieses Programm nicht ausgeführt. Die Diagnose nennt, was dafür nötig ist.**
+- War Docker nicht bereit oder ist fehlgeschlagen, gibt es ebenfalls keine Bewertung. Bei der Antwort steht **Die Sandbox war nicht verfügbar oder ist fehlgeschlagen, deshalb hat dieses Programm keinen Score. Die Diagnose nennt den Grund.**
 
-**Tests und Diagnose** unter der Antwort enthält die Einzelheiten. War Docker nicht bereit, steht dort, was Modelshot braucht. Zu einem ausgeführten Programm stehen dort alle Tests. Modelshot führt das Programm danach noch einmal mit kleinen Eingaben aus, um ein einfaches Beispiel für einen Fehler zu finden. Das ändert den Score nicht.
+**Tests und Diagnose** unter der Antwort enthält die Einzelheiten. War Docker nicht bereit, steht dort, was Modelshot braucht. Zu einem ausgeführten Programm stehen dort alle Tests. Modelshot führt das Programm danach noch einmal mit kleinen Eingaben aus, um ein einfaches Beispiel für einen Fehler zu finden. Das ändert den Score nicht. Sind die Ausgabe oder die Meldungen länger als 16 KiB, wird nur ihr Anfang gespeichert, und eine Zeile weist darauf hin.
 
 Entscheiden Sie sich vor dem Durchlauf. Ein Programm, das ohne Ausführung gespeichert wurde, kann später nicht mehr ausgeführt werden. Bewerten kann es dann nur noch eine Person. Siehe [Antwort beurteilen](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ So vergleichen Sie bereits vorhandene Snapshots:
 2. Öffnen Sie die Liste unter **Vergleichsbasis** und wählen Sie den früheren Snapshot. Damit wird er auch als Vergleichsbasis festgelegt.
 3. Wählen Sie unter **Aktuell** den späteren.
 
-Jede Liste beginnt mit dem neuesten Snapshot. Eine Zeile nennt das Modell, den Benchmark und den Zeitpunkt, denn nur zwei Durchläufe mit denselben Fragen lassen sich vergleichen. Solange nichts ausgewählt ist, steht in einem Feld **Gespeicherten Snapshot auswählen**. Eine leere Liste zeigt **Noch keine gespeicherten Snapshots.** Sobald es eine Vergleichsbasis gibt, öffnet das Symbol **Mit der Basis vergleichen** in jeder anderen Zeile der Seite „Snapshots“ den Vergleich sofort.
+Jede Liste beginnt mit dem neuesten Snapshot. Eine Zeile nennt das Modell, den Benchmark und den Zeitpunkt, denn nur zwei Durchläufe mit denselben Fragen lassen sich vergleichen. Bei zwei Snapshots aus derselben Sekunde steht außerdem der Anfang der ID. Solange nichts ausgewählt ist, steht in einem Feld **Gespeicherten Snapshot auswählen**. Eine leere Liste zeigt **Noch keine gespeicherten Snapshots.** Sobald es eine Vergleichsbasis gibt, öffnet das Symbol **Mit der Basis vergleichen** in jeder anderen Zeile der Seite „Snapshots“ den Vergleich sofort.
 
 Um später einen der beiden Snapshots zu ändern, wählen Sie den Titel des Vergleichs. Er hat neben dem Namen des Modells einen kleinen Pfeil. Beide Listen öffnen sich darunter. Sie schließen sich nach Ihrer Auswahl oder wenn Sie an eine andere Stelle klicken.
 
 Die Schaltflächen mit dem Ordner, **Datei für die Basis auswählen…** und **Datei für den aktuellen Snapshot auswählen…**, öffnen eine Datei aus einem anderen Ordner. Als Vergleichsbasis bleibt sie nur festgelegt, bis Sie die App schließen.
 
-Die erste Zeile des Vergleichs zählt die wiederholten Fragen, zum Beispiel **Bei 2 von 6 wiederholten Fragen ist der Score gesunken**. Ist der Score bei mindestens einer Frage gesunken, nennt die Zeile diese Fragen, auch wenn er bei anderen gestiegen ist. Die nächste Zeile nennt die übrigen. Dort steht auch, wie viele Antworten nicht berücksichtigt werden, weil sie auf Ihr [Urteil](#review-an-answer) warten, nicht mehr bewertet sind oder auf andere Weise bewertet wurden als vorher. Die Schaltfläche öffnet die geänderten Antworten. **Keine vergleichbaren Scores für wiederholte Fragen** heißt, dass keine wiederholte Frage in beiden auf dieselbe Weise bewertet wurde.
+Die erste Zeile des Vergleichs zählt die wiederholten Fragen, zum Beispiel **Bei 2 von 6 wiederholten Fragen ist der Score gesunken**. Ist der Score bei mindestens einer Frage gesunken, nennt die Zeile diese Fragen, auch wenn er bei anderen gestiegen ist. Die nächste Zeile nennt die übrigen. Dort steht auch, wie viele Antworten nicht berücksichtigt werden, weil sie auf Ihr [Urteil](#review-an-answer) warten, nicht mehr bewertet sind oder auf andere Weise bewertet wurden als vorher. Die Schaltfläche öffnet die geänderten Antworten. **Keine vergleichbaren Scores für wiederholte Fragen** heißt, dass keine wiederholte Frage in beiden auf dieselbe Weise bewertet wurde. **Dieselben Antworten, neu bewertet** heißt, dass der eine Snapshot eine neu bewertete oder beurteilte Kopie des anderen ist. Das Modell hat dann nur einmal geantwortet, und ein anderer Score sagt nichts über das Modell aus.
 
 Ein gelbes Feld warnt Sie: **Sie haben zweimal denselben Snapshot ausgewählt.** oder **Nicht alle Antworten sind bewertet. Scores und Änderungen beruhen nur auf dem, was in beiden Durchläufen bewertet wurde. Fehlende Antworten können sie verzerren.**
 
@@ -1743,7 +1743,7 @@ Ein Vergleich zweier vollständiger Durchläufe zeigt außerdem:
 - ein Symbol: ein Pfeil nach unten für niedriger, ein Pfeil nach oben für höher, ein Gleichheitszeichen für unverändert
 - den früheren Score, etwa **Vorher 100,0 %**, und einen Balken von 0 bis 100 % mit einer Markierung bei diesem Score. Der verlorene Teil ist rot getönt, ein gewonnener grün.
 
-Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Fragen, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
+Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Wurde jede Frage mehrmals gestellt, zählt die Zeile die Versuche. Antworten, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
 
 Eine Antwort, die nach einer anderen Methode bewertet wurde als vorher, zum Beispiel von einer Person statt von der automatischen Prüfung, wird ebenfalls nicht berücksichtigt. Fehlt sonst nichts, endet die Zeile mit **in beiden Durchläufen auf dieselbe Weise bewertet sind**.
 
@@ -1812,7 +1812,7 @@ Der exakte Test ist der McNemar-Test. Er zählt die Antworten, die zwischen voll
 | **Unwahrscheinlich, falls sich nichts geändert hat** | p beträgt 5 % oder weniger und liegt links von der gestrichelten **5-%-Schwelle**. |
 | **Nicht eindeutig** | Zufällige Schwankungen lassen sich nicht ausschließen. |
 | **Nichts zu testen** | Keine Antwort hat zwischen voller Punktzahl und weniger gewechselt. |
-| **Kein exakter Test** | Die Fragen wurden jeweils mehrmals gestellt, oder keine wurde in beiden Durchläufen auf dieselbe Weise bewertet. |
+| **Kein exakter Test** | Die Fragen wurden jeweils mehrmals gestellt, keine wurde in beiden Durchläufen auf dieselbe Weise bewertet, oder beide Snapshots enthalten dieselben Antworten. |
 
 Die kleinsten Aufteilungen unter der Schwelle sind 6 zu 0, 8 zu 1 und 10 zu 2. Bei sechs wiederholten Fragen müssen also alle sechs in dieselbe Richtung wechseln. Verwenden Sie **Normal** oder **Gründlich**, um kleinere Änderungen zu erkennen.
 
@@ -1844,21 +1844,22 @@ Der Bereich heißt **Alle Antworten**. Jede Zeile ist eine Kategorie, und die Sp
 | **Score gestiegen** | Voll grün, Pfeil nach oben | Mehr Punkte als in der Vergleichsbasis. |
 | **Nicht mehr bewertet** | Voll gelb, Strich | In der Vergleichsbasis bewertet, jetzt nicht. |
 | **Jetzt bewertet** | Voll grau, Plus | In der Vergleichsbasis nicht bewertet, jetzt bewertet. |
+| **Bewertungsart geändert** | Voll grau, zwei Pfeile | In beiden Durchläufen bewertet, aber mit einer anderen Bewertungsart, zum Beispiel vorher durch eine Regel und jetzt durch eine Person. Die beiden Scores werden nicht verglichen. |
 | **Volle Punktzahl** | Blassgrün, Häkchen | Alle Punkte. |
 | **Nicht alle Punkte** | Blassrot, Kreuz | Mindestens ein Punkt verloren. |
 | **Nur Formatfehler** | Roter Umriss, Textzeilen | Richtiger Inhalt im falschen Format. Die Antwort verliert trotzdem Punkte. |
 | **Nicht bewertet** | Gestrichelter gelber Umriss, Strich | Kein Score. Die Antwort zählt nicht als falsch. Eine Freitextantwort, die auf Ihr [Urteil](#review-an-answer) wartet, sieht ebenso aus, auch wenn sie in der Vergleichsbasis bewertet war. |
 | **Score unverändert** | Grau, Gleichheitszeichen | Steht neben einem Score, nie im Raster. |
 
-Bei vielen Antworten werden die Symbole kleiner und einfacher. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
+Bei vielen Antworten werden die Symbole kleiner und einfacher. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet, und eine Raute ist auf andere Weise bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
 
-Die Zeile über dem Raster erklärt die vorkommenden Symbole und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**.
+Die Zeile über dem Raster erklärt die vorkommenden Symbole und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**, eine andere Bewertungsart **auf andere Weise bewertet**.
 
 Zeigen Sie mit der Maus auf ein Symbol, um die ID der Frage, die Fähigkeit und den Score zu sehen. Wählen Sie es, um die Antwort zu lesen. Mit der Tastatur drücken Sie Tab, bis ein Symbol im Raster umrandet ist, bewegen sich mit den Pfeiltasten und drücken die Eingabetaste.
 
 In einem Vergleich:
 
-- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Symbol oder eines mit Umriss, das diesen Score zeigt. Sie zählt trotzdem als geändert, wenn die Bewertungsart eine andere ist.
+- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Symbol oder eines mit Umriss, das diesen Score zeigt.
 - Die Spalte für neue Fragen trägt den Hinweis **aktueller Snapshot** und zeigt nur diesen. Ein Symbol für eine neue Frage öffnet sich unter **Dieser Snapshot**, weil es dazu keine frühere Antwort gibt.
 - Das Raster zählt Antworten, die erste Zeile der Seite dagegen Fragen. Die Zahlen weichen voneinander ab, wenn Fragen mehrere Versuche haben oder eine Antwort nach einer anderen Methode bewertet wurde als vorher.
 
@@ -1940,7 +1941,7 @@ Ist nichts eingetroffen, stehen dort **Keine Antwort** und der [Status](#respons
 | --- | --- |
 | **Wartet auf eine Beurteilung nach Kriterien durch eine Person oder eine KI.** | Eine Freitextantwort braucht eine [Beurteilung](#review-an-answer). |
 | **Das Ausführen von Code war für diesen Durchlauf nicht erlaubt, deshalb wurde dieses Programm gespeichert und nicht ausgeführt.** | Das Häkchen für die [Codeausführung](#code-execution) war nicht gesetzt. |
-| **Es war keine sichere Sandbox verfügbar, deshalb wurde dieses Programm nicht ausgeführt. Die Diagnose nennt, was dafür nötig ist.** | Die geschützte Umgebung für Programme, die Docker erfordert, war nicht bereit. Siehe [Codeausführung](#code-execution). |
+| **Die Sandbox war nicht verfügbar oder ist fehlgeschlagen, deshalb hat dieses Programm keinen Score. Die Diagnose nennt den Grund.** | Die geschützte Umgebung für Programme, die Docker erfordert, war nicht bereit oder ist fehlgeschlagen. Siehe [Codeausführung](#code-execution). |
 | **Das Zeitlimit der Sandbox wurde überschritten. Kein Score für die Richtigkeit.** | Das Programm hat zu lange gebraucht. |
 
 Einige Teile sind eingeklappt. Wählen Sie eine Zeile, um sie zu öffnen:
@@ -2040,7 +2041,7 @@ Ihr Text geht nicht versehentlich verloren. Esc schließt das Formular nur, sola
 
 > Ihr Name und Ihre Begründungen werden im Snapshot gespeichert und erscheinen in Berichten mit allen Inhalten.
 
-Fehlt eine Angabe, nennt eine Meldung sie: **Geben Sie unter „Beurteilt von“ einen Namen ein (höchstens 256 Byte).**, **Geben Sie an, ob die Antwort Kriterium 1 erfüllt.** oder **Geben Sie für Kriterium 1 eine Begründung an (höchstens 2048 Byte).** Ein Byte entspricht etwa einem Zeichen.
+Fehlt eine Angabe, nennt eine Meldung sie: **Geben Sie unter „Beurteilt von“ einen Namen ein (höchstens 256 Byte).**, **Geben Sie an, ob die Antwort Kriterium 1 erfüllt.** oder **Geben Sie für Kriterium 1 eine Begründung an (höchstens 2048 Byte).** Ein Byte entspricht etwa einem Zeichen. Ein Name oder eine Begründung, die wie ein API-Schlüssel aussieht, wird abgelehnt, weil der Text im Snapshot gespeichert würde.
 
 Ein Vergleich ordnet einander nur Antworten zu, die nach derselben Methode bewertet wurden. Wenn Sie eine Antwort in einem Snapshot beurteilen, beurteilen Sie dieselbe Antwort auch im anderen. Snapshots mit einer Beurteilung erscheinen nicht im [Score-Verlauf](#score-history).
 
@@ -2225,7 +2226,7 @@ Dies ist der Hauptteil des Tabs **Analyse** in einem Vergleich. **Wiederholt, al
 
 Ein Punkt ist rot für niedriger, grün für höher und grau für keine Änderung. Ein hohler Punkt hat kein Intervall. Die üblichen Gründe sind zu wenige Fragen, Antworten, die sich kaum unterscheiden, oder neue Fragen, die in beiden Durchläufen vorkamen. Zeigen Sie mit der Maus auf eine Zeile, um den Grund zu lesen.
 
-Den exakten Test und das Intervall erklärt [Aussagekraft des Vergleichs](#interpreting-score-changes). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen und für mehrmals gestellte Fragen.
+Den exakten Test und das Intervall erklärt [Aussagekraft des Vergleichs](#interpreting-score-changes). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen, für mehrmals gestellte Fragen und für zwei Snapshots mit denselben Antworten.
 
 Bei mehreren Kategorien kann eine davon durch Zufall unter die 5-%-Schwelle fallen. **Holm** ist p nach einer Korrektur dafür, die nach ihrem Autor benannt ist. Der Wert ist nie kleiner als p. Bei einer Kategorie gilt **Holm**. Bei **Wiederholt, alle** gilt p.
 
@@ -2252,6 +2253,9 @@ Danach listet **Grenzen dieses Vergleichs** auf, was zutrifft:
 | **Umgekehrte Abfolge** | Vergleichsbasis und aktueller Snapshot sind vertauscht. Tauschen Sie sie. |
 | **Der zweite Durchlauf ist nicht direkt aus dem ersten entstanden** | Der aktuelle Snapshot ist kein erneuter Test genau dieser Vergleichsbasis. Die Fragen stimmen trotzdem überein. |
 | **Es gibt frühere Beurteilungen** | Eine Person oder ein Judge-Modell hat in einer der Dateien eine Antwort beurteilt. Sehen Sie sich diese Antworten an. |
+| **Beide Snapshots enthalten dieselben Antworten** | Der eine ist eine neu bewertete oder beurteilte Kopie des anderen. Das Modell hat nur einmal geantwortet, deshalb gibt es weder Test noch Intervall. |
+| **Das Judge-Modell oder seine Einstellungen sind nicht in beiden Durchläufen gleich** | Ein anderes Judge-Modell oder dasselbe mit anderen Einstellungen kann dieselbe Antwort anders bewerten. |
+| **Die beiden Durchläufe wurden nicht von derselben Person beurteilt** | Zwei Personen können dieselbe Antwort unterschiedlich bewerten. Die Namen unter **Beurteilt von** sind verschieden. |
 | **Die Prompts der neuen Fragen überschneiden sich** | Einige neue Fragen kamen in beiden Durchläufen vor, deshalb gibt es für neue Fragen kein Intervall. |
 | **Die Zahl der Operationen in den neuen Fragen unterscheidet sich** | Die Mischung der neuen Fragen hat sich geändert. Siehe [Operationen der neuen Fragen](#fresh-operations). |
 | **Gruppen neuer Fragen mit gemischten Bewertungsarten** | Auf verschiedene Weise bewertete Gruppen wurden nicht berücksichtigt. |
@@ -2306,13 +2310,13 @@ Eine Bestätigung beginnt mit **Bericht gespeichert unter** und nennt die Datei.
 | Auswahl | Was die Datei enthält |
 | --- | --- |
 | **Alle Inhalte** | Fragen, erwartete Antworten, Antworten des Modells, Einstellungen, Kosten und Beurteilungen. |
-| **Nur Gesamtwerte** | Scores, den Anteil bewerteter Antworten, die Zahl der Antworten pro Status und die Einschränkungen eines Vergleichs. |
+| **Nur Gesamtwerte** | Scores, den Anteil bewerteter Antworten, die Zahl der Antworten pro Status, bei einem Vergleich auch die Einschränkungen und was sich zwischen den Durchläufen geändert hat. |
 
 Anfangs ist **Alle Inhalte** ausgewählt.
 
 > Ein Bericht mit allen Inhalten enthält private Prompts, Antworten, Einstellungen und die Begründungen der Beurteilungen. Lesen Sie die Datei selbst, bevor Sie sie weitergeben.
 
-**Nur Gesamtwerte** lässt das Modell, die Kosten und alle Texte weg. Bei einem Benchmark aus einer Datei stehen dort nur die Gesamtwerte, ohne die Namen seiner Kategorien. Die Scores bleiben, und wer den Benchmark kennt, kann den Durchlauf möglicherweise trotzdem erkennen.
+**Nur Gesamtwerte** lässt das Modell, die Kosten und alle Texte weg. Von einer geänderten Einstellung nennt der Bericht den Namen und nicht die Werte, zum Beispiel **Changed between the runs: the model, the system prompt.** Bei einem Benchmark aus einer Datei stehen dort nur die Gesamtwerte, ohne die Namen seiner Kategorien. Die Scores bleiben, und wer den Benchmark kennt, kann den Durchlauf möglicherweise trotzdem erkennen.
 
 **Verlauf einschließen** gibt es bei **Alle Inhalte** und ist anfangs ausgeschaltet. Damit kommen die Scores und Daten früherer vollständiger Snapshots mit demselben Benchmark, demselben Modell und denselben Einstellungen hinzu, aber nicht deren Antworten. Der Bericht zeichnet daraus ein Diagramm. Gibt es weniger als zwei solche Snapshots, ist das Kästchen grau, mit **Es gibt noch keinen Verlauf.** Beurteilte, neu bewertete, wiederhergestellte und unvollständige Snapshots haben keinen Verlauf.
 
@@ -4045,7 +4049,7 @@ Wenn die Fragen Ihres eigenen Benchmarks wechseln, hat jede eine wiederholte und
 | `--diff` | Aus | Zeigt Zeile für Zeile, wie sich die beiden Antworten auf eine Frage unterscheiden |
 | `--fresh` | Aus | Zeigt auch die Antworten des neueren Snapshots auf die neuen Fragen. Zu ihnen gibt es keine frühere Antwort. |
 | `--threshold N` | 0.05 | Die kleinste Änderung, die für Sie wichtig wäre, 0 bis 1. Der Wert 0.05 entspricht 5 Prozentpunkten. |
-| `--fail-on-regression` | Aus | Endet mit dem Exit-Code 1, wenn der Score irgendeiner wiederholten Frage gesunken ist oder wenn keine verglichen werden kann |
+| `--fail-on-regression` | Aus | Endet mit dem Exit-Code 1, wenn der Score irgendeiner wiederholten Frage gesunken ist, wenn keine verglichen werden kann oder wenn beide Snapshots dieselben Antworten enthalten |
 
 `--fail-on-regression` ist für Skripte. Die Option reagiert schon auf eine einzige verlorene Antwort, und die kann allein durch Zufall entstehen. Ein Beweis, dass sich das Modell geändert hat, ist das nicht. Siehe [Aussagekraft des Vergleichs](#interpreting-score-changes). Ohne diese Option endet auch ein schlechtes Ergebnis mit 0.
 
@@ -4125,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Aus dem Namen der Datei, sonst `html` | `html` zum Lesen in einem Browser, `json` für andere Programme |
 | `--redact` | Aus | Lässt Fragen, Antworten, Namen und Einstellungen weg |
 | `--with-history` | Aus | Fügt die Scores früherer vergleichbarer Snapshots aus Ihrer Liste hinzu. Nicht zusammen mit `--redact` oder `--method`. |
-| `--method NAME` | Neueste gültige Bewertung | Verwendet nur Bewertungen der Art `deterministic`, `ai` oder `human`. Bei `ai` und `human` lässt der Bericht die Antworten weg, die keine solche Bewertung haben. |
+| `--method NAME` | Neueste gültige Bewertung | Verwendet nur Bewertungen der Art `deterministic`, `ai` oder `human`. Bei `ai` und `human` lässt der Bericht die Antworten weg, die keine solche Bewertung haben. Ein Vergleich führt eine Antwort trotzdem auf, wenn sie nur in einem der beiden Durchläufe eine hat. |
 | `--out FILE` | Siehe unten | Der neue Bericht oder ein Ordner dafür. Ein Name ohne `.html` oder `.json` erhält die Endung. |
 
 Ohne `--out` kommt der Bericht eines Snapshots, den Sie mit seiner Datei angegeben haben, neben diese Datei. Jeder andere kommt in den Ordner `exports` Ihres Datenordners.
@@ -4598,7 +4602,7 @@ Diese Meldungen erscheinen nur in einem Terminal, auf Englisch:
 - **The judge answered, but its verdict could not be kept.** Keine Datei konnte das Urteil des Judge-Modells aufnehmen, und die Anfrage kann Geld gekostet haben. **The last answer is lost** bedeutet dasselbe für die letzte Antwort eines Durchlaufs, und der Befehl dahinter speichert die Antworten davor. **no answer of this run is kept** heißt, dass nichts mehr zu speichern ist.
 - **the output could not be written** und ein Grund, etwa ein voller Datenträger, heißen, dass der Text für den Bildschirm oder für Ihre Datei abgeschnitten wurde. Nennt die Meldung einen Snapshot, ist dieser gespeichert. Nennt sie keinen, ist kein Snapshot entstanden.
 - **the snapshot could not be saved in the file you named, so it is in your history** heißt, dass keine Antwort verloren ist. Der Snapshot liegt in Ihrem Verlauf, und die Meldung nennt die Datei.
-- **the run ended early, because the file for its answers took no more** heißt oft, dass der Datenträger voll ist. Die Antworten, die eingetroffen waren, sind gespeichert. Schaffen Sie Platz und erstellen Sie einen neuen Snapshot.
+- **the run ended early, because the file for its answers took no more** heißt oft, dass der Datenträger voll ist. Die Antworten, die eingetroffen waren, sind gespeichert. Schaffen Sie Platz und erstellen Sie einen neuen Snapshot. Nennt die Meldung die Grenze von 64 MiB für einen Snapshot, verwenden Sie weniger Fragen oder Versuche, denn die Antworten sind zu lang für eine Datei.
 - **the snapshot is saved in** eine Datei, **but the file with the answers of its run could not be moved away** heißt, dass nichts fehlt. Löschen Sie die Datei, die auf `.pending` endet.
 - **the schedule ended after 1 of 3 runs** und ein Grund erscheinen, wenn `watch` vorzeitig endet. Die Meldung nennt dann den Befehl, der mit den übrigen Durchläufen weitermacht. Fügen Sie die anderen Optionen hinzu, die Sie angegeben hatten. Ist der Betrag von `--stop-at` aufgebraucht, gibt es keinen solchen Befehl.
 
@@ -4739,6 +4743,7 @@ Diese Meldungen erscheinen nur in einem Terminal, auf Englisch:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** hat dieselbe Ursache und dieselbe Lösung wie bei der Tabelle oben.
 - **cannot compare different snapshot schemas** heißt, dass einer der beiden aus der ersten Version stammt.
 - **no comparable replay answers. Regression check is inconclusive.** Die Fragen passen zusammen, aber kein Paar hat zwei Bewertungen. Die Prüfung lässt deshalb keine Aussage zu.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Der eine ist eine neu bewertete oder beurteilte Kopie des anderen. Vergleichen Sie mit einem Snapshot aus einem anderen Durchlauf.
 - **observed a lower replay task score.** Der Score einer wiederholten Frage ist gesunken. Das ist das Ergebnis, das Sie mit `--fail-on-regression` verlangt haben, und kein Defekt.
 
 ### Benchmark wird nicht akzeptiert

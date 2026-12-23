@@ -1144,7 +1144,7 @@ Un prompt di sistema viene inviato solo al provider per cui l’hai scritto. Se 
 
 Per conservare un prompt di sistema per esecuzioni successive, includilo in un [profilo di impostazioni](#settings-profiles).
 
-Un testo troppo lungo mostra **Il prompt di sistema supera 16 KiB.**
+Un testo troppo lungo mostra **Il prompt di sistema supera 16 KiB.** Un testo che contiene quella che sembra una chiave API viene rifiutato, perché il prompt viene inviato e salvato con lo snapshot.
 
 | Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Queste righe valgono per un terminale in Linux o macOS. In Windows, scrivi il di
 
 Ogni programma ha il proprio container, senza rete e senza accesso ai tuoi file. Può usare un processore, 768 MiB di memoria, 15 secondi per la compilazione e 3 secondi per l’esecuzione.
 
-- Un programma che non si compila, o che termina con un errore, non ottiene punti.
+- Un programma che non si compila, che termina con un errore o che stampa più di 16 KiB non ottiene punti.
 - Un programma che supera il tempo massimo non riceve una valutazione. La risposta mostra **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.**
 - Se la casella era vuota, il programma viene salvato senza una valutazione. La risposta mostra **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.**
-- Se Docker non era pronto, manca ugualmente una valutazione. La risposta mostra **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.**
+- Se Docker non era pronto o ha avuto un errore, manca ugualmente una valutazione. La risposta mostra **La sandbox non era disponibile o ha avuto un errore, quindi questo programma non ha un punteggio. La diagnostica indica il motivo.**
 
-**Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca i requisiti mancanti. Per un programma eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio.
+**Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca i requisiti mancanti. Per un programma eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio. Se l’output o i messaggi superano 16 KiB, viene salvato solo l’inizio, e una riga lo indica.
 
 Decidi prima dell’esecuzione. Un programma salvato senza essere stato eseguito non si può eseguire in seguito. Può ancora valutarlo solo una persona. Vedi [Valuta una risposta](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ Per confrontare due snapshot già salvati:
 2. In **Riferimento**, apri l’elenco e scegli lo snapshot precedente. Questo lo imposta anche come riferimento.
 3. In **Ultimo**, scegli quello più recente.
 
-Ogni elenco comincia dallo snapshot più recente. Una riga indica il modello, il benchmark e l’ora, perché si possono confrontare solo due esecuzioni con le stesse domande. Un campo dice **Seleziona uno snapshot salvato** finché non è scelto nulla, e un elenco vuoto dice **Ancora nessuno snapshot salvato.** Quando è impostato un riferimento, il simbolo **Confronta con il riferimento** in qualsiasi altra riga della pagina Snapshot apre subito il confronto.
+Ogni elenco comincia dallo snapshot più recente. Una riga indica il modello, il benchmark e l’ora, perché si possono confrontare solo due esecuzioni con le stesse domande. Due snapshot dello stesso secondo mostrano anche l’inizio dell’ID. Un campo dice **Seleziona uno snapshot salvato** finché non è scelto nulla, e un elenco vuoto dice **Ancora nessuno snapshot salvato.** Quando è impostato un riferimento, il simbolo **Confronta con il riferimento** in qualsiasi altra riga della pagina Snapshot apre subito il confronto.
 
 Per cambiare in seguito uno dei due snapshot, scegli il titolo del confronto, che ha una piccola freccia accanto al nome del modello. I due elenchi si aprono sotto il titolo e si chiudono dopo la scelta, o quando fai clic altrove.
 
 I pulsanti con la cartella, **Scegli file del riferimento…** e **Scegli file dell’ultimo snapshot…**, aprono un file che si trova altrove. Un file scelto come riferimento resta impostato solo finché non chiudi l’app.
 
-La prima riga del confronto conta le domande ripetute, per esempio **2 domande ripetute su 6 hanno un punteggio più basso**. Se almeno una domanda ha un punteggio più basso, questa riga indica quelle, anche quando altre hanno un punteggio più alto. La riga successiva riporta il resto. Indica anche quante risposte sono escluse, perché attendono il tuo [giudizio](#review-an-answer), hanno perso la valutazione o sono state valutate in modo diverso da prima. Il pulsante apre le risposte cambiate. **Nessun punteggio confrontabile per le domande ripetute** significa che nessuna domanda ripetuta è stata valutata allo stesso modo in entrambi gli snapshot.
+La prima riga del confronto conta le domande ripetute, per esempio **2 domande ripetute su 6 hanno un punteggio più basso**. Se almeno una domanda ha un punteggio più basso, questa riga indica quelle, anche quando altre hanno un punteggio più alto. La riga successiva riporta il resto. Indica anche quante risposte sono escluse, perché attendono il tuo [giudizio](#review-an-answer), hanno perso la valutazione o sono state valutate in modo diverso da prima. Il pulsante apre le risposte cambiate. **Nessun punteggio confrontabile per le domande ripetute** significa che nessuna domanda ripetuta è stata valutata allo stesso modo in entrambi gli snapshot. **Le stesse risposte, valutate di nuovo** significa che uno snapshot è una copia dell’altro, rivalutata offline, da una persona o da un giudice. In quel caso il modello ha risposto una volta sola, quindi un punteggio diverso non dice nulla sul modello.
 
 Un riquadro ambra segnala: **Le due selezioni corrispondono allo stesso snapshot.** oppure **Valutazione incompleta. Punteggi e variazioni si basano solo sulle risposte valutate in entrambe le esecuzioni. Le risposte mancanti possono falsarli.**
 
@@ -1743,7 +1743,7 @@ Un confronto tra due esecuzioni complete mostra anche:
 - un simbolo: una freccia in basso per un punteggio più basso, una freccia in alto per uno più alto, un segno di uguale se è invariato
 - il punteggio precedente, per esempio **Prima: 100,0%**, e una barra da 0 a 100% con un segno in quel punto. La parte persa è colorata di rosso, quella guadagnata di verde.
 
-Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Ogni domanda valutata in una sola delle due resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
+Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Se ogni domanda è stata posta più volte, la riga conta le prove. Ogni risposta valutata in una sola delle due esecuzioni resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
 
 Allo stesso modo resta esclusa una risposta valutata con un metodo diverso da prima, per esempio da una persona invece che dal controllo automatico. Se non manca nient’altro, la riga termina allora con **valutate allo stesso modo in entrambe le esecuzioni**.
 
@@ -1812,7 +1812,7 @@ Il test esatto è il test di McNemar. Conta le risposte passate dal punteggio pi
 | **Improbabile se nulla è cambiato** | p è pari o inferiore al 5%, a sinistra della linea tratteggiata **Soglia del 5%**. |
 | **Non conclusivo** | Non si può escludere una variazione casuale. |
 | **Nulla da verificare** | Nessuna risposta è passata dal punteggio pieno a uno inferiore o viceversa. |
-| **Nessun test esatto** | Ogni domanda è stata posta più volte, oppure nessuna è stata valutata allo stesso modo in entrambe le esecuzioni. |
+| **Nessun test esatto** | Ogni domanda è stata posta più volte, nessuna è stata valutata allo stesso modo in entrambe le esecuzioni, oppure i due snapshot contengono le stesse risposte. |
 
 Gli squilibri più piccoli sotto la soglia sono 6 a 0, 8 a 1 e 10 a 2. Con sei domande ripetute devono quindi cambiare tutte e sei nella stessa direzione. Usa **Standard** o **Approfondito** per rilevare variazioni più piccole.
 
@@ -1844,21 +1844,22 @@ Il riquadro si chiama **Tutte le risposte**. Ogni riga è una categoria, e le co
 | **Punteggio più alto** | Verde pieno, freccia in alto | Più punti che nello snapshot di riferimento. |
 | **Ha perso la valutazione** | Ambra pieno, trattino | Valutata nello snapshot di riferimento, ora no. |
 | **Ora valutata** | Grigio pieno, più | Non valutata nello snapshot di riferimento, ora sì. |
+| **Valutata in altro modo** | Grigio pieno, due frecce | Valutata in entrambe le esecuzioni, ma con un altro metodo, per esempio prima da una regola e ora da una persona. I due punteggi non vengono confrontati. |
 | **Punteggio pieno** | Verde chiaro, segno di spunta | Tutti i punti. |
 | **Sotto il punteggio pieno** | Rosso chiaro, X | Almeno un punto perso. |
 | **Solo formato** | Contorno rosso, righe di testo | Contenuto giusto nella forma sbagliata. Perde comunque punti. |
 | **Non valutata** | Contorno ambra tratteggiato, trattino | Nessun punteggio. Non conta come sbagliata. Ha questo aspetto anche una risposta a testo libero che attende il tuo [giudizio](#review-an-answer), persino se nello snapshot di riferimento aveva una valutazione. |
 | **Punteggio invariato** | Grigio, segno di uguale | Si trova accanto a un punteggio, mai nella mappa. |
 
-Con molte risposte i segni si rimpiccioliscono e perdono le icone. In quel caso un triangolo rivolto in basso indica un punteggio più basso, uno rivolto in alto un punteggio più alto, un cerchio pieno una valutazione persa e un anello una risposta ora valutata. Un quadrato chiaro indica il punteggio pieno, uno con il contorno un punteggio inferiore. Un contorno con una linea all’interno indica un errore solo di formato, uno tratteggiato una risposta non valutata.
+Con molte risposte i segni si rimpiccioliscono e perdono le icone. In quel caso un triangolo rivolto in basso indica un punteggio più basso, uno rivolto in alto un punteggio più alto, un cerchio pieno una valutazione persa, un anello una risposta ora valutata e un rombo una risposta valutata con un altro metodo. Un quadrato chiaro indica il punteggio pieno, uno con il contorno un punteggio inferiore. Un contorno con una linea all’interno indica un errore solo di formato, uno tratteggiato una risposta non valutata.
 
-La riga sopra la mappa spiega i segni presenti e li conta, per esempio **2 con punteggio più basso** o **2 hanno perso la valutazione**. Gli errori solo di formato vi compaiono come **giuste ma con formato sbagliato**.
+La riga sopra la mappa spiega i segni presenti e li conta, per esempio **2 con punteggio più basso** o **2 hanno perso la valutazione**. Gli errori solo di formato vi compaiono come **giuste ma con formato sbagliato**, le risposte con un altro metodo come **valutate in altro modo**.
 
 Passa il puntatore su un segno per leggere l’ID della domanda, l’abilità e il punteggio. Sceglilo per leggere la risposta. Con la tastiera, premi Tab finché un segno della mappa non ha un contorno, spostati con i tasti freccia e premi Invio.
 
 In un confronto:
 
-- Una risposta a una domanda ripetuta con lo stesso punteggio di prima ha un segno chiaro o con contorno, che mostra quel punteggio. Conta comunque come cambiata se il metodo di valutazione è diverso.
+- Una risposta a una domanda ripetuta con lo stesso punteggio di prima ha un segno chiaro o con contorno, che mostra quel punteggio.
 - La colonna delle domande nuove mostra solo l’**ultima esecuzione**. Un segno di questa colonna si apre in **Questo snapshot**, perché non ha una risposta precedente.
 - La mappa conta le risposte, mentre la prima riga della pagina conta le domande. I numeri sono diversi quando le domande hanno più prove, o quando una risposta è stata valutata con un metodo diverso da prima.
 
@@ -1940,7 +1941,7 @@ Se non è arrivato nulla, compaiono **Nessuna risposta** e lo [stato](#response-
 | --- | --- |
 | **In attesa della valutazione di una persona o di un giudice IA.** | Una risposta a testo libero richiede una [valutazione](#review-an-answer). |
 | **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.** | La casella per l’[esecuzione del codice](#code-execution) non era spuntata. |
-| **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.** | L’ambiente protetto per i programmi, che richiede Docker, non era pronto. Vedi [Esecuzione del codice](#code-execution). |
+| **La sandbox non era disponibile o ha avuto un errore, quindi questo programma non ha un punteggio. La diagnostica indica il motivo.** | L’ambiente protetto per i programmi, che richiede Docker, non era pronto o ha avuto un errore. Vedi [Esecuzione del codice](#code-execution). |
 | **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.** | Il programma ha impiegato troppo tempo. |
 
 Alcune parti sono chiuse. Scegli una riga per aprirle:
@@ -2040,7 +2041,7 @@ Il testo che scrivi non va perso per errore. Esc chiude il modulo solo finché �
 
 > Il tuo nome e le motivazioni vengono salvati nello snapshot e compaiono nei report completi.
 
-Se manca qualcosa, un messaggio lo indica: **Inserisci il nome del valutatore (massimo 256 byte).**, **Indica se la risposta soddisfa il criterio 1.** oppure **Scrivi la motivazione per il criterio 1 (massimo 2048 byte).** Un byte corrisponde circa a una lettera.
+Se manca qualcosa, un messaggio lo indica: **Inserisci il nome del valutatore (massimo 256 byte).**, **Indica se la risposta soddisfa il criterio 1.** oppure **Scrivi la motivazione per il criterio 1 (massimo 2048 byte).** Un byte corrisponde circa a una lettera. Un nome o una motivazione che sembra una chiave API viene rifiutato, perché verrebbe salvato nello snapshot.
 
 Un confronto abbina solo risposte valutate con lo stesso metodo. Se valuti una risposta in uno snapshot, valuta la stessa risposta nell’altro. Gli snapshot con una valutazione umana o di un giudice restano fuori dalla [cronologia dei punteggi](#score-history).
 
@@ -2225,7 +2226,7 @@ I punteggi di ogni categoria prima e dopo, con tutte le variazioni su una scala 
 
 Un punto è rosso se il punteggio è più basso, verde se è più alto e grigio se è invariato. Un punto vuoto indica che manca l’intervallo. I motivi più comuni sono troppo poche domande, risposte quasi tutte uguali o domande nuove presenti in entrambe le esecuzioni. Passa il puntatore su una riga per leggere il motivo.
 
-Il test esatto e l’intervallo sono spiegati in [Come interpretare le differenze di punteggio](#interpreting-score-changes). In statistica il test si chiama test esatto di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa. Un trattino significa che il test non c’è. È così per tutte le domande nuove e per le domande poste più volte.
+Il test esatto e l’intervallo sono spiegati in [Come interpretare le differenze di punteggio](#interpreting-score-changes). In statistica il test si chiama test esatto di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa. Un trattino significa che il test non c’è. È così per tutte le domande nuove, per le domande poste più volte e per due snapshot con le stesse risposte.
 
 Con più categorie, una può finire per caso sotto la soglia del 5%. **Holm** è p dopo una correzione per questo effetto, che porta il nome del suo autore. Non è mai più piccolo di p. Per una categoria, leggi **Holm**. Per **Ripetute, tutte**, leggi p.
 
@@ -2252,6 +2253,9 @@ Poi **Limiti di questo confronto** elenca le condizioni rilevate:
 | **Ordine invertito** | Lo snapshot di riferimento e l’ultimo sono in ordine inverso. Scambiali. |
 | **La seconda esecuzione non deriva direttamente** | L’ultimo snapshot non è stato creato ripetendo proprio questo snapshot di riferimento. Le domande corrispondono comunque. |
 | **È presente una cronologia delle valutazioni** | In uno dei file, una persona o un giudice ha valutato una risposta. Controlla quelle risposte. |
+| **I due snapshot contengono le stesse risposte** | Uno è una copia dell’altro, rivalutata offline, da una persona o da un giudice. Il modello ha risposto una volta sola, quindi non ci sono né test né intervallo. |
+| **Il giudice IA o le sue impostazioni non sono gli stessi** | Un altro giudice, o lo stesso con altre impostazioni, può valutare diversamente la stessa risposta. |
+| **Le due esecuzioni non sono state valutate dalla stessa persona** | Due persone possono valutare diversamente la stessa risposta. I nomi in **Nome del valutatore** sono diversi. |
 | **Alcune domande nuove sono presenti in entrambi gli snapshot** | Alcune domande nuove erano in entrambe le esecuzioni, quindi per le domande nuove non c’è un intervallo. |
 | **Il numero di operazioni delle domande nuove è diverso** | La composizione delle domande nuove è cambiata. Vedi [Operazioni delle domande nuove](#fresh-operations). |
 | **I gruppi di domande nuove con metodi di valutazione misti** | I gruppi valutati in modi diversi sono stati esclusi. |
@@ -2306,13 +2310,13 @@ Una conferma comincia con **Report salvato in** e indica il file. Un file esiste
 | Scelta | Contenuto del file |
 | --- | --- |
 | **Dati completi** | Domande, risposte attese, risposte, impostazioni, costo e valutazioni umane o di un giudice. |
-| **Solo dati aggregati** | Punteggi, quota di risposte valutate, numero di risposte per stato e avvertenze di un confronto. |
+| **Solo dati aggregati** | Punteggi, quota di risposte valutate, numero di risposte per stato e, per un confronto, le avvertenze e che cosa è cambiato tra le esecuzioni. |
 
 All’inizio è selezionato **Dati completi**.
 
 > Un report completo contiene dati privati: prompt, risposte, impostazioni e motivazioni delle valutazioni. Leggi il file di persona prima di inviarlo a qualcuno.
 
-**Solo dati aggregati** esclude il modello, il costo e tutti i testi. Per un benchmark che proviene da un file riporta solo i totali, senza i nomi delle categorie. I punteggi restano, e chi conosce il benchmark può comunque riconoscere l’esecuzione.
+**Solo dati aggregati** esclude il modello, il costo e tutti i testi. Di un’impostazione cambiata riporta il nome e non i valori, per esempio **Changed between the runs: the model, the system prompt.** Per un benchmark che proviene da un file riporta solo i totali, senza i nomi delle categorie. I punteggi restano, e chi conosce il benchmark può comunque riconoscere l’esecuzione.
 
 **Includi cronologia** è disponibile con **Dati completi** e all’inizio non è spuntata. Aggiunge i punteggi e le date degli snapshot completi precedenti con lo stesso benchmark, modello e impostazioni, ma non le loro risposte. Il report ne ricava un grafico. Se gli snapshot di questo tipo sono meno di due, la casella è grigia e dice **Non c’è ancora una cronologia da aggiungere.** Gli snapshot incompleti, recuperati, rivalutati o con una valutazione umana o di un giudice non hanno una cronologia.
 
@@ -4045,7 +4049,7 @@ Se le domande di un tuo benchmark cambiano, ognuna ha una variante ripetuta e un
 | `--diff` | Disattivata | Mostra riga per riga le differenze tra le due risposte a una domanda |
 | `--fresh` | Disattivata | Mostra anche le risposte alle domande nuove dello snapshot più recente. Per queste non esiste una risposta precedente. |
 | `--threshold N` | 0.05 | La variazione più piccola che per te conta, da 0 a 1. Il valore 0.05 corrisponde a 5 punti percentuali. |
-| `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha ottenuto un punteggio più basso, o se non se ne può confrontare nessuna |
+| `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha ottenuto un punteggio più basso, se non se ne può confrontare nessuna o se i due snapshot contengono le stesse risposte |
 
 `--fail-on-regression` serve per gli script. Basta una sola risposta con un punteggio più basso per attivarla, e questo può dipendere anche solo dal caso. Non prova che il modello sia cambiato. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes). Senza questa opzione, anche un risultato negativo termina con 0.
 
@@ -4125,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Dal nome del file, oppure `html` | `html` per la lettura in un browser, `json` per altri programmi |
 | `--redact` | Disattivata | Esclude domande, risposte, nomi e impostazioni |
 | `--with-history` | Disattivata | Aggiunge i punteggi di snapshot precedenti confrontabili del tuo elenco. Non insieme a `--redact` o `--method`. |
-| `--method NAME` | Valutazione valida più recente | Usa solo le valutazioni `deterministic`, `ai` o `human`. Con `ai` e `human` il report esclude le risposte che non hanno una valutazione di quel tipo. |
+| `--method NAME` | Valutazione valida più recente | Usa solo le valutazioni `deterministic`, `ai` o `human`. Con `ai` e `human` il report esclude le risposte che non hanno una valutazione di quel tipo. Un confronto elenca comunque le risposte che ne hanno una in una sola delle due esecuzioni. |
 | `--out FILE` | Vedi sotto | Il nuovo report, o la cartella in cui salvarlo. A un nome senza `.html` o `.json` viene aggiunta l’estensione. |
 
 Senza `--out`, il report di uno snapshot indicato tramite il suo file viene salvato accanto a quel file. Qualsiasi altro viene salvato nella cartella `exports` della cartella dei dati.
@@ -4598,7 +4602,7 @@ Questi messaggi compaiono solo in un terminale:
 - **The judge answered, but its verdict could not be kept.** Non è stato possibile scrivere il giudizio in nessun file, e la richiesta può essere costata denaro. **The last answer is lost** segnala lo stesso per l’ultima risposta di un’esecuzione, e il comando che segue salva le risposte precedenti. **no answer of this run is kept** significa che non resta nulla da salvare.
 - **the output could not be written**, con un motivo come un disco pieno, significa che il testo per lo schermo o per il tuo file è stato troncato. Se il messaggio indica uno snapshot, quello è salvato. Altrimenti non è stato creato nessuno snapshot.
 - **the snapshot could not be saved in the file you named, so it is in your history** significa che nessuna risposta è andata persa. Il messaggio indica il file.
-- **the run ended early, because the file for its answers took no more** significa spesso che il disco è pieno. Le risposte già arrivate sono salvate. Libera spazio e crea un nuovo snapshot.
+- **the run ended early, because the file for its answers took no more** significa spesso che il disco è pieno. Le risposte già arrivate sono salvate. Libera spazio e crea un nuovo snapshot. Se il messaggio dice che uno snapshot contiene al massimo 64 MiB, usa meno domande o meno prove, perché le risposte sono troppo lunghe per un solo file.
 - **the snapshot is saved in**, un file, e **but the file with the answers of its run could not be moved away** significano che non manca nulla. Elimina il file che termina con `.pending`.
 - **the schedule ended after 1 of 3 runs**, con un motivo, compare quando `watch` termina in anticipo. Il messaggio indica allora il comando che continua con le esecuzioni rimaste. Aggiungi le altre opzioni che avevi usato. Se l’importo di `--stop-at` è esaurito, quel comando non c’è.
 
@@ -4739,6 +4743,7 @@ Questi messaggi compaiono solo in un terminale:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** ha la stessa causa e lo stesso rimedio della tabella precedente.
 - **cannot compare different snapshot schemas** significa che uno dei due proviene dalla prima versione.
 - **no comparable replay answers. Regression check is inconclusive.** Le domande coincidono, ma nessuna coppia ha due valutazioni.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Uno è una copia dell’altro, rivalutata offline, da una persona o da un giudice. Confronta con uno snapshot di un’altra esecuzione.
 - **observed a lower replay task score.** È il risultato richiesto con `--fail-on-regression`, non un difetto.
 
 ### Benchmark non accettato

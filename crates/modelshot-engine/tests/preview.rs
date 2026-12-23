@@ -194,6 +194,7 @@ fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
                 .unwrap()
                 .0
         };
+        // As names of fields, because a warning can use the words.
         for field in [
             "known_usd",
             "linked_billing",
@@ -205,10 +206,55 @@ fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
             "answers",
             "replay_seed",
         ] {
-            assert!(!payload.contains(field), "{field}");
+            assert!(!payload.contains(&format!("\"{field}\"")), "{field}");
         }
         let obj: Value = serde_json::from_str(payload).unwrap();
         assert_eq!(obj["latest"]["summary"]["operations"]["responses"], 14);
         assert!(obj["comparison"]["groups"].as_array().unwrap().len() > 1);
     }
+}
+
+#[test]
+fn a_redacted_comparison_names_what_changed_and_no_value() {
+    let first = fixture(Plan::new(Settings::default(), 45, 1).unwrap(), "5");
+    let plan = first.run().plan.recheck(5).unwrap();
+    let changed = |change: &dyn Fn(&mut Model, &mut Response)| {
+        let mut model = first.run().model.clone();
+        let rows = plan.tasks.iter().map(|task| {
+            let mut answer = Response::answer(task.reference.clone());
+            answer.system_fingerprint = Some("private-setup".into());
+            change(&mut model, &mut answer);
+            Observation::new(task, 1, answer, None).unwrap()
+        });
+        let rows = rows.collect();
+        Document::Study(Box::new(
+            Record::new(model, plan.clone(), None, rows).unwrap(),
+        ))
+    };
+    let redacted = |first: &Document, second: &Document| -> Value {
+        let options = report::Options {
+            redact: true,
+            json: true,
+            method: None,
+        };
+        let text = report::render(second, Some(first), &[], options).unwrap();
+        assert!(!String::from_utf8_lossy(&text).contains("private"));
+        serde_json::from_slice(&text).unwrap()
+    };
+    let plain = changed(&|_, _| {});
+    let named = |second: &Document| redacted(&plain, second)["comparison"]["changed"].clone();
+    assert_eq!(named(&plain), serde_json::json!([]));
+    let prompted = changed(&|model, _| model.system_prompt = Some("Be private.".into()));
+    assert_eq!(named(&prompted), serde_json::json!(["the system prompt"]));
+    let moved = changed(&|_, answer| answer.system_fingerprint = Some("private-too".into()));
+    assert_eq!(
+        named(&moved),
+        serde_json::json!(["what the server reports about the model"])
+    );
+    // With only new grades nothing about the model can have changed.
+    let Document::Study(record) = &plain else {
+        unreachable!()
+    };
+    let copy = Document::Study(Box::new(record.regrade().unwrap()));
+    assert_eq!(redacted(&plain, &copy)["comparison"]["regraded_copy"], true);
 }

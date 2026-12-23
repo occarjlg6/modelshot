@@ -99,6 +99,7 @@ pub fn legend(ui: &mut Ui, view: &View) {
         Sign::Higher,
         Sign::Lost,
         Sign::Gained,
+        Sign::Regraded,
         Sign::Full,
         Sign::Below,
         Sign::Format,
@@ -117,6 +118,11 @@ pub fn legend(ui: &mut Ui, view: &View) {
                     Sign::Higher => plural!(count, "1 scored higher", "{n} scored higher"),
                     Sign::Lost => plural!(count, "1 lost its grade", "{n} lost their grade"),
                     Sign::Gained => plural!(count, "1 newly graded", "{n} newly graded"),
+                    Sign::Regraded => plural!(
+                        count,
+                        "1 graded in another way",
+                        "{n} graded in another way"
+                    ),
                     Sign::Full => plural!(count, "1 full credit", "{n} full credit"),
                     Sign::Below => plural!(count, "1 below full credit", "{n} below full credit"),
                     Sign::Format => plural!(

@@ -71,6 +71,10 @@ pub enum Sign {
     Lost,
     /// Not graded in the baseline, so there is no score to compare with.
     Gained,
+    /// Both grades exist but came from different methods, such as a rule and a
+    /// person, so the comparison leaves the pair out. The two scores say
+    /// nothing about the answers.
+    Regraded,
     /// No change in a group score.
     Same,
 }
@@ -121,9 +125,6 @@ pub struct Row {
     pub ungraded: bool,
     /// The answer is complete, and a person has to say how good it is.
     pub waiting: bool,
-    /// Both grades exist but came from different methods, so the comparison
-    /// leaves the pair out.
-    pub regraded: bool,
     pub note: Option<Note>,
 }
 
@@ -260,7 +261,6 @@ impl View {
                 below,
                 ungraded: after.is_none(),
                 waiting,
-                regraded: false,
                 note: match after {
                     None if new.response.status != Status::Complete => {
                         Some(Note::Unanswered(new.response.status))
@@ -278,10 +278,10 @@ impl View {
                     .zip(earlier)
                     .is_some_and(|(g, earlier)| g.method != earlier.method);
                 let direction = row.before.zip(after).map(|(x, y)| moved(x, y));
-                row.regraded = another && direction.is_some();
                 row.changed =
                     another || direction.map_or(row.before != after, |direction| direction.is_ne());
                 row.sign = match (row.before, after, direction) {
+                    (_, _, Some(_)) if another => Sign::Regraded,
                     (_, _, Some(Ordering::Less)) => Sign::Lower,
                     (_, _, Some(Ordering::Greater)) => Sign::Higher,
                     // One that a person has to judge again lost nothing.
@@ -316,6 +316,7 @@ pub fn tally(rows: &[&Row]) -> Vec<(Sign, usize)> {
         Sign::Higher,
         Sign::Lost,
         Sign::Gained,
+        Sign::Regraded,
         Sign::Full,
         Sign::Below,
         Sign::Format,
@@ -339,6 +340,8 @@ pub fn question_title(task: &Task, own: bool) -> String {
 /// How the paired questions moved. Counts questions, not attempts.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Moves {
+    /// Both snapshots hold the same answers, so only their grades moved.
+    pub regraded_copy: bool,
     /// Answers that a person has to judge first.
     pub waiting: usize,
     pub lower: usize,
@@ -362,13 +365,18 @@ impl Moves {
         let judged = |row: &&Row| row.waiting && row.before.is_some();
         let lost: usize = cmp.paired.iter().map(|p| p.lost_attempts.len()).sum();
         Self {
+            regraded_copy: cmp.regraded_copy,
             waiting: view.waiting().count(),
             lower: count(Ordering::Less),
             higher: count(Ordering::Greater),
             same: count(Ordering::Equal),
             matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
             lost: lost.saturating_sub(view.rows.iter().filter(judged).count()),
-            regraded: view.rows.iter().filter(|row| row.regraded).count(),
+            regraded: view
+                .rows
+                .iter()
+                .filter(|row| row.sign == Sign::Regraded)
+                .count(),
         }
     }
 }
@@ -377,6 +385,8 @@ impl Moves {
 /// exact test are kept apart.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Certainty {
+    /// The model answered only once, so a test would be about the graders.
+    SameAnswers,
     /// The test needs a single attempt per question.
     SeveralAttempts,
     /// No question was graded the same way in both runs.
@@ -395,10 +405,12 @@ pub enum Certainty {
 }
 
 impl Certainty {
-    pub fn of(d: &Delta, repeats: u8) -> Self {
+    /// How sure the difference of one group is.
+    pub fn of(cmp: &Comparison, d: &Delta) -> Self {
         let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
         match d.exact_p {
-            None if repeats > 1 => Self::SeveralAttempts,
+            None if cmp.regraded_copy => Self::SameAnswers,
+            None if d.several_attempts() => Self::SeveralAttempts,
             None => Self::NoPairs,
             Some(_) if lost + gained == 0 => Self::NoMoves,
             Some(p) => Self::Tested {
@@ -416,8 +428,9 @@ mod tests {
     use super::*;
     use crate::example;
     use modelshot_core::{
+        analysis,
         bench::{Example, Family, Manifest, Pack, Plan, Settings},
-        study::{Model, Provider, Response},
+        study::{Mark, Model, Provider, Response, Review, Verdict},
     };
 
     /// A run of two questions that a person wrote, with their own IDs.
@@ -494,5 +507,36 @@ mod tests {
         let built_in = example(42).unwrap().1;
         assert_eq!(ids(built_in.run(), "7"), ["fresh-001"]);
         assert!(ids(built_in.run(), "13").is_empty());
+    }
+
+    #[test]
+    fn a_grade_of_another_kind_makes_no_answer_better_or_worse() {
+        let first = example(17).unwrap().0;
+        let review = Review {
+            reviewer: "Ana".into(),
+            recorded_ms: 1,
+            verdict: Verdict {
+                marks: vec![Mark {
+                    pass: false,
+                    evidence: "Not what was asked.".into(),
+                }],
+            },
+            judge: None,
+        };
+        let reviewed = first.review("replay-001", 1, review).unwrap();
+        for (a, b) in [(&first, &reviewed), (&reviewed, &first)] {
+            let view = View::new(Some(a), b);
+            let rows: Vec<_> = view.rows.iter().collect();
+            let row = rows.iter().find(|row| row.id == "replay-001").unwrap();
+            assert_eq!(row.sign, Sign::Regraded);
+            assert_eq!(row.note, Some(Note::MethodChanged));
+            assert!(row.changed && row.before != row.after);
+            let signs = tally(&rows);
+            assert_eq!(signs[0], (Sign::Regraded, 1), "{signs:?}");
+            assert!(!signs.iter().any(|(sign, _)| *sign == Sign::Lower));
+            let cmp = analysis::compare(a, b, None, 0.05).unwrap();
+            let moves = Moves::count(&cmp, &view);
+            assert_eq!((moves.lower, moves.higher, moves.regraded), (0, 0, 1));
+        }
     }
 }

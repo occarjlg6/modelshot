@@ -1,6 +1,6 @@
-use super::{Coverage, Identity, Interval, mean, operations, stats};
+use super::{Coverage, Identity, Interval, identities, mean, stats};
 use crate::bench::{Rubric, Track};
-use crate::study::{Method, Observation, Record, Status};
+use crate::study::{JudgeEvidence, Kind, Method, Model, Observation, Record, Response, Status};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,9 +10,15 @@ pub struct Incompatible(pub &'static str);
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Comparison {
+    /// One snapshot holds the answers of the other with new grades. The model
+    /// answered only once, so nothing here is evidence about it.
+    pub regraded_copy: bool,
     pub paired: Vec<Pair>,
     pub groups: Vec<Delta>,
     pub configuration_changes: Vec<String>,
+    /// What those are about, without a name or a value, for a summary that
+    /// anybody may read.
+    pub changed: Vec<&'static str>,
     pub warnings: Vec<String>,
     pub fresh_mix: BTreeMap<String, (usize, usize)>,
     pub old_gap: Option<f64>,
@@ -52,6 +58,25 @@ pub struct Delta {
     pub material: Option<bool>,
 }
 
+impl Delta {
+    /// Whether each question was asked several times.
+    pub fn several_attempts(&self) -> bool {
+        self.before_coverage.total > self.tasks
+    }
+
+    /// Whether both scores rest on every planned answer. Only then are they
+    /// the scores of the two whole runs. An answer that a person graded in one
+    /// run alone has no counterpart, although no grade is missing.
+    pub fn complete(&self) -> bool {
+        self.usable == self.tasks
+            && !self.before_coverage.partial()
+            && !self.after_coverage.partial()
+            && self
+                .matched_attempts
+                .is_none_or(|matched| matched == self.before_coverage.total)
+    }
+}
+
 #[derive(Default)]
 struct Counts {
     before: Coverage,
@@ -82,7 +107,16 @@ struct Paired {
     failed: usize,
 }
 
-fn paired_result(category: Option<String>, pairs: Paired, single: bool, threshold: f64) -> Delta {
+/// Why the grades of a copy are not tested.
+const COPY: &str = "both snapshots hold the same answers";
+
+fn paired_result(
+    category: Option<String>,
+    pairs: Paired,
+    single: bool,
+    copy: bool,
+    threshold: f64,
+) -> Delta {
     let usable = pairs.new.len();
     let before = mean(pairs.old.iter().sum(), usable);
     let after = mean(pairs.new.iter().sum(), usable);
@@ -94,8 +128,10 @@ fn paired_result(category: Option<String>, pairs: Paired, single: bool, threshol
         .collect::<Vec<_>>();
     let effect = mean(diffs.iter().sum(), usable);
     let binary = single && usable > 0;
-    let interval = stats::task_mean(&diffs);
-    let interval_reason = interval.is_none().then_some(if usable < stats::MIN_TASKS {
+    let interval = stats::task_mean(&diffs).filter(|_| !copy);
+    let interval_reason = interval.is_none().then_some(if copy {
+        COPY
+    } else if usable < stats::MIN_TASKS {
         "need at least 12 paired, graded tasks"
     } else {
         "too little variation in paired differences"
@@ -115,9 +151,9 @@ fn paired_result(category: Option<String>, pairs: Paired, single: bool, threshol
         usable,
         newly_solved: binary.then_some(pairs.solved),
         newly_failed: binary.then_some(pairs.failed),
-        exact_p: binary.then(|| stats::mcnemar(pairs.failed, pairs.solved)),
+        exact_p: (binary && !copy).then(|| stats::mcnemar(pairs.failed, pairs.solved)),
         adjusted_p: None,
-        material: effect.map(|v| is_material(v, threshold)),
+        material: effect.filter(|_| !copy).map(|v| is_material(v, threshold)),
     }
 }
 
@@ -136,7 +172,13 @@ struct Stratum {
 
 type Strata = BTreeMap<(String, String, u8), Stratum>;
 
-fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, threshold: f64) -> Delta {
+fn fresh_result(
+    category: Option<String>,
+    strata: Strata,
+    overlap: bool,
+    copy: bool,
+    threshold: f64,
+) -> Delta {
     let tasks = strata.values().map(|g| g.n).sum();
     let mut groups = Vec::new();
     let (mut old, mut new, mut usable) = (0.0, 0.0, 0);
@@ -157,7 +199,9 @@ fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, thresho
         });
     }
     let effect = mean(new - old, usable);
-    let interval = if overlap {
+    let interval = if copy {
+        Err(COPY)
+    } else if overlap {
         Err("fresh prompts overlap")
     } else {
         stats::independent(&groups)
@@ -179,7 +223,7 @@ fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, thresho
         newly_solved: None,
         exact_p: None,
         adjusted_p: None,
-        material: effect.map(|v| is_material(v, threshold)),
+        material: effect.filter(|_| !copy).map(|v| is_material(v, threshold)),
     }
 }
 
@@ -192,24 +236,88 @@ fn score(
     Some((g.method, g.fraction()?))
 }
 
+type Field = fn(&Identity) -> &Option<String>;
+
+/// The model that answered, as far as a server says.
+const MODEL: [Field; 3] = [|i| &i.returned, |i| &i.version, |i| &i.local_digest];
+/// Where and how it ran. This changes more often, also with one model.
+const BACKEND: [Field; 2] = [|i| &i.fingerprint, |i| &i.host];
+
 // An absent revision or a failed request is no evidence of an identity change.
-fn identity_changed(a: &Record, b: &Record) -> bool {
-    let (a, b) = (operations(a).identities, operations(b).identities);
-    fn known(ids: &BTreeSet<Identity>, field: fn(&Identity) -> &Option<String>) -> BTreeSet<&str> {
-        ids.iter()
-            .filter_map(|i| field(i).as_deref())
-            .filter(|s| !s.trim().is_empty())
-            .collect()
-    }
-    let changed = |field: fn(&Identity) -> &Option<String>| {
-        let (old, new) = (known(&a, field), known(&b, field));
+fn differ(a: &BTreeSet<Identity>, b: &BTreeSet<Identity>, fields: &[Field]) -> bool {
+    fields.iter().any(|field| {
+        let known = |ids: &BTreeSet<Identity>| -> BTreeSet<String> {
+            let said = ids.iter().filter_map(|i| field(i).clone());
+            said.filter(|s| !s.trim().is_empty()).collect()
+        };
+        let (old, new) = (known(a), known(b));
         !old.is_empty() && !new.is_empty() && old != new
+    })
+}
+
+fn answers(record: &Record) -> impl Iterator<Item = &Response> {
+    record.run().observations.iter().map(|o| &o.response)
+}
+
+/// Whether one snapshot is a copy of the other with new grades, and not a
+/// second run that happens to say the same.
+pub fn regraded_copy(a: &Record, b: &Record) -> bool {
+    let (old, new) = (a.run(), b.run());
+    let later = |kind| matches!(kind, Kind::Review | Kind::Regrade | Kind::FailedJudgment);
+    a.id() != b.id()
+        && (later(old.kind) || later(new.kind))
+        && (&old.model, &old.plan) == (&new.model, &new.plan)
+        && answers(a).eq(answers(b))
+}
+
+/// Who gave the grades that count, where it is known to be somebody else in
+/// the second run. A score can move with the strictness of a grader alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Regraders {
+    /// Another judge, or the same one with other settings or instructions.
+    pub judge: bool,
+    pub person: bool,
+}
+
+impl Regraders {
+    pub fn between(a: &Record, b: &Record, method: Option<Method>) -> Self {
+        let reviews = a.run().observations.iter().zip(&b.run().observations);
+        let reviews =
+            reviews.filter_map(|(x, y)| x.effective_review(method).zip(y.effective_review(method)));
+        let mut person = false;
+        let mut judges = Vec::new();
+        for (x, y) in reviews {
+            let name = |name: &str| name.trim().to_lowercase();
+            match (&x.judge, &y.judge) {
+                (Some(x), Some(y)) => judges.push((x, y)),
+                (None, None) => person |= name(&x.reviewer) != name(&y.reviewer),
+                _ => {}
+            }
+        }
+        let judge = judges.iter().any(|(x, y)| asked_otherwise(x, y))
+            || differ(
+                &identities(judges.iter().map(|(x, _)| &x.response)),
+                &identities(judges.iter().map(|(_, y)| &y.response)),
+                &MODEL,
+            );
+        Self { judge, person }
+    }
+}
+
+/// Whether two judges were asked in another way. How long and how often to
+/// try leaves a verdict as it is, and an address that is not written is not
+/// known.
+fn asked_otherwise(x: &JudgeEvidence, y: &JudgeEvidence) -> bool {
+    let asked = |judge: &JudgeEvidence| Model {
+        endpoint: None,
+        timeout_seconds: 0,
+        retries: 0,
+        max_requests: None,
+        stop_at_usd: None,
+        ..judge.model.clone()
     };
-    changed(|i| &i.returned)
-        || changed(|i| &i.version)
-        || changed(|i| &i.fingerprint)
-        || changed(|i| &i.host)
-        || changed(|i| &i.local_digest)
+    let addresses = x.model.endpoint.as_ref().zip(y.model.endpoint.as_ref());
+    asked(x) != asked(y) || addresses.is_some_and(|(x, y)| x != y)
 }
 
 fn setting(value: &impl Serialize) -> String {
@@ -220,41 +328,54 @@ fn setting(value: &impl Serialize) -> String {
     }
 }
 
-fn config(a: &Record, b: &Record) -> Vec<String> {
+/// What is different, each with a name for it that tells no value.
+fn config(a: &Record, b: &Record) -> Vec<(&'static str, String)> {
     let (old, new) = (&a.run().model, &b.run().model);
     let mut changes = Vec::new();
     macro_rules! field {
-        ($name:ident) => {
+        ($what:literal, $($name:ident)+) => {$(
             if old.$name != new.$name {
-                changes.push(format!(
+                changes.push(($what, format!(
                     "{} from {} to {}",
                     stringify!($name).replace('_', " "),
                     setting(&old.$name),
                     setting(&new.$name)
-                ));
+                )));
             }
-        };
+        )+};
     }
-    field!(provider);
-    field!(requested);
-    field!(subject);
-    field!(endpoint);
-    field!(temperature);
-    field!(top_p);
-    field!(max_output_tokens);
-    field!(tools_enabled);
-    field!(reasoning_effort);
-    field!(timeout_seconds);
-    field!(retries);
-    field!(max_requests);
+    field!("the model", provider requested subject);
+    field!("the server address", endpoint);
+    field!(
+        "the settings",
+        temperature
+        top_p
+        max_output_tokens
+        tools_enabled
+        reasoning_effort
+        timeout_seconds
+        retries
+        max_requests
+    );
+    let mut told = |what, detail: &str| changes.push((what, detail.to_owned()));
     if old.system_prompt != new.system_prompt {
-        changes.push("System prompt changed. Inspect each snapshot for details.".into());
+        told(
+            "the system prompt",
+            "System prompt changed. Inspect each snapshot for details.",
+        );
     }
     if a.run().app_version != b.run().app_version {
-        changes.push("Modelshot application versions differ.".into());
+        told(
+            "the version of Modelshot",
+            "Modelshot application versions differ.",
+        );
     }
-    if identity_changed(a, b) {
-        changes.push("Returned model identity, version, host, fingerprint or local digest changed. See per-answer metadata.".into());
+    let (old, new) = (identities(answers(a)), identities(answers(b)));
+    if differ(&old, &new, &MODEL) || differ(&old, &new, &BACKEND) {
+        told(
+            "what the server reports about the model",
+            "Returned model identity, version, host, fingerprint or local digest changed. See per-answer metadata.",
+        );
     }
     changes
 }
@@ -295,7 +416,10 @@ pub fn compare(
     if fresh_mix.values().any(|(a, b)| a != b) {
         warnings.push("Fresh operation counts differ within design levels. Inspect the mix before attributing changes to model behavior.".into());
     }
-    if a.id() == b.id() {
+    let copy = regraded_copy(a, b);
+    if copy {
+        warnings.push("Both snapshots hold the same answers, and only the grades can differ. A change of the score says nothing about the model.".into());
+    } else if a.id() == b.id() {
         warnings.push("Self-comparison. Both files contain the same snapshot.".into());
     } else if left.parent_id.as_deref() == Some(b.id()) {
         warnings.push("Reversed lineage. The first snapshot is a child of the second. Swap them for chronological changes.".into());
@@ -314,13 +438,23 @@ pub fn compare(
         warnings
             .push("Review history is present. Inspect method, reviewer and rubric changes.".into());
     }
+    let regraders = Regraders::between(a, b, method);
+    if regraders.judge {
+        warnings.push("The AI judge or its settings are not the same in both runs. The score can change because of that alone.".into());
+    }
+    if regraders.person {
+        warnings.push(
+            "Not the same person graded both runs. The score can change because of that alone."
+                .into(),
+        );
+    }
     let prompts: BTreeSet<_> = left.plan.tasks.iter().map(|t| t.prompt.as_str()).collect();
     let overlap = right
         .plan
         .tasks
         .iter()
         .any(|t| t.track == Track::Fresh && prompts.contains(t.prompt.as_str()));
-    if overlap {
+    if overlap && !copy {
         warnings.push("Fresh prompts overlap. Fresh values are descriptive only.".into());
     }
     let mut paired = Vec::new();
@@ -472,7 +606,7 @@ pub fn compare(
     }
     let mut groups = by_replay
         .into_iter()
-        .map(|(category, p)| paired_result(category, p, n == 1, threshold))
+        .map(|(category, p)| paired_result(category, p, n == 1, copy, threshold))
         .collect::<Vec<_>>();
     let pvalues: Vec<_> = groups
         .iter()
@@ -489,12 +623,12 @@ pub fn compare(
         .get(&None)
         .is_some_and(|strata| strata.values().any(|s| s.methods.len() > 1))
     {
-        warnings.push("Fresh groups with mixed evaluation methods were excluded. Select one grading method for a comparable analysis.".into());
+        warnings.push("Fresh groups with mixed grading methods were left out. To count a single method, use modelshot compare with --method.".into());
     }
     groups.extend(
         by_fresh
             .into_iter()
-            .map(|(category, s)| fresh_result(category, s, overlap, threshold)),
+            .map(|(category, s)| fresh_result(category, s, overlap, copy, threshold)),
     );
     let replay = groups
         .iter()
@@ -505,15 +639,26 @@ pub fn compare(
     let old_gap = replay.and_then(|r| Some(r.before? - fresh?.before?));
     let new_gap = replay.and_then(|r| Some(r.after? - fresh?.after?));
     if let (Some(x), Some(y)) = (old_gap, new_gap)
+        && !copy
         && y.abs() - x.abs() >= threshold
         && y.abs() > x.abs()
     {
         warnings.push("Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.".into());
     }
+    let mut changed = Vec::new();
+    let mut configuration_changes = Vec::new();
+    for (what, detail) in config(a, b) {
+        if !changed.contains(&what) {
+            changed.push(what);
+        }
+        configuration_changes.push(detail);
+    }
     Ok(Comparison {
+        regraded_copy: copy,
         paired,
         groups,
-        configuration_changes: config(a, b),
+        configuration_changes,
+        changed,
         warnings,
         fresh_mix,
         old_gap,

@@ -1144,7 +1144,7 @@ Un prompt système n’est envoyé qu’au fournisseur pour lequel vous l’avez
 
 Pour réutiliser un prompt système dans d’autres exécutions, incluez-le dans un [profil de paramètres](#settings-profiles).
 
-Un texte trop long affiche **Le prompt système dépasse 16 Kio.**
+Un texte trop long affiche **Le prompt système dépasse 16 Kio.** Un texte qui contient ce qui ressemble à une clé API est refusé, car le prompt est envoyé et enregistré avec l’instantané.
 
 | Par défaut | Valeurs autorisées | Enregistré par « Définir par défaut » | Enregistré dans l’instantané |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Ces lignes sont destinées à un terminal sous Linux ou macOS. Sous Windows, tap
 
 Chaque programme a son propre conteneur, sans réseau et sans accès à vos fichiers. Il dispose d’un processeur, de 768 Mio de mémoire, de 15 secondes pour la compilation et de 3 secondes pour l’exécution.
 
-- Un programme qui ne se compile pas, ou qui s’arrête sur une erreur, n’obtient aucun point.
+- Un programme qui ne se compile pas, qui s’arrête sur une erreur ou qui affiche plus de 16 Kio n’obtient aucun point.
 - Un programme trop long n’obtient pas de note. La réponse affiche **Délai du bac à sable dépassé. Pas de score d’exactitude.**
 - Si la case était décochée, le programme est enregistré sans note. La réponse affiche **Ce programme a été enregistré sans être exécuté, car l’exécution de code n’était pas autorisée pour cet instantané.**
-- Si Docker n’était pas prêt, il n’y a pas de note non plus. La réponse affiche **Ce programme n’a pas été exécuté, car aucun bac à sable sûr n’était disponible. Les diagnostics indiquent ce qui est requis.**
+- Si Docker n’était pas prêt ou a échoué, il n’y a pas de note non plus. La réponse affiche **Le bac à sable n’était pas disponible ou a échoué : ce programme n’a donc pas de score. Les diagnostics en indiquent la raison.**
 
-**Tests et diagnostics**, sous la réponse, contient les détails. Si Docker n’était pas prêt, la liste des éléments requis y figure. Pour un programme exécuté, tous les tests y figurent. Modelshot exécute alors le programme une fois de plus avec de petites entrées, pour trouver un exemple simple d’erreur. Cela ne change pas le score.
+**Tests et diagnostics**, sous la réponse, contient les détails. Si Docker n’était pas prêt, la liste des éléments requis y figure. Pour un programme exécuté, tous les tests y figurent. Modelshot exécute alors le programme une fois de plus avec de petites entrées, pour trouver un exemple simple d’erreur. Cela ne change pas le score. Si la sortie ou les messages dépassent 16 Kio, seul leur début est enregistré, et une ligne l’indique.
 
 Décidez avant l’exécution. Un programme enregistré sans être exécuté ne peut plus l’être ensuite. Seule une personne peut encore le noter. Voir [Évaluer une réponse](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ Pour comparer des instantanés existants :
 2. Sous **Référence**, ouvrez la liste et choisissez l’instantané le plus ancien. Il est aussi épinglé comme référence.
 3. Sous **Dernier**, choisissez le plus récent.
 
-Chaque liste commence par l’instantané le plus récent. Une ligne indique le modèle, le benchmark et l’heure, car seules deux exécutions des mêmes questions peuvent être comparées. Un champ indique **Sélectionnez un instantané enregistré** tant que rien n’est choisi, et une liste vide indique **Aucun instantané enregistré pour l’instant.** Dès qu’une référence est épinglée, l’icône **Comparer à la référence** sur toute autre ligne de la page Instantanés ouvre aussitôt la comparaison.
+Chaque liste commence par l’instantané le plus récent. Une ligne indique le modèle, le benchmark et l’heure, car seules deux exécutions des mêmes questions peuvent être comparées. Deux instantanés de la même seconde affichent aussi le début de leur ID. Un champ indique **Sélectionnez un instantané enregistré** tant que rien n’est choisi, et une liste vide indique **Aucun instantané enregistré pour l’instant.** Dès qu’une référence est épinglée, l’icône **Comparer à la référence** sur toute autre ligne de la page Instantanés ouvre aussitôt la comparaison.
 
 Pour changer ensuite l’un des instantanés, choisissez le titre de la comparaison, marqué d’une petite flèche à côté du nom du modèle. Les deux listes s’ouvrent en dessous. Elles se ferment après votre choix, ou quand vous cliquez ailleurs.
 
 Les boutons de dossier, **Choisir le fichier de la référence…** et **Choisir le fichier du dernier instantané…**, ouvrent un fichier d’un autre emplacement. S’il sert de référence, il ne reste épinglé que jusqu’à la fermeture de l’application.
 
-La première ligne de la comparaison compte les questions répétées, par exemple **2 questions répétées sur 6 ont un score plus bas**. Si au moins une question a un score plus bas, cette ligne compte ces questions-là, même si d’autres ont un score plus haut. La ligne suivante donne le reste. Elle indique aussi combien de réponses sont exclues, parce qu’elles attendent votre [jugement](#review-an-answer), ont perdu leur note ou ont été notées autrement qu’avant. Le bouton ouvre les réponses qui ont changé. **Aucun score comparable pour les questions répétées** signifie qu’aucune question répétée n’a été notée de la même façon dans les deux instantanés.
+La première ligne de la comparaison compte les questions répétées, par exemple **2 questions répétées sur 6 ont un score plus bas**. Si au moins une question a un score plus bas, cette ligne compte ces questions-là, même si d’autres ont un score plus haut. La ligne suivante donne le reste. Elle indique aussi combien de réponses sont exclues, parce qu’elles attendent votre [jugement](#review-an-answer), ont perdu leur note ou ont été notées autrement qu’avant. Le bouton ouvre les réponses qui ont changé. **Aucun score comparable pour les questions répétées** signifie qu’aucune question répétée n’a été notée de la même façon dans les deux instantanés. **Les mêmes réponses, notées à nouveau** signifie que l’un des deux instantanés est une copie renotée ou évaluée de l’autre. Le modèle n’a alors répondu qu’une fois, et un score différent ne dit rien sur lui.
 
 Un cadre orange signale : **Les deux sélections désignent le même instantané.** ou **Notation partielle. Les scores et les écarts n’utilisent que ce qui est noté dans les deux exécutions. Les réponses manquantes peuvent les fausser.**
 
@@ -1743,7 +1743,7 @@ Une comparaison de deux exécutions complètes affiche aussi :
 - un signe : une flèche vers le bas pour une baisse, une flèche vers le haut pour une hausse, un signe égal sans écart
 - le score précédent, par exemple **Avant : 100,0 %**, et une barre de 0 à 100 % avec un repère à ce score. La partie perdue est teintée de rouge, la partie gagnée de vert.
 
-S’il manque des notes dans l’une des deux exécutions, c’est l’écart qui s’affiche en grands caractères. En dessous figurent le score avant et après, et le nombre de questions sur lequel ils reposent, par exemple **sur les 5 questions notées dans les deux exécutions**. Toute question notée dans une seule des deux exécutions est exclue. Si le score de chaque exécution prise seule est différent, **Toutes les réponses notées :** l’indique. Pour la comparaison, fiez-vous aux deux premiers scores.
+S’il manque des notes dans l’une des deux exécutions, c’est l’écart qui s’affiche en grands caractères. En dessous figurent le score avant et après, et le nombre de questions sur lequel ils reposent, par exemple **sur les 5 questions notées dans les deux exécutions**. Si chaque question a été posée plusieurs fois, la ligne compte les essais. Toute réponse notée dans une seule des deux exécutions est exclue. Si le score de chaque exécution prise seule est différent, **Toutes les réponses notées :** l’indique. Pour la comparaison, fiez-vous aux deux premiers scores.
 
 Une réponse notée par une autre méthode qu’avant, par exemple par une personne au lieu de la vérification automatique, est exclue de la même façon. Si rien d’autre ne manque, la ligne se termine alors par **notées de la même façon dans les deux exécutions**.
 
@@ -1812,7 +1812,7 @@ Le test exact est le test de McNemar. Il compte les réponses passées de tous l
 | **Peu probable si rien n’a changé** | p est de 5 % ou moins, à gauche de la ligne en tirets **Seuil de 5 %**. |
 | **Non concluant** | Une variation aléatoire ne peut pas être exclue. |
 | **Rien à comparer** | Aucune réponse n’est passée de tous les points à moins, ni l’inverse. |
-| **Pas de test exact** | Les questions ont été posées plusieurs fois chacune, ou aucune n’a été notée de la même façon dans les deux exécutions. |
+| **Pas de test exact** | Les questions ont été posées plusieurs fois chacune, aucune n’a été notée de la même façon dans les deux exécutions, ou les deux instantanés contiennent les mêmes réponses. |
 
 Les plus petites répartitions sous le seuil sont 6 contre 0, 8 contre 1 et 10 contre 2. Avec six questions répétées, les six doivent évoluer dans le même sens. Utilisez **Standard** ou **Approfondi** pour détecter des écarts plus petits.
 
@@ -1844,21 +1844,22 @@ La carte s’appelle **Toutes les réponses**. Chaque ligne est une catégorie, 
 | **Score plus haut** | Plein vert, flèche vers le haut | Plus de points que dans la référence. |
 | **A perdu sa note** | Plein orange, tiret | Notée dans la référence, non notée maintenant. |
 | **Nouvellement notée** | Plein gris, plus | Non notée dans la référence, notée maintenant. |
+| **Notée autrement** | Plein gris, deux flèches | Notée dans les deux exécutions, mais avec une autre méthode, par exemple par une règle avant et par une personne maintenant. Les deux scores ne sont pas comparés. |
 | **Tous les points** | Vert pâle, coche | Aucun point perdu. |
 | **Points perdus** | Rouge pâle, croix | Au moins un point perdu. |
 | **Erreur de forme** | Contour rouge, lignes de texte | Contenu juste, format non respecté. Elle perd tout de même des points. |
 | **Non notée** | Contour orange en tirets, tiret | Pas de score. Elle ne compte pas comme fausse. Une réponse rédigée qui attend votre [jugement](#review-an-answer) a le même aspect, même si la référence avait une note. |
 | **Score inchangé** | Gris, signe égal | Figure à côté d’un score, jamais dans la carte. |
 
-Avec beaucoup de réponses, les signes rapetissent et perdent leurs icônes. Un triangle vers le bas indique alors un score plus bas, un triangle vers le haut un score plus haut, un cercle plein une note perdue et un anneau une réponse nouvellement notée. Un carré pâle a tous les points, et un carré pâle avec un contour a perdu des points. Un contour avec une ligne à l’intérieur est une erreur de forme, et un contour en tirets une réponse non notée.
+Avec beaucoup de réponses, les signes rapetissent et perdent leurs icônes. Un triangle vers le bas indique alors un score plus bas, un triangle vers le haut un score plus haut, un cercle plein une note perdue, un anneau une réponse nouvellement notée et un losange une réponse notée avec une autre méthode. Un carré pâle a tous les points, et un carré pâle avec un contour a perdu des points. Un contour avec une ligne à l’intérieur est une erreur de forme, et un contour en tirets une réponse non notée.
 
-La légende au-dessus de la carte explique les signes présents et les compte, par exemple **2 avec un score plus bas** ou **2 notes perdues**. Une erreur de forme y est indiquée par **au contenu juste, format non respecté**.
+La légende au-dessus de la carte explique les signes présents et les compte, par exemple **2 avec un score plus bas** ou **2 notes perdues**. Une erreur de forme y est indiquée par **au contenu juste, format non respecté**, et une autre méthode de notation par **notée autrement**.
 
 Survolez un signe pour lire l’ID de la question, la compétence et le score. Choisissez-le pour lire la réponse. Au clavier, appuyez sur Tab jusqu’à ce qu’un signe de la carte soit entouré, déplacez-vous avec les flèches et appuyez sur Entrée.
 
 Dans une comparaison :
 
-- Une réponse à une question répétée dont le score n’a pas changé a un signe pâle ou en contour, qui indique ce score. Elle compte tout de même parmi celles qui ont changé si la méthode de notation est différente.
+- Une réponse à une question répétée dont le score n’a pas changé a un signe pâle ou en contour, qui indique ce score.
 - La colonne des questions nouvelles ne montre que la **dernière exécution**. Ses signes s’ouvrent sous **Cet instantané**, car ils n’ont pas de réponse précédente.
 - La carte compte des réponses, alors que la première ligne de la page compte des questions. Les nombres diffèrent quand des questions ont plusieurs essais, ou quand une réponse a été notée par une autre méthode qu’avant.
 
@@ -1940,7 +1941,7 @@ Si rien n’a été renvoyé, **Pas de réponse** et l’[état](#response-statu
 | --- | --- |
 | **En attente du jugement d’une personne ou d’une IA, selon la grille d’évaluation.** | Une réponse rédigée demande une [évaluation](#review-an-answer). |
 | **Ce programme a été enregistré sans être exécuté, car l’exécution de code n’était pas autorisée pour cet instantané.** | La case d’[exécution de code](#code-execution) n’était pas cochée. |
-| **Ce programme n’a pas été exécuté, car aucun bac à sable sûr n’était disponible. Les diagnostics indiquent ce qui est requis.** | L’environnement isolé pour les programmes, qui exige Docker, n’était pas prêt. Voir [Exécution de code](#code-execution). |
+| **Le bac à sable n’était pas disponible ou a échoué : ce programme n’a donc pas de score. Les diagnostics en indiquent la raison.** | L’environnement isolé pour les programmes, qui exige Docker, n’était pas prêt ou a échoué. Voir [Exécution de code](#code-execution). |
 | **Délai du bac à sable dépassé. Pas de score d’exactitude.** | Le programme a pris trop de temps. |
 
 Certaines parties sont repliées. Choisissez une ligne pour la déplier :
@@ -2040,7 +2041,7 @@ Votre saisie ne peut pas être perdue par accident. Échap ne ferme le formulair
 
 > Votre nom et vos raisons sont enregistrés dans l’instantané et figurent dans les rapports complets.
 
-S’il manque quelque chose, un message l’indique : **Indiquez qui a fait l’évaluation (256 octets au maximum).**, **Indiquez si la réponse remplit le critère 1.** ou **Justifiez votre choix pour le critère 1 (2 048 octets au maximum).** Un octet correspond à peu près à un caractère.
+S’il manque quelque chose, un message l’indique : **Indiquez qui a fait l’évaluation (256 octets au maximum).**, **Indiquez si la réponse remplit le critère 1.** ou **Justifiez votre choix pour le critère 1 (2 048 octets au maximum).** Un octet correspond à peu près à un caractère. Un nom ou une justification qui ressemble à une clé API est refusé, car il serait enregistré dans l’instantané.
 
 Une comparaison n’apparie que des réponses notées par la même méthode. Si vous évaluez une réponse dans un instantané, évaluez la même réponse dans l’autre. Les instantanés qui contiennent une évaluation sont exclus de l’[historique des scores](#score-history).
 
@@ -2225,7 +2226,7 @@ C’est la partie principale de l’onglet **Analyse** dans une comparaison. **R
 
 Un point est rouge pour une baisse, vert pour une hausse et gris en l’absence d’écart. Un point creux n’a pas d’intervalle. Les raisons habituelles sont trop peu de questions, des réponses qui ne diffèrent guère, ou des questions nouvelles présentes dans les deux exécutions. Survolez une ligne pour en lire la raison.
 
-Le test exact et l’intervalle sont expliqués dans [Interpréter les écarts de score](#interpreting-score-changes). En statistique, ce test s’appelle test exact de McNemar. Il compte les réponses passées de tous les points à moins, ou l’inverse. Un tiret signifie qu’il n’y a pas de test. C’est le cas pour toutes les questions nouvelles, et pour les questions posées plusieurs fois.
+Le test exact et l’intervalle sont expliqués dans [Interpréter les écarts de score](#interpreting-score-changes). En statistique, ce test s’appelle test exact de McNemar. Il compte les réponses passées de tous les points à moins, ou l’inverse. Un tiret signifie qu’il n’y a pas de test. C’est le cas pour toutes les questions nouvelles, pour les questions posées plusieurs fois et pour deux instantanés qui contiennent les mêmes réponses.
 
 Avec plusieurs catégories, l’une d’elles peut passer sous le seuil de 5 % par hasard. **Holm** est la valeur de p après une correction de cet effet, qui porte le nom de son auteur. Elle n’est jamais inférieure à p. Pour une catégorie, lisez **Holm**. Pour **Répétées, toutes**, lisez p.
 
@@ -2252,9 +2253,12 @@ Ensuite, **Limites de cette comparaison** indique ce qui s’applique :
 | **Filiation inversée** | La référence et le dernier instantané sont dans l’ordre inverse. Échangez-les. |
 | **La seconde exécution n’est pas issue directement** | Le dernier instantané n’est pas un nouveau test de cette référence précise. Les questions correspondent tout de même. |
 | **Des évaluations ont été enregistrées** | Une personne ou un juge a évalué une réponse dans l’un des fichiers. Examinez ces réponses. |
+| **Les deux instantanés contiennent les mêmes réponses** | L’un est une copie renotée ou évaluée de l’autre. Le modèle n’a répondu qu’une fois : il n’y a donc ni test ni intervalle. |
+| **Le juge IA ou ses réglages ne sont pas les mêmes** | Un autre juge, ou le même avec d’autres réglages, peut noter autrement la même réponse. |
+| **Les deux exécutions n’ont pas été évaluées par la même personne** | Deux personnes peuvent noter différemment la même réponse. Les noms sous **Évaluation faite par** diffèrent. |
 | **Les prompts des questions nouvelles se recoupent** | Des questions nouvelles étaient présentes dans les deux exécutions : leur score n’a donc pas d’intervalle. |
 | **Le nombre d’opérations des questions nouvelles diffère** | La composition des questions nouvelles a changé. Voir [Opérations des questions nouvelles](#fresh-operations). |
-| **Les ensembles de questions nouvelles évalués avec plusieurs méthodes** | Des ensembles notés de différentes façons ont été exclus. |
+| **Les ensembles de questions nouvelles notés avec plusieurs méthodes** | Des ensembles notés de différentes façons ont été exclus. |
 | **L’écart entre le score des questions répétées et celui des questions nouvelles s’est creusé** | La différence entre les deux scores a augmenté de 5 points de pourcentage ou plus. |
 
 La dernière ligne emploie le mot contamination : le modèle a déjà vu les questions, par exemple pendant son entraînement. Un écart qui se creuse ne suffit pas à le montrer.
@@ -2306,13 +2310,13 @@ Une confirmation commence par **Rapport enregistré dans** et nomme le fichier. 
 | Choix | Contenu du fichier |
 | --- | --- |
 | **Détail complet** | Questions, réponses attendues, réponses du modèle, paramètres, coût et évaluations. |
-| **Données agrégées uniquement** | Scores, part de réponses notées, nombre de réponses par état et réserves d’une comparaison. |
+| **Données agrégées uniquement** | Scores, part de réponses notées, nombre de réponses par état et, pour une comparaison, réserves et changements entre les exécutions. |
 
 **Détail complet** est sélectionné par défaut.
 
 > Un rapport complet contient des prompts privés, des réponses, des paramètres et les justifications des évaluations. Lisez vous-même le fichier avant de l’envoyer à qui que ce soit.
 
-**Données agrégées uniquement** omet le modèle, le coût et tous les textes. Pour un benchmark issu d’un fichier, le rapport ne donne que les totaux, sans les noms des catégories. Les scores restent, et une personne qui connaît le benchmark peut encore reconnaître l’exécution.
+**Données agrégées uniquement** omet le modèle, le coût et tous les textes. Pour un réglage modifié, le rapport donne le nom et non les valeurs, par exemple **Changed between the runs: the model, the system prompt.** Pour un benchmark issu d’un fichier, le rapport ne donne que les totaux, sans les noms des catégories. Les scores restent, et une personne qui connaît le benchmark peut encore reconnaître l’exécution.
 
 **Inclure l’historique** est proposé avec **Détail complet** et décoché au départ. Cette case ajoute les scores et les dates des instantanés complets précédents avec le même benchmark, le même modèle et les mêmes paramètres, mais pas leurs réponses. Le rapport en tire un graphique. La case est grisée avec **Aucun historique à ajouter pour l’instant.** s’il existe moins de deux instantanés de ce type. Les instantanés évalués, renotés, récupérés et partiels n’ont pas d’historique.
 
@@ -4045,7 +4049,7 @@ Si un benchmark personnel a des questions qui changent, chacune a une variante r
 | `--diff` | Désactivé | Affiche ligne par ligne les différences entre les deux réponses à une question |
 | `--fresh` | Désactivé | Affiche aussi les réponses aux questions nouvelles de l’instantané le plus récent. Elles n’ont pas de réponse précédente. |
 | `--threshold N` | 0.05 | Le plus petit écart qui compte pour vous, de 0 à 1. La valeur 0.05 correspond à 5 points de pourcentage. |
-| `--fail-on-regression` | Désactivé | Se termine avec le code de sortie 1 si une question répétée a un score plus bas, ou si aucune ne peut être comparée |
+| `--fail-on-regression` | Désactivé | Se termine avec le code de sortie 1 si une question répétée a un score plus bas, si aucune ne peut être comparée ou si les deux instantanés contiennent les mêmes réponses |
 
 `--fail-on-regression` est destinée aux scripts. Elle réagit à une seule réponse perdue, ce que le hasard seul peut causer. Ce n’est pas une preuve que le modèle a changé. Voir [Interpréter les écarts de score](#interpreting-score-changes). Sans cette option, un mauvais résultat se termine tout de même avec 0.
 
@@ -4125,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Selon le nom du fichier, ou `html` | `html` pour une lecture dans un navigateur, `json` pour d’autres programmes |
 | `--redact` | Désactivé | Omet les questions, les réponses, les noms et les paramètres |
 | `--with-history` | Désactivé | Ajoute les scores d’instantanés précédents comparables de votre liste. Incompatible avec `--redact` et `--method`. |
-| `--method NAME` | La note valable la plus récente | N’utilise que les notes `deterministic`, `ai` ou `human`. Avec `ai` et `human`, le rapport omet les réponses sans note de ce type. |
+| `--method NAME` | La note valable la plus récente | N’utilise que les notes `deterministic`, `ai` ou `human`. Avec `ai` et `human`, le rapport omet les réponses sans note de ce type. Une comparaison affiche tout de même une réponse qui n’en a une que dans l’une des deux exécutions. |
 | `--out FILE` | Voir ci-dessous | Le nouveau rapport, ou son dossier. Un nom sans `.html` ni `.json` reçoit l’extension. |
 
 Sans `--out`, le rapport d’un instantané désigné par son fichier est enregistré à côté de ce fichier. Tout autre rapport est enregistré dans le dossier `exports` de votre dossier de données.
@@ -4598,7 +4602,7 @@ Ces messages n’apparaissent que dans un terminal :
 - **The judge answered, but its verdict could not be kept.** Aucun fichier n’a pu enregistrer le verdict du juge, et la requête peut avoir entraîné des frais. **The last answer is lost** signale la même chose pour la dernière réponse d’une exécution, et la commande qui suit enregistre les réponses précédentes. **no answer of this run is kept** signifie qu’il ne reste rien à enregistrer.
 - **the output could not be written** et une raison, comme un disque plein, signifient que le texte destiné à l’écran ou à votre fichier a été tronqué. Si le message nomme un instantané, celui-ci est enregistré. S’il n’en nomme aucun, aucun instantané n’a été créé.
 - **the snapshot could not be saved in the file you named, so it is in your history** signifie qu’aucune réponse n’est perdue. Le message nomme le fichier.
-- **the run ended early, because the file for its answers took no more** signifie souvent que le disque est plein. Les réponses reçues sont enregistrées. Libérez de la place et prenez un nouvel instantané.
+- **the run ended early, because the file for its answers took no more** signifie souvent que le disque est plein. Les réponses reçues sont enregistrées. Libérez de la place et prenez un nouvel instantané. Si le message indique qu’un instantané contient au plus 64 Mio, réduisez le nombre de questions ou d’essais, car les réponses sont trop longues pour un seul fichier.
 - **the snapshot is saved in** un fichier, **but the file with the answers of its run could not be moved away** signifie que rien ne manque. Supprimez le fichier qui se termine par `.pending`.
 - **the schedule ended after 1 of 3 runs** et une raison apparaissent quand `watch` se termine avant la fin prévue. Le message nomme alors la commande qui continue avec les exécutions restantes. Ajoutez les autres options que vous aviez données. Si le montant de `--stop-at` est épuisé, cette commande n’est pas proposée.
 
@@ -4739,6 +4743,7 @@ Ces messages n’apparaissent que dans un terminal :
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** a la même cause et la même solution que le tableau ci-dessus.
 - **cannot compare different snapshot schemas** signifie que l’un des deux provient de la première version.
 - **no comparable replay answers. Regression check is inconclusive.** Les questions correspondent, mais aucune paire n’a deux notes.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** L’un est une copie renotée ou évaluée de l’autre. Comparez avec un instantané d’une autre exécution.
 - **observed a lower replay task score.** C’est le résultat que vous avez demandé avec `--fail-on-regression`, pas un défaut.
 
 ### Benchmark refusé

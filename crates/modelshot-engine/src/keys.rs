@@ -72,6 +72,15 @@ pub fn holds_key(text: &str) -> bool {
     })
 }
 
+/// Refuse texts that somebody wrote with a key in them. They would be sent or
+/// saved. The message never repeats it.
+pub fn none_in<'a>(texts: impl IntoIterator<Item = &'a str>) -> Result<(), Error> {
+    if texts.into_iter().any(holds_key) {
+        return Err(Error::KeyInside);
+    }
+    Ok(())
+}
+
 /// What speaks against a key. One that names another provider is never sent
 /// to this one. Nothing typed is no flaw.
 pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {

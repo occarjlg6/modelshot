@@ -3,7 +3,7 @@ use crate::{
     capture::{nothing_sent, terms},
     common::{Result, load, plain, preflight_kind, save, saved_as, study},
     legacy,
-    options::{Target, no_key},
+    options::{Target, no_key, no_key_inside},
     reading::answers::chosen,
     render, stop,
 };
@@ -18,6 +18,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error, asking, billing_note,
     display::{counted, outcome, path as shown, typed, typed_path},
+    sendable,
     storage::{Document, Home},
     unanswered,
     view::{Row, View},
@@ -178,7 +179,13 @@ impl ReviewAnswer {
         let (task, answer) = find(&record, id, self.attempt, &name)?;
         let id = &task.id;
         let verdict = match &self.verdict {
-            Some(file) => read_verdict(file)?,
+            Some(file) => {
+                let verdict = read_verdict(file)?;
+                for mark in &verdict.marks {
+                    no_key_inside("the verdict", &mark.evidence)?;
+                }
+                verdict
+            }
             None if self.mark.is_empty() => return question(out, task, answer, &name),
             None => Verdict { marks: self.mark },
         };
@@ -408,6 +415,7 @@ impl Judge {
         let home = Home::discover()?;
         let choice = target.resolve(&home.settings()?)?;
         let model = choice.model;
+        sendable(&model)?;
         let item = study(&self.file)?;
         let name = typed_path(&self.file);
         let (t, o) = find(&item, &task, self.attempt, &name)?;

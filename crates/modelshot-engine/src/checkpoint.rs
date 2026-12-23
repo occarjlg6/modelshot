@@ -15,6 +15,11 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
 const VERSION: &str = "modelshot-checkpoint/1";
+/// More than the longest answer takes with its grade and its execution, when
+/// every byte of them needs an escape.
+const FULL_ROW: u64 = 1024 * 1024;
+/// More than a question takes that was not asked.
+const EMPTY_ROW: u64 = 1024;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -95,6 +100,16 @@ impl Journal {
         });
         journal.append(&header)?;
         Ok(journal)
+    }
+
+    /// Whether there is room for one more answer and then for the snapshot,
+    /// which also names every question of the `left` ones that nobody asked.
+    /// An answer without that room could be neither saved nor recovered.
+    pub fn room(&self, left: usize) -> Result<(), Error> {
+        match self.written + FULL_ROW + left as u64 * EMPTY_ROW <= MAX_DOCUMENT {
+            true => Ok(()),
+            false => Err(Error::Full),
+        }
     }
 
     pub fn append(&mut self, data: &impl Serialize) -> Result<(), Error> {
@@ -209,9 +224,88 @@ mod tests {
         draft::{Draft, Grading},
     };
     use modelshot_core::{
-        bench::Settings,
-        study::{Provider, Status},
+        bench::{Rubric, Settings, reductions},
+        study::{Diagnostics, ExecutionStatus, MAX_RESPONSE, Provider, Response, Status},
     };
+
+    #[test]
+    fn nothing_is_asked_that_the_snapshot_could_not_hold() {
+        let folder = std::env::temp_dir().join(format!("modelshot-room-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("run.pending");
+        let plan = Plan::new(Default::default(), 7, 1).unwrap();
+        let n = plan.requests();
+        let model = Model::new(Provider::Manual, "m".into());
+        let journal = Journal::start(&path, &model, &plan, None).unwrap();
+        // As long as a file that has room for just one more answer.
+        let journal = Journal {
+            written: MAX_DOCUMENT - FULL_ROW - n as u64 * EMPTY_ROW,
+            ..journal
+        };
+        let job = Capture {
+            answers: Some(vec![Some("x".repeat(1200)); n]),
+            model,
+            plan,
+            parent_id: None,
+        };
+        let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(journal));
+        let done = job.execute(Permissions::default(), |_, _, _| {}, || false, start, None);
+        let mut done = done.unwrap();
+        assert!(matches!(done.broken, Some(Error::Full)));
+        assert_eq!(done.kept, 1);
+        let answers = done.record.run().observations.iter();
+        let mut status = answers.map(|o| o.response.status);
+        assert_eq!(status.next(), Some(Status::Complete));
+        assert!(status.all(|s| s == Status::Cancelled));
+        assert!(done.ended().is_some());
+        done.journal.unwrap().finish().unwrap();
+        fs::remove_dir(folder).unwrap();
+    }
+
+    #[test]
+    fn no_row_is_longer_than_the_room_that_is_kept_for_it() {
+        let settings = Settings {
+            code: true,
+            writing: true,
+            ..Default::default()
+        };
+        let plan = Plan::new(settings, 7, 1).unwrap();
+        let size = |row: &Observation| serde_json::to_vec(row).unwrap().len() as u64 + 66;
+        for task in &plan.tasks {
+            for status in [Status::Cancelled, Status::Interrupted] {
+                let row = Observation::new(task, 10, Response::unavailable(status), None);
+                let size = size(&row.unwrap());
+                assert!(size < EMPTY_ROW, "{} {status:?}: {size}", task.id);
+            }
+        }
+        // Control characters are the longest ones in JSON.
+        let long = |n: usize| "\u{1}".repeat(n);
+        let sandbox = crate::sandbox::Sandbox::detect(false);
+        for task in &plan.tasks {
+            let answer = long(MAX_RESPONSE);
+            let execution = match &task.rubric {
+                Rubric::Rust { problem } => {
+                    let mut ran = sandbox.evaluate(task, problem, 7, &answer, false);
+                    let line = long(16_384 / ran.cases.len() - 1);
+                    let output = vec![line; ran.cases.len()].join("\n");
+                    ran.status = ExecutionStatus::Ran;
+                    ran.stdout = output.clone();
+                    ran.diagnostics = long(16_384);
+                    ran.reductions = Some(Diagnostics {
+                        status: ran.status,
+                        stdout: output,
+                        diagnostics: long(16_384),
+                        elapsed_ms: 1,
+                        cases: reductions(problem, ran.seed),
+                    });
+                    Some(ran)
+                }
+                _ => None,
+            };
+            let row = Observation::new(task, 10, Response::answer(answer), execution).unwrap();
+            assert!(size(&row) < FULL_ROW, "{}: {}", task.id, size(&row));
+        }
+    }
 
     #[test]
     fn an_answer_that_the_checkpoint_does_not_take_is_the_last_one_and_not_lost() {

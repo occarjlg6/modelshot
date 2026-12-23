@@ -2,6 +2,8 @@ use super::{Charge, ChargeSource, Error, Usd};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_RESPONSE: usize = 32 * 1024;
+/// The longest name or identifier of a response that a record takes.
+pub const MAX_IDENTITY: usize = 512;
 
 /// No credentials or arbitrary headers are representable in the saved settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -353,7 +355,7 @@ impl Response {
                 &self.finish_reason,
             ]
             .iter()
-            .any(|s| s.as_ref().is_some_and(|v| v.len() > 512))
+            .any(|s| s.as_ref().is_some_and(|v| v.len() > MAX_IDENTITY))
             || self.prior_failures.len() > usize::from(model.retries)
             || self.prior_failures.iter().any(|s| {
                 !matches!(

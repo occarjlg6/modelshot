@@ -6,7 +6,7 @@ use crate::{
 };
 use clap::ValueEnum;
 use modelshot_core::{
-    analysis::Comparison,
+    analysis::{Comparison, regraded_copy},
     bench::{Rubric, Task, Track},
     study::{Diagnostics, Execution, Grade, Method, Observation, Record, Review, Status},
 };
@@ -57,6 +57,8 @@ pub struct Reading<'a> {
     latest: &'a Record,
     before: Option<Vec<&'a Observation>>,
     after: Vec<(&'a Task, &'a Observation)>,
+    /// Both snapshots hold the same answers.
+    regraded_copy: bool,
 }
 
 /// The one question that somebody means by an ID or a number. `list` is the
@@ -92,6 +94,7 @@ impl<'a> Reading<'a> {
             latest,
             before: baseline.map(|r| r.run().rows().map(|(_, o)| o).collect()),
             after: latest.run().rows().collect(),
+            regraded_copy: baseline.is_some_and(|before| regraded_copy(before, latest)),
         }
     }
 
@@ -491,7 +494,9 @@ impl<'a> Reading<'a> {
         let direction = match (row.sign, row.note) {
             (Sign::Lost, _) => "Newly ungraded",
             (Sign::Gained, _) => "Newly graded",
-            _ if row.regraded => "Grading method changed",
+            (Sign::Regraded, _) => told::note(Note::MethodChanged),
+            // An answer that stayed the same did not get better or worse.
+            (Sign::Lower | Sign::Higher, _) if self.regraded_copy => told::sign(row.sign),
             (Sign::Lower, _) => "Regressed",
             (Sign::Higher, _) => "Improved",
             (Sign::Ungraded, _) if row.waiting => told::note(Note::ToJudge),
@@ -513,10 +518,13 @@ impl<'a> Reading<'a> {
     /// How many pairs got worse, above all of them.
     pub fn pairs(&self, out: &mut impl Write, cmp: &Comparison) -> Result<()> {
         let moves = self.moves(cmp);
+        let lower = match moves.regraded_copy {
+            true => format!("{} scored lower", counted(moves.lower, "question")),
+            false => counted(moves.lower, "regressed question"),
+        };
         writeln!(
             out,
-            "\nExact replay pairs · {} · {} · Fresh questions are summarized by matched group only",
-            counted(moves.lower, "regressed question"),
+            "\nExact replay pairs · {lower} · {} · Fresh questions are summarized by matched group only",
             counted(moves.lost, "newly ungraded attempt")
         )?;
         Ok(())
