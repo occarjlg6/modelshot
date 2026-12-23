@@ -37,7 +37,13 @@ use std::process::ExitCode;
     long_version = concat!(
         env!("CARGO_PKG_VERSION"),
         "\nCopyright 2026 Jose Lopez Garcia",
-        "\nOpen source under the Apache License 2.0"
+        "\nOpen source. You can use, change and share it under the GNU Affero General Public License, version 3",
+        "\nNo warranty, to the extent permitted by law",
+        "\nLicense: ",
+        env!("CARGO_PKG_REPOSITORY"),
+        "/blob/main/LICENSE",
+        "\nSource code: ",
+        env!("CARGO_PKG_REPOSITORY")
     ),
     about = "Ask language models questions, grade and save their answers, and see later what changed",
     after_help = "\

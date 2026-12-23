@@ -3531,7 +3531,7 @@ Selecione **Ferramentas** no fim da barra lateral.
 | **Reconstruir índice** | Lê de novo todos os snapshots salvos e cria uma lista nova. Veja [Reconstruir índice](#rebuild-index). |
 | **Sistema**, **Claro**, **Escuro** | Definem as cores. Veja [Tema](#theme). |
 | **Atalhos de teclado** | Mostra a lista de teclas. Veja [Atalhos de teclado](#keyboard-shortcuts). |
-| **Sobre o Modelshot** | Mostra a versão, os direitos autorais e a licença do Modelshot. **Licença da fonte** abre a licença das letras usadas na tela. |
+| **Sobre o Modelshot** | Mostra a versão, os direitos autorais e a licença do Modelshot. **Licença e código-fonte** abre no navegador a página do Modelshot no GitHub. **Licença da fonte** abre a licença das letras usadas na tela. |
 
 **Executar exemplo offline** não exige conta, chave de API nem conexão de rede. Os dois snapshots têm 12 perguntas cada um. O primeiro só tem respostas certas, e o segundo tem algumas erradas, para mostrar como é uma perda. As perguntas são sempre as mesmas.
 

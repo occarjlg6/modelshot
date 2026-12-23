@@ -49,6 +49,12 @@ def host_target():
     return next(s.removeprefix("host: ") for s in info.splitlines() if s.startswith("host: "))
 
 
+# These hold no code that becomes part of a program.
+ASIDE = {"tests", "benches", "examples", "autotests"}
+# The crates whose typefaces scripts/notices/BUNDLED*.txt describes.
+TYPEFACES = {"epaint_default_fonts", "sctk-adwaita"}
+
+
 def grants(comment):
     """Whether a comment names a holder and gives a permission."""
     return (re.search("copyright", comment, re.I)
@@ -90,7 +96,7 @@ def terms_in_sources(root, known):
         inside = path.relative_to(root)
         if path.is_symlink() or not path.is_file():
             continue
-        if {"tests", "benches", "examples", "autotests"} & set(inside.parts):
+        if ASIDE & set(inside.parts):
             continue
         if path.suffix == ".xml":
             xml = path.read_text("utf-8")
@@ -125,7 +131,7 @@ def dependency_notices(target):
     lines = [
         f"Third-party dependency inventory for {target}",
         "License terms below apply to the listed dependencies only.",
-        "Modelshot itself is under the Apache License 2.0, in LICENSE and NOTICE.",
+        "Modelshot itself is under the GNU AGPL 3.0, in LICENSE and NOTICE.",
         "The target graph can include optional crates and build tools.",
         "",
     ]
@@ -153,6 +159,9 @@ def dependency_notices(target):
         root = Path(p["manifest_path"]).parent
         found = []
         for path in sorted(root.rglob("*")):
+            if (path.suffix.lower() in (".ttf", ".otf", ".ttc", ".woff", ".woff2") and name not in TYPEFACES
+                    and not ASIDE & set(path.relative_to(root).parts)):
+                raise SystemExit(f"Add the typeface of {name} {version} to scripts/notices/BUNDLED.txt")
             font = name == "epaint_default_fonts" and path.suffix == ".txt"
             if not (font or pattern.match(path.name)) or not path.is_file():
                 continue
@@ -195,7 +204,11 @@ def dependency_notices(target):
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def add_mac_app(add, source, version):
+# Anyone who gets the programs gets these texts too.
+LEGAL = ("LICENSE", "NOTICE", "RUST_STDLIB_NOTICES.html", "THIRD_PARTY_NOTICES.txt")
+
+
+def add_mac_app(add, source, version, legal):
     """Seal the final bundle locally. Ad hoc signatures carry no publisher identity."""
     with tempfile.TemporaryDirectory(prefix="modelshot-mac-") as tmp:
         root = Path(tmp)
@@ -234,6 +247,9 @@ def add_mac_app(add, source, version):
                                check=True, stdout=subprocess.DEVNULL, timeout=30)
         subprocess.run(["/usr/bin/iconutil", "-c", "icns", iconset,
                         "-o", resources / "Modelshot.icns"], check=True, timeout=30)
+        # Most people move the app alone out of the package.
+        for name, data in legal.items():
+            (resources / name).write_bytes(data)
         subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", app],
                        check=True, timeout=60)
         for path in sorted(contents.rglob("*")):
@@ -300,6 +316,11 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
         for name in ("LICENSE", "NOTICE"):
             if (app / name).read_bytes() != (ROOT / name).read_bytes():
                 raise SystemExit(f"The packaged {name} is not the one of the repository")
+        if desktop.startswith("Modelshot.app/"):
+            for name in LEGAL:
+                inside = app / "Modelshot.app/Contents/Resources" / name
+                if inside.read_bytes() != (app / name).read_bytes():
+                    raise SystemExit(f"The Mac app has another {name} than the package")
         third_party = (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8")
         for name in (" / fonts/UFL.txt", "The Inter Project Authors"):
             if name not in third_party:
@@ -419,7 +440,9 @@ def main():
 
         for name, (source, executable) in sorted(entries.items()):
             if name == desktop and target.endswith("-apple-darwin"):
-                add_mac_app(add, source, version)
+                legal = {name: entries[name][0].read_bytes() for name in LEGAL if name in entries}
+                legal["THIRD_PARTY_NOTICES.txt"] = notices
+                add_mac_app(add, source, version, legal)
             else:
                 add(name, source.read_bytes(), executable)
         add("THIRD_PARTY_NOTICES.txt", notices)

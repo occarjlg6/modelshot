@@ -37,6 +37,9 @@ xkbcommon-dl = { version = "0.4", features = ["x11"] }
 # GNOME on Wayland gives a window no title bar. Without this one it could not be
 # moved, resized or closed with the mouse.
 winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }
+# The toolkit opens addresses with it. The feature leaves out a script under
+# CC BY-SA that only opens files, which Modelshot never does.
+webbrowser = { version = "1", default-features = false, features = ["disable-wsl"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Both are in the toolkit already. They name the size of the display before the

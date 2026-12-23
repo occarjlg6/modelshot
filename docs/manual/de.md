@@ -3531,7 +3531,7 @@ Wählen Sie **Extras** unten in der Seitenleiste.
 | **Index neu aufbauen** | Liest jeden gespeicherten Snapshot erneut und erstellt eine neue Liste. Siehe [Index neu aufbauen](#rebuild-index). |
 | **System**, **Hell**, **Dunkel** | Hier wählen Sie die Farben. Siehe [Design](#theme). |
 | **Tastenkombinationen** | Zeigt die Liste der Tasten. Siehe [Tastenkombinationen](#keyboard-shortcuts). |
-| **Über Modelshot** | Zeigt die Version, das Copyright und die Lizenz von Modelshot. **Lizenz der Schrift** öffnet die Lizenz der Bildschirmschrift. |
+| **Über Modelshot** | Zeigt die Version, das Copyright und die Lizenz von Modelshot. **Lizenz und Quellcode** öffnet die GitHub-Seite von Modelshot in Ihrem Browser. **Lizenz der Schrift** öffnet die Lizenz der Bildschirmschrift. |
 
 **Offline-Beispiel ausführen** braucht weder Konto noch API-Schlüssel noch Netzwerkverbindung. Die beiden Snapshots haben je 12 Fragen. Der erste enthält nur richtige Antworten, der zweite einige falsche. So sehen Sie, wie eine Verschlechterung aussieht. Die Fragen sind jedes Mal dieselben.
 

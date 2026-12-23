@@ -1,3 +1,4 @@
+// People may use what this file writes into theirs on any terms. See NOTICE.
 //! Explicit export only. Data enters the HTML through an inert, escaped JSON script.
 //! The program uses text nodes for every untrusted value and never loads remote assets.
 use crate::{

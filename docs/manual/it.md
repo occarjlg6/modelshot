@@ -3531,7 +3531,7 @@ Scegli **Strumenti** in fondo alla barra laterale.
 | **Ricostruisci indice** | Legge di nuovo tutti gli snapshot salvati e ricrea l’elenco. Vedi [Ricostruisci indice](#rebuild-index). |
 | **Sistema**, **Chiaro**, **Scuro** | Impostano i colori. Vedi [Tema](#theme). |
 | **Scorciatoie da tastiera** | Mostra l’elenco delle scorciatoie. Vedi [Scorciatoie da tastiera](#keyboard-shortcuts). |
-| **Informazioni su Modelshot** | Mostra la versione, il copyright e la licenza di Modelshot. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
+| **Informazioni su Modelshot** | Mostra la versione, il copyright e la licenza di Modelshot. **Licenza e codice sorgente** apre la sua pagina su GitHub nel browser. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
 
 **Esegui esempio offline** non richiede un account, una chiave API né una connessione di rete. I due snapshot hanno 12 domande ciascuno. Il primo contiene solo risposte corrette, il secondo alcune sbagliate, così puoi vedere come appare un calo. Le domande sono sempre le stesse.
 

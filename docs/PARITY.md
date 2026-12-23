@@ -834,6 +834,7 @@ control, add its command and a line here.
 | --- | --- |
 | `Tools` `Close` | Window only: it opens and closes a menu. |
 | `About Modelshot` | `modelshot --version` |
+| `License and source code` | `modelshot --version`, which prints both addresses |
 | `Typeface license` | Window only: the terminal uses your own typeface. |
 
 ## [Keyboard shortcuts](MANUAL.md#keyboard-shortcuts)

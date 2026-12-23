@@ -1136,6 +1136,9 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
     }
 }
 
+/// The section of the README with the license, beside the source code.
+const LICENSE_PAGE: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "#license");
+
 fn about(ui: &mut Ui) {
     let c = colors(ui);
     ui.horizontal(|ui| {
@@ -1151,7 +1154,7 @@ fn about(ui: &mut Ui) {
     ui.add_space(space::S);
     ui.label(words(
         t!(
-            "Copyright 2026 Jose Lopez Garcia. Modelshot is open source under the Apache License 2.0."
+            "Copyright 2026 Jose Lopez Garcia. Modelshot is open source. You can use, change and share it under the GNU Affero General Public License, version 3. It comes without warranty, to the extent permitted by law."
         ),
         Weight::Regular,
         size::BODY,
@@ -1166,6 +1169,7 @@ fn about(ui: &mut Ui) {
         c.secondary,
     ));
     help::about(ui, Topic::Tools, |ui| {
+        link(ui, t!("License and source code"), LICENSE_PAGE);
         disclosure(ui, "font-license", t!("Typeface license"), |ui| {
             let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
             egui::ScrollArea::vertical()
