@@ -89,6 +89,9 @@
     ],
     "files": [
       "xcb-proto-1.17.0/COPYING"
+    ],
+    "crates": [
+      "x11rb-protocol"
     ]
   },
   {
@@ -99,7 +102,10 @@
     "files": [
       "LICENSE"
     ],
-    "origin": "b32688a1849d1b8f092c1740c61a6b05ea4679ae"
+    "origin": "b32688a1849d1b8f092c1740c61a6b05ea4679ae",
+    "crates": [
+      "zmij"
+    ]
   },
   {
     "repository": "linebender/tiny-skia",
@@ -109,6 +115,10 @@
     "files": [
       "LICENSE"
     ],
-    "origin": "68b198a7210a6bbf752b43d6bc4db62445730313"
+    "origin": "68b198a7210a6bbf752b43d6bc4db62445730313",
+    "crates": [
+      "vello_common",
+      "vello_cpu"
+    ]
   }
 ]

@@ -57,18 +57,20 @@ def grants(comment):
 
 def written_terms(text):
     """The comments near the top of a source file that are license terms."""
-    run, block = [], False
-    for line in [*text.splitlines()[:150], "end"]:
-        line = line.strip()
+    comments, block, kind = [[]], False, None
+    for line in map(str.strip, text.splitlines()[:150]):
+        last = kind
         if block or line.startswith("/*"):
-            block = "*/" not in line
-        elif line and not re.match(r"//(?![/!])", line):
-            comment = "\n".join(run).strip()
-            if grants(comment):
-                yield comment
-            run = []
-            continue
-        run.append(re.sub(r"^(/\*+|\*+/?|//) ?|\s*\*+/$", "", line))
+            block, kind = "*/" not in line, "comment"
+        elif line.startswith("//"):
+            kind = "documentation" if line[2:3] in ("/", "!") else "comment"
+        elif line:
+            kind = None
+        if kind != last:
+            comments.append([])
+        if kind:
+            comments[-1].append(re.sub(r"^(/\*+!?|\*+/?|//[/!]?) ?|\s*\*+/$", "", line))
+    return filter(grants, ("\n".join(lines).strip() for lines in comments))
 
 
 def holders(text):
@@ -80,13 +82,15 @@ def holders(text):
 
 
 def terms_in_sources(root, known):
-    """Terms that stand only inside a source file, when no notice of the crate names their holder.
-    Interface descriptions in XML that become code always count. Files that repeat the same
-    holders and permission are listed once, with the first text."""
-    known, result = set(holders(known)), {}
+    """Terms that stand only inside a source file, because no notice of the crate has the same
+    holders and permission. Interface descriptions in XML that become code always count. Files
+    that repeat the same holders and permission are listed once, with the first text."""
+    names_known, known, result = set(holders(known)), " ".join(known.split()).casefold(), {}
     for path in sorted(root.rglob("*")):
         inside = path.relative_to(root)
-        if {"tests", "benches", "examples", "autotests"} & set(inside.parts) or path.is_symlink():
+        if path.is_symlink() or not path.is_file():
+            continue
+        if {"tests", "benches", "examples", "autotests"} & set(inside.parts):
             continue
         if path.suffix == ".xml":
             xml = path.read_text("utf-8")
@@ -95,7 +99,7 @@ def terms_in_sources(root, known):
             found += filter(grants, re.findall(r"<!--(.*?)-->", xml, re.S))
             found = ["\n".join(s.strip() for s in text.strip().splitlines()) for text in found]
         elif path.suffix in (".rs", ".c", ".h", ".inl"):
-            with path.open(encoding="utf-8", errors="replace") as file:
+            with path.open(encoding="utf-8-sig", errors="replace") as file:
                 found = written_terms(file.read(16384))
         else:
             continue
@@ -103,9 +107,11 @@ def terms_in_sources(root, known):
             key = text
             if path.suffix != ".xml":
                 names = sorted(set(holders(text)))
-                if known.issuperset(names):
+                words = " ".join(text.split()).casefold()
+                permission = re.search("(?:permission (?:is|to)|redistribut).{0,60}", words)[0]
+                if names and names_known.issuperset(names) and permission in known:
                     continue
-                key = *names, re.search("(?:permission|redistribut).{60}", " ".join(text.split()), re.I)[0]
+                key = *names, permission
             result.setdefault(key, (text, []))[1].append(inside.as_posix())
     return result.values()
 
@@ -134,6 +140,7 @@ def dependency_notices(target):
     notices = {inter.read_text("utf-8").strip(): ["Inter 4.0 typeface / OFL.txt"]}
     catalog = json.loads((saved / "sources.json").read_bytes())
     upstream = {rev: group for group in catalog for rev in group["revisions"]}
+    expected = {crate for group in catalog for crate in group.get("crates", ())}
     pattern = re.compile(r"^(copying|licen[cs]e|notice|copyright|unlicense|ofl|ufl)($|[.-])", re.I)
     for p in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
         if p["id"] in metadata["workspace_members"]:
@@ -159,7 +166,7 @@ def dependency_notices(target):
                 notices.setdefault(text, []).append(label)
         # A workspace release may omit its root license from each individual crate.
         # Match the exact source revision recorded by Cargo, never the latest branch.
-        info = root / ".cargo_vcs_info.json"
+        info, group = root / ".cargo_vcs_info.json", None
         if info.is_file():
             rev = json.loads(info.read_bytes()).get("git", {}).get("sha1")
             if group := upstream.get(rev):
@@ -176,6 +183,9 @@ def dependency_notices(target):
                     label = f"{name} {version} / MIT terms per manifest. Listed authors: {authors}"
                     notices.setdefault(text, []).append(label)
                     found.append(text)
+        if name in expected and not group:
+            raise SystemExit(f"Review the code of others in {name} {version}, then add its revision to "
+                             "scripts/notices/sources.json")
         for text, files in terms_in_sources(root, "\n".join(found)):
             notices.setdefault(text, []).extend(f"{name} {version} / {file}" for file in files)
         if not found:
@@ -287,9 +297,9 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
             if (app / name).read_bytes() != (ROOT / name).read_bytes():
                 raise SystemExit(f"The packaged {name} is not the one of the repository")
         third_party = (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8")
-        for name in ("epaint_default_fonts", "The Inter Project Authors"):
+        for name in (" / fonts/UFL.txt", "The Inter Project Authors"):
             if name not in third_party:
-                raise SystemExit(f"Missing desktop dependency notices for {name}")
+                raise SystemExit(f"Missing desktop dependency notices: {name}")
         if "Rust Standard Library" not in (app / "RUST_STDLIB_NOTICES.html").read_text("utf-8"):
             raise SystemExit("Missing Rust standard library notices")
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--preset", "standard")
