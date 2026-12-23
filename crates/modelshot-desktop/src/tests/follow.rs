@@ -1,6 +1,6 @@
 //! The lists while the terminal or another window writes to the same folder,
 //! and what the file dialog shows of the disk.
-use super::runs::pretend;
+use super::runs::{pretend, wait};
 use super::*;
 use crate::files::Files;
 use egui_file_dialog::FileSystem;
@@ -207,6 +207,84 @@ fn the_baseline_of_the_terminal_reaches_the_window() {
 }
 
 #[test]
+fn a_baseline_that_has_another_name_since_a_moment_is_found() {
+    let w = Workspace::new("follow-renamed");
+    let terminal = Home(w.0.clone());
+    let (a, b) = modelshot_engine::example(42).unwrap();
+    let first = terminal.save(&a, None).unwrap();
+    let second = terminal.save(&b, None).unwrap();
+    terminal.pin(Some(a.id())).unwrap();
+    let mut app = w.app();
+    let ctx = test_context();
+    assert_eq!(app.baseline.as_ref().unwrap().entry.path, first);
+    app.follow(&ctx);
+    // The list of the window has the old name when the news arrives.
+    let good = second.with_file_name("good.modelshot");
+    fs::rename(second, &good).unwrap();
+    terminal.pin(Some(b.id())).unwrap();
+    let end = Instant::now() + Duration::from_secs(30);
+    while app.baseline.as_ref().unwrap().entry.path != good {
+        assert!(Instant::now() < end, "still the earlier one");
+        std::thread::sleep(Duration::from_millis(20));
+        app.keep_up(&ctx);
+    }
+}
+
+#[test]
+fn news_of_the_baseline_does_not_hide_how_a_run_ended() {
+    let w = Workspace::new("follow-message");
+    let terminal = Home(w.0.clone());
+    let (a, _) = modelshot_engine::example(42).unwrap();
+    terminal.save(&a, None).unwrap();
+    let mut app = w.app();
+    let ctx = test_context();
+    let failed = Some(("The run was not saved as a snapshot.".to_owned(), true));
+    app.status.clone_from(&failed);
+    terminal.pin(Some(a.id())).unwrap();
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    assert!(app.baseline.is_some());
+    assert_eq!(app.status, failed);
+    app.status = None;
+    app.keep_up(&ctx);
+    assert!(
+        app.status
+            .take()
+            .unwrap()
+            .0
+            .contains("baseline was changed")
+    );
+    app.keep_up(&ctx);
+    assert_eq!(app.status, None);
+}
+
+#[test]
+fn a_recheck_leaves_a_baseline_that_was_chosen_while_it_ran() {
+    let w = Workspace::new("follow-recheck");
+    let terminal = Home(w.0.clone());
+    let (a, b) = modelshot_engine::example(42).unwrap();
+    let path = terminal.save(&a, None).unwrap();
+    terminal.save(&b, None).unwrap();
+    let mut app = w.app();
+    let ctx = test_context();
+    let shown = |app: &App| app.baseline.as_ref().map(|b| b.entry.id.clone());
+    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::Recheck).unwrap();
+    app.perform(Action::Capture).unwrap();
+    terminal.pin(Some(b.id())).unwrap();
+    wait(&mut app);
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    // The result is read beside what it repeated.
+    assert_eq!(app.page, Page::Compare);
+    assert_eq!(shown(&app).as_deref(), Some(a.id()));
+    assert_eq!(terminal.pinned_id().as_deref(), Some(b.id()));
+    let latest = app.current.as_ref().unwrap().entry.path.clone();
+    app.perform(Action::Open(latest)).unwrap();
+    assert_eq!(shown(&app).as_deref(), Some(b.id()));
+}
+
+#[test]
 fn a_choice_in_the_window_keeps_what_the_terminal_did_a_moment_ago() {
     let w = Workspace::new("follow-pins");
     let terminal = Home(w.0.clone());
@@ -251,7 +329,7 @@ fn a_folder_that_stays_closed_says_so_in_words() {
     let refused = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
     let words = "You do not have permission to open this folder.";
     assert_eq!(files::closed(&refused).to_string(), words);
-    let gone = Files.read_dir(&w.0.join("gone")).unwrap_err();
+    let gone = Files::default().read_dir(&w.0.join("gone")).unwrap_err();
     assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
     fs::create_dir(w.0.join("Shared files")).unwrap();
     listed(&mut w.app(), &w.0, "Shared files");
@@ -265,8 +343,12 @@ fn the_file_dialog_names_the_places_where_people_have_files() {
 overlay /var/lib/docker/overlay2/1f/merged overlay rw 0 0
 /dev/sdb1 /run/media/ana/My\040disk vfat rw 0 0
 C:\134 /mnt/c 9p rw 0 0
+none /mnt/wsl tmpfs rw 0 0
+/dev/sdd1 /mnt/wsl/PHYSICALDRIVE2p1 ext4 rw 0 0
+/dev/sde /mnt/wsl/docker-desktop-bind-mounts/Ubuntu ext4 rw 0 0
 none /mnt/wslg tmpfs rw 0 0
 /dev/vda1 /mnt/wslg/distro ext4 ro 0 0
+/dev/sdc1 /var/mnt/games ext4 rw 0 0
 server:/files /mnt/Pr\303\274fung\0401 nfs rw 0 0
 damaged";
     let place = |name: &str, path: &str, stick| (name.to_owned(), PathBuf::from(path), stick);
@@ -274,13 +356,13 @@ damaged";
         place("Computer", "/", false),
         place("Prüfung 1", "/mnt/Prüfung 1", false),
         place("c", "/mnt/c", false),
+        place("PHYSICALDRIVE2p1", "/mnt/wsl/PHYSICALDRIVE2p1", false),
         place("My disk", "/run/media/ana/My disk", true),
+        place("games", "/var/mnt/games", false),
     ];
     assert_eq!(files::places(mounts.as_bytes()), expected);
-    let w = Workspace::new("dialog-places");
-    fs::create_dir(w.0.join("Shared files")).unwrap();
-    let shown = listed(&mut w.app(), &w.0, "Shared files");
-    assert!(shown.contains("Computer"), "{shown}");
+    let disks = Files::default().get_disks(false);
+    assert_eq!(disks.into_iter().next().unwrap().display_name(), "Computer");
 }
 
 #[test]
@@ -289,6 +371,12 @@ fn a_picked_path_is_a_whole_one() {
     assert_eq!(files::whole("report.html".into()), here.join("report.html"));
     let whole = here.join("a.html");
     assert_eq!(files::whole(whole.clone()), whole);
+    // The parent of a folder that was typed without the way to it.
+    let entries = Files::default().read_dir("".as_ref()).unwrap();
+    assert_eq!(
+        entries.len(),
+        Files::default().read_dir(&here).unwrap().len()
+    );
 }
 
 /// "C:" is the folder where the program was started, and "C:\" the drive.
@@ -308,19 +396,52 @@ fn a_drive_without_a_folder_is_its_top() {
         files::whole("C:report.html".into()),
         PathBuf::from(r"C:\report.html")
     );
-    let top = Files.read_dir(r"C:\".as_ref()).unwrap();
+    let top = Files::default().read_dir(r"C:\".as_ref()).unwrap();
     assert!(top.contains(&PathBuf::from(r"C:\Windows")), "{top:?}");
-    assert_eq!(Files.read_dir("C:".as_ref()).unwrap(), top);
+    assert_eq!(Files::default().read_dir("C:".as_ref()).unwrap(), top);
+}
 
-    // The first button of the path in the dialog.
-    let w = Workspace::new("dialog-drive");
+/// The names of the first folders in the dialog, in its order.
+fn first_folders(folder: &std::path::Path) -> Vec<String> {
+    let disk = Files::default();
+    let found = disk.read_dir(folder).unwrap().into_iter();
+    let folders = found.filter(|path| path.is_dir() && !disk.is_path_hidden(path));
+    let mut names: Vec<String> = folders
+        .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names.truncate(5);
+    names
+}
+
+#[test]
+fn the_first_button_of_the_path_leads_to_the_top() {
+    // A short path, so that its first button is not scrolled away.
+    let (start, button, top) = if cfg!(windows) {
+        (r"C:\Windows", "C:", r"C:\")
+    } else {
+        ("/usr", "/", "/")
+    };
+    let known = first_folders(start.as_ref());
+    let wanted = first_folders(top.as_ref());
+    let shows = |page: &str, names: &[String]| {
+        let line = |name: &String| page.lines().any(|line| line.ends_with(&format!(" {name}")));
+        names.iter().all(line)
+    };
+    let w = Workspace::new("dialog-top");
     let mut app = w.app();
     let ctx = test_context();
-    listed(&mut app, r"C:\Windows".as_ref(), "System32");
-    click(&mut app, &ctx, "C:");
+    let page = listed(&mut app, start.as_ref(), &known[0]);
+    assert!(shows(&page, &known), "{page}");
+    assert!(!shows(&page, &wanted), "{page}");
+    click(&mut app, &ctx, button);
     let end = Instant::now() + Duration::from_secs(30);
-    while !visible(&mut app, &ctx).contains("Program Files") {
-        assert!(Instant::now() < end, "{}", visible(&mut app, &ctx));
+    loop {
+        let page = visible(&mut app, &ctx);
+        if shows(&page, &wanted) {
+            break;
+        }
+        assert!(Instant::now() < end, "{wanted:?} in {page}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -347,7 +468,7 @@ fn the_file_dialog_leaves_out_what_windows_keeps_for_itself() {
         .arg("/L"));
     // Where the link leads is not hidden, and the dialog alone looks there.
     assert!(!egui_file_dialog::NativeFileSystem.is_path_hidden(&link));
-    assert!(Files.is_path_hidden(&link));
+    assert!(Files::default().is_path_hidden(&link));
     let shown = listed(&mut w.app(), &folder, "Shared files");
     assert!(shown.contains("AppData"), "{shown}");
     assert!(!shown.contains("Application Data"), "{shown}");
@@ -358,7 +479,7 @@ fn the_file_dialog_leaves_out_what_windows_keeps_for_itself() {
         let name = |path: &PathBuf| path.file_name().unwrap().to_string_lossy().into_owned();
         found.iter().map(name).collect()
     };
-    let shown = names(Files.read_dir(own.as_ref()).unwrap());
+    let shown = names(Files::default().read_dir(own.as_ref()).unwrap());
     println!("{shown:?}");
     assert!(shown.iter().any(|name| name == "AppData"));
     assert!(!shown.iter().any(|name| name == "Application Data"));

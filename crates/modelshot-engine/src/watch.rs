@@ -32,6 +32,9 @@ pub struct Sight {
     pub saved: Seen,
     /// The ID of the baseline.
     pub pinned: Option<String>,
+    /// Its file. The same ID saved once more is news for a window that has
+    /// pinned another one meanwhile.
+    pub pin: Seen,
 }
 
 pub enum News {
@@ -44,6 +47,12 @@ pub enum News {
 
 fn mark(metadata: &Metadata) -> Mark {
     (metadata.len(), metadata.modified().ok())
+}
+
+/// A single file.
+fn one(path: PathBuf) -> Seen {
+    let found = path.symlink_metadata().ok();
+    Seen(found.map(|m| [(path.into_os_string(), mark(&m))].into()))
 }
 
 /// The files with this ending. `other` gets the rest.
@@ -89,13 +98,12 @@ impl Home {
             }
         });
         pending.sort();
-        let path = self.saved_path();
-        let saved = path.symlink_metadata().ok();
         Sight {
             benchmarks: self.see_benchmarks(),
             snapshots,
             pending,
-            saved: Seen(saved.map(|m| [(path.into_os_string(), mark(&m))].into())),
+            saved: one(self.saved_path()),
+            pin: one(self.pin_path()),
             pinned: self.pinned_id(),
         }
     }
@@ -227,6 +235,14 @@ mod tests {
         assert_eq!(home.history(false).unwrap().pending, [run.as_path()]);
         fs::remove_file(&run).unwrap();
         assert_eq!(changed(), [false, true, false]);
+        // The baseline, also when the same one is saved again after another.
+        let id = "a".repeat(64);
+        home.pin(Some(&id)).unwrap();
+        let first = home.see();
+        assert_eq!(first.pinned, Some(id.clone()));
+        std::thread::sleep(Duration::from_millis(50));
+        home.pin(Some(&id)).unwrap();
+        assert_ne!(home.see(), first);
         // Files of others, and those that every list leaves out.
         for file in ["snapshots/a.tmp", "benchmarks/a.damaged", "notes.txt"] {
             put(file, "1");

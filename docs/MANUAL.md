@@ -426,11 +426,11 @@ Messages about the baseline:
 | **Pinned for this session. Only personal snapshot pins are restored on restart.** | The file is not in your saved list, so it is the baseline only until you close the app. The next start has none. |
 | **PARTIAL baseline pinned. Missing answers may bias comparisons.** | Some answers have no grade. A complete snapshot is a better choice. |
 | **The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots.** | The file was moved, deleted or altered since the last start. Pin another one. |
-| **The baseline was changed in the terminal or in another window.** | It is the baseline here too. A form for a new snapshot or a schedule keeps the earlier one until you leave it. |
+| **The baseline was changed in the terminal or in another window.** | This window now has the same baseline, or none if it was unpinned there. A form for a new snapshot or a schedule keeps the earlier one until you leave it. |
 
 A file from the first version of Modelshot can be pinned, but its questions cannot be asked again. Choose a newer snapshot for a recheck or a schedule.
 
-In the terminal, `modelshot baseline SNAPSHOT` pins one, `modelshot baseline` shows it and `modelshot baseline --clear` unpins it. It is the same baseline as in the app, and an open window takes it over.
+In the terminal, `modelshot baseline SNAPSHOT` pins one, `modelshot baseline` shows it and `modelshot baseline --clear` unpins it. It is the same baseline as in the app, and an open window takes it over. If you pin another one there during a run in the window, the result is still compared with the snapshot that the run repeated.
 
 ### Simulated and partial tags
 

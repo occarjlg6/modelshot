@@ -5,11 +5,16 @@ use egui_file_dialog::{Disks, FileSystem, Metadata, NativeFileSystem, UserDirect
 use std::path::{Component, Path};
 use std::{fs, io};
 
-pub(super) struct Files;
+#[derive(Default)]
+pub(super) struct Files {
+    /// The folder that the dialog opens in. It asks at once whether that is a
+    /// file, and a server that is gone would hold up the window.
+    pub start: PathBuf,
+}
 
 impl FileSystem for Files {
     fn read_dir(&self, path: &Path) -> io::Result<Vec<PathBuf>> {
-        let entries = fs::read_dir(rooted(path)).map_err(|e| closed(&e))?;
+        let entries = fs::read_dir(near(path)).map_err(|e| closed(&e))?;
         let shown = entries.filter_map(io::Result::ok).filter(|e| !kept_back(e));
         Ok(shown.map(|entry| entry.path()).collect())
     }
@@ -19,15 +24,15 @@ impl FileSystem for Files {
     }
 
     fn metadata(&self, path: &Path) -> io::Result<Metadata> {
-        NativeFileSystem.metadata(&rooted(path))
+        NativeFileSystem.metadata(&near(path))
     }
 
     fn is_dir(&self, path: &Path) -> bool {
-        NativeFileSystem.is_dir(&rooted(path))
+        NativeFileSystem.is_dir(&near(path))
     }
 
     fn is_file(&self, path: &Path) -> bool {
-        NativeFileSystem.is_file(&rooted(path))
+        path != self.start && NativeFileSystem.is_file(&near(path))
     }
 
     /// One entry for each mount point would list the parts of the system and
@@ -47,11 +52,13 @@ impl FileSystem for Files {
     }
 
     fn create_dir(&self, path: &Path) -> io::Result<()> {
-        NativeFileSystem.create_dir(&rooted(path))
+        NativeFileSystem.create_dir(&near(path))
     }
 
-    fn user_dirs(&self, canonicalize_paths: bool) -> Option<UserDirectories> {
-        NativeFileSystem.user_dirs(canonicalize_paths)
+    /// Elsewhere than on Windows, the list of these folders can name some that
+    /// were deleted. They are left out when their paths are resolved.
+    fn user_dirs(&self, _: bool) -> Option<UserDirectories> {
+        NativeFileSystem.user_dirs(cfg!(not(windows)))
     }
 
     fn current_dir(&self) -> io::Result<PathBuf> {
@@ -59,7 +66,7 @@ impl FileSystem for Files {
     }
 
     fn load_text_file_preview(&self, path: &Path, max_chars: usize) -> io::Result<String> {
-        NativeFileSystem.load_text_file_preview(&rooted(path), max_chars)
+        NativeFileSystem.load_text_file_preview(&near(path), max_chars)
     }
 }
 
@@ -78,9 +85,17 @@ pub(super) fn rooted(path: &Path) -> PathBuf {
 
 /// A path that was picked or typed, also one without the folder it starts in.
 pub(super) fn whole(path: PathBuf) -> PathBuf {
-    let path = rooted(&path);
-    match std::path::absolute(&path) {
-        Ok(whole) if path.is_relative() => whole,
+    near(&path)
+}
+
+/// Someone who types "docs" means a folder of the one where this program was
+/// started. The button for the parent folder then asks for a path with nothing
+/// in it.
+fn near(path: &Path) -> PathBuf {
+    let path = rooted(path);
+    match std::env::current_dir() {
+        Ok(here) if path.as_os_str().is_empty() => here,
+        Ok(here) if path.is_relative() => here.join(path),
         _ => path,
     }
 }
@@ -98,11 +113,9 @@ pub(super) fn places(mounts: &[u8]) -> Vec<(String, PathBuf, bool)> {
         };
         let path = PathBuf::from(std::ffi::OsString::from_vec(unescaped(name)));
         let stick = ["/media", "/run/media"].iter().any(|f| path.starts_with(f));
-        // The two belong to WSL itself. The drives of Windows are beside them.
-        let own = ["/mnt/wsl", "/mnt/wslg"]
-            .iter()
-            .any(|f| path.starts_with(f));
-        if (stick || path.starts_with("/mnt")) && !own {
+        // Fedora Silverblue and its relatives keep /mnt below /var.
+        let disk = ["/mnt", "/var/mnt"].iter().any(|f| path.starts_with(f));
+        if (stick || disk) && !of_wsl(&path) {
             found.insert(path, stick);
         }
     }
@@ -112,6 +125,19 @@ pub(super) fn places(mounts: &[u8]) -> Vec<(String, PathBuf, bool)> {
         (name.to_string_lossy().into_owned(), path, stick)
     }));
     places
+}
+
+/// Folders that WSL and the containers in it mount for themselves. The drives
+/// of Windows are beside them, and a disk that a person attached is below
+/// /mnt/wsl too.
+#[cfg(target_os = "linux")]
+fn of_wsl(path: &Path) -> bool {
+    let Ok(inside) = path.strip_prefix("/mnt/wsl") else {
+        return path.starts_with("/mnt/wslg");
+    };
+    let name = inside.to_string_lossy();
+    let own = ["docker", "rancher", "podman"];
+    name.is_empty() || own.iter().any(|tool| name.starts_with(tool))
 }
 
 /// The list of mount points writes a space as \040, and other signs that would

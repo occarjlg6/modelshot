@@ -220,7 +220,7 @@ impl Home {
 
     /// Save a content ID only. Never resolve an arbitrary path from preferences.
     pub fn pin(&self, id: Option<&str>) -> Result<(), Error> {
-        let path = self.0.join("baseline.id");
+        let path = self.pin_path();
         if let Some(id) = id {
             if !valid_id(id) {
                 return Err(Error::Options);
@@ -234,8 +234,12 @@ impl Home {
         Ok(())
     }
 
+    pub fn pin_path(&self) -> PathBuf {
+        self.0.join("baseline.id")
+    }
+
     pub fn pinned_id(&self) -> Option<String> {
-        let path = self.0.join("baseline.id");
+        let path = self.pin_path();
         if !path.symlink_metadata().ok()?.is_file() {
             return None;
         }

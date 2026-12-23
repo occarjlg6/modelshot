@@ -534,15 +534,17 @@ impl App {
         };
         // Only a verified ID in this personal history may be restored.
         // Leave the editor, execution permission and remote consent alone.
-        if let Some(id) = app.home.pinned_id() {
-            if let Some(entry) = app.history.entries.iter().find(|e| e.id == id)
+        let mut pinned = app.home.pinned_id();
+        if let Some(id) = &pinned {
+            if let Some(entry) = app.history.entries.iter().find(|e| e.id == *id)
                 && let Ok(opened) = Opened::load(entry.path.clone())
-                && opened.entry.id == id
+                && opened.entry.id == *id
             {
                 app.baseline = Some(Arc::new(opened));
             } else {
                 // Told once. There is nothing left to unpin by hand.
                 let _ = app.home.pin(None);
+                pinned = None;
                 app.status = Some((
                     t!(
                         "The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in {snapshots}.",
@@ -552,7 +554,7 @@ impl App {
                 ));
             }
         }
-        app.note_pin(app.home.pinned_id());
+        app.note_pin(pinned);
         if let Some(path) = startup {
             let pin = app.status.take();
             match app.dropped(path) {
@@ -795,16 +797,27 @@ impl App {
         } else {
             let recheck = base.is_some();
             let mut pinned = Ok(());
+            let mut own = None;
             if let Some(base) = base {
+                own = self.replaced.take();
                 // It served as the baseline, so it is remembered like one. The
-                // example and outside files leave the saved pin alone.
-                if self.in_history(&base.entry.id) {
-                    pinned = self.pin(Some(&base.entry.id));
+                // example and outside files leave the saved pin alone, and so
+                // does a run that took longer than the choice of another one.
+                if self.newer_pin().is_some() {
+                    own.get_or_insert_with(|| self.baseline.clone());
+                } else {
+                    own = None;
+                    if self.in_history(&base.entry.id) {
+                        pinned = self.pin(Some(&base.entry.id));
+                    }
                 }
                 self.baseline = Some(base);
-                self.replaced = None;
             }
             self.set_current(opened.clone());
+            if recheck {
+                // The one that was chosen meanwhile comes after this result.
+                self.replaced = own;
+            }
             if recheck && self.comparison.is_some() && !failed {
                 self.page = Page::Compare;
             }
@@ -927,7 +940,11 @@ impl App {
             Picker::Picture => t!("Save image"),
         };
         // Presentation only: a named dialog in the middle of the window.
-        self.file_dialog = FileDialog::with_file_system(Arc::new(files::Files))
+        let start = files::whole(destination.clone());
+        let disk = files::Files {
+            start: start.clone(),
+        };
+        self.file_dialog = FileDialog::with_file_system(Arc::new(disk))
             // Resolving a path waits for every drive, also for a server that
             // is gone, and turns drive letters into names nobody can paste.
             .canonicalize_paths(false)
@@ -935,7 +952,7 @@ impl App {
             .labels(dialog_labels())
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
-            .initial_directory(files::whole(destination.clone()))
+            .initial_directory(start)
             .allow_file_overwrite(false)
             .add_quick_access(same!("Modelshot"), |places| {
                 for (name, folder) in [

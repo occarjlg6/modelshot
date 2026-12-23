@@ -426,11 +426,11 @@ Mensajes sobre la referencia:
 | **Referencia fijada para esta sesión. Al reiniciar solo se recupera si es una de tus instantáneas.** | El archivo no está en tu lista de instantáneas guardadas, así que solo es la referencia hasta que cierres la aplicación. La próxima vez no habrá ninguna. |
 | **Referencia PARCIAL fijada. Las respuestas que faltan pueden sesgar las comparaciones.** | Algunas respuestas no tienen calificación. Es preferible una instantánea completa. |
 | **La instantánea fijada falta o ha cambiado, así que ahora no hay ninguna fijada. Elige una referencia en «Instantáneas».** | El archivo se ha movido, eliminado o modificado desde la última vez. Fija otra. |
-| **La referencia se ha cambiado en la terminal o en otra ventana.** | Ahora también es la referencia en esta ventana. Un formulario para una instantánea nueva o una programación conserva la anterior hasta que salgas de él. |
+| **La referencia se ha cambiado en la terminal o en otra ventana.** | Esta ventana tiene ahora la misma referencia, o ninguna si allí se dejó de fijar. Un formulario para una instantánea nueva o una programación conserva la anterior hasta que salgas de él. |
 
 Un archivo de la primera versión de Modelshot se puede fijar, pero sus preguntas no se pueden repetir. Elige una instantánea más reciente para volver a comprobar o para una programación.
 
-En la terminal, `modelshot baseline SNAPSHOT` fija una, `modelshot baseline` la muestra y `modelshot baseline --clear` deja de fijarla. Es la misma referencia que en la aplicación, y una ventana abierta se actualiza sola.
+En la terminal, `modelshot baseline SNAPSHOT` fija una, `modelshot baseline` la muestra y `modelshot baseline --clear` deja de fijarla. Es la misma referencia que en la aplicación, y una ventana abierta se actualiza sola. Si fijas otra allí durante una ejecución de la ventana, el resultado se sigue comparando con la instantánea que se repitió.
 
 ### Etiquetas «Simulada» y «Parcial»
 

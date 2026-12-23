@@ -16,7 +16,7 @@ fn baseline(app: &App) -> Option<&str> {
 }
 
 /// Run the background work until the job is over.
-fn wait(app: &mut App) {
+pub(super) fn wait(app: &mut App) {
     let ctx = Context::default();
     let limit = Instant::now() + Duration::from_secs(60);
     while app.job.is_some() {

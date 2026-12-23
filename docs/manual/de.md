@@ -426,11 +426,11 @@ Meldungen zur Vergleichsbasis:
 | **Für diese Sitzung festgelegt. Nach einem Neustart wird nur eine Vergleichsbasis aus Ihren eigenen Snapshots wiederhergestellt.** | Die Datei gehört nicht zu Ihren gespeicherten Snapshots und ist deshalb nur bis zum Schließen der App die Vergleichsbasis. Nach dem nächsten Start ist keine festgelegt. |
 | **UNVOLLSTÄNDIGE Vergleichsbasis festgelegt. Fehlende Antworten können Vergleiche verzerren.** | Einige Antworten sind nicht bewertet. Ein vollständiger Snapshot eignet sich besser. |
 | **Die Vergleichsbasis fehlt oder wurde geändert, daher ist jetzt keine festgelegt. Wählen Sie eine unter „Snapshots“.** | Die Datei wurde seit dem letzten Start verschoben, gelöscht oder geändert. Legen Sie einen anderen Snapshot fest. |
-| **Die Vergleichsbasis wurde im Terminal oder in einem anderen Fenster geändert.** | Sie gilt jetzt auch in diesem Fenster. Ein Formular für einen neuen Snapshot oder einen Zeitplan behält die frühere, bis Sie es verlassen. |
+| **Die Vergleichsbasis wurde im Terminal oder in einem anderen Fenster geändert.** | Dieses Fenster hat jetzt dieselbe Vergleichsbasis, oder keine, wenn sie dort entfernt wurde. Ein Formular für einen neuen Snapshot oder einen Zeitplan behält die frühere, bis Sie es verlassen. |
 
 Eine Datei aus der ersten Version von Modelshot lässt sich als Vergleichsbasis festlegen, aber ihre Fragen können nicht erneut gestellt werden. Wählen Sie für einen erneuten Test oder einen Zeitplan einen neueren Snapshot.
 
-Im Terminal legt `modelshot baseline SNAPSHOT` eine Vergleichsbasis fest, `modelshot baseline` zeigt sie an und `modelshot baseline --clear` entfernt sie. Es ist dieselbe Vergleichsbasis wie in der App, und ein offenes Fenster übernimmt sie.
+Im Terminal legt `modelshot baseline SNAPSHOT` eine Vergleichsbasis fest, `modelshot baseline` zeigt sie an und `modelshot baseline --clear` entfernt sie. Es ist dieselbe Vergleichsbasis wie in der App, und ein offenes Fenster übernimmt sie. Wenn Sie dort während eines Durchlaufs im Fenster eine andere festlegen, wird das Ergebnis weiterhin mit dem Snapshot verglichen, den der Durchlauf wiederholt hat.
 
 ### Kennzeichnungen „Simuliert“ und „Unvollständig“
 

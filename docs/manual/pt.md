@@ -426,11 +426,11 @@ Mensagens sobre a referência:
 | **Fixada para esta sessão. Ao reiniciar, só snapshots pessoais voltam a ficar fixados.** | O arquivo não está na lista de snapshots salvos, por isso só é a referência até você fechar o aplicativo. Na próxima abertura, não haverá nenhuma. |
 | **Referência PARCIAL fixada. Respostas ausentes podem distorcer as comparações.** | Algumas respostas não têm nota. Um snapshot completo é uma escolha melhor. |
 | **O arquivo do snapshot fixado não foi encontrado ou foi alterado, por isso nenhum snapshot está fixado agora. Escolha uma referência em Snapshots.** | O arquivo foi movido, excluído ou alterado desde a última abertura. Fixe outro. |
-| **A referência foi alterada no terminal ou em outra janela.** | Ela também é a referência nesta janela. Um formulário de novo snapshot ou de agendamento mantém a anterior até você sair dele. |
+| **A referência foi alterada no terminal ou em outra janela.** | Esta janela agora tem a mesma referência, ou nenhuma se ela foi desafixada lá. Um formulário de novo snapshot ou de agendamento mantém a anterior até você sair dele. |
 
 Um arquivo da primeira versão do Modelshot pode ser fixado, mas suas perguntas não podem ser repetidas. Para um novo teste ou um agendamento, escolha um snapshot mais novo.
 
-No terminal, `modelshot baseline SNAPSHOT` fixa um snapshot, `modelshot baseline` mostra qual está fixado e `modelshot baseline --clear` o desafixa. A referência é a mesma do aplicativo, e uma janela aberta se atualiza sozinha.
+No terminal, `modelshot baseline SNAPSHOT` fixa um snapshot, `modelshot baseline` mostra qual está fixado e `modelshot baseline --clear` o desafixa. A referência é a mesma do aplicativo, e uma janela aberta se atualiza sozinha. Se você fixar outra ali durante uma execução da janela, o resultado continua sendo comparado com o snapshot que a execução repetiu.
 
 ### Etiquetas Simulação e Parcial
 

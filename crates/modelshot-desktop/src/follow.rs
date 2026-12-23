@@ -21,6 +21,10 @@ pub(super) struct Follower {
     elsewhere: Option<String>,
     /// When the window itself saved or read it.
     pinned_at: Option<Instant>,
+    /// The one that could not be opened where the list of now has it.
+    unopened: Option<String>,
+    /// The window has another baseline, and nobody was told yet.
+    untold: bool,
 }
 
 impl Follower {
@@ -57,7 +61,7 @@ impl App {
                 News::Snapshots(seen, list) => self.follower.history = Some((at, seen, list)),
             }
         }
-        let other = self.follower.elsewhere != self.follower.pinned;
+        let other = self.follower.elsewhere != self.follower.pinned || self.follower.untold;
         if self.follower.waiting.is_none() && self.follower.history.is_none() && !other {
             return;
         }
@@ -74,11 +78,18 @@ impl App {
             self.note_interrupted(&known);
             self.follower.snapshots = seen;
             self.follower.read = Some(at);
+            self.follower.unopened = None;
         }
         if let Some((at, now)) = self.follower.waiting.take() {
             self.take_in(at, now);
         }
         self.follow_baseline();
+        // What a run or a file dialog said a moment ago is read first.
+        if self.follower.untold && self.status.is_none() {
+            self.follower.untold = false;
+            let text = t!("The baseline was changed in the terminal or in another window.");
+            self.status = Some((text.into(), false));
+        }
     }
 
     fn take_in(&mut self, at: Instant, now: Sight) {
@@ -107,34 +118,38 @@ impl App {
     }
 
     /// Compare with what the terminal or another window pinned. A form that
-    /// repeats the baseline keeps the one that it shows, and so do the tour and
-    /// the report whose name is being chosen.
+    /// repeats the baseline keeps the one that it shows, and so do a run from
+    /// it, the tour and the report whose name is being chosen.
     fn follow_baseline(&mut self) {
         let form = matches!(self.page, Page::New | Page::Schedule | Page::Confirm { .. });
         if self.follower.elsewhere == self.follower.pinned
             || form
             || self.shell.tour.is_some()
             || self.picker.is_some()
-            || self.job.is_some()
+            || self.job.as_ref().is_some_and(|job| !job.scheduled)
         {
             return;
         }
         let next = match &self.follower.elsewhere {
             None => None,
             Some(id) => {
-                // It can be newer than the list, which is on its way.
-                let Some(entry) = self.history.entries.iter().find(|e| e.id == *id) else {
+                // It can be newer than the list, or have another name since
+                // then. The next list is on its way.
+                let found = self.history.entries.iter().find(|e| e.id == *id);
+                let Some(entry) = found.filter(|_| self.follower.unopened.as_ref() != Some(id))
+                else {
                     return;
                 };
-                let opened = Opened::load(entry.path.clone()).ok();
-                opened.filter(|o| o.entry.id == *id).map(Arc::new)
+                match Opened::load(entry.path.clone()) {
+                    Ok(opened) if opened.entry.id == *id => Some(Arc::new(opened)),
+                    _ => {
+                        self.follower.unopened = Some(id.clone());
+                        return;
+                    }
+                }
             }
         };
         self.follower.pinned.clone_from(&self.follower.elsewhere);
-        if next.is_none() && self.follower.pinned.is_some() {
-            // Its file was damaged. The next start says so.
-            return;
-        }
         // The example and the form of a recheck have a baseline of their own,
         // and the saved one comes back after them.
         if let Some(own) = &mut self.replaced {
@@ -145,8 +160,7 @@ impl App {
         self.editor.paired = false;
         self.editor.clear_permissions();
         self.update_comparison();
-        let text = t!("The baseline was changed in the terminal or in another window.");
-        self.status = Some((text.into(), false));
+        self.follower.untold = true;
     }
 
     /// Save the ID of the baseline, or that there is none.
@@ -161,16 +175,23 @@ impl App {
         self.follower.pinned.clone_from(&id);
         self.follower.elsewhere = id;
         self.follower.pinned_at = Some(Instant::now());
+        self.follower.untold = false;
+    }
+
+    /// Whether another program has saved a baseline that the window does not
+    /// have yet.
+    pub(super) fn newer_pin(&self) -> Option<Option<String>> {
+        let saved = self.home.pinned_id();
+        (saved != self.follower.pinned).then_some(saved)
     }
 
     /// Let go of the baseline of this window. What another program pinned
     /// since then stays, and the window takes it over.
     pub(super) fn unpin(&mut self) -> Result<()> {
-        let saved = self.home.pinned_id();
-        if saved == self.follower.pinned {
-            return self.pin(None);
+        match self.newer_pin() {
+            None => self.pin(None)?,
+            Some(saved) => self.follower.elsewhere = saved,
         }
-        self.follower.elsewhere = saved;
         Ok(())
     }
 
@@ -189,6 +210,7 @@ impl App {
         self.history = self.home.history(rebuild)?;
         self.follower.snapshots = seen;
         self.follower.read = Some(at);
+        self.follower.unopened = None;
         Ok(())
     }
 
