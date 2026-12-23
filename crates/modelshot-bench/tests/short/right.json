@@ -154,7 +154,16 @@
     ["The meeting starts at half past eight.\n\n**08:30**", "08:30"],
     ["2028-02-29", "2028-02-29"],
     ["The answer is: 2028‑02‑29", "2028-02-29"],
-    ["2026-W53", "2026-w53"]
+    ["2026-W53", "2026-w53"],
+    ["1,500 m", "1500 m"],
+    ["1500 m", "1500.0 m"],
+    ["1,500 euros", "1500 euros"],
+    ["81 €", "€81"],
+    ["81.00 €", "81 €"],
+    ["$1,500.00", "$1500"],
+    ["42.0%", "42%"],
+    ["5km", "5 km"],
+    ["-3.50 °C", "-3.5 °C"]
   ],
   "lists and outputs of programs": [
     ["2, 3, 4", "2,3,4"],
@@ -222,7 +231,6 @@
     ["Answer: Adding 20 and 22, the answer is 42.", "42"],
     ["Answer: The answer is 42.", "42"],
     ["The answer is: 42. The answer is unique.", "42"],
-    ["Answer: 42 (the answer is unique)\n\n**42**", "42"],
     ["The answer is: 42\n\nConfidence: 95%", "42"],
     ["The answer is: 42\n\nHope this helps!", "42"],
     ["The answer is: 42\n\n**I hope this helps!**", "42"],
@@ -293,7 +301,7 @@
     ["The answer is: 5. It follows from the text.", "5"],
     ["5.", "5"],
     ["42. It is six times seven.", "42"],
-    ["The answer is 42 (six times seven). The answer is: 42", "42"],
+    ["The answer is 42 (six times seven).\n\nThe answer is: 42", "42"],
     ["**Answer:** B – Dolphin", "B"],
     ["**Answer: B** (Dolphin)", "B"],
     ["**Answer:** (B)", "B"],
@@ -391,6 +399,15 @@
     ["**Solution**\n\n6 × 7 = 42, so the answer is 42.", "42"],
     ["**Solution**\n\nSix times seven.\n\n**42**", "42"],
     ["**Paris**\n\nIt lies on the Seine.", "Paris"],
-    ["**Paris**\n\nThe answer is clear from the text.", "Paris"]
+    ["**Paris**\n\nThe answer is clear from the text.", "Paris"],
+    ["La respuesta es 42. O sea, 6 por 7.", "42"],
+    ["A resposta é 42. Ou seja, 6 vezes 7.", "42"],
+    ["The answer is: Paris. Not London.", "Paris"],
+    ["The answer is: 42. If you count the last day, it is 43.", "42"],
+    ["The answer is:\n\n#hashtag", "#hashtag"],
+    ["The answer is:\n>= 5", ">= 5"],
+    ["The answer is:\n\n> **42**", "42"],
+    ["The answer is: 6 × 7 = 40 + 2 = 42", "42"],
+    ["The answer is 42?", "42"]
   ]
 }

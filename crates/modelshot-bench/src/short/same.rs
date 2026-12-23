@@ -23,8 +23,9 @@ const OPTION: [&str; 14] = [
 ];
 
 /// What joins one answer to the next, as in "(A) and (C)".
-const JOINS: [&str; 11] = [
-    "and", "or", "y", "o", "e", "et", "ou", "und", "oder", "&", "+",
+const JOINS: [&str; 17] = [
+    "and", "or", "also", "y", "o", "e", "también", "et", "ou", "aussi", "und", "oder", "auch",
+    "também", "anche", "&", "+",
 ];
 
 /// What begins the reason for an answer.
@@ -91,13 +92,13 @@ pub(super) fn option(text: &str, numbered: bool) -> Option<(&str, &str)> {
         Some(_) => rest
             .strip_prefix([')', ']'])?
             .trim_start_matches([':', '.']),
-        None if rest.starts_with(" - ") || rest.starts_with(" (") => rest,
+        None if digits == 0 && (rest.starts_with(" - ") || rest.starts_with(" (")) => rest,
         None => rest.strip_prefix([')', ':', '.'])?,
     };
     let rest = rest.strip_prefix(' ')?;
     let name = rest.trim_start_matches("- ").trim();
     let mut words = name.split(' ').peekable();
-    let first = words.peek()?.to_lowercase();
+    let first = words.peek()?.trim_start_matches('(').to_lowercase();
     // "A - B" and "A (B)" are two options.
     let single = name.trim_matches(['(', ')']).len() < 2;
     let mut several = JOINS.contains(&&*first) || rest.starts_with(['-', '(']) && single;
@@ -124,13 +125,13 @@ pub(super) fn chosen(text: &str) -> &str {
     if one { rest } else { text }
 }
 
-/// The value of an equation, as in x = 5. "x = 5 or x = 6" has two.
+/// The value of an equation, as in x = 5 and 6 × 7 = 42. "x = 5 or x = 6" has
+/// two.
 fn value(text: &str) -> Option<&str> {
     let (left, right) = text.rsplit_once('=')?;
     let compares = left.ends_with(['=', '!', '<', '>', ':']) || right.starts_with(['=', '>']);
-    let mut words = left.split(' ');
-    let several = left.contains([',', ';'])
-        || left.contains('=') && words.any(|word| JOINS.contains(&&*word.to_lowercase()));
+    let mut steps = left.split('=').skip(1);
+    let several = left.contains([',', ';']) || steps.any(|s| s.contains(char::is_alphabetic));
     (!compares && !several).then(|| right.trim())
 }
 
@@ -221,10 +222,38 @@ fn fold(text: &str) -> String {
     out
 }
 
+/// A number and its unit, as in 1,500 m and $42. The unit of 42 is empty.
+fn amount(text: &str) -> Option<(Number, String)> {
+    if let Some(number) = Number::read(text) {
+        return Some((number, String::new()));
+    }
+    let text = fold(text);
+    let digit = |c: char| c.is_ascii_digit();
+    let (minus, text) = text
+        .strip_prefix('-')
+        .map_or(("", &*text), |rest| ("-", rest));
+    let currency = text.starts_with(['$', '€', '£']);
+    let rest = text.trim_start_matches(['$', '€', '£']);
+    let end = rest.char_indices().find(|&(at, c)| {
+        let group = c == ' ' && rest[at + 1..].starts_with(digit);
+        !digit(c) && !".,'".contains(c) && !group
+    });
+    let (number, unit) = rest.split_at(end.map_or(rest.len(), |(at, _)| at));
+    let number = Number::read(&format!("{minus}{number}"))?;
+    let unit = match currency {
+        true if unit.is_empty() => &text[..text.len() - rest.len()],
+        true => return None,
+        // A program that prints "3 a" does not print "3a".
+        false if unit.trim_start().len() == 1 => unit,
+        false => unit.trim_start(),
+    };
+    (!unit.contains(digit)).then(|| (number, unit.to_owned()))
+}
+
 /// A text ready to compare.
 struct Form {
     text: String,
-    number: Option<Number>,
+    number: Option<(Number, String)>,
     /// Whether the brackets around it were left out.
     bare: bool,
 }
@@ -239,7 +268,7 @@ impl Form {
         let texts = [Some((text, false)), inside].into_iter().flatten();
         texts.map(|(text, bare)| Self {
             text: fold(text),
-            number: Number::read(text),
+            number: amount(text),
             bare,
         })
     }

@@ -102,7 +102,7 @@ const LANGUAGES: [Words; 6] = [
 
 /// What begins a sentence that takes the answer before it back, or adds
 /// another one, as in "The answer is 42. Actually, 41."
-const TURNS: [&str; 47] = [
+const TURNS: [&str; 42] = [
     "actually",
     "wait",
     "sorry",
@@ -111,7 +111,6 @@ const TURNS: [&str; 47] = [
     "hmm",
     "hold on",
     "on second thought",
-    "or",
     "alternatively",
     "maybe",
     "perhaps",
@@ -120,7 +119,6 @@ const TURNS: [&str; 47] = [
     "perdón",
     "corrección",
     "mejor dicho",
-    "o",
     "quizás",
     "tal vez",
     "en fait",
@@ -128,14 +126,12 @@ const TURNS: [&str; 47] = [
     "attendez",
     "pardon",
     "plutôt",
-    "ou",
     "peut-être",
     "eigentlich",
     "moment",
     "warte",
     "entschuldigung",
     "korrektur",
-    "oder",
     "vielleicht",
     "na verdade",
     "espere",
@@ -148,13 +144,15 @@ const TURNS: [&str; 47] = [
     "scusa",
     "correzione",
     "anzi",
-    "oppure",
     "forse",
 ];
 
 /// The same, but only before a comma or a point. "No other option fits" takes
 /// nothing back.
 const DENIALS: [&str; 4] = ["no", "non", "nein", "não"];
+
+/// What begins a sentence with another answer, as in "42. Or 43."
+const OTHERS: [&str; 5] = ["or", "o", "ou", "oder", "oppure"];
 
 /// Marks that Markdown, LaTeX and quotations put around words.
 const MARKS: [char; 8] = [' ', '*', '_', '`', '"', '\'', BOX[0], BOX[1]];
@@ -355,6 +353,18 @@ struct Cue {
     rival: Option<Range<usize>>,
 }
 
+impl Cue {
+    fn new(answer: Range<usize>, force: Force) -> Self {
+        Self {
+            answer,
+            gives: force == Force::Given,
+            force,
+            announced: true,
+            rival: None,
+        }
+    }
+}
+
 /// The number that a text begins with. 6 × 7 has none, because it can explain
 /// the answer 42.
 fn figure(text: &str) -> Option<Number> {
@@ -377,34 +387,39 @@ fn contradicts(new: &str, given: &str) -> bool {
         }
 }
 
-/// Whether the text after an answer takes it back.
+/// Whether the text after an answer takes it back or adds another one.
 fn retracts(text: &str, given: &str) -> bool {
     let text = text.trim_start_matches(|c: char| !c.is_alphanumeric());
     let small = text.to_lowercase();
-    let after = |word: &str| {
-        small
-            .strip_prefix(word)
-            .filter(|r| !r.starts_with(char::is_alphanumeric))
+    let after = |words: &[&str]| {
+        words.iter().find_map(|word| {
+            let rest = small.strip_prefix(word)?;
+            (!rest.starts_with(char::is_alphanumeric)).then_some(rest)
+        })
     };
-    let turn = TURNS.iter().find_map(|word| after(word));
-    let denial = DENIALS
-        .iter()
-        .find_map(|word| after(word).filter(|r| r.starts_with([',', '.'])));
-    let Some(rest) = turn.or(denial) else {
+    let few = |rest: &str| rest.split_whitespace().count() <= 3;
+    let kind = kind(given);
+    if let Some(rest) = after(&OTHERS) {
+        let another = text
+            .split_once(' ')
+            .is_some_and(|(_, rest)| self::kind(rest) == kind);
+        return another && few(rest) && !mentions(rest, given);
+    }
+    let denial = after(&DENIALS).filter(|rest| rest.starts_with([',', '.']));
+    let Some(rest) = after(&TURNS).or(denial) else {
         return false;
     };
-    let same = kind(given);
     let another = text.split(' ').skip(1).any(|word| {
         let word = word.trim_matches(|c: char| !c.is_alphanumeric());
-        match same {
+        let letter = word.len() == 1 && word.starts_with(|c: char| c.is_ascii_uppercase());
+        match kind {
             Kind::Number => word.starts_with(|c: char| c.is_ascii_digit()),
-            Kind::Letter => {
-                word.len() == 1 && word != "I" && word != "A" && word == word.to_uppercase()
-            }
+            // "A" and "I" are also words.
+            Kind::Letter => letter && !["A", "I"].contains(&word),
             _ => false,
         }
     });
-    !mentions(rest, given) && (another || rest.split_whitespace().count() <= 3)
+    (another || few(rest)) && !mentions(rest, given)
 }
 
 /// Whether a line holds only marks, such as the first line of a block of code.
@@ -426,14 +441,19 @@ fn stressed(line: &str) -> bool {
     })
 }
 
-/// A line without the mark of a list.
+/// A line without the marks that Markdown puts before its text.
 fn item(line: &str) -> &str {
-    let line = line.trim_start_matches([' ', '>', '#']);
+    let mut rest = line;
+    while let Some(quoted) = rest.strip_prefix("> ") {
+        rest = quoted.trim_start();
+    }
+    let title = rest.trim_start_matches('#');
+    if title.len() < rest.len() && title.starts_with(' ') {
+        rest = title.trim_start();
+    }
     let marks = ["- ", "* ", "+ ", "• "];
-    marks
-        .iter()
-        .find_map(|mark| line.strip_prefix(mark))
-        .unwrap_or(line)
+    let item = marks.iter().find_map(|mark| rest.strip_prefix(mark));
+    item.map_or(rest, str::trim_start)
 }
 
 /// Whether a text can be an answer and nothing else. A sentence cannot, and
@@ -462,82 +482,93 @@ fn part(text: &str, range: Range<usize>) -> Range<usize> {
     start..start + inside.trim().len()
 }
 
-/// The answers that a line announces. `below` is the next line with text.
-fn cues(text: &str, line: Range<usize>, below: Option<Range<usize>>) -> Vec<Cue> {
-    let content = &text[line.clone()];
-    let phrases = phrases(content);
+/// Where the answer after a phrase stands, and whether that is the next line
+/// with text, `below`.
+fn content(
+    text: &str,
+    from: usize,
+    line: &Range<usize>,
+    field: bool,
+    below: Option<&Range<usize>>,
+) -> Option<(Range<usize>, bool)> {
+    // Some models write <answer>42</answer>.
+    let open = |place: Range<usize>| {
+        let place = part(text, place);
+        let end = text[place.clone()].find("</");
+        place.start..end.map_or(place.end, |end| place.start + end)
+    };
+    let mut place = open(from..line.end);
+    if field {
+        place.end = place.start + value(&text[place.clone()]);
+    }
+    let under = blank(&text[place.clone()]);
+    if under {
+        let below = below?;
+        let line = item(&text[below.clone()]);
+        let again = |phrase: &Phrase| {
+            blank(&line[..phrase.place.start])
+                && line[phrase.place.end..].contains(char::is_alphanumeric)
+        };
+        // The next line announces the answer itself.
+        if phrases(line).first().is_some_and(again) {
+            return None;
+        }
+        place = open(below.end - line.len()..below.end);
+    }
+    if let [only] = &boxes(&text[place.clone()])[..] {
+        place = place.start + only.start..place.start + only.end;
+    }
+    let place = part(text, place);
+    (!blank(&text[place.clone()])).then_some((place, under))
+}
+
+/// The answers that the first of these lines announces.
+fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
+    let line = &lines[0];
+    let words = &text[line.clone()];
+    let phrases = phrases(words);
     let mut found = Vec::new();
-    let boxed = boxes(content);
+    let boxed = boxes(words);
     let opening = phrases
         .first()
-        .map_or(content.len(), |first| first.place.start);
-    if let Some(first) = boxed.first().filter(|first| first.start <= opening) {
+        .map_or(words.len(), |first| first.place.start);
+    if let [first, .., last] | [first @ last] = &boxed[..]
+        && first.start <= opening
+    {
         // Two boxes in a line are one answer.
-        let end = boxed.last().map_or(first.end, |last| last.end);
-        found.push(Cue {
-            answer: part(text, line.start + first.start..line.start + end),
-            gives: true,
-            force: Force::Given,
-            announced: true,
-            rival: None,
-        });
+        let place = line.start + first.start..line.start + last.end;
+        found.push(Cue::new(part(text, place), Force::Given));
     }
     for (i, phrase) in phrases.iter().enumerate() {
-        let mut answer = part(text, line.start + phrase.place.end..line.end);
+        let from = line.start + phrase.place.end;
         let next = phrases.get(i + 1).map(|next| line.start + next.place.start);
         // "Final answer: the answer is 42" announces one answer twice.
-        if next.is_some_and(|next| blank(&text[line.start + phrase.place.end..next])) {
+        if next.is_some_and(|next| next <= from || blank(&text[from..next])) {
             continue;
         }
-        if let Some(end) = text[answer.clone()].find("</") {
-            answer.end = answer.start + end;
-        }
-        if phrase.field {
-            answer.end = answer.start + value(&text[answer.clone()]);
-        }
-        let mut under = false;
-        if blank(&text[answer.clone()]) {
-            let Some(below) = below.clone() else { continue };
-            let next = item(&text[below.clone()]);
-            let start = below.end - next.len();
-            let again = self::phrases(next);
-            if again
-                .first()
-                .is_some_and(|first| blank(&next[..first.place.start]))
-            {
-                continue;
-            }
-            under = true;
-            answer = part(text, start..below.end);
-            if let Some(end) = text[answer.clone()].find("</") {
-                answer.end = answer.start + end;
-            }
-        }
-        if let [only] = &boxes(&text[answer.clone()])[..] {
-            answer = part(text, answer.start + only.start..answer.start + only.end);
-        }
-        answer = part(text, answer);
+        let Some((answer, under)) = content(text, from, line, phrase.field, lines.get(1)) else {
+            continue;
+        };
         let given = &text[answer.clone()];
-        let word = given.split(' ').next().unwrap_or_default().to_lowercase();
-        if blank(given) || !phrase.gives && ["not", "nicht"].contains(&&*word) {
+        let first = text[from..line.end]
+            .split_whitespace()
+            .next()
+            .unwrap_or_default();
+        if !phrase.gives && ["not", "nicht"].contains(&&*first.to_lowercase()) {
             continue;
         }
         let marked = given.starts_with(|c: char| MARKS.contains(&c) || c == '$');
         let force = match (phrase.gives, kind(given)) {
             (true, _) if alone(short(given)) => Force::Given,
-            // An explanation can stand below "Answer:".
-            (true, _) if under => Force::Remark,
-            (true, _) => Force::Said,
+            // An explanation can begin below "Answer:".
+            (true, _) if under && lines.len() > 2 => Force::Remark,
             (false, Kind::Word) if marked => Force::Stressed,
             (false, Kind::Word) => Force::Remark,
-            (false, _) => Force::Said,
+            _ => Force::Said,
         };
         found.push(Cue {
-            answer,
             gives: phrase.gives && force > Force::Remark,
-            force,
-            announced: true,
-            rival: None,
+            ..Cue::new(answer, force)
         });
     }
     found
@@ -576,11 +607,9 @@ pub(super) fn find(text: &str) -> Option<Found> {
     let lines: Vec<Range<usize>> = filled.iter().map(|&i| all[i].clone()).collect();
     let line = |i: usize| &text[lines[i].clone()];
     let whole = |i: usize, force| Cue {
-        answer: part(text, lines[i].clone()),
         gives: false,
-        force,
         announced: false,
-        rival: None,
+        ..Cue::new(part(text, lines[i].clone()), force)
     };
     let last = lines.len().checked_sub(1)?;
     let label = |i: usize| option(line(i), true).map(|(label, _)| label);
@@ -597,7 +626,7 @@ pub(super) fn find(text: &str) -> Option<Found> {
     };
     let mut best = (lone && !listed).then(|| whole(0, force));
     for i in 0..lines.len() {
-        for cue in cues(text, lines[i].clone(), lines.get(i + 1).cloned()) {
+        for cue in cues(text, &lines[i..]) {
             let Some(old) = &mut best else {
                 best = Some(cue);
                 continue;

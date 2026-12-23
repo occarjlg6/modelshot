@@ -95,7 +95,7 @@ pub fn flaw(reference: &str) -> Option<&'static str> {
     if Number::ambiguous(text.trim_matches(|c: char| !c.is_ascii_digit())) {
         return Some("a comma before three digits can mean thousands or decimals");
     }
-    let found =
-        matches(reference, reference) && matches(&format!("The answer is: {reference}"), reference);
+    let reply = format!("I read the text twice.\n\nThe answer is: {}", text.trim());
+    let found = matches(reference, reference) && matches(&reply, reference);
     (!found).then_some("no reply could match this short answer")
 }
