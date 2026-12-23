@@ -659,6 +659,8 @@ fn a_new_grade_and_another_kind_of_grade_are_called_that() {
     );
     assert!(shown.contains("Grading method changed  replay-001 #1  1/1 → 0/1"));
     assert!(shown.contains("1 answer was graded in another way and is left out."));
+    let told = "Answers · 1 newly graded · 1 graded in another way · ";
+    assert!(shown.contains(told), "{shown}");
     let human = ["--method", "human", "--failures"];
     let none = dir.cli(&with(&["inspect", "before.modelshot"], &human), true);
     assert!(
@@ -683,6 +685,58 @@ fn a_new_grade_and_another_kind_of_grade_are_called_that() {
     let shown = dir.cli(&["inspect", &file, "--method", "human"], true);
     let read = follow(&dir, &shown, "Read what lost points with ");
     assert!(read.contains("2 of 2 answers shown."), "{read}");
+}
+
+#[test]
+fn two_grades_of_the_same_answers_are_no_regression_of_the_model() {
+    let dir = Workspace::new();
+    own_questions(&dir);
+    for (reviewer, mark, out) in [
+        ("Ana", "pass:Clear.", "one.modelshot"),
+        ("Bea", "fail:Too long.", "two.modelshot"),
+    ] {
+        let review = ["review", "before.modelshot", "--task", "replay-001"];
+        let grade = ["--reviewer", reviewer, "--mark", mark, "--out", out];
+        dir.cli(&with(&review, &grade), true);
+    }
+    let pair = ["compare", "one.modelshot", "two.modelshot"];
+    let shown = dir.cli(&pair, true);
+    for told in [
+        "The same answers, graded again. 1 of 2 Replay questions scored lower. The other one kept its score.",
+        "\nScored lower  replay-001 #1  1/1 → 0/1",
+        "Exact test: No exact test. Both snapshots hold the same answers, so a test would say nothing about the model.",
+        "A change of the score says nothing about the model.",
+        "Not the same person graded both runs.",
+    ] {
+        assert!(shown.contains(told), "{told}\n{shown}");
+    }
+    let refused = dir.cli(&with(&pair, &["--fail-on-regression"]), false);
+    assert!(
+        refused.contains("Regression check is inconclusive."),
+        "{refused}"
+    );
+}
+
+#[test]
+fn a_change_measured_on_some_of_the_attempts_says_on_how_many() {
+    let dir = Workspace::new();
+    let run = |args: &[&str]| dir.cli(args, true);
+    let take = ["snapshot", "--model", "mock:regressed", "--repeats", "2"];
+    run(&with(&take, &["--seed", "42", "--out", "a.modelshot"]));
+    let again = ["recheck", "a.modelshot", "--fresh-seed", "9"];
+    run(&with(&again, &["--out", "b.modelshot"]));
+    let review = ["review", "b.modelshot", "--task", "1", "--reviewer", "Ana"];
+    run(&with(
+        &review,
+        &["--mark", "pass:Fine.", "--out", "c.modelshot"],
+    ));
+    let shown = run(&["compare", "a.modelshot", "c.modelshot"]);
+    let replay = "on 11 of 12 attempts graded the same way · every graded answer ";
+    assert!(shown.contains(replay), "{shown}");
+    let shown = run(&["compare", "a.modelshot", "c.modelshot", "--details"]);
+    let replay = "on 6/6 matched questions · every graded answer ";
+    assert!(shown.contains(replay), "{shown}");
+    assert!(shown.contains(" · 11/12 matched attempts · "), "{shown}");
 }
 
 #[test]

@@ -259,8 +259,14 @@ impl Plan {
         }
         let previous: BTreeSet<_> = self.tasks.iter().map(|t| t.prompt.as_str()).collect();
         let mut stream = Stream::new(seed, "resample");
-        let mut fresh = seed;
-        for _ in 0..32 {
+        // The seed beside the last one changes every question of a pack, so it
+        // always fits. It comes last, because it is the same for every `seed`.
+        let beside = self.settings.pack.as_ref().map(|_| {
+            let next = self.fresh_seed.checked_add(1);
+            next.unwrap_or(self.fresh_seed.saturating_sub(1))
+        });
+        let others = std::iter::repeat_with(|| stream.next()).take(31);
+        for fresh in std::iter::once(seed).chain(others).chain(beside) {
             let plan = Self::build(
                 self.settings.clone(),
                 self.replay_seed,
@@ -276,13 +282,6 @@ impl Plan {
             {
                 return Ok(plan);
             }
-            fresh = if self.settings.pack.is_some() {
-                self.fresh_seed
-                    .checked_add(1)
-                    .unwrap_or(self.fresh_seed.saturating_sub(1))
-            } else {
-                stream.next()
-            };
         }
         Err(Error::Overlap)
     }

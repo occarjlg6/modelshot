@@ -76,6 +76,22 @@ The owner asked for a small button and a shortcut that collapse the sidebar, and
 
 **Not verified.** Nobody has tried other layouts by hand on macOS, Windows or Wayland. The pictures in `docs/images/` do not show the button yet.
 
+## Corrections from two outside reviews
+
+The owner had two other AI models review the code and the program, without seeing each other's work. They named 26 points. Before anything changed, 21 of them were reproduced with the program and 5 were read in the code. 21 are faults, four are faults only in part or need very unusual conditions, and one is a decision that is written down. This branch corrects 22 points. [ADR 058](DECISIONS.md#adr-058--tell-a-change-of-the-model-from-a-change-of-the-grading) and [ADR 059](DECISIONS.md#adr-059--keep-an-answer-that-was-paid-for) hold the decisions.
+
+- **Comparisons.** A review, a judgment or a regrade of the same answers no longer looks like a new run of the model. An answer that was graded in another way has its own sign and never counts as lower or higher. Another judge or other settings of the judge are named. A score that rests on part of the answers says on how many. The shared image and the report without private text name the same changes as the comparison.
+- **Answers that were paid for.** An empty refusal and an identity field that is too long no longer cost the answer and its price. A run ends before its file is full. After Ctrl+C no question is sent, also while Ollama is still naming its models.
+- **Keys.** A verdict from a file and a review in the window are refused when they hold something that looks like a key.
+- **Rust programs.** Output is cut at 16 KiB. Before, more than that left the program without a grade.
+- **Smaller points.** The history index notices a score that changed inside it. Two windows that close together keep the settings of both. Snapshots of the same second have different names in the lists. Rechecks of an own benchmark with other seeds ask other new questions. A judge with settings that its provider refuses is stopped before the request. A command copied on Windows cannot put the value of a variable into `cmd.exe`.
+
+**Local verification.** On Linux x86-64 the workspace passed 888 Rust tests, 21 of them new, strict Clippy with Rust 1.97 and 1.100.1, formatting, the API documentation and the offline demo. Three more tests are ignored, because they use the password store or the clipboard of the system or only paint pictures. Chromium went through full and redacted reports at 390 and 1,300 pixels. A reviewed copy was compared with its original in the real window under X11. The providers were servers on the same computer, and nothing was paid for.
+
+**Not verified.** The new limit of the sandbox was tried with a stand-in for Docker, because this computer cannot offer the container. Run the [sandbox checks](THREAT_MODEL.md#optional-rust-execution) on one that can. Nothing was run on Windows or macOS by hand.
+
+**Next.** The rule for short answers gives no points to `Answer: 42` or to `**The answer is:** 42`. It needs a new version, so that older snapshots keep their grades. An AI judge still takes one answer at a time. Screen readers remain [a decision for the owner](DECISIONS.md#adr-036--check-every-screen-as-painted-shapes).
+
 ## Manual and help under review
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).

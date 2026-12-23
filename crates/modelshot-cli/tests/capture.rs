@@ -702,6 +702,52 @@ fn a_key_in_a_system_prompt_is_refused_before_anything_is_sent() {
 }
 
 #[test]
+fn a_key_in_a_verdict_is_refused_before_it_is_saved() {
+    let dir = Workspace::new();
+    dir.essays();
+    let before = dir.newest().id().to_owned();
+    let review = ["review", "latest", "--task", "replay-007"];
+    for evidence in ["Clear.", "Pasted sk-ant-synthetic-canary-0123 by mistake."] {
+        let mark = serde_json::json!({"pass": true, "evidence": evidence});
+        let marks = serde_json::json!({"marks": [mark, mark, mark]});
+        fs::write(dir.0.join("verdict.json"), marks.to_string()).unwrap();
+        let from = ["--reviewer", "Ana", "--verdict", "verdict.json"];
+        let clean = !evidence.contains("canary");
+        let told = dir.cli(&[&review[..], &from].concat(), clean);
+        assert!(!told.contains("canary"), "{told}");
+        if clean {
+            assert_ne!(dir.newest().id(), before);
+            continue;
+        }
+        says(&told, &["the verdict holds what looks like an API key"]);
+        assert_eq!(dir.home().history(false).unwrap().entries.len(), 2);
+    }
+}
+
+#[test]
+fn a_judge_with_settings_that_its_provider_refuses_is_stopped_before_the_request() {
+    let dir = Workspace::new();
+    dir.essays();
+    let judge = ["judge", "latest", "--task", "replay-007"];
+    for (model, why) in [
+        (
+            &["anthropic", "--model", "m", "--temperature", "1.5"][..],
+            "Anthropic accepts a temperature between 0 and 1",
+        ),
+        (
+            &["gemini", "--model", "models/m"],
+            "Write it without \"models/\" in front",
+        ),
+    ] {
+        for more in ["--dry-run", "--allow-remote"] {
+            let to = [&["--provider"], model, &[more]].concat();
+            let told = dir.cli(&[&judge[..], &to].concat(), false);
+            says(&told, &[why]);
+        }
+    }
+}
+
+#[test]
 fn a_custom_address_of_a_snapshot_is_named_and_not_contacted_by_itself() {
     let dir = Workspace::new();
     dir.baseline(local("m", "http://127.0.0.1:4567"));

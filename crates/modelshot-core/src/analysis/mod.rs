@@ -9,7 +9,7 @@ use crate::{
     study::{Method, Observation, Provider, Record, Response, Status},
 };
 pub use calibration::{Calibration, CalibrationError, Item as CalibrationItem, Level, Profile};
-pub use compare::{Comparison, Delta, Pair, compare};
+pub use compare::{Comparison, Delta, Pair, Regraders, compare, regraded_copy};
 use serde::{Deserialize, Serialize};
 pub use stats::power;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +43,24 @@ pub struct Identity {
     pub local_digest: Option<String>,
 }
 
+impl Identity {
+    /// What the server said with this answer, if it said anything.
+    fn of(r: &Response) -> Option<Self> {
+        let said = Self {
+            returned: r.returned_model.clone(),
+            version: r.model_version.clone(),
+            fingerprint: r.system_fingerprint.clone(),
+            host: r.serving_provider.clone(),
+            local_digest: r.local_digest.clone(),
+        };
+        (r.status == Status::Complete && said != Self::default()).then_some(said)
+    }
+}
+
+fn identities<'a>(responses: impl Iterator<Item = &'a Response>) -> BTreeSet<Identity> {
+    responses.filter_map(Identity::of).collect()
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Operations {
     pub responses: usize,
@@ -74,18 +92,7 @@ fn response_metrics<'a>(responses: impl Iterator<Item = &'a Response>) -> Operat
         op.responses += 1;
         *op.status.entry(r.status).or_default() += 1;
         op.retries += r.prior_failures.len();
-        if r.status == Status::Complete {
-            let identity = Identity {
-                returned: r.returned_model.clone(),
-                version: r.model_version.clone(),
-                fingerprint: r.system_fingerprint.clone(),
-                host: r.serving_provider.clone(),
-                local_digest: r.local_digest.clone(),
-            };
-            if identity != Identity::default() {
-                op.identities.insert(identity);
-            }
-        }
+        op.identities.extend(Identity::of(r));
         op.input.add(r.usage.input);
         op.output.add(r.usage.output);
         op.reasoning.add(r.usage.reasoning);

@@ -1,6 +1,6 @@
 use modelshot_core::{
     analysis::*,
-    bench::{Plan, Settings, Track},
+    bench::{Plan, Rubric, Settings, Task, Track},
     study::*,
 };
 
@@ -132,7 +132,7 @@ fn evaluation_methods_do_not_silently_change_the_fresh_estimand() {
         result
             .warnings
             .iter()
-            .any(|w| w.contains("mixed evaluation methods"))
+            .any(|w| w.contains("mixed grading methods"))
     );
     let filtered = compare(&a, &reviewed, Some(Method::Deterministic), 0.05).unwrap();
     assert_eq!(fresh(&filtered), 6);
@@ -421,4 +421,156 @@ fn fresh_mix_detects_legacy_drift_and_stays_fixed_for_v2() {
     let result = compare(&a, &b, None, 0.05).unwrap();
     assert!(!result.fresh_mix.is_empty());
     assert!(result.fresh_mix.values().all(|(a, b)| a == b));
+}
+
+/// The same answers with a grade from a person for each repeated question.
+fn by_hand(record: &Record, name: &str, pass: bool) -> Record {
+    let graded = |record: &Record, i: usize| {
+        let review = Review {
+            reviewer: name.into(),
+            recorded_ms: 200,
+            judge: None,
+            verdict: Verdict {
+                marks: vec![Mark {
+                    pass,
+                    evidence: "Read by a person".into(),
+                }],
+            },
+        };
+        record.review(&format!("replay-{i:03}"), 1, review).unwrap()
+    };
+    (2..=6).fold(graded(record, 1), |record, i| graded(&record, i))
+}
+
+fn says(result: &Comparison, words: &str) -> bool {
+    result.warnings.iter().any(|w| w.contains(words))
+}
+
+#[test]
+fn new_grades_for_the_same_answers_are_no_evidence_about_the_model() {
+    let first = capture(Plan::new(Settings::default(), 42, 1).unwrap(), false);
+    let (kind, strict) = (by_hand(&first, "Ana", true), by_hand(&first, "Bea", false));
+    // As full credit lost by six questions, this would be p = 0.03.
+    for (a, b) in [(&kind, &strict), (&strict, &kind)] {
+        let result = compare(a, b, None, 0.05).unwrap();
+        assert!(result.regraded_copy && says(&result, "hold the same answers"));
+        for group in &result.groups {
+            assert_eq!((group.exact_p, group.adjusted_p), (None, None));
+            assert_eq!((group.interval, group.material), (None, None));
+            let reason = group.interval_reason;
+            assert_eq!(reason, Some("both snapshots hold the same answers"));
+        }
+        let replay = &result.groups[0];
+        assert!(replay.usable == 6 && replay.effect.unwrap().abs() == 1.);
+        // Every question is asked again in a copy, and that is no surprise.
+        for other in ["overlap", "diverged", "direct child"] {
+            assert!(!says(&result, other), "{other}");
+        }
+        assert!(says(&result, "Not the same person"));
+    }
+    assert!(regraded_copy(&first, &first.regrade().unwrap()));
+
+    // The model answered twice here, however alike the answers are.
+    let again = capture(first.run().plan.clone(), false);
+    let result = compare(&first, &again, None, 0.05).unwrap();
+    assert!(!result.regraded_copy && result.groups[0].exact_p == Some(1.));
+    assert!(!regraded_copy(&first, &first));
+    let other = capture(first.run().plan.recheck(9).unwrap(), false);
+    assert!(!regraded_copy(&first, &by_hand(&other, "Ana", true)));
+}
+
+#[test]
+fn scores_are_complete_only_when_every_answer_has_a_counterpart() {
+    let plan = Plan::new(Settings::default(), 42, 3).unwrap();
+    let first = capture(plan.clone(), false);
+    let second = capture(plan.recheck(9).unwrap(), false);
+    let replay = |a: &Record, b: &Record| {
+        let result = compare(a, b, None, 0.05).unwrap();
+        result.groups.into_iter().next().unwrap()
+    };
+    let whole = replay(&first, &second);
+    assert!(whole.complete() && whole.several_attempts());
+    // A person graded one attempt of each question in one run alone. No grade
+    // is missing and every question counts, but a third of the answers do not.
+    let part = replay(&first, &by_hand(&second, "Ana", false));
+    assert_eq!((part.usable, part.tasks), (6, 6));
+    assert!(!part.before_coverage.partial() && !part.after_coverage.partial());
+    assert_eq!(part.matched_attempts, Some(12));
+    assert!(!part.complete());
+    let missing = replay(&first, &capture(plan.recheck(9).unwrap(), true));
+    assert!(!missing.complete());
+}
+
+#[test]
+fn another_grader_is_told_from_the_same_one() {
+    let settings = Settings {
+        writing: true,
+        ..Default::default()
+    };
+    let first = capture(Plan::new(settings, 42, 1).unwrap(), false);
+    let second = capture(first.run().plan.recheck(9).unwrap(), false);
+    let judged = |record: &Record, change: &dyn Fn(&mut JudgeEvidence)| {
+        let written = |t: &&Task| matches!(t.rubric, Rubric::Written { .. });
+        let task = record.run().plan.tasks.iter().find(written).unwrap();
+        let mark = |_: &_| r#"{"pass":true,"evidence":"right"}"#;
+        let marks: Vec<_> = review_criteria(task).iter().map(mark).collect();
+        let verdict = format!(r#"{{"marks":[{}]}}"#, marks.join(","));
+        let mut evidence = JudgeEvidence {
+            model: Model::new(Provider::Compatible, "judge".into()),
+            prompt: judge_prompt(task, &task.reference),
+            response: Response::answer(verdict),
+        };
+        change(&mut evidence);
+        let judged = record.record_judgment(&task.id, 1, evidence).unwrap();
+        assert_eq!(judged.run().kind, Kind::Review);
+        judged
+    };
+    let at = |address: &'static str| {
+        move |judge: &mut JudgeEvidence| judge.model.endpoint = Some(address.into())
+    };
+    let one = judged(&first, &at("http://127.0.0.1:1"));
+    let same = Regraders::default();
+    let by = |record: &Record| Regraders::between(&one, record, None);
+    assert_eq!(by(&judged(&second, &at("http://127.0.0.1:1"))), same);
+    assert!(by(&judged(&second, &at("http://127.0.0.1:2"))).judge);
+    // An address that was not kept is not another one.
+    assert_eq!(by(&judged(&second, &|_| {})), same);
+    let strict = |judge: &mut JudgeEvidence| judge.model.reasoning_effort = Some("high".into());
+    assert!(by(&judged(&second, &strict)).judge);
+    let result = compare(&one, &judged(&second, &strict), None, 0.05).unwrap();
+    assert!(says(&result, "The AI judge or its settings"));
+
+    let ana = by_hand(&first, "Ana", true);
+    let person =
+        |name: &str, method| Regraders::between(&ana, &by_hand(&second, name, true), method).person;
+    assert!(person("Bea", None) && person("Bea", Some(Method::Human)));
+    assert!(!person(" ana ", None) && !person("Bea", Some(Method::Deterministic)));
+    // A judge and a person are two methods, and those are never compared.
+    assert_eq!(by(&by_hand(&second, "Ana", true)), same);
+}
+
+#[test]
+fn what_changed_is_also_named_without_its_value() {
+    let first = capture(Plan::new(Settings::default(), 42, 1).unwrap(), false);
+    let plan = first.run().plan.recheck(9).unwrap();
+    let mut model = first.run().model.clone();
+    model.requested = "secret-model".into();
+    model.subject = Subject::Api;
+    model.temperature = Some(0.5);
+    model.max_output_tokens = Some(900);
+    model.system_prompt = Some("secret prompt".into());
+    let answers = plan.tasks.iter().map(|task| {
+        let answer = Response::answer(task.reference.clone());
+        Observation::new(task, 1, answer, None).unwrap()
+    });
+    let second = Record::new(model, plan.clone(), None, answers.collect()).unwrap();
+    let result = compare(&first, &second, None, 0.05).unwrap();
+    assert_eq!(
+        result.changed,
+        ["the model", "the settings", "the system prompt"]
+    );
+    assert_eq!(result.configuration_changes.len(), 5);
+    assert!(result.configuration_changes[0].contains("secret-model"));
+    let same = compare(&first, &capture(plan, false), None, 0.05).unwrap();
+    assert!(same.changed.is_empty() && same.configuration_changes.is_empty());
 }

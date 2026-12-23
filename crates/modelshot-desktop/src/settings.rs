@@ -132,7 +132,7 @@ impl App {
                 (t!("Text size"), Topic::TextSize),
                 &t!(
                     "Or hold {ctrl} and turn the mouse wheel, on any page.",
-                    ctrl = t!("Ctrl" as key)
+                    ctrl = shell::command_key(ui)
                 ),
                 |ui| text_size(ui, &mut interface.text_size, size),
             );

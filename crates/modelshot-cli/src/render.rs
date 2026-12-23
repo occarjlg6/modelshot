@@ -432,7 +432,7 @@ pub fn verdict(out: &mut impl Write, reading: &Reading, cmp: &Comparison) -> Res
     finding(out, &told::comparison(&moves))?;
     let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
     if let Some(replay) = cmp.groups.iter().find(whole) {
-        let told = told::certainty(Certainty::of(replay, reading.view.repeats));
+        let told = told::certainty(Certainty::of(cmp, replay));
         writeln!(out, "Exact test: {}. {}", told.title, told.detail)?;
     }
     tallies(out, reading)
@@ -504,18 +504,17 @@ pub fn brief(
 /// Both scores of a track on one line, never without their coverage.
 fn track(out: &mut impl Write, d: &Delta, whole: &[Summary; 2], threshold: f64) -> Result<()> {
     write!(out, "  {:6} ", readable(d.track.label()))?;
-    if complete(d) {
+    if d.complete() {
         write!(out, "{}", both(d))?;
     } else if d.usable == 0 {
         write!(out, "nothing to compare{}", partial(d, whole))?;
     } else {
         write!(
             out,
-            "{:>6} → {:>6} on {} of {}{}",
+            "{:>6} → {:>6} {}{}",
             percent(d.before),
             percent(d.after),
-            d.usable,
-            counted(d.tasks, "question"),
+            basis(d),
             partial(d, whole)
         )?;
     }
@@ -583,7 +582,7 @@ pub fn groups(
     let shared = [Track::Replay, Track::Fresh].map(|track| (track, one_reason(cmp, track)));
     for d in &cmp.groups {
         let shared = shared.contains(&(d.track, d.interval_reason));
-        group(out, d, &whole, b.run().plan.repeats, shared)?;
+        group(out, cmp, d, &whole, shared)?;
     }
     for (track, reason) in shared {
         if let Some(reason) = reason {
@@ -615,9 +614,27 @@ fn one_reason(cmp: &Comparison, track: Track) -> Option<&'static str> {
     first.filter(|_| same)
 }
 
-/// Whether both means rest on every planned answer.
-fn complete(d: &Delta) -> bool {
-    d.usable == d.tasks && !d.before_coverage.partial() && !d.after_coverage.partial()
+/// What both means of an incomplete group rest on. With several attempts a
+/// question can count although most of its answers have no counterpart. Fresh
+/// asks other questions of the same skills, so there those are what match.
+pub fn basis(d: &Delta) -> String {
+    let alike = if ungraded(d) { "" } else { " the same way" };
+    match d.matched_attempts {
+        None => format!("on the skills graded{alike} in both runs"),
+        Some(matched) => {
+            let (matched, planned) = match d.several_attempts() {
+                true => (matched, counted(d.before_coverage.total, "attempt")),
+                false => (d.usable, counted(d.tasks, "question")),
+            };
+            let graded = if alike.is_empty() { "" } else { " graded" };
+            format!("on {matched} of {planned}{graded}{alike}")
+        }
+    }
+}
+
+/// Whether a grade is missing in one of the runs.
+fn ungraded(d: &Delta) -> bool {
+    d.before_coverage.partial() || d.after_coverage.partial()
 }
 
 /// Both means of a complete group.
@@ -635,11 +652,14 @@ fn both(d: &Delta) -> String {
 /// only. Never print one of them beside the count of all the graded answers of
 /// its run.
 fn partial(d: &Delta, whole: &[Summary; 2]) -> String {
-    let mut text = format!(
-        " · PARTIAL {} graded before, {} after",
-        graded(d.before_coverage),
-        graded(d.after_coverage)
-    );
+    let mut text = String::new();
+    if ungraded(d) {
+        text = format!(
+            " · PARTIAL {} graded before, {} after",
+            graded(d.before_coverage),
+            graded(d.after_coverage)
+        );
+    }
     let [before, after] = whole.each_ref().map(|summary| {
         let own =
             |g: &&Aggregate| g.track == d.track && g.category == d.category && g.skill.is_none();
@@ -653,9 +673,9 @@ fn partial(d: &Delta, whole: &[Summary; 2]) -> String {
 
 fn group(
     out: &mut impl Write,
+    cmp: &Comparison,
     d: &Delta,
     whole: &[Summary; 2],
-    repeats: u8,
     shared: bool,
 ) -> Result<()> {
     write!(
@@ -664,16 +684,19 @@ fn group(
         d.track.label(),
         d.category.as_deref().unwrap_or("all categories"),
     )?;
-    if complete(d) {
-        write!(out, "{} · {}/{} answers", both(d), d.usable, d.tasks)?;
+    if d.complete() {
+        write!(out, "{} · {}", both(d), counted(d.tasks, "question"))?;
     } else {
+        // The attempts have a count of their own below.
+        let basis = match d.track {
+            Track::Replay => format!("on {}/{} matched questions", d.usable, d.tasks),
+            Track::Fresh => basis(d),
+        };
         write!(
             out,
-            "{:>6} → {:>6} on {}/{} matched answers{}",
+            "{:>6} → {:>6} {basis}{}",
             percent(d.before),
             percent(d.after),
-            d.usable,
-            d.tasks,
             partial(d, whole)
         )?;
     }
@@ -711,15 +734,18 @@ fn group(
         )?;
     }
     if d.track == Track::Replay {
-        write!(out, " · {}", exact(d, repeats))?;
+        write!(out, " · {}", exact(cmp, d))?;
     }
     writeln!(out)?;
     Ok(())
 }
 
 /// The exact test of a group, or why there is none.
-fn exact(d: &Delta, repeats: u8) -> String {
-    match Certainty::of(d, repeats) {
+fn exact(cmp: &Comparison, d: &Delta) -> String {
+    match Certainty::of(cmp, d) {
+        Certainty::SameAnswers => {
+            "no exact test, because both snapshots hold the same answers".into()
+        }
         Certainty::SeveralAttempts => {
             "no exact test, because it needs a single attempt per question".into()
         }
@@ -772,11 +798,10 @@ pub fn matched_scores(cmp: &Comparison) -> impl Fn(Track, &str) -> Option<String
             return Some("nothing to compare".into());
         }
         Some(format!(
-            "{} → {} on {} of {}",
+            "{} → {} {}",
             percent(d.before),
             percent(d.after),
-            d.usable,
-            counted(d.tasks, "question")
+            basis(d)
         ))
     }
 }

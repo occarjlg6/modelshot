@@ -16,12 +16,17 @@ use crate::{
 };
 use modelshot_card::{self as card, Card, Change, Column, Range, Way};
 use modelshot_core::{
-    analysis::{Aggregate, Coverage, Delta, Identity, compare, summarize},
+    analysis::{
+        Aggregate, Coverage, Delta, Identity, Regraders, compare, regraded_copy, summarize,
+    },
     bench::{Plan, Task, Track},
     listing::unseen,
     study::{Kind, Method, Model, Observation, Provider, Record, Run, Subject},
 };
-use std::{cmp::Ordering, collections::BTreeSet};
+use std::{
+    cmp::Ordering,
+    collections::{BTreeMap, BTreeSet},
+};
 
 /// Why there is no picture. Each says what to do instead.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, thiserror::Error)]
@@ -123,7 +128,7 @@ fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
         },
         columns,
         change: None,
-        rows: squares(&rows, own, false),
+        rows: squares(&rows, own),
         legend: legend(&rows, None),
         facts: [Some(benchmark(&[record], name)), setup(record)]
             .into_iter()
@@ -164,14 +169,15 @@ fn known(group: &Aggregate, rows: &[&Row]) -> (String, String) {
         );
     }
     // Every question has the same number of attempts and counts once, so all
-    // answers weigh the same.
+    // answers weigh the same in a whole run. In the score of what is graded a
+    // question still counts once, however many of its answers are.
     let mine = rows.iter().filter(|row| row.track == group.track);
     let sum: f64 = mine.filter_map(|row| row.after).sum();
     let (low, high) = (sum / total as f64, (sum + missing as f64) / total as f64);
-    let (low, mean) = (percent(low), percent(sum / graded as f64));
+    let (low, mean) = (percent(low), percent(mean));
     let graded = match graded {
-        1 => format!("The only graded answer scored {mean}."),
-        n => format!("The {n} graded answers average {mean}."),
+        1 => format!("{mean} on the only graded answer."),
+        n => format!("{mean} on the {n} graded answers."),
     };
     let missing = match missing {
         1 => "The other one".to_owned(),
@@ -192,11 +198,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
     }
     let (first, run) = (before.run(), latest.run());
     // Any difference is then one of the grades, and not one of the model.
-    let mut answers = first.observations.iter().zip(&run.observations);
-    if (graded_later(first) || graded_later(run))
-        && (&first.model, &first.plan) == (&run.model, &run.plan)
-        && answers.all(|(a, b)| a.response == b.response)
-    {
+    if regraded_copy(before, latest) {
         return Err(Refusal::Regraded);
     }
     let comparison = compare(before, latest, None, 0.05).map_err(|e| Refusal::Incompatible(e.0))?;
@@ -211,7 +213,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
     let (Some(old), Some(new), Some(effect)) = (replay.before, replay.after, replay.effect) else {
         return Err(Refusal::NoPairs);
     };
-    let certainty = Certainty::of(replay, run.plan.repeats);
+    let certainty = Certainty::of(&comparison, replay);
     let way = match moved(old, new) {
         Ordering::Less => Way::Lower,
         Ordering::Greater => Way::Higher,
@@ -271,7 +273,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
                 (range, format!("95% interval: {low} to {high} points"))
             }),
         }),
-        rows: squares(&rows, own, true),
+        rows: squares(&rows, own),
         legend: legend(&rows, Some(run.plan.repeats)),
         facts,
         date: once([dated(first), dated(run)]).join(" → "),
@@ -339,38 +341,19 @@ fn changed(before: &Record, latest: &Record) -> Option<String> {
         if differs(|id| &id.returned) || differs(|id| &id.version) || differs(|id| &id.local_digest)
         {
             changes.push("the version of the model that the server reports");
+        } else if differs(|id| &id.fingerprint) {
+            changes.push("the configuration that the server reports");
         }
     }
-    let answers = before
-        .run()
-        .observations
-        .iter()
-        .zip(&latest.run().observations);
-    let graders: BTreeSet<&str> = answers.filter_map(|(a, b)| regrader(a, b)).collect();
-    changes.extend(graders);
+    // The name of a person stays out.
+    let regraders = Regraders::between(before, latest, None);
+    changes.extend(regraders.judge.then_some("the AI judge or its settings"));
+    changes.extend(regraders.person.then_some("the person who graded"));
     let (last, others) = changes.split_last()?;
     Some(match others {
         [] => format!("Changed between the runs: {last}"),
         _ => format!("Changed between the runs: {} and {last}", others.join(", ")),
     })
-}
-
-/// Who graded one position of both runs, when it was the same kind of grader
-/// and still not the same one. A score can move with the strictness of a judge
-/// alone. The name of a person stays out.
-fn regrader(before: &Observation, latest: &Observation) -> Option<&'static str> {
-    // The last review is the one that counts.
-    let (a, b) = (before.reviews.last()?, latest.reviews.last()?);
-    match (&a.judge, &b.judge) {
-        (Some(a), Some(b)) => ((a.model.provider, &a.model.requested)
-            != (b.model.provider, &b.model.requested))
-            .then_some("the AI judge"),
-        (None, None) => {
-            let name = |name: &str| name.trim().to_lowercase();
-            (name(&a.reviewer) != name(&b.reviewer)).then_some("the person who graded")
-        }
-        _ => None,
-    }
 }
 
 /// Whether the answers that crossed full credit went the way of the score.
@@ -464,15 +447,21 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
         1 => ". 1 answer has no grade".into(),
         n => format!(". {n} answers have no grade"),
     };
-    // The same answer can have another score from another kind of grader.
-    let methods = [before, latest].map(|record| {
-        let rows = record.run().rows();
-        rows.map(|(task, answer)| (task.track == Track::Fresh).then(|| graded(task, answer))?)
-    });
-    let [a, b] = methods;
-    let regraded = a
-        .zip(b)
-        .any(|pair| matches!(pair, (Some((a, _)), Some((b, _))) if a != b));
+    // The same answer can have another score from another kind of grader. The
+    // questions of one skill and level are what the two runs share.
+    let mut methods = BTreeMap::<_, BTreeSet<&str>>::new();
+    for (task, answer) in [before, latest]
+        .iter()
+        .flat_map(|record| record.run().rows())
+    {
+        if task.track == Track::Fresh
+            && let Some((method, _)) = graded(task, answer)
+        {
+            let group = (&task.category, &task.skill, task.difficulty);
+            methods.entry(group).or_default().insert(method.label());
+        }
+    }
+    let regraded = methods.values().any(|methods| methods.len() > 1);
     let scores = match (old, new) {
         (None, None) => return Some(format!("Also asked: {questions}, not graded")),
         _ if regraded => {
@@ -491,7 +480,7 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
 
 /// The kinds of a built-in benchmark are the same for everybody. Those of
 /// another one could say what it is about, so its answers stand together.
-fn squares(rows: &[&Row], own: bool, pair: bool) -> Vec<card::Row> {
+fn squares(rows: &[&Row], own: bool) -> Vec<card::Row> {
     let mut kinds: Vec<&str> = Vec::new();
     for row in rows {
         if !own && !kinds.contains(&row.category.as_str()) {
@@ -504,7 +493,7 @@ fn squares(rows: &[&Row], own: bool, pair: bool) -> Vec<card::Row> {
             .filter(|track| rows.iter().any(|row| row.track == *track))
             .map(|track| {
                 let mine = rows.iter().filter(|row| row.track == track && of(row));
-                let mut signs: Vec<_> = mine.map(|row| mark(row, pair)).collect();
+                let mut signs: Vec<_> = mine.map(|row| mark(row)).collect();
                 signs.sort();
                 signs
             })
@@ -525,15 +514,14 @@ fn squares(rows: &[&Row], own: bool, pair: bool) -> Vec<card::Row> {
 
 /// The sign of one answer in the picture. What the comparison leaves out is
 /// drawn as open, because no change was measured there.
-fn mark(row: &Row, pair: bool) -> card::Sign {
+fn mark(row: &Row) -> card::Sign {
     match row.sign {
-        _ if pair && row.regraded => card::Sign::Open,
         Sign::Lower => card::Sign::Lower,
         Sign::Higher => card::Sign::Higher,
         Sign::Full | Sign::Same => card::Sign::Full,
         Sign::Below => card::Sign::Below,
         Sign::Format => card::Sign::Format,
-        Sign::Ungraded | Sign::Lost | Sign::Gained => card::Sign::Open,
+        Sign::Ungraded | Sign::Lost | Sign::Gained | Sign::Regraded => card::Sign::Open,
     }
 }
 
@@ -558,7 +546,7 @@ fn legend(rows: &[&Row], pair: Option<u8>) -> Vec<(card::Sign, String)> {
     [Lower, Higher, Full, Format, Below, Open]
         .into_iter()
         .filter_map(|sign| {
-            let n = rows.iter().filter(|row| mark(row, pair) == sign).count();
+            let n = rows.iter().filter(|row| mark(row) == sign).count();
             let what = match sign {
                 Lower | Higher if several => format!("{} ", counted(n, "answer")),
                 _ => format!("{n} "),

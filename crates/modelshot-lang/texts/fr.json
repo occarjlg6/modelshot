@@ -165,6 +165,8 @@
   "Billing": "Facturation",
   "Both responses are identical, character by character.": "Les deux réponses sont identiques, caractère par caractère.",
   "Both selections are the same snapshot.": "Les deux sélections désignent le même instantané.",
+  "Both snapshots hold the same answers, and only the grades can differ. A change of the score says nothing about the model.": "Les deux instantanés contiennent les mêmes réponses, et seules les notes peuvent différer. Une variation du score ne dit rien sur le modèle.",
+  "Both snapshots hold the same answers, so a test would say nothing about the model.": "Les deux instantanés contiennent les mêmes réponses : un test ne dirait rien sur le modèle.",
   "Browse the marketplace": "Parcourir la marketplace",
   "Budget": "Seuil de dépenses",
   "Built in|benchmark": "Intégrés",
@@ -259,7 +261,6 @@
   "Complete the fields marked in red.": "Remplissez les champs marqués en rouge.",
   "Complete|answers": "Complètes",
   "Consumer application": "Application grand public",
-  "Container failed, resource limits could not be verified or output exceeded the limit.": "Le conteneur a échoué, les limites de ressources n’ont pas pu être vérifiées ou la sortie a dépassé la limite.",
   "Content match": "Contenu juste",
   "Content mismatch": "Contenu différent",
   "Content unverified": "Contenu non vérifié",
@@ -459,7 +460,7 @@
   "French": "Français",
   "Fresh": "Nouvelles",
   "Fresh N/A": "aucune question nouvelle",
-  "Fresh groups with mixed evaluation methods were excluded. Select one grading method for a comparable analysis.": "Les ensembles de questions nouvelles évalués avec plusieurs méthodes ont été exclus. Choisissez une seule méthode de notation pour une analyse comparable.",
+  "Fresh groups with mixed grading methods were left out. To count a single method, use modelshot compare with --method.": "Les ensembles de questions nouvelles notés avec plusieurs méthodes ont été écartés. Pour ne compter qu’une seule méthode, utilisez modelshot compare avec --method.",
   "Fresh interval unavailable: {reason}.": "Intervalle à 95 % indisponible pour les questions nouvelles : {reason}.",
   "Fresh operation counts differ within design levels. Inspect the mix before attributing changes to model behavior.": "Le nombre d’opérations des questions nouvelles diffère au sein des niveaux de difficulté. Examinez cette répartition avant d’attribuer des écarts au comportement du modèle.",
   "Fresh operations by design level": "Opérations des questions nouvelles par niveau de difficulté",
@@ -755,7 +756,6 @@
   "No repeated question was graded the same way in both snapshots.": "Aucune question répétée n’a été notée de la même façon dans les deux instantanés.",
   "No response": "Pas de réponse",
   "No safe execution backend. See sandbox diagnostics.": "Aucun moyen sûr d’exécuter le programme. Consultez les diagnostics du bac à sable.",
-  "No safe sandbox was available, so this program was not run. The diagnostics say what it needs.": "Ce programme n’a pas été exécuté, car aucun bac à sable sûr n’était disponible. Les diagnostics indiquent ce qui est requis.",
   "No saved models yet": "Aucun modèle enregistré pour l’instant",
   "No saved snapshots yet.": "Aucun instantané enregistré pour l’instant.",
   "No score": "Pas de score",
@@ -786,6 +786,7 @@
   "Not the model of the baseline, and without its system prompt. The result will compare two models.": "Ce n’est pas le modèle de la référence, et son prompt système n’est pas repris. Le résultat comparera deux modèles.",
   "Not the model of the baseline.": "Ce n’est pas le modèle de la référence.",
   "Not the model of the baseline. The result will compare two models.": "Ce n’est pas le modèle de la référence. Le résultat comparera deux modèles.",
+  "Not the same person graded both runs. The score can change because of that alone.": "Les deux exécutions n’ont pas été évaluées par la même personne. Le score peut changer pour cette seule raison.",
   "Nothing here yet": "Aucun contenu pour l’instant",
   "Nothing is missing now. Choose {save} to keep it.": "Il ne manque plus rien. Choisissez « {save} » pour le conserver.",
   "Nothing is reported.": "Aucun signalement.",
@@ -1294,6 +1295,7 @@
   "Text size": "Taille du texte",
   "Text size {percent}": "Taille du texte {percent}",
   "Text size {percent}, automatic": "Taille du texte {percent}, automatique",
+  "The AI judge or its settings are not the same in both runs. The score can change because of that alone.": "Le juge IA ou ses réglages ne sont pas les mêmes dans les deux exécutions. Le score peut changer pour cette seule raison.",
   "The Ollama server on this computer.": "Le serveur Ollama sur cet ordinateur.",
   "The USD threshold applies to the whole schedule.": "Le seuil en USD s’applique à toute la planification.",
   "The answer arrived in full.": "La réponse est arrivée en entier.",
@@ -1315,6 +1317,7 @@
   "The code has expired. Start again.": "Le code a expiré. Recommencez.",
   "The column “{heading}” is read as the reason and not sent to the model. If the questions need it, write it into them.": "La colonne « {heading} » est lue comme l’explication et n’est pas envoyée au modèle. Si les questions en ont besoin, intégrez-la à leur texte.",
   "The connection was interrupted. Try again.": "La connexion a été interrompue. Réessayez.",
+  "The container failed, or its resource limits could not be verified.": "Le conteneur a échoué, ou ses limites de ressources n’ont pas pu être vérifiées.",
   "The data folder cannot be written, so the key was not saved.": "La clé n’a pas été enregistrée, car le dossier de données n’est pas accessible en écriture.",
   "The description contains a path from a personal computer": "La description contient un chemin de fichier d’un ordinateur personnel",
   "The description contains a private key": "La description contient une clé privée",
@@ -1414,12 +1417,14 @@
   "The run stopped before this answer was saved. The request may have been billed.": "L’exécution s’est arrêtée avant l’enregistrement de cette réponse. La requête a peut-être été facturée.",
   "The run was stopped before this question.": "L’exécution a été arrêtée avant cette question.",
   "The running schedule uses its own copy of the key it started with, until you stop it.": "Jusqu’à son arrêt, la planification en cours utilise sa propre copie de la clé avec laquelle elle a démarré.",
+  "The same answers, graded again": "Les mêmes réponses, notées à nouveau",
   "The same field stands there twice. Keep one.": "Le même champ figure deux fois. Gardez-en un seul.",
   "The same model as the baseline, without its system prompt.": "Le même modèle que pour la référence, sans son prompt système.",
   "The same model as the baseline.": "Le même modèle que pour la référence.",
   "The same questions are already published under another name.": "Les mêmes questions sont déjà publiées sous un autre nom.",
   "The same questions, plus newly generated ones.": "Les mêmes questions, et d’autres nouvellement générées.",
   "The same result in words, for the text of a post.": "Le même résultat en mots, pour le texte d’une publication.",
+  "The sandbox was not available or failed, so this program has no score. The diagnostics say why.": "Le bac à sable n’était pas disponible ou a échoué : ce programme n’a donc pas de score. Les diagnostics en indiquent la raison.",
   "The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it.": "La copie enregistrée n’a pas pu être supprimée. Cherchez Modelshot dans le Gestionnaire d’identification Windows pour la supprimer.",
   "The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it.": "La copie enregistrée n’a pas pu être supprimée. Cherchez Modelshot dans les paramètres de mots de passe de votre système pour la supprimer.",
   "The saved models and profiles cannot be read.": "Les modèles et les profils enregistrés sont illisibles.",
@@ -1726,6 +1731,7 @@
   "a rotating benchmark has 3 to 128 variants of each question": "un benchmark à variantes contient de 3 à 128 variantes de chaque question",
   "a schedule needs at least one run, and a finite number of runs for a hosted provider": "une planification nécessite au moins une exécution, et un nombre fini d’exécutions avec un fournisseur dans le cloud",
   "a simulation needs no saved model. Its three kinds are always there": "une simulation ne nécessite aucun modèle enregistré. Ses trois types sont toujours disponibles",
+  "a snapshot holds up to 64 MiB, and this one has no room for another answer. Use fewer questions or attempts": "un instantané contient au plus 64 Mio, et celui-ci n’a plus de place pour une autre réponse. Réduisez le nombre de questions ou d’essais",
   "a stop-at amount needs the charge of each request, which only OpenRouter reports": "un seuil de dépenses nécessite le coût de chaque requête, que seul OpenRouter communique",
   "a swap limit": "une limite de swap",
   "a system prompt": "un prompt système",
@@ -1747,6 +1753,7 @@
   "attempt {attempt}": "essai {attempt}",
   "attempts per task must be between 1 and 10": "le nombre d’essais par question doit être compris entre 1 et 10",
   "both snapshots are the same one. Choose an earlier one to compare with": "les deux instantanés sont identiques. Choisissez-en un plus ancien pour la comparaison",
+  "both snapshots hold the same answers": "les deux instantanés contiennent les mêmes réponses",
   "both snapshots hold the same answers, graded again. Share one of them on its own": "les deux instantanés contiennent les mêmes réponses, notées à nouveau. Partagez un seul des deux",
   "cannot encode pack": "impossible d’encoder le fichier de benchmark",
   "cannot generate a distinct challenge. Provide more variants or another seed": "impossible de générer une question différente. Ajoutez des variantes ou choisissez une autre graine",
@@ -2099,6 +2106,14 @@
   "{before} to {after}": "de {before} à {after}",
   "{before} → {after} on the skills graded in both runs": "{before} → {after} sur les compétences notées dans les deux exécutions",
   "{before} → {after} on the skills graded the same way in both runs": "{before} → {after} sur les compétences notées de la même façon dans les deux exécutions",
+  "{before} → {after} on the {n} attempts graded in both runs": {
+    "one": "{before} → {after} sur l’essai noté dans les deux exécutions",
+    "other": "{before} → {after} sur les {n} essais notés dans les deux exécutions"
+  },
+  "{before} → {after} on the {n} attempts graded the same way in both runs": {
+    "one": "{before} → {after} sur l’essai noté de la même façon dans les deux exécutions",
+    "other": "{before} → {after} sur les {n} essais notés de la même façon dans les deux exécutions"
+  },
   "{before} → {after} on the {n} questions graded in both runs": {
     "one": "{before} → {after} sur la question notée dans les deux exécutions",
     "other": "{before} → {after} sur les {n} questions notées dans les deux exécutions"
@@ -2261,6 +2276,10 @@
   "{n} full credit": {
     "one": "{n} avec tous les points",
     "other": "{n} avec tous les points"
+  },
+  "{n} graded in another way": {
+    "one": "{n} notée autrement",
+    "other": "{n} notées autrement"
   },
   "{n} lines with too many columns left out. Copy only the question, the answer and the reason.": {
     "one": "{n} ligne avec trop de colonnes ignorée. Copiez uniquement la question, la réponse et l’explication.",

@@ -242,7 +242,15 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     let cut = &obs.failed_judgments[0].judge.response;
     let why = modelshot_engine::unanswered(Provider::Compatible, cut, false);
     assert!(why.contains("output token cap"), "{why}");
+
+    // The settings are checked before anything else, consent included.
+    let mut m = Model::new(Provider::Anthropic, "judge".into());
+    m.temperature = Some(1.5);
+    let refused = judge(&record, "replay-007", 1, m, false, None, &|| false);
+    let refused = refused.unwrap_err().to_string();
+    assert!(refused.contains("between 0 and 1"), "{refused}");
 }
+
 #[test]
 fn http_auth_or_excessive_retry_after_stops_before_another_call() {
     for (code, headers, expected) in [

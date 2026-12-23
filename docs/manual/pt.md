@@ -1144,7 +1144,7 @@ Um prompt do sistema só é enviado ao provedor para o qual você o digitou. Se 
 
 Para usar um prompt do sistema em execuções futuras, inclua-o em um [perfil de configurações](#settings-profiles).
 
-Um texto longo demais mostra **O prompt do sistema ultrapassa 16 KiB.**
+Um texto longo demais mostra **O prompt do sistema ultrapassa 16 KiB.** Um texto que contém algo parecido com uma chave de API é recusado, porque o prompt é enviado e salvo com o snapshot.
 
 | Padrão | Permitido | Salvo por Salvar como padrão | Registrado no snapshot |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Estas linhas são para um terminal no Linux ou no macOS. No Windows, digite o n�
 
 Cada programa é executado em um contêiner próprio, sem rede e sem acesso aos seus arquivos. Ele pode usar um processador, 768 MiB de memória, 15 segundos de compilação e 3 segundos de execução.
 
-- Um programa que não compila, ou que termina com um erro, não recebe pontos.
+- Um programa que não compila, que termina com um erro ou que imprime mais de 16 KiB não recebe pontos.
 - Um programa que demora demais não recebe nota. A resposta mostra **O tempo limite da sandbox foi ultrapassado. Sem nota.**
 - Se a caixa estava desmarcada, o programa é salvo sem nota. A resposta mostra **A execução de código não foi permitida desta vez, por isso este programa foi salvo e não foi executado.**
-- Se o Docker não estava pronto, também não há nota. A resposta mostra **Não havia uma sandbox segura disponível, por isso este programa não foi executado. Os diagnósticos dizem o que é necessário.**
+- Se o Docker não estava pronto ou falhou, também não há nota. A resposta mostra **A sandbox não estava disponível ou falhou, por isso este programa está sem nota. Os diagnósticos dizem o motivo.**
 
-**Testes e diagnósticos**, abaixo da resposta, contém os detalhes. Se o Docker não estava pronto, mostra o que é necessário. Se o programa foi executado, mostra todos os testes. Nesse caso, o Modelshot executa o programa mais uma vez com entradas pequenas, para encontrar um exemplo simples de erro. Isso não muda a nota.
+**Testes e diagnósticos**, abaixo da resposta, contém os detalhes. Se o Docker não estava pronto, mostra o que é necessário. Se o programa foi executado, mostra todos os testes. Nesse caso, o Modelshot executa o programa mais uma vez com entradas pequenas, para encontrar um exemplo simples de erro. Isso não muda a nota. Se a saída ou as mensagens passam de 16 KiB, só o começo é salvo, e uma linha informa isso.
 
 Decida antes da execução. Um programa salvo sem ser executado não pode ser executado depois, e só uma pessoa ainda pode lhe dar nota. Veja [Revisar uma resposta](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ Para comparar snapshots que você já tem:
 2. Em **Referência**, abra a lista e selecione o snapshot anterior. Isso também o fixa como referência.
 3. Em **Mais recente**, selecione o posterior.
 
-Cada lista começa com o snapshot mais novo. Cada linha mostra o modelo, o benchmark e a hora, porque só é possível comparar duas execuções das mesmas perguntas. Um campo mostra **Selecione um snapshot salvo** enquanto nada foi selecionado, e uma lista vazia mostra **Ainda não há snapshots salvos.** Quando há uma referência, o ícone **Comparar com a referência** em qualquer outra linha da página Snapshots abre o par diretamente.
+Cada lista começa com o snapshot mais novo. Cada linha mostra o modelo, o benchmark e a hora, porque só é possível comparar duas execuções das mesmas perguntas. Dois snapshots do mesmo segundo mostram também o começo do ID. Um campo mostra **Selecione um snapshot salvo** enquanto nada foi selecionado, e uma lista vazia mostra **Ainda não há snapshots salvos.** Quando há uma referência, o ícone **Comparar com a referência** em qualquer outra linha da página Snapshots abre o par diretamente.
 
 Para mudar um dos dois snapshots depois, selecione o título da comparação, que tem uma pequena seta ao lado do nome do modelo. As duas listas são abertas abaixo dele. Elas se fecham depois da sua seleção ou quando você clica em outro lugar.
 
 Os botões de pasta, **Escolher arquivo da referência…** e **Escolher arquivo do mais recente…**, abrem um arquivo de outro local. Como referência, ele fica fixado só até você fechar o aplicativo.
 
-A primeira linha da comparação conta as perguntas repetidas, por exemplo **2 de 6 perguntas repetidas tiveram pontuação menor**. Se alguma pergunta teve pontuação menor, a linha conta só essas, mesmo que outras tenham tido pontuação maior. A linha seguinte informa o resto. Ela também informa quantas respostas ficam de fora, porque aguardam sua [revisão](#review-an-answer), perderam a nota ou receberam nota de um modo diferente do anterior. O botão abre as respostas que mudaram. **Sem pontuações comparáveis nas perguntas repetidas** significa que nenhuma pergunta repetida recebeu nota da mesma forma nos dois.
+A primeira linha da comparação conta as perguntas repetidas, por exemplo **2 de 6 perguntas repetidas tiveram pontuação menor**. Se alguma pergunta teve pontuação menor, a linha conta só essas, mesmo que outras tenham tido pontuação maior. A linha seguinte informa o resto. Ela também informa quantas respostas ficam de fora, porque aguardam sua [revisão](#review-an-answer), perderam a nota ou receberam nota de um modo diferente do anterior. O botão abre as respostas que mudaram. **Sem pontuações comparáveis nas perguntas repetidas** significa que nenhuma pergunta repetida recebeu nota da mesma forma nos dois. **As mesmas respostas, avaliadas novamente** significa que um snapshot é uma cópia do outro com notas recalculadas ou revisadas. Nesse caso, o modelo só respondeu uma vez, e uma pontuação diferente não diz nada sobre ele.
 
 Uma caixa âmbar traz um aviso: **As duas seleções são o mesmo snapshot.** ou **Cobertura parcial. As pontuações e as variações usam só as respostas com nota nas duas execuções. Respostas ausentes podem distorcê-las.**
 
@@ -1743,7 +1743,7 @@ Uma comparação de duas execuções completas mostra também:
 - um símbolo: seta para baixo para menor, seta para cima para maior, sinal de igual para nenhuma mudança
 - a pontuação anterior, como **Antes: 100,0%**, e uma barra de 0 a 100% com uma marca nessa pontuação. A parte perdida aparece em vermelho, e uma parte ganha, em verde.
 
-Se uma das duas execuções tiver lacunas, a própria variação aparece em letras grandes. Abaixo dela ficam a pontuação antes e depois e o número de perguntas em que as duas se baseiam, como **nas 5 perguntas com nota nas duas execuções**. Toda pergunta com nota em só uma das execuções fica de fora. Se a pontuação de cada execução sozinha for outra, ela aparece em **Todas as respostas com nota:** abaixo. Para a comparação, use o primeiro par.
+Se uma das duas execuções tiver lacunas, a própria variação aparece em letras grandes. Abaixo dela ficam a pontuação antes e depois e o número de perguntas em que as duas se baseiam, como **nas 5 perguntas com nota nas duas execuções**. Se cada pergunta foi feita várias vezes, a linha conta as tentativas. Toda resposta com nota em só uma das execuções fica de fora. Se a pontuação de cada execução sozinha for outra, ela aparece em **Todas as respostas com nota:** abaixo. Para a comparação, use o primeiro par.
 
 Uma resposta que recebeu nota por um método diferente do anterior, por exemplo de uma pessoa em vez da verificação automática, também fica de fora. Se não faltar mais nada, a linha termina com **que receberam nota da mesma forma nas duas execuções**.
 
@@ -1812,7 +1812,7 @@ O teste exato é o teste de McNemar. Ele conta as respostas que passaram da nota
 | **Improvável se nada mudou** | p é 5% ou menos, à esquerda da linha tracejada **Limiar de 5%**. |
 | **Inconclusivo** | Não é possível descartar a variação aleatória. |
 | **Nada a testar** | Nenhuma resposta passou da nota máxima para menos, nem o contrário. |
-| **Sem teste exato** | Cada pergunta foi feita várias vezes, ou nenhuma recebeu nota da mesma forma nas duas execuções. |
+| **Sem teste exato** | Cada pergunta foi feita várias vezes, nenhuma recebeu nota da mesma forma nas duas execuções, ou os dois snapshots contêm as mesmas respostas. |
 
 As menores divisões abaixo do limiar são 6 a 0, 8 a 1 e 10 a 2. Com seis perguntas repetidas, todas as seis precisam mudar na mesma direção. Use **Normal** ou **Aprofundado** para detectar mudanças menores.
 
@@ -1844,21 +1844,22 @@ O quadro se chama **Todas as respostas**. Cada linha é uma categoria, e cada co
 | **Nota maior** | Verde preenchido, seta para cima | Mais pontos que na referência. |
 | **Perdeu a nota** | Âmbar preenchido, traço | Com nota na referência, sem nota agora. |
 | **Agora com nota** | Cinza preenchido, sinal de mais | Sem nota na referência, com nota agora. |
+| **Método de avaliação mudou** | Cinza preenchido, duas setas | Com nota nas duas execuções, mas por outro método, por exemplo antes por uma regra e agora por uma pessoa. As duas notas não são comparadas. |
 | **Nota máxima** | Verde claro, marca de certo | Todos os pontos. |
 | **Abaixo da nota máxima** | Vermelho claro, X | Pelo menos um ponto perdido. |
 | **Só formato** | Contorno vermelho, linhas de texto | Conteúdo certo no formato errado. Mesmo assim, perde pontos. |
 | **Sem nota** | Contorno âmbar tracejado, traço | Sem pontuação. Não conta como errada. Uma resposta em texto livre que aguarda sua [revisão](#review-an-answer) também aparece assim, mesmo que a referência tivesse uma nota. |
 | **Mesma nota** | Cinza, sinal de igual | Aparece ao lado de uma pontuação, nunca no mapa. |
 
-Com muitas respostas, os símbolos encolhem e perdem os ícones. Um triângulo para baixo indica nota menor, um triângulo para cima, nota maior, um círculo preenchido, uma nota perdida, e um anel, uma resposta agora com nota. Um quadrado claro tem nota máxima, e um com contorno está abaixo dela. Um contorno com uma linha dentro é só formato, e um tracejado está sem nota.
+Com muitas respostas, os símbolos encolhem e perdem os ícones. Um triângulo para baixo indica nota menor, um triângulo para cima, nota maior, um círculo preenchido, uma nota perdida, um anel, uma resposta agora com nota, e um losango, uma resposta avaliada por outro método. Um quadrado claro tem nota máxima, e um com contorno está abaixo dela. Um contorno com uma linha dentro é só formato, e um tracejado está sem nota.
 
-A linha acima do mapa explica os símbolos presentes e os conta, por exemplo **2 com nota menor** ou **2 perderam a nota**. Nela, os erros só de formato aparecem como **com conteúdo certo e formato errado**.
+A linha acima do mapa explica os símbolos presentes e os conta, por exemplo **2 com nota menor** ou **2 perderam a nota**. Nela, os erros só de formato aparecem como **com conteúdo certo e formato errado**, e as respostas com outro método como **avaliadas de outra forma**.
 
 Pare o ponteiro sobre um símbolo para ver o ID da pergunta, a habilidade e a nota. Selecione-o para ler a resposta. Com o teclado, pressione Tab até um símbolo do mapa ter contorno, mova-se com as setas e pressione Enter.
 
 Em uma comparação:
 
-- Uma resposta repetida com a mesma nota de antes tem um símbolo claro ou só com contorno, que mostra essa nota. Ainda assim, ela conta entre as que mudaram se o método de avaliação for outro.
+- Uma resposta repetida com a mesma nota de antes tem um símbolo claro ou só com contorno, que mostra essa nota.
 - A coluna das novas mostra só a **execução mais recente**. Um símbolo das novas é aberto em **Este snapshot**, porque não tem uma resposta anterior.
 - O mapa conta respostas, enquanto a primeira linha da página conta perguntas. Os números são diferentes quando as perguntas têm várias tentativas ou quando uma resposta recebeu nota por um método diferente do anterior.
 
@@ -1940,7 +1941,7 @@ Se nada voltou, aparecem **Sem resposta** e o [status](#response-statuses). Uma 
 | --- | --- |
 | **Aguarda a revisão por critérios, feita por uma pessoa ou por um modelo juiz.** | Uma resposta em texto livre precisa de uma [revisão](#review-an-answer). |
 | **A execução de código não foi permitida desta vez, por isso este programa foi salvo e não foi executado.** | A caixa da [execução de código](#code-execution) não estava marcada. |
-| **Não havia uma sandbox segura disponível, por isso este programa não foi executado. Os diagnósticos dizem o que é necessário.** | O ambiente protegido para programas, que precisa do Docker, não estava pronto. Veja [Execução de código](#code-execution). |
+| **A sandbox não estava disponível ou falhou, por isso este programa está sem nota. Os diagnósticos dizem o motivo.** | O ambiente protegido para programas, que precisa do Docker, não estava pronto ou falhou. Veja [Execução de código](#code-execution). |
 | **O tempo limite da sandbox foi ultrapassado. Sem nota.** | O programa demorou demais. |
 
 Algumas partes ficam recolhidas. Selecione uma linha para abri-la:
@@ -2040,7 +2041,7 @@ O que você escreveu não se perde por acidente. Esc só fecha o formulário enq
 
 > Seu nome e seus motivos são salvos no snapshot e aparecem nos relatórios completos.
 
-Se faltar algo, uma mensagem indica o quê: **Digite o nome do revisor (até 256 bytes).**, **Indique se a resposta atendeu ao critério 1.** ou **Informe o motivo para o critério 1 (até 2.048 bytes).** Um byte é mais ou menos uma letra.
+Se faltar algo, uma mensagem indica o quê: **Digite o nome do revisor (até 256 bytes).**, **Indique se a resposta atendeu ao critério 1.** ou **Informe o motivo para o critério 1 (até 2.048 bytes).** Um byte é mais ou menos uma letra. Um nome ou um motivo que parece uma chave de API é recusado, porque ficaria salvo no snapshot.
 
 Uma comparação só pareia respostas que receberam nota pelo mesmo método. Se você revisar uma resposta em um snapshot, revise a mesma resposta no outro. Snapshots com uma revisão ficam fora do [histórico de pontuações](#score-history).
 
@@ -2225,7 +2226,7 @@ As pontuações de cada categoria antes e depois, com todas as variações na me
 
 Um ponto é vermelho para menor, verde para maior e cinza para nenhuma mudança. Um ponto vazado não tem intervalo. Os motivos mais comuns são poucas perguntas, respostas que quase não variam ou perguntas novas que estavam nas duas execuções. Pare o ponteiro sobre uma linha para ler o motivo.
 
-O teste exato e o intervalo são explicados em [Como interpretar as diferenças de pontuação](#interpreting-score-changes). Na estatística, o teste se chama teste exato de McNemar. Ele conta as respostas que passaram da nota máxima para menos, ou o contrário. Um traço significa que não há teste. Isso vale para todas as novas e para perguntas feitas várias vezes.
+O teste exato e o intervalo são explicados em [Como interpretar as diferenças de pontuação](#interpreting-score-changes). Na estatística, o teste se chama teste exato de McNemar. Ele conta as respostas que passaram da nota máxima para menos, ou o contrário. Um traço significa que não há teste. Isso vale para todas as novas, para perguntas feitas várias vezes e para dois snapshots com as mesmas respostas.
 
 Com várias categorias, uma delas pode ficar abaixo do limiar de 5% por acaso. **Holm** é o p depois de uma correção para isso, que leva o nome do autor. Ele nunca é menor que p. Em uma categoria, leia **Holm**. Em **Repetidas, todas**, leia p.
 
@@ -2252,6 +2253,9 @@ Depois, **Limitações desta comparação** lista o que se aplica:
 | **Ordem invertida** | A referência e o mais recente estão na ordem inversa. Troque-os de lugar. |
 | **A segunda execução não deriva diretamente** | O mais recente não foi criado como um novo teste exatamente desta referência. Mesmo assim, as perguntas são as mesmas. |
 | **Há um histórico de revisões** | Uma pessoa ou um modelo juiz revisou uma resposta em um dos arquivos. Leia essas respostas. |
+| **Os dois snapshots contêm as mesmas respostas** | Um é uma cópia do outro com notas recalculadas ou revisadas. O modelo só respondeu uma vez, por isso não há teste nem intervalo. |
+| **O modelo juiz ou as configurações dele não são os mesmos** | Outro modelo juiz, ou o mesmo com outras configurações, pode dar uma nota diferente à mesma resposta. |
+| **As duas execuções não foram revisadas pela mesma pessoa** | Duas pessoas podem dar notas diferentes à mesma resposta. Os nomes em **Nome do revisor** são diferentes. |
 | **Há prompts em comum nas perguntas novas** | Algumas perguntas novas estavam nas duas execuções, por isso as novas não recebem um intervalo. |
 | **As quantidades de cada operação nas perguntas novas são diferentes** | A composição das perguntas novas mudou. Veja [Operações das novas](#fresh-operations). |
 | **Os grupos de perguntas novas com métodos de avaliação diferentes** | Grupos que receberam nota de formas diferentes ficaram de fora. |
@@ -2306,13 +2310,13 @@ Uma confirmação começa com **Relatório salvo em** e traz o nome do arquivo. 
 | Opção | O que o arquivo contém |
 | --- | --- |
 | **Dados completos** | Perguntas, respostas esperadas, respostas do modelo, configurações, custo e revisões. |
-| **Só dados agregados** | Pontuações, cobertura, número de respostas por status e as ressalvas de uma comparação. |
+| **Só dados agregados** | Pontuações, cobertura, número de respostas por status e, em uma comparação, as ressalvas e o que mudou entre as execuções. |
 
 Por padrão, **Dados completos** está selecionado.
 
 > Um relatório completo contém prompts, respostas, configurações e dados de revisões privados. Leia o arquivo você mesmo antes de enviá-lo a alguém.
 
-**Só dados agregados** deixa de fora o modelo, o custo e todos os textos. Em um benchmark de arquivo, traz só os totais, sem os nomes das categorias. As pontuações permanecem, e quem conhece o benchmark ainda pode reconhecer a execução.
+**Só dados agregados** deixa de fora o modelo, o custo e todos os textos. De uma configuração alterada, traz o nome e não os valores, como em **Changed between the runs: the model, the system prompt.** Em um benchmark de arquivo, traz só os totais, sem os nomes das categorias. As pontuações permanecem, e quem conhece o benchmark ainda pode reconhecer a execução.
 
 **Incluir histórico** aparece com **Dados completos** e está desativado por padrão. Ele acrescenta as pontuações e as datas de snapshots completos anteriores com o mesmo benchmark, modelo e configurações, mas não as respostas deles. O relatório desenha um gráfico com esses dados. A caixa fica cinza com **Ainda não há histórico para incluir.** se houver menos de dois snapshots assim. Snapshots revisados, com notas recalculadas, recuperados e parciais não têm histórico.
 
@@ -4024,7 +4028,7 @@ Se as perguntas do seu próprio benchmark mudam, cada uma tem uma variante nas r
 | `--diff` | Desativada | Mostra linha por linha em que as duas respostas a uma pergunta são diferentes |
 | `--fresh` | Desativada | Mostra também as respostas novas do snapshot mais novo. Elas não têm uma resposta anterior. |
 | `--threshold N` | 0.05 | A menor mudança que seria relevante para você, de 0 a 1. O valor 0.05 são 5 pontos percentuais. |
-| `--fail-on-regression` | Desativada | Termina com o código de saída 1 se alguma pergunta repetida teve pontuação menor ou se nenhuma pode ser comparada |
+| `--fail-on-regression` | Desativada | Termina com o código de saída 1 se alguma pergunta repetida teve pontuação menor, se nenhuma pode ser comparada ou se os dois snapshots contêm as mesmas respostas |
 
 `--fail-on-regression` serve para scripts. A opção reage a uma só resposta perdida, o que o puro acaso já pode causar. Isso não prova que o modelo mudou. Veja [Como interpretar as diferenças de pontuação](#interpreting-score-changes). Sem essa opção, um resultado ruim ainda termina com 0.
 
@@ -4104,7 +4108,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Do nome do arquivo, ou `html` | `html` para ler em um navegador, `json` para outros programas |
 | `--redact` | Desativada | Deixa de fora perguntas, respostas, nomes e configurações |
 | `--with-history` | Desativada | Acrescenta as pontuações de snapshots anteriores comparáveis da sua lista. Não pode ser usada com `--redact` nem com `--method`. |
-| `--method NAME` | A nota válida mais nova | Usa só notas `deterministic`, `ai` ou `human`. Com `ai` e `human`, o relatório deixa de fora as respostas que não têm uma nota desse tipo. |
+| `--method NAME` | A nota válida mais nova | Usa só notas `deterministic`, `ai` ou `human`. Com `ai` e `human`, o relatório deixa de fora as respostas que não têm uma nota desse tipo. Uma comparação ainda inclui as respostas que só têm essa nota em uma das duas execuções. |
 | `--out FILE` | Veja abaixo | O novo relatório ou uma pasta para ele. Um nome sem `.html` nem `.json` recebe a extensão. |
 
 Sem `--out`, o relatório de um snapshot que você indicou pelo arquivo fica ao lado dele. Qualquer outro vai para a pasta `exports` da sua pasta de dados.
@@ -4577,7 +4581,7 @@ Estas mensagens só aparecem em um terminal:
 - **The judge answered, but its verdict could not be kept.** A avaliação não foi salva em nenhum arquivo, e a solicitação pode ter gerado custos. **The last answer is lost** informa o mesmo sobre a última resposta de uma execução, e o comando que vem depois salva as respostas anteriores a ela. **no answer of this run is kept** significa que não resta nada para salvar.
 - **the output could not be written** e um motivo, como um disco cheio, significam que o texto para a tela ou para o seu arquivo foi cortado. Se a mensagem citar um snapshot, ele está salvo. Se não citar nenhum, nenhum snapshot foi criado.
 - **the snapshot could not be saved in the file you named, so it is in your history** significa que nenhuma resposta se perdeu. A mensagem cita o arquivo.
-- **the run ended early, because the file for its answers took no more** muitas vezes indica um disco cheio. As respostas que tinham chegado estão salvas. Libere espaço e crie um novo snapshot.
+- **the run ended early, because the file for its answers took no more** muitas vezes indica um disco cheio. As respostas que tinham chegado estão salvas. Libere espaço e crie um novo snapshot. Se a mensagem disser que um snapshot comporta até 64 MiB, use menos perguntas ou tentativas, porque as respostas são longas demais para um só arquivo.
 - **the snapshot is saved in** um arquivo, **but the file with the answers of its run could not be moved away** significa que não falta nada. Exclua o arquivo que termina em `.pending`.
 - **the schedule ended after 1 of 3 runs** e um motivo aparecem quando `watch` termina antes do fim. A mensagem cita então o comando que continua com as execuções restantes. Acrescente as outras opções que você tinha usado. Se o valor de `--stop-at` tiver sido atingido, esse comando não aparece.
 
@@ -4718,6 +4722,7 @@ Estas mensagens só aparecem em um terminal:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** tem a mesma causa e a mesma solução que a tabela acima.
 - **cannot compare different snapshot schemas** significa que um dos dois é da primeira versão.
 - **no comparable replay answers. Regression check is inconclusive.** As perguntas correspondem, mas nenhum par tem duas notas.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Um é uma cópia do outro com notas recalculadas ou revisadas. Compare com um snapshot de outra execução.
 - **observed a lower replay task score.** Este é o resultado que você pediu com `--fail-on-regression`, não um defeito.
 
 ### Um benchmark não é aceito

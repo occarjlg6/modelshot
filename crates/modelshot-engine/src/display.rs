@@ -94,12 +94,14 @@ fn for_unix(name: &[u8]) -> String {
 /// them PowerShell still obeys a dollar sign, its own backtick and curly
 /// quotes, so each gets a backtick. A double quote and letters that nobody
 /// sees have no form that is safe in both, so they are replaced and the name
-/// leads nowhere. The %NAME% of cmd cannot be escaped and runs nothing.
+/// leads nowhere. So are two percent signs, since cmd writes the value of a
+/// variable in the place of %NAME%, and that can be a key.
 fn for_windows(name: &str) -> String {
+    let variable = name.matches('%').count() > 1;
     let mut quoted = String::from("\"");
     for c in name.chars() {
         match c {
-            c if c == '"' || unseen(c) => quoted.push('\u{fffd}'),
+            c if c == '"' || c == '%' && variable || unseen(c) => quoted.push('\u{fffd}'),
             '$' | '`' | '\u{201c}'..='\u{201e}' => quoted.extend(['`', c]),
             c => quoted.push(c),
         }
@@ -345,6 +347,8 @@ mod tests {
             ("a `b` c", "'a `b` c'", "\"a ``b`` c\""),
             ("Jo's", r"'Jo'\''s'", "\"Jo's\""),
             ("a\"; b", "'a\"; b'", "\"a\u{fffd}; b\""),
+            ("up 5%", "'up 5%'", "\"up 5%\""),
+            ("%KEY% b", "'%KEY% b'", "\"\u{fffd}KEY\u{fffd} b\""),
             ("a\u{201d}; b", "'a\u{201d}; b'", "\"a`\u{201d}; b\""),
             ("", "''", "\"\""),
             (

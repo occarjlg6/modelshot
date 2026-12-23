@@ -415,6 +415,9 @@ impl Compare {
         if !self.fail_on_regression {
             return Ok(());
         }
+        if cmp.regraded_copy {
+            return Err("both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.".into());
+        }
         if cmp.paired.iter().all(|p| p.matched_attempts == 0) {
             return Err("no comparable replay answers. Regression check is inconclusive.".into());
         }
