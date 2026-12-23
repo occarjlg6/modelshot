@@ -525,3 +525,14 @@ Apache 2.0 lets anyone take the code, close it and sell it. The owner asked abou
 5. **Dependencies.** No license of a crate, a typeface or the data stops the change. Typefaces must stay entirely under their own licenses, and the Microsoft C runtime has terms of its own. A second permission in `NOTICE` lets others pass on the programs with both. The script of the `webbrowser` crate under CC BY-SA 4.0 is no longer built in. The packager stops when a crate brings a typeface that no notice names.
 
 The commits from `f6da244` until this change were published under Apache 2.0 and stay available under it. The benchmarks of the owner stay under CC BY 4.0. No lawyer has reviewed these terms.
+
+## ADR 069 — Check a batch once on every system
+
+Every push to a pull request started all checks on three systems, also for a text, and compiled every dependency again. A run took 12 to 25 minutes. The owner now sends changes in batches and asked for checks that fit.
+
+1. **Quick checks on a draft, complete checks when it is ready.** A merge queue would run the complete checks at the moment of merging. GitHub offers it only for repositories of an organization, and this one belongs to a person. The price is that a fault that only Windows or macOS has shows at the end of a batch. It still shows before `main`.
+2. **One required check.** A required workflow that a path filter skips stays pending and blocks the merge, and a skipped job counts as passed. So a small job decides what runs, and the last job, **Ready to merge**, always runs and reads the results. A draft uses another name for that job. Otherwise its quick result would allow a merge of the same commit while the complete checks still run.
+3. **Unknown files are code.** `scripts/ci_plan.py` lists the texts that need less. A test compares the list with the documents that the Rust code reads.
+4. **Only `main` stores compiled dependencies.** Pull requests read them. A pull request from a fork can therefore not change what other checks use. A run on `main` starts from nothing, so nothing old is carried along and a fault that the store hides is found the same night. Only the crates of other projects are stored. The crates of Modelshot are compiled every time.
+5. **Packages of a release use no store.** They come from the source and the lockfile alone.
+6. **A pull request does not have to be up to date with `main`.** Otherwise each merge would start the complete checks of every other open pull request again. Two changes that only fail together are found at night.

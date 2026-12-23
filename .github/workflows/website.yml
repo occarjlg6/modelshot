@@ -1,18 +1,9 @@
+# check.yml calls this when a change reaches the website, and website-deploy.yml
+# before it puts the site online.
 name: Website checks
 on:
   workflow_dispatch:
   workflow_call:
-  pull_request:
-    paths:
-      - website/**
-      - catalog/**
-      - docs/MANUAL.md
-      - docs/manual/**
-      - docs/COMMANDS.md
-      - docs/PARITY.md
-      - examples/BBEH-APACHE-2.0.txt
-      - crates/modelshot-desktop/assets/modelshot.svg
-      - .github/workflows/website*.yml
 
 permissions:
   contents: read

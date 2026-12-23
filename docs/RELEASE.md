@@ -35,9 +35,17 @@ Build against the oldest glibc you intend to support and test both binaries on e
 
 The [package workflow](../.github/workflows/package.yml) accepts manual dispatch from the repository owner on the default branch. The four targets are Apple Silicon, Intel Mac, Windows x64 MSVC and Linux x86-64. It checks the Rust host triple, runs formatting, Clippy and release tests, then exercises the CLI and the desktop **from the ZIP**. It needs no model credentials. Each platform finishes independently. Workflow logs in a public repository are public.
 
-With **Draft ID** empty, the workflow runs the checks and retains no packages. To stage private review builds, first create a GitHub **draft** marked **pre-release**, with the exact source SHA as its target and a tag name of the form `v0.2.2-preview.1`. Leave it unpublished. Supply its numeric release ID when dispatching the workflow for that same commit. A maintainer can inspect the IDs using `gh api repos/occarjlg6/modelshot/releases --jq '.[] | select(.draft) | [.id, .tag_name, .target_commitish]'`.
+With **Tag** empty, the workflow runs the checks and keeps no packages. With a tag such as `v0.3.0-preview.4` or `v0.3.0` it also creates a **draft** release for the current commit of `main` and attaches each package that passes. The tag has to match the version in `Cargo.toml`. A tag with `-preview.` is marked as a pre-release.
 
-The owner-only job has repository contents write permission to attach assets. Checkout does not persist credentials. The last step rechecks draft status, pre-release status, version and commit before each upload. It verifies the checksum and never overwrites an asset. No step creates tags, publishes releases or uploads public workflow artifacts. Keep the draft unpublished throughout validation. Rebuild into a new draft after changing the candidate commit. The ordinary [Rust checks](../.github/workflows/check.yml) remain read-only.
+```sh
+gh workflow run package.yml -f tag=v0.3.0-preview.4
+```
+
+Only the owner sees a draft, and no workflow publishes it. To release, review the draft on the [releases page](https://github.com/occarjlg6/modelshot/releases) and press **Publish release**. GitHub creates the Git tag at that moment, and the website is deployed again so that the download page offers the version.
+
+When a platform fails for a reason outside the code, **Re-run failed jobs** adds the missing package to the same draft. After a change of the code, delete the draft and start again.
+
+The jobs of this workflow have permission to write repository contents, to create the draft and attach files to it. Checkout does not keep credentials. The last step checks draft status, version, tag and commit again before each upload. It verifies the checksum and never overwrites a file. No step uploads public workflow artifacts. Packages are compiled from nothing, without the stored dependencies of the [ordinary checks](../.github/workflows/check.yml), which cannot write to the repository.
 
 ## Owner checklist
 

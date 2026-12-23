@@ -1,44 +1,96 @@
-name: Rust checks
+# A draft pull request gets the quick checks on Linux. A ready one gets the
+# complete checks on every system, and only what its files need. See
+# "Checks on GitHub" in CONTRIBUTING.md and scripts/ci_plan.py.
+name: Checks
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
 
+# A new push to a pull request stops the checks of the push before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      systems: ${{ steps.plan.outputs.systems }}
+      complete: ${{ steps.plan.outputs.complete }}
+      website: ${{ steps.plan.outputs.website }}
+    steps:
+      # For a pull request this is its merge into the base, whose first parent
+      # is the base.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 scripts/test_ci_plan.py
+      - id: plan
+        env:
+          CHANGED: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '--all' }}
+          DRAFT: ${{ github.event.pull_request.draft && '--draft' || '' }}
+        run: python3 scripts/ci_plan.py $DRAFT $CHANGED
+
+  rust:
+    name: Rust (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.systems != '[]'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.plan.outputs.systems) }}
     runs-on: ${{ matrix.os }}
-    # Without optimization, painting every page in six languages takes most of
-    # the time. The debug assertions and the overflow checks stay on.
-    env:
-      CARGO_PROFILE_DEV_OPT_LEVEL: 1
-      CARGO_PROFILE_TEST_OPT_LEVEL: 1
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
-      - run: cargo +stable fetch --locked
       - run: cargo +stable fmt --all --check
-      - run: python3 scripts/ci.py cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
+      # Compiled dependencies. Pull requests read them and never write them.
+      # Runs on main start from nothing and store them when none fit.
+      - name: Name the compiled dependencies
+        id: cache
+        shell: bash
+        env:
+          FILES: ${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/*/Cargo.toml') }}
+        run: |
+          system="cargo-1-$ImageOS-$(rustc +stable -vV | sed -n 's/^host: //p' | tr -d '\r')"
+          rust="$system-$(rustc +stable -vV | sed -n 's/^release: //p' | tr -d '\r')"
+          printf 'prefix=%s-\nkey=%s-%s\n' "$rust" "$rust" "$FILES" >> "$GITHUB_OUTPUT"
+      - name: Restore the compiled dependencies
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: &compiled |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ${{ steps.cache.outputs.key }}
+          restore-keys: ${{ steps.cache.outputs.prefix }}
+      - run: cargo +stable fetch --locked
+      - run: python3 scripts/ci.py cargo +stable clippy --profile ci --workspace --all-targets --frozen -- -D warnings
       # One run names every failure, because each system can have several.
-      - run: python3 scripts/ci.py cargo +stable test --workspace --frozen --no-fail-fast
+      - run: python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --no-fail-fast
       # Ordinary tests never open the passwords of whoever runs them. These
       # keep a made-up key in the store of the disposable runner and delete it.
+      # `--workspace` keeps the features, so nothing is compiled again.
       - name: Keep and delete a made-up key in GNOME Keyring
-        if: runner.os == 'Linux'
+        if: needs.plan.outputs.complete == 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y gnome-keyring dbus
-          dbus-run-session -- sh -c 'printf synthetic | gnome-keyring-daemon --unlock --components=secrets && python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store'
+          dbus-run-session -- sh -c 'printf synthetic | gnome-keyring-daemon --unlock --components=secrets && python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --bin modelshot-desktop -- --ignored system_store'
       - name: Keep no key in a GNOME Keyring without a password
-        if: runner.os == 'Linux'
+        if: needs.plan.outputs.complete == 'true' && runner.os == 'Linux'
         env:
           MODELSHOT_STORE: readable
           # Not the folder of the keyring, which has to be found all the same.
@@ -50,24 +102,73 @@ jobs:
           rm -rf "$folder" && mkdir -p "$folder"
           printf '[keyring]\ndisplay-name=Open\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' > "$folder/Open.keyring"
           printf Open > "$folder/default"
-          dbus-run-session -- sh -c 'env -u XDG_DATA_HOME gnome-keyring-daemon --start --components=secrets && python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store'
+          dbus-run-session -- sh -c 'env -u XDG_DATA_HOME gnome-keyring-daemon --start --components=secrets && python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --bin modelshot-desktop -- --ignored system_store'
           ! grep -r synthetic-key "$folder"
       - name: Keep and delete a made-up key in Windows Credential Manager
-        if: runner.os == 'Windows'
-        run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store
+        if: needs.plan.outputs.complete == 'true' && runner.os == 'Windows'
+        run: python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --bin modelshot-desktop -- --ignored system_store
       # Copies an image as a person would and pastes it with other programs.
       - name: Paste a copied image on Linux
-        if: runner.os == 'Linux'
+        if: needs.plan.outputs.complete == 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get install -y xvfb xclip
-          xvfb-run -a python3 scripts/ci.py cargo +stable test --frozen -p modelshot --test clipboard -- --ignored
+          xvfb-run -a python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --test clipboard -- --ignored
       - name: Paste a copied image on macOS and Windows
-        if: runner.os != 'Linux'
+        if: needs.plan.outputs.complete == 'true' && runner.os != 'Linux'
         timeout-minutes: 10
-        run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot --test clipboard -- --ignored
-      - name: Check native desktop startup on manual runs
-        if: "!cancelled() && github.event_name == 'workflow_dispatch' && runner.os != 'Linux'"
+        run: python3 scripts/ci.py cargo +stable test --profile ci --workspace --frozen --test clipboard -- --ignored
+      - name: Check native desktop startup
+        if: github.event_name != 'pull_request' && runner.os != 'Linux'
         env:
           MODELSHOT_HOME: ${{ runner.temp }}/Modelshot checks
-        timeout-minutes: 5
-        run: python3 scripts/ci.py cargo +stable run --frozen -p modelshot-desktop -- --check-window
+        timeout-minutes: 10
+        run: python3 scripts/ci.py cargo +stable run --profile ci --frozen -p modelshot-desktop -- --check-window
+      - name: Look for stored dependencies
+        id: stored
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *compiled
+          key: ${{ steps.cache.outputs.key }}
+          lookup-only: true
+      - name: Keep only the dependencies
+        if: github.event_name != 'pull_request' && steps.stored.outputs.cache-hit != 'true'
+        run: cargo +stable clean --profile ci --workspace
+      - name: Store the compiled dependencies
+        if: github.event_name != 'pull_request' && steps.stored.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *compiled
+          key: ${{ steps.cache.outputs.key }}
+
+  website:
+    name: Website
+    needs: plan
+    if: needs.plan.outputs.website == 'true'
+    uses: ./.github/workflows/website.yml
+
+  # The branch rule of main asks for "Ready to merge". A draft reports under
+  # another name, so its quick checks never open the way. This job always runs,
+  # because GitHub counts a skipped check as passed.
+  result:
+    name: ${{ github.event_name != 'pull_request' && 'Complete checks' || github.event.pull_request.draft && 'Quick checks' || 'Ready to merge' }}
+    needs: [plan, rust, website]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          RUST: ${{ needs.rust.result }}
+          WEBSITE: ${{ needs.website.result }}
+          RUST_NEEDED: ${{ needs.plan.outputs.systems != '[]' }}
+          WEBSITE_NEEDED: ${{ needs.plan.outputs.website }}
+        run: |
+          echo "Plan: $PLAN. Rust: $RUST, needed: $RUST_NEEDED. Website: $WEBSITE, needed: $WEBSITE_NEEDED."
+          if [ "$PLAN" != success ]; then exit 1; fi
+          for check in "$RUST $RUST_NEEDED" "$WEBSITE $WEBSITE_NEEDED"; do
+            case "$check" in
+              "success true" | "skipped false") ;;
+              *) echo "::error::A check failed, was cancelled or did not run."; exit 1 ;;
+            esac
+          done

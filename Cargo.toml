@@ -12,3 +12,13 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# The checks on GitHub use this profile. Without optimization, painting every
+# page in six languages takes most of the time. Leaving out debug information
+# makes the build faster and smaller. Debug assertions and overflow checks stay
+# on, as in `dev`.
+[profile.ci]
+inherits = "dev"
+opt-level = 1
+debug = false
+incremental = false
