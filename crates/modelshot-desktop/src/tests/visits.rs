@@ -149,41 +149,56 @@ fn a_filter_an_answer_and_a_search_are_no_steps() {
     assert_eq!(app.page, Page::Snapshots);
 }
 
+/// Both kinds of systems, whatever the test runs on, and the key they hold.
+fn systems() -> [(egui::os::OperatingSystem, Modifiers); 2] {
+    let command = Modifiers {
+        mac_cmd: true,
+        command: true,
+        ..Modifiers::NONE
+    };
+    [
+        (egui::os::OperatingSystem::Windows, Modifiers::ALT),
+        (egui::os::OperatingSystem::Mac, command),
+    ]
+}
+
 #[test]
 fn the_keys_leave_a_text_field_alone_and_the_mouse_does_not_need_to() {
-    let (_w, mut app, ctx, _) = saved("visits-field");
-    let alt = Modifiers::ALT;
-    go(&mut app, &ctx, Page::New);
-    app.editor.provider = Provider::Ollama;
-    app.editor.name = "two words".into();
-    go(&mut app, &ctx, Page::Settings);
-    held(&mut app, &ctx, Key::ArrowLeft, alt, false);
-    assert_eq!(app.page, Page::New);
-    held(&mut app, &ctx, Key::ArrowRight, alt, false);
-    assert_eq!(app.page, Page::Settings);
-    // Held down it goes one step.
-    for _ in 0..4 {
-        held(&mut app, &ctx, Key::ArrowLeft, alt, true);
-    }
-    assert_eq!(app.page, Page::New);
-    // AltGr on Windows arrives as both keys, and Shift marks text.
-    for other in [Modifiers::CTRL | alt, Modifiers::NONE, Modifiers::CTRL] {
-        held(&mut app, &ctx, Key::ArrowLeft, other, false);
-        assert_eq!(app.page, Page::New, "{other:?}");
-    }
-    while !ctx.text_edit_focused() {
-        key(&mut app, &ctx, Key::Tab);
-    }
-    let field = ctx.memory(|m| m.focused());
-    for direction in [Key::ArrowLeft, Key::ArrowRight] {
-        held(&mut app, &ctx, direction, alt, false);
+    for (system, own) in systems() {
+        let (_w, mut app, ctx, _) = saved("visits-field");
+        ctx.set_os(system);
+        go(&mut app, &ctx, Page::New);
+        app.editor.provider = Provider::Ollama;
+        app.editor.name = "two words".into();
+        go(&mut app, &ctx, Page::Settings);
+        held(&mut app, &ctx, Key::ArrowLeft, own, false);
         assert_eq!(app.page, Page::New);
-        assert_eq!(ctx.memory(|m| m.focused()), field);
+        held(&mut app, &ctx, Key::ArrowRight, own, false);
+        assert_eq!(app.page, Page::Settings);
+        // Held down it goes one step.
+        for _ in 0..4 {
+            held(&mut app, &ctx, Key::ArrowLeft, own, true);
+        }
+        assert_eq!(app.page, Page::New);
+        // AltGr on Windows arrives as both keys, and Shift marks text.
+        for other in [Modifiers::CTRL | Modifiers::ALT, Modifiers::NONE] {
+            held(&mut app, &ctx, Key::ArrowLeft, other, false);
+            assert_eq!(app.page, Page::New, "{other:?}");
+        }
+        while !ctx.text_edit_focused() {
+            key(&mut app, &ctx, Key::Tab);
+        }
+        let field = ctx.memory(|m| m.focused());
+        for direction in [Key::ArrowLeft, Key::ArrowRight] {
+            held(&mut app, &ctx, direction, own, false);
+            assert_eq!(app.page, Page::New);
+            assert_eq!(ctx.memory(|m| m.focused()), field);
+        }
+        back(&mut app, &ctx);
+        assert_eq!(app.page, Page::Snapshots);
+        forward(&mut app, &ctx);
+        assert_eq!(app.editor.name, "two words");
     }
-    back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
-    forward(&mut app, &ctx);
-    assert_eq!(app.editor.name, "two words");
 }
 
 #[test]
@@ -197,21 +212,15 @@ fn the_keys_of_some_keyboards_for_this_work_everywhere() {
 }
 
 #[test]
-fn a_mac_uses_command_and_its_option_key_does_nothing() {
-    let (_w, mut app, ctx, _) = saved("visits-mac");
-    ctx.set_os(egui::os::OperatingSystem::Mac);
-    go(&mut app, &ctx, Page::Settings);
-    held(&mut app, &ctx, Key::ArrowLeft, Modifiers::ALT, false);
-    assert_eq!(app.page, Page::Settings);
-    let command = Modifiers {
-        mac_cmd: true,
-        command: true,
-        ..Modifiers::NONE
-    };
-    held(&mut app, &ctx, Key::ArrowLeft, command, false);
-    assert_eq!(app.page, Page::Snapshots);
-    held(&mut app, &ctx, Key::ArrowRight, command, false);
-    assert_eq!(app.page, Page::Settings);
+fn each_system_leaves_the_key_of_the_other_one_alone() {
+    let [(windows, alt), (mac, command)] = systems();
+    for (system, other) in [(windows, Modifiers::CTRL), (windows, command), (mac, alt)] {
+        let (_w, mut app, ctx, _) = saved("visits-other-key");
+        ctx.set_os(system);
+        go(&mut app, &ctx, Page::Settings);
+        held(&mut app, &ctx, Key::ArrowLeft, other, false);
+        assert_eq!(app.page, Page::Settings, "{system:?} {other:?}");
+    }
 }
 
 #[test]
@@ -232,9 +241,13 @@ fn the_arrows_beside_the_name_lead_where_the_mouse_does() {
         });
         found.unwrap()
     };
-    let (name, _, off) = find(&mut app, "Go back");
-    assert_eq!(name, "Go back  (Alt+←)");
-    assert!(off);
+    for ((system, _), keys) in systems().into_iter().zip(["Alt+←", "⌘←"]) {
+        ctx.set_os(system);
+        let (name, _, off) = find(&mut app, "Go back");
+        assert_eq!(name, format!("Go back  ({keys})"));
+        assert!(off);
+    }
+    ctx.set_os(egui::os::OperatingSystem::Windows);
     go(&mut app, &ctx, Page::Settings);
     let (_, at, off) = find(&mut app, "Go back");
     assert!(!off);
