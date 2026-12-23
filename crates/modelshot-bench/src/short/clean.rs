@@ -1,14 +1,30 @@
 //! One form for the signs that people and models write in several ways.
+use std::collections::BTreeMap;
 
 /// Where a box begins and ends. No keyboard types these characters, and none
 /// of them stays in a reply.
 pub(super) const BOX: [char; 2] = ['\u{e000}', '\u{e001}'];
-
-/// How far a closing brace is looked for. A reply can come from a stranger,
-/// and braces without an end would make it slow to read.
-const NEAR: usize = 1024;
+const END: &str = "\u{e001}";
 
 const RAISED: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+/// Commands of LaTeX that only change how the text in braces looks.
+const STYLES: [&str; 14] = [
+    "text",
+    "textbf",
+    "textit",
+    "textrm",
+    "textsf",
+    "texttt",
+    "emph",
+    "mbox",
+    "mathrm",
+    "mathbf",
+    "mathit",
+    "mathsf",
+    "mathtt",
+    "operatorname",
+];
 
 /// Commands of LaTeX and what they stand for.
 const SIGNS: [(&str, &str); 25] = [
@@ -101,101 +117,101 @@ fn tidy(text: &str) -> String {
     out
 }
 
-/// The text between the brace that `text` starts with and the one that closes
-/// it, and what follows.
-fn braced(text: &str) -> Option<(&str, &str)> {
-    let mut open = 0_u32;
-    for (at, c) in text.char_indices().take_while(|(at, _)| *at < NEAR) {
+/// For each opening brace of a text, the place of the one that closes it. A
+/// reply can come from a stranger, so this and `plain` read it only once.
+fn pairs(text: &str) -> BTreeMap<usize, usize> {
+    let mut open = Vec::new();
+    let mut found = BTreeMap::new();
+    let mut escaped = false;
+    for (at, c) in text.char_indices() {
         match c {
-            '{' => open += 1,
-            '}' => open = open.checked_sub(1)?,
+            '{' if !escaped => open.push(at),
+            '}' if !escaped => {
+                if let Some(start) = open.pop() {
+                    found.insert(start, at);
+                }
+            }
             _ => {}
         }
-        if open == 0 {
-            return (at > 0).then(|| (&text[1..at], &text[at + 1..]));
-        }
+        escaped = c == '\\' && !escaped;
     }
-    None
+    found
 }
 
 fn plain(text: &str) -> String {
+    let pairs = pairs(text);
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(c) = rest.chars().next() {
-        let next = &rest[c.len_utf8()..];
-        rest = match c {
-            '\\' => command(next, &mut out),
-            '{' if next.starts_with(",}") => {
+    // What takes the place of each brace that closes a command, the next one
+    // last.
+    let mut closing: Vec<(usize, &str)> = Vec::new();
+    let mut at = 0;
+    while let Some(c) = text[at..].chars().next() {
+        let next = at + c.len_utf8();
+        if let Some((_, sign)) = closing.pop_if(|(end, _)| *end == at) {
+            out.push_str(sign);
+            // The second part of a fraction has braces, too.
+            at = next + usize::from(sign == "/");
+            continue;
+        }
+        at = next;
+        match c {
+            '{' if text[next..].starts_with(",}") => {
                 out.push(',');
-                &next[2..]
+                at += 2;
             }
             // 30^\circ is 30°.
-            '^' if next.starts_with("\\circ") => next,
-            '^' | '_' if let Some((raised, after)) = braced(next) => {
-                if raised != "\\circ" {
+            '^' if text[next..].starts_with("\\circ") => {}
+            '^' | '_' if let Some(end) = pairs.get(&next) => {
+                if &text[next + 1..*end] != "\\circ" {
                     out.push(c);
                 }
-                out.push_str(&plain(raised));
-                after
+                closing.push((*end, ""));
+                at += 1;
             }
-            c => {
-                out.push(c);
-                next
+            '\\' => {
+                let after = text[next..].trim_start_matches(|c: char| c.is_ascii_alphabetic());
+                let end = text.len() - after.len();
+                let name = &text[next..end];
+                at = end;
+                if let Some((_, sign)) = SIGNS.iter().find(|(known, _)| *known == name) {
+                    out.push_str(sign);
+                } else if name.is_empty() {
+                    let sign = after.chars().next().filter(char::is_ascii_punctuation);
+                    match sign {
+                        Some(',' | ';' | ':') => out.push(' '),
+                        Some('(' | ')' | '[' | ']' | '!') => {}
+                        Some(c) => out.push(c),
+                        // An escaped space is a space.
+                        None if after.starts_with(' ') => {}
+                        None => out.push(c),
+                    }
+                    at += usize::from(sign.is_some());
+                } else if let Some(close) = pairs.get(&end) {
+                    let second = pairs.get(&(close + 1));
+                    match name {
+                        "boxed" | "fbox" => {
+                            out.push(BOX[0]);
+                            closing.push((*close, END));
+                            at += 1;
+                        }
+                        "frac" | "dfrac" | "tfrac" if let Some(second) = second => {
+                            closing.extend([(*second, ""), (*close, "/")]);
+                            at += 1;
+                        }
+                        _ if STYLES.contains(&name) => {
+                            closing.push((*close, ""));
+                            at += 1;
+                        }
+                        _ => out.push_str(&text[next - 1..end]),
+                    }
+                } else {
+                    out.push_str(&text[next - 1..end]);
+                }
             }
-        };
+            c => out.push(c),
+        }
     }
     out
-}
-
-/// Write what follows a backslash as a plain sign, and return the text after
-/// it. A command that is not known stays as it is.
-fn command<'a>(text: &'a str, out: &mut String) -> &'a str {
-    let name = text.trim_start_matches(|c: char| c.is_ascii_alphabetic());
-    let (name, after) = text.split_at(text.len() - name.len());
-    if let Some((_, sign)) = SIGNS.iter().find(|(known, _)| *known == name) {
-        out.push_str(sign);
-        return after;
-    }
-    match name {
-        "" => match after.chars().next() {
-            Some(',' | ';' | ':' | ' ') => {
-                out.push(' ');
-                return &after[1..];
-            }
-            Some('(' | ')' | '[' | ']' | '!') => return &after[1..],
-            Some(c) if c.is_ascii_punctuation() => {
-                out.push(c);
-                return &after[1..];
-            }
-            _ => {}
-        },
-        "boxed" | "fbox" if let Some((inside, after)) = braced(after) => {
-            out.push(BOX[0]);
-            out.push_str(&plain(inside));
-            out.push(BOX[1]);
-            return after;
-        }
-        "frac" | "dfrac" | "tfrac"
-            if let Some((top, after)) = braced(after)
-                && let Some((bottom, after)) = braced(after) =>
-        {
-            out.push_str(&plain(top));
-            out.push('/');
-            out.push_str(&plain(bottom));
-            return after;
-        }
-        "text" | "textbf" | "textit" | "textrm" | "textsf" | "texttt" | "emph" | "mbox"
-        | "mathrm" | "mathbf" | "mathit" | "mathsf" | "mathtt" | "operatorname"
-            if let Some((inside, after)) = braced(after) =>
-        {
-            out.push_str(&plain(inside));
-            return after;
-        }
-        _ => {}
-    }
-    out.push('\\');
-    out.push_str(name);
-    after
 }
 
 #[cfg(test)]
@@ -239,6 +255,9 @@ mod tests {
             (r"C:\new\file", r"C:\new\file"),
             (r"\d+\.\d", r"\d+.\d"),
             (r"\text{42", r"\text{42"),
+            (r"\frac{a}b", r"\frac{a}b"),
+            (r"\frac{\text{a}}{x^{2}}", "a/x^2"),
+            (r"x^{a^{b}}", "x^a^b"),
             ("\\", "\\"),
         ] {
             assert_eq!(clean(text), expected);
@@ -252,10 +271,9 @@ mod tests {
     }
 
     #[test]
-    fn braces_without_an_end_take_no_time() {
+    fn many_braces_take_no_time() {
         let open = r"\text{".repeat(100_000);
         assert_eq!(clean(&open), open);
-        let nested = open + &"}".repeat(100_000);
-        assert!(clean(&nested).len() <= nested.len());
+        assert_eq!(clean(&(open + "42" + &"}".repeat(100_000))), "42");
     }
 }
