@@ -240,14 +240,21 @@ fn amount(text: &str) -> Option<(Number, String)> {
     });
     let (number, unit) = rest.split_at(end.map_or(rest.len(), |(at, _)| at));
     let number = Number::read(&format!("{minus}{number}"))?;
+    let name = unit.trim_start();
+    // "1.0-beta" is a version, and "5 km 300" has two numbers.
+    let measures = name.starts_with(|c: char| c.is_alphabetic() || "$€£%°".contains(c))
+        && name
+            .char_indices()
+            .all(|(at, c)| !digit(c) || name[..at].ends_with('^'));
     let unit = match currency {
         true if unit.is_empty() => &text[..text.len() - rest.len()],
-        true => return None,
+        false if !measures => return None,
         // A program that prints "3 a" does not print "3a".
-        false if unit.trim_start().len() == 1 => unit,
-        false => unit.trim_start(),
+        false if name.len() == 1 => unit,
+        false => name,
+        true => return None,
     };
-    (!unit.contains(digit)).then(|| (number, unit.to_owned()))
+    Some((number, unit.to_owned()))
 }
 
 /// A text ready to compare.

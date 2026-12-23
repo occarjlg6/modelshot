@@ -245,7 +245,10 @@
     ["$42", "42 €"],
     ["-42 km", "42 km"],
     ["Python 3.1", "Python 3.10"],
-    ["42 km 5", "42 km"]
+    ["42 km 5", "42 km"],
+    ["5 m³", "5 m²"],
+    ["1.0-beta", "1-beta"],
+    ["12:30", "12"]
   ],
   "answers that contradict each other": [
     ["42 or 43", "42"],
