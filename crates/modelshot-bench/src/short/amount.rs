@@ -80,9 +80,57 @@ fn priced(text: &str) -> Option<(&str, &str)> {
     begins.then_some((name, number))
 }
 
+/// The form in which a number is written.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Shape {
+    Decimal,
+    /// 3/2
+    Fraction,
+    /// 1 1/2
+    Mixed,
+}
+
+/// The fraction that a text begins with, such as 3/2 and 1 1/2, and its length.
+/// 1/2/2024 is a date.
+fn fraction(text: &str) -> Option<(Number, Shape, usize)> {
+    let digits = |text: &str| {
+        let rest = text.trim_start_matches(|c: char| c.is_ascii_digit());
+        text.len() - rest.len()
+    };
+    let (first, rest) = text.split_at(digits(text));
+    let (whole, above, rest) = match rest.strip_prefix(' ') {
+        Some(rest) => {
+            let (above, rest) = rest.split_at(digits(rest));
+            (first.parse::<u64>().ok()?, above, rest)
+        }
+        None => (0, first, rest),
+    };
+    let rest = rest.strip_prefix('/')?;
+    let (below, rest) = rest.split_at(digits(rest));
+    // "05/04" can be a date.
+    if [first, above, below]
+        .iter()
+        .any(|part| part.starts_with('0'))
+    {
+        return None;
+    }
+    let (above, below) = (above.parse::<u64>().ok()?, below.parse::<u64>().ok()?);
+    let shape = match whole {
+        0 => Shape::Fraction,
+        _ => Shape::Mixed,
+    };
+    if rest.starts_with(['/', '.', ',', ':']) || shape == Shape::Mixed && above >= below {
+        return None;
+    }
+    let above = whole.checked_mul(below)?.checked_add(above)?;
+    let number = Number::fraction(above, below)?;
+    Some((number, shape, text.len() - rest.len()))
+}
+
 /// A number and its unit, as in 1,500 m and $42. The unit of 42 is empty.
 pub(super) struct Amount {
     number: Number,
+    pub(super) shape: Shape,
     /// The number if its only sign separates the thousands, as in 1.234.
     thousands: Option<Number>,
     pub(super) unit: String,
@@ -92,18 +140,31 @@ pub(super) struct Amount {
     power: i64,
     /// Its number without this power, if the question names it.
     short: Option<Number>,
+    /// How many more powers of ten the words "billion" and "trillion" have in French.
+    longer: i64,
 }
 
 impl Amount {
     fn new(number: &str, unit: &str) -> Option<Self> {
+        let thousands = Number::thousands(number);
+        let number = Number::read(number)?;
         Some(Self {
-            number: Number::read(number)?,
-            thousands: Number::thousands(number),
+            thousands,
+            ..Self::of(number, Shape::Decimal, unit)
+        })
+    }
+
+    fn of(number: Number, shape: Shape, unit: &str) -> Self {
+        Self {
+            number,
+            shape,
+            thousands: None,
             unit: unit.to_owned(),
             name: unit.to_owned(),
             power: 0,
             short: None,
-        })
+            longer: 0,
+        }
     }
 
     /// The same with a number that some words multiply.
@@ -128,6 +189,27 @@ impl Amount {
         self.power > 0
     }
 
+    /// The same for a question in French.
+    pub(super) fn french(self) -> Self {
+        let longer = self.longer;
+        self.scaled(longer)
+    }
+
+    /// Read the only point of its number as one between thousands, as in 12.500 €. `sure`
+    /// tells whether nobody would write decimals so.
+    pub(super) fn grouped(&mut self, sure: bool) {
+        if (sure || self.power > 0)
+            && let Some(number) = self.thousands.take()
+        {
+            self.number = number;
+        }
+    }
+
+    /// Its number, if this is a small whole one.
+    pub(super) fn whole(&self) -> Option<u32> {
+        self.number.times_ten(0)?.try_into().ok()
+    }
+
     /// Whether it has nothing but digits.
     pub(super) fn plain(&self) -> bool {
         self.unit.is_empty() && self.power == 0
@@ -149,6 +231,38 @@ impl Amount {
         let named = self.short.is_some() || reference.short.is_some();
         let short = |amount: &'_ Self| amount.short.clone().unwrap_or(amount.number.clone());
         self.number == reference.number || thousands || named && short(self) == short(reference)
+    }
+
+    /// A text that only the same amounts have.
+    pub(super) fn key(&self) -> String {
+        format!("{:?} {}", self.number, self.unit)
+    }
+
+    /// Whether no decimals say all of its number, as in 1/3.
+    pub(super) fn endless(&self) -> bool {
+        self.number.endless()
+    }
+
+    /// Whether one of the two is a percentage and the other one the same share
+    /// without a unit, as 25% and 0.25.
+    pub(super) fn shares(&self, other: &Self) -> bool {
+        let part = |one: &Self, other: &Self| {
+            let share = one.unit == "%" && other.unit.is_empty();
+            share && one.number.clone().scaled(-2) == other.number
+        };
+        part(self, other) || part(other, self)
+    }
+
+    /// Whether the other one is this value with fewer decimals, as 0.17 and 16.7%
+    /// are for 1/6. Nothing but a fraction is rounded to a whole number here,
+    /// because "2.5 (about 3)" has two answers.
+    pub(super) fn rounds_to(&self, other: &Self) -> bool {
+        let share = other.unit == "%" && self.unit != "%";
+        let power = if share { -2 } else { 0 };
+        let rounded = other.number.clone().scaled(power);
+        let free = self.unit.is_empty() || other.unit.is_empty();
+        let fits = self.number.endless() || rounded.decimals();
+        (share || free || alike(&self.unit, &other.unit)) && fits && self.number.rounds_to(&rounded)
     }
 }
 
@@ -196,13 +310,34 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
         .strip_prefix('-')
         .map_or(("", &*text), |rest| ("-", rest));
     let (before, rest) = priced(text).unwrap_or(("", text));
-    let end = rest.char_indices().find(|&(at, c)| {
-        let group = c == ' ' && rest[at + 1..].starts_with(digit);
-        !digit(c) && !".,'".contains(c) && !group
-    });
-    let end = end.map_or(rest.len(), |(at, _)| at);
-    let end = end + exponent(&rest[..end], &rest[end..]);
+    let fraction = fraction(rest);
+    let decimal = || {
+        let end = rest.char_indices().find(|&(at, c)| {
+            let group = c == ' ' && rest[at + 1..].starts_with(digit);
+            !digit(c) && !".,'".contains(c) && !group
+        });
+        let end = end.map_or(rest.len(), |(at, _)| at);
+        end + exponent(&rest[..end], &rest[end..])
+    };
+    let end = fraction.as_ref().map_or_else(decimal, |(_, _, end)| *end);
     let (number, after) = rest.split_at(end);
+    let new = |unit: &str| match &fraction {
+        Some((value, shape, _)) => {
+            let value = value.clone();
+            let value = if minus.is_empty() {
+                value
+            } else {
+                value.negated()
+            };
+            Some(Amount::of(value, *shape, unit))
+        }
+        None => Amount::new(&format!("{minus}{number}"), unit),
+    };
+    let longer = match after.trim_start() {
+        after if after.starts_with("billion") => 3,
+        after if after.starts_with("trillion") => 6,
+        _ => 0,
+    };
     let (power, name) = scaled(after.trim_start(), !before.is_empty());
     let after = if power == 0 { after } else { name };
     // "1.0-beta" is a version, and "5 km 300" has two numbers.
@@ -210,15 +345,16 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
     let measures = name.starts_with(begins) && named(name);
     let unit = match (sign(before), behind(name)) {
         (None, Some(unit)) => {
-            let amount = Amount::new(&format!("{minus}{number}"), &unit)?.scaled(power);
+            let amount = new(&unit)?.scaled(power);
             return Some(Amount {
                 name: name.to_owned(),
+                longer,
                 ..amount
             });
         }
         // A program that prints "3 a" does not print "3a".
         (None, None) if measures => String::from(if name.len() == 1 { after } else { name }),
-        (None, None) if name.is_empty() && power > 0 => String::new(),
+        (None, None) if name.is_empty() && (power > 0 || fraction.is_some()) => String::new(),
         (Some(price), _) if after.is_empty() => price,
         // $42 USD, and in Mexico also $42 pesos.
         (Some(price), Some(unit)) if alike(&price, &unit) => price,
@@ -229,7 +365,10 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
         _ if minus.is_empty() => return coins(text),
         _ => return None,
     };
-    Some(Amount::new(&format!("{minus}{number}"), &unit)?.scaled(power))
+    Some(Amount {
+        longer,
+        ..new(&unit)?.scaled(power)
+    })
 }
 
 /// Words between two parts of an amount, as in "2 hours and 15 minutes".
@@ -338,6 +477,31 @@ impl Span {
             units: parts.into_iter().map(|(_, unit)| unit).collect(),
             strict: false,
         })
+    }
+
+    /// The same with the point between thousands, as in 12.500 m.
+    pub(super) fn grouped(&mut self) {
+        if self.sizes.len() > 1 {
+            self.sizes.remove(0);
+        }
+    }
+
+    /// Whether two of them can be the same one with fewer decimals, as in "5 km (3.1
+    /// miles)" and "9 h 40 min (9.67 hours)". Those of another kind have no answer.
+    /// `rounded` tells whether one of them has decimals.
+    pub(super) fn near(&self, other: &Self, rounded: bool) -> Option<bool> {
+        let time = |span: &Self| ["s", "min", "h", "day", "week"].contains(&&*span.units[0]);
+        let (one, other) = (
+            self.sizes.first()?,
+            other.sizes.first().filter(|_| self.kind == other.kind)?,
+        );
+        let apart = (one - other).abs();
+        let most = if rounded || !time(self) {
+            one.abs() / 40
+        } else {
+            0
+        };
+        Some(apart <= most)
     }
 
     /// Whether a reply means the amount of the reference.

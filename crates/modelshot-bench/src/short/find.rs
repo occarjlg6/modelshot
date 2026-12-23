@@ -1034,7 +1034,7 @@ fn pointed<'a>(sentence: &'a str, asked: &Asked) -> Option<&'a str> {
     let sure = BE.has(verb) && !(0..words.len()).any(|at| negates(&words, at));
     let supposed = || words.iter().any(|(_, word)| supposes(word));
     let fits = sure && !value.is_empty() && !supposed();
-    (fits && asked.allows(before)).then_some(value)
+    (fits && asked.allows(before, value)).then_some(value)
 }
 
 /// Whether a line is a sentence such as "Let me think."

@@ -144,6 +144,83 @@ fn long_questions_and_replies_take_little_time() {
     }
 }
 
+/// The texts of strangers are read again whenever a snapshot is opened, so none of them
+/// may stop the program.
+#[test]
+fn strange_texts_never_stop_the_reading() {
+    let pieces = [
+        "\u{1680}",
+        "\u{3000}",
+        "\u{2028}",
+        "\u{85}",
+        "\u{200b}",
+        "\u{e000}",
+        "\u{e003}",
+        "\u{301}",
+        "İ",
+        "ẞ",
+        "ﬁ",
+        "ª",
+        "½",
+        "漢字。",
+        "😀",
+        "\\frac{",
+        "\\boxed{",
+        "$",
+        "**",
+        "```",
+        "(",
+        "]",
+        "-",
+        "/",
+        ":",
+        "%",
+        "^",
+        "1e400",
+        "1/0",
+        "4294967295",
+        "150000000 h",
+        "99:99",
+        "170141183460469231731687303715884105728",
+        "31/02/2024",
+        "0000-00-00",
+        "24:00",
+        "8 PM",
+        "March 15, 2024",
+        "A)",
+        "\n",
+        "or",
+        "not",
+        "Actually, ",
+        "The answer is: ",
+    ];
+    let table = include_str!("short/asked.json");
+    let table: BTreeMap<String, Vec<Asked>> = serde_json::from_str(table).unwrap();
+    let mut seed = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut below = |size: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        usize::try_from(seed % size as u64).unwrap()
+    };
+    let mut strange = |text: &str| {
+        let mut words: Vec<_> = text.split(' ').collect();
+        for _ in 0..below(4) {
+            words.insert(below(words.len() + 1), pieces[below(pieces.len())]);
+        }
+        words.join([" ", "", "\u{1680}"][below(8).min(2)])
+    };
+    for case in table.values().flatten() {
+        let question = strange(&case.question);
+        for reply in case.right.iter().chain(&case.wrong).take(1) {
+            let reading = read_for(&question, &strange(reply));
+            for reference in [case.reference.as_str(), "150000000"] {
+                reading.answers(reference, &question);
+            }
+        }
+    }
+}
+
 #[test]
 fn an_author_can_mean_thousands_by_a_point_before_three_digits() {
     for text in ["1.234", "-1.234", "12.500 €", "$999.000"] {

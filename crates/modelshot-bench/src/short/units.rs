@@ -773,6 +773,8 @@ fn ratio(name: &str, words: &[&str]) -> Option<String> {
         })
     };
     one(name).or_else(|| match name.split_once('/') {
+        // "60 €/an"
+        Some((above, "an")) => two(above, "ans"),
         Some((above, below)) => two(above, below),
         None => per(),
     })
@@ -780,7 +782,11 @@ fn ratio(name: &str, words: &[&str]) -> Option<String> {
 
 /// Whether two units can be the same one, as pound and £ can.
 pub(super) fn alike(one: &str, other: &str) -> bool {
-    if one == other {
+    // "3/4 cup" and "0.75 cups"
+    let plural = |one: &str, other: &str| {
+        one.len() > 3 && one.strip_suffix('s').is_some_and(|one| one == other)
+    };
+    if one == other || plural(one, other) || plural(other, one) {
         return true;
     }
     let (one, other) = match (letter(one), letter(other)) {

@@ -8,6 +8,8 @@ const END: &str = "\u{e001}";
 
 /// What stands for each $ around a formula. Any other $ is a currency.
 pub(super) const MATH: char = '\u{e002}';
+/// Stands behind a point that belongs to a name, as in "John F. Kennedy".
+pub(super) const JOINT: char = '\u{e003}';
 
 /// Raised signs, and what each one means after a ^.
 const RAISED: (&str, &str) = ("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿⁱ", "0123456789+-ni");
@@ -240,11 +242,15 @@ fn tidy(text: &str) -> String {
         match c {
             '\r' if chars.peek() == Some(&'\n') => {}
             '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}' => out.push('\n'),
-            '\t' | '\u{a0}' | '\u{2000}'..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => {
-                out.push(' ');
-            }
-            // Characters that nobody sees, the three that mark a box and a
-            // formula, and the ticks that some models put beside an answer.
+            '\t'
+            | '\u{a0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200a}'
+            | '\u{202f}'
+            | '\u{205f}'
+            | '\u{3000}' => out.push(' '),
+            // Characters that nobody sees, the four with a meaning of their own
+            // here, and the ticks that some models put beside an answer.
             '✅'
             | '✔'
             | '✓'
@@ -260,7 +266,7 @@ fn tidy(text: &str) -> String {
             | '\u{20e3}'
             | '\u{fe00}'..='\u{fe0f}'
             | '\u{feff}'
-            | '\u{e000}'..='\u{e002}' => {}
+            | '\u{e000}'..='\u{e003}' => {}
             // Only a dash can begin the line of a list, and "− 5" is a number.
             '\u{2212}' => {
                 let before = out.trim_end_matches([' ', '*', '$', '`']);
@@ -767,6 +773,15 @@ mod tests {
         }
     }
 
+    /// The places of words are counted with one byte for each space.
+    #[test]
+    fn every_space_takes_one_byte() {
+        for space in ('\0'..=char::MAX).filter(|c| c.is_whitespace()) {
+            let text = clean(&format!("a{space}b"));
+            assert!(["a b", "a\nb"].contains(&text.as_str()), "{space:?}");
+        }
+    }
+
     #[test]
     fn latex_and_escapes_become_plain_signs() {
         for (text, expected) in [
@@ -824,7 +839,7 @@ mod tests {
     #[test]
     fn a_box_stays_marked() {
         assert_eq!(clean(r"\boxed{\text{B}}"), "\u{e000}B\u{e001}");
-        assert_eq!(clean("\u{e000}B\u{e001}\u{e002}"), "B");
+        assert_eq!(clean("\u{e000}B\u{e001}\u{e002}\u{e003}"), "B");
     }
 
     #[test]

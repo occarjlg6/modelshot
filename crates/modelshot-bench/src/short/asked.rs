@@ -3,63 +3,33 @@
 use super::{
     kind::{alone, contradicts, worded},
     measure::{STOPS, like},
-    said::{clauses, sentences},
-    same::{DENY, JOINS, Known, short, unmarked, verdict},
-    trim::{ARTICLES, PLACES, PORTUGUESE},
-    units::{EACH, sign},
+    said::{clauses, named, sentences},
+    same::{DENY, JOINS, Known, short, unmarked, unsigned, verdict},
+    states::{BY, DID, HAS, PASSIVE, THAN, Way, opens},
+    tongue::Tongue,
+    trim::{ARTICLES, PLACES},
+    units::{EACH, behind, plain, sign},
+    when::{asking, lasting, named as weekday, timed, when},
     words::{
-        BE, CONCLUDES, FILLERS, HAVE, KINDS, LANGUAGES, MEASURES, NO, QUESTIONS, VERBS, YES, ranks,
+        BE, CONCLUDES, FILLERS, HAVE, KINDS, LANGUAGES, MEASURES, NO, QUESTIONS, SUMS, VERBS, YES,
     },
 };
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
+
+/// Question words that never stand before the noun for the answer.
+const ALONE: [&str; 22] = [
+    "who", "whom", "when", "where", "quién", "quiénes", "cuándo", "dónde", "qui", "quand", "où",
+    "wer", "wen", "wem", "wann", "wo", "quem", "quando", "onde", "aonde", "chi", "dove",
+];
 
 /// Words for "or". The Portuguese "o" is an article.
 const OR: [&str; 6] = ["or", "o", "u", "ou", "oder", "oppure"];
 
-/// Verbs that say something if the question has one of them, too, as in "Now
-/// she has 8." after "How many apples does she have?"
-const HAS: [&str; 27] = [
-    "has",
-    "have",
-    "had",
-    "owns",
-    "possesses",
-    "tiene",
-    "tienen",
-    "tenía",
-    "tenían",
-    "posee",
-    "ont",
-    "avait",
-    "possède",
-    "hat",
-    "haben",
-    "hatte",
-    "hatten",
-    "besitzt",
-    "tem",
-    "têm",
-    "tinha",
-    "possui",
-    "ha",
-    "hanno",
-    "aveva",
-    "avevano",
-    "possiede",
-];
-
 /// Parts of German verbs that stand at the end of a sentence.
 const APART: [&str; 9] = ["an", "ab", "auf", "aus", "ein", "zu", "los", "statt", "vor"];
 
-/// What stands for the verb of a question, as in "Ana did".
-const DID: [&str; 4] = ["did", "does", "do", "will"];
-
-/// English nouns that say nothing in another language, and words that only an
-/// English question has.
+/// English nouns that say nothing in another language.
 const NOUNS: [&str; 6] = ["hat", "die", "war", "son", "den", "nun"];
-const ENGLISH: [&str; 9] = [
-    "the", "who", "what", "which", "where", "when", "how", "whose", "why",
-];
 
 /// Parts of words that a question about the forms of a word has. In "The plural
 /// of box is boxes" the answer is one of them.
@@ -69,19 +39,9 @@ const GRAMMAR: [&str; 20] = [
 ];
 
 /// Words that join two nouns, as in "the capital of France".
-const OF: [&str; 17] = [
+pub(super) const OF: [&str; 17] = [
     "of", "de", "del", "d", "du", "des", "von", "vom", "do", "da", "dos", "das", "di", "della",
     "dell", "dei", "delle",
-];
-
-/// Words before who did something, as in "It was painted by Leonardo". Those
-/// after the first two do so only beside one of `PASSIVE`.
-const BY: [&str; 11] = [
-    "by", "par", "por", "pelo", "pela", "von", "vom", "da", "dal", "dalla", "durch",
-];
-const PASSIVE: [&str; 13] = [
-    "fue", "fueron", "sido", "wurde", "wurden", "worden", "foi", "foram", "stato", "stata", "fu",
-    "venne", "furono",
 ];
 
 /// How many words a sentence can have that is read here, and how many of a
@@ -92,42 +52,265 @@ const QUESTION: usize = 2000;
 /// How many of the last sentences of a reply can give another answer.
 const LATE: usize = 40;
 
+/// What limits the words of a sentence at the start of one of its parts, as in "After
+/// Saturn, Jupiter is the largest planet." The first ones do not before an amount, as
+/// in "After the discount, the price is $45."
+const LIMITS: [&str; 39] = [
+    "after",
+    "después",
+    "tras",
+    "après",
+    "nach",
+    "depois",
+    "dopo",
+    "before",
+    "antes",
+    "avant",
+    "vor",
+    "prima",
+    "except",
+    "besides",
+    "apart",
+    "without",
+    "unlike",
+    "behind",
+    "excluding",
+    "salvo",
+    "excepto",
+    "aparte",
+    "sin",
+    "detrás",
+    "sauf",
+    "hormis",
+    "sans",
+    "derrière",
+    "außer",
+    "ohne",
+    "hinter",
+    "exceto",
+    "sem",
+    "atrás",
+    "tranne",
+    "eccetto",
+    "senza",
+    "dietro",
+    "si",
+];
+
+/// What limits them anywhere.
+const IFS: [&str; 5] = ["if", "unless", "wenn", "falls", "except"];
+
+/// Words before an adjective that compares, as in "el más alto".
+pub(super) const MORE: [&str; 9] = [
+    "más", "menos", "plus", "moins", "più", "meno", "mais", "mas", "am",
+];
+
+/// Words that say nothing beside the only thing of its kind, as in "The only mammal is the
+/// dolphin."
+const ONLY: [&str; 22] = [
+    "only",
+    "just",
+    "único",
+    "única",
+    "únicos",
+    "únicas",
+    "solo",
+    "sólo",
+    "seul",
+    "seule",
+    "seulement",
+    "einzige",
+    "einziger",
+    "einziges",
+    "nur",
+    "só",
+    "apenas",
+    "somente",
+    "unico",
+    "unica",
+    "soltanto",
+    "solamente",
+];
+
+/// Words for the options of a question. They say nothing after a word such as "of".
+const OPTIONS: [&str; 17] = [
+    "options",
+    "choices",
+    "alternatives",
+    "list",
+    "opciones",
+    "alternativas",
+    "lista",
+    "choix",
+    "propositions",
+    "liste",
+    "optionen",
+    "möglichkeiten",
+    "auswahl",
+    "opções",
+    "opzioni",
+    "alternative",
+    "answers",
+];
+
+/// Words before them, as in "among these options".
+const THESE: [&str; 19] = [
+    "these",
+    "those",
+    "this",
+    "all",
+    "following",
+    "estas",
+    "esta",
+    "todas",
+    "ces",
+    "cette",
+    "toutes",
+    "diesen",
+    "dieser",
+    "destas",
+    "desta",
+    "queste",
+    "questa",
+    "tutte",
+    "folgenden",
+];
+
+/// The same after a noun, as in "the options given".
+const GIVEN: [&str; 17] = [
+    "listed",
+    "given",
+    "shown",
+    "provided",
+    "available",
+    "above",
+    "dadas",
+    "disponibles",
+    "listadas",
+    "proposées",
+    "données",
+    "genannten",
+    "angegebenen",
+    "aufgeführten",
+    "disponíveis",
+    "elencate",
+    "disponibili",
+];
+
+/// Words that change the number or the time before them, as in "midi et demie".
+const HALVES: [&str; 12] = [
+    "half", "quarter", "media", "cuarto", "demie", "demi", "quart", "halb", "viertel", "mezza",
+    "mezzo", "meia",
+];
+
+/// Words around a value that say nothing after "Translate this", as in "The Spanish word for
+/// it is ...".
+const WORDS: [&str; 24] = [
+    "word",
+    "words",
+    "translation",
+    "translated",
+    "for",
+    "phrase",
+    "term",
+    "palabra",
+    "traducción",
+    "para",
+    "mot",
+    "traduction",
+    "pour",
+    "wort",
+    "übersetzung",
+    "für",
+    "übersetzt",
+    "palavra",
+    "tradução",
+    "parola",
+    "traduzione",
+    "per",
+    "says",
+    "called",
+];
+
+/// Parts of the words that ask for a translation.
+const TRANSLATES: [&str; 7] = [
+    "translat",
+    "traduc",
+    "traduz",
+    "tradui",
+    "tradur",
+    "ubersetz",
+    "how do you say",
+];
+
+/// Verbs that say of a date which day it is, as in "It fell on a Friday."
+const FALLS: [&str; 13] = [
+    "fell", "falls", "cayó", "cae", "fiel", "fällt", "tombe", "tombait", "tombé", "cade", "cadeva",
+    "caiu", "cai",
+];
+
+/// Words for what the question names, as in "Her age is 17." and "Il suo peso è 5 kg."
+const THEIRS: [&str; 14] = [
+    "his", "her", "its", "their", "su", "sa", "son", "leur", "sein", "ihr", "seu", "sua", "suo",
+    "ihre",
+];
+
+/// The end of a number in a date, as in "July 20th".
+const ORDINALS: [&str; 5] = ["st", "nd", "rd", "th", "er"];
+
 /// A word or a number of a text.
-struct Piece<'a> {
-    at: Range<usize>,
+pub(super) struct Piece<'a> {
+    pub(super) at: Range<usize>,
     text: &'a str,
-    small: String,
-    number: bool,
+    pub(super) small: String,
+    pub(super) number: bool,
     /// Whether it can be the letter of an option, as in "The answer is A". "A
     /// baker" begins with an article.
     letter: bool,
+    /// Whether it is an English noun that is a verb or an article in another
+    /// language, such as hat and war.
+    pub(super) noun: bool,
+    /// Whether it only names the options of the question.
+    spare: bool,
 }
 
 impl Piece<'_> {
-    fn capital(&self) -> bool {
+    pub(super) fn capital(&self) -> bool {
         self.text.starts_with(char::is_uppercase)
     }
 
-    fn is(&self, words: &[&str]) -> bool {
+    pub(super) fn is(&self, words: &[&str]) -> bool {
         words.contains(&&*self.small)
     }
 
-    fn place(&self) -> bool {
+    /// Whether it can end a name, as XV in "Louis XV", A in "truck A" and 11 in "Apollo 11".
+    fn ends(&self) -> bool {
+        let roman = self.small.chars().all(|c| "ivxlc".contains(c));
+        self.number || self.capital() && (roman || self.text.len() == 1)
+    }
+
+    pub(super) fn place(&self) -> bool {
         let is = |group: &&str| group.split(' ').any(|word| word == self.small);
         PLACES.iter().any(is)
     }
 
     /// Whether it says nothing of its own in a sentence that repeats the
     /// question.
-    fn fills(&self) -> bool {
+    pub(super) fn fills(&self) -> bool {
         let word = &*self.small;
-        FILLERS.has(word) || CONCLUDES.has(word) || self.is(&OF) || self.place()
+        let known = FILLERS.has(word) || CONCLUDES.has(word) || self.is(&OF) || self.place();
+        known || self.spare
     }
 
     /// Whether it says something in a question, as capital and France do in "What
     /// is the capital of France?".
-    fn says(&self) -> bool {
+    pub(super) fn says(&self) -> bool {
         !self.fills() && !QUESTIONS.has(&self.small) && !self.is(&STOPS)
+    }
+
+    /// Whether it is the name of a month.
+    pub(super) fn month(&self) -> bool {
+        weekday(self.text).is_some_and(|name| name < 12)
     }
 }
 
@@ -148,6 +331,10 @@ fn pieces(text: &str) -> Vec<Piece<'_>> {
         });
         from = start + end.map_or(rest.len(), |(at, _)| at);
         let word = &text[start..from];
+        let zone = ["EST", "IST"].contains(&word)
+            && text[..start]
+                .trim_end()
+                .ends_with(|c: char| c.is_ascii_digit() || c == 'M');
         let mut letters = word.chars();
         let single = letters.next().filter(|_| letters.next().is_none());
         let capital = single.filter(char::is_ascii_uppercase);
@@ -155,10 +342,26 @@ fn pieces(text: &str) -> Vec<Piece<'_>> {
         found.push(Piece {
             at: start..from,
             text: word,
-            small: word.to_lowercase(),
+            // "17:00 EST" has a time zone.
+            small: if zone {
+                word.to_owned()
+            } else {
+                word.to_lowercase()
+            },
             number,
             letter: capital.is_some_and(|c| !article(c)),
+            noun: false,
+            spare: false,
         });
+    }
+    // "July 20th" and "the 20th of July"
+    for at in (1..found.len()).rev() {
+        let (number, word) = (&found[at - 1], &found[at]);
+        let ends = number.number && number.at.end == word.at.start && word.is(&ORDINALS);
+        let near = at.saturating_sub(4)..found.len().min(at + 3);
+        if ends && found[near].iter().any(Piece::month) {
+            found.remove(at);
+        }
     }
     found
 }
@@ -191,6 +394,15 @@ fn unlisted<'a, 'b>(text: &str, words: &'b [Piece<'a>], portuguese: bool) -> &'b
     &words[..words.partition_point(|word| word.at.end <= list)]
 }
 
+/// Whether the answers that a sentence names at its end are two, as in "Who is taller,
+/// Ana or Ben?"
+fn paired(words: &[Piece], text: &str, portuguese: bool) -> bool {
+    let or = |word: &&Piece| word.is(&OR) && !(portuguese && word.small == "o");
+    let ends = words.first().zip(words.last());
+    let comma = ends.is_none_or(|(first, last)| text[first.at.start..last.at.end].contains(','));
+    !comma && words.iter().filter(or).count() == 1
+}
+
 /// Whether a word of a sentence is one of several names, as in "Which of Ana and
 /// Ben came second?". In German every noun has a capital letter.
 fn listed(text: &str, words: &[Piece], at: usize) -> bool {
@@ -213,15 +425,19 @@ fn listed(text: &str, words: &[Piece], at: usize) -> bool {
 }
 
 /// A word of the sentence that asks.
-struct Word {
-    text: String,
+pub(super) struct Word {
+    pub(super) text: String,
     /// All its forms, if it is a verb such as take and took.
-    forms: &'static str,
-    number: bool,
-    name: bool,
+    pub(super) forms: &'static str,
+    pub(super) number: bool,
+    pub(super) name: bool,
     /// Whether it is one of several names.
     listed: bool,
-    says: bool,
+    /// Whether it can end a name, as XV in "Louis XV" and A in "truck A".
+    ends: bool,
+    pub(super) says: bool,
+    /// Whether it stands before a part of the sentence, as after does.
+    pub(super) opens: bool,
     /// Whether the question asks for it, as day in "On which day does it open?".
     /// An answer such as Monday takes its place.
     asked: bool,
@@ -234,7 +450,7 @@ impl Word {
     }
 
     /// Whether a word of an answer is this one, maybe in another form.
-    fn is(&self, word: &str) -> bool {
+    pub(super) fn is(&self, word: &str) -> bool {
         like(&self.text, word) || self.forms(word)
     }
 }
@@ -249,6 +465,9 @@ enum Words {
     /// The same without the names of a list, as in "Which of Ana and Ben came
     /// second?".
     Common,
+    /// The same with the nouns and the verbs of any amount, as in "The distance
+    /// is 3 km." after "How far is it?".
+    Sums,
 }
 
 /// What is left of a sentence without the words of the question.
@@ -256,20 +475,19 @@ struct Left<'a> {
     text: &'a str,
     /// Whether these words say something.
     says: bool,
-    /// Whether a verb of the question joins them to it, as in "Carla is the
-    /// thief". "C contradicts the text" has another verb.
-    joined: bool,
+    /// Whether it begins the sentence.
+    first: bool,
 }
 
 /// What a question says, so that its answer can repeat it.
 #[derive(Default)]
 pub(super) struct Asked {
     /// The sentence that asks, without the answers that it names.
-    own: Vec<Word>,
+    pub(super) own: Vec<Word>,
+    /// How it asks.
+    pub(super) way: Way,
     /// The words of the other sentences, without names and numbers.
     rest: Vec<String>,
-    /// The same with the names.
-    others: Vec<String>,
     numbers: Vec<String>,
     /// Whether there is a question at all.
     asks: bool,
@@ -281,8 +499,16 @@ pub(super) struct Asked {
     /// Whether it asks for a form of a word, so that only the word itself is the
     /// one of the question.
     grammar: bool,
-    english: bool,
-    portuguese: bool,
+    pub(super) tongue: Option<Tongue>,
+    /// Whether it names two things to choose from, as in "Who is taller, Ana or Ben?"
+    pair: bool,
+    /// Whether it asks for a translation.
+    pub(super) translates: bool,
+    /// Whether it asks for a time of day or for a date, how long something takes and how
+    /// old somebody is.
+    pub(super) time: bool,
+    pub(super) lasts: bool,
+    pub(super) old: bool,
 }
 
 impl Asked {
@@ -316,14 +542,25 @@ impl Asked {
             };
         };
         let text = &question[sentence.clone()];
-        let whole = pieces(text);
-        let portuguese = whole.iter().any(|word| word.is(&PORTUGUESE));
-        let english = whole.iter().any(|word| word.is(&ENGLISH));
+        let mut whole = pieces(text);
+        let tongue = Tongue::of(&question.to_lowercase());
+        let portuguese = tongue == Some(Tongue::Portuguese);
+        let english = tongue == Some(Tongue::English);
+        for word in &mut whole {
+            word.noun = english && word.is(&NOUNS);
+        }
         let grammar = |word: &Piece| GRAMMAR.iter().any(|part| word.small.contains(part));
         let grammar = whole.iter().any(grammar);
         let mut asked = false;
-        let own = unlisted(text, &whole, portuguese);
-        let own = own.iter().enumerate().map(|(at, word)| {
+        let small = text.to_lowercase();
+        let small = plain(&small);
+        let translates = TRANSLATES.iter().any(|part| small.contains(part));
+        // "Translate: butterfly"
+        let named = match translates {
+            true => &whole[..],
+            false => unlisted(text, &whole, portuguese),
+        };
+        let own = named.iter().enumerate().map(|(at, word)| {
             let says = word.says() || english && word.is(&NOUNS);
             let has = |forms: &&str| !grammar && forms.split(' ').any(|form| form == word.small);
             let own = Word {
@@ -331,16 +568,18 @@ impl Asked {
                 forms: VERBS.iter().find(has).unwrap_or_default(),
                 number: word.number,
                 name: word.capital() && says,
-                listed: listed(text, own, at),
+                listed: listed(text, named, at),
+                ends: word.ends(),
                 says,
+                opens: opens(word),
                 asked: asked && says,
             };
             // "Which of the boxes"
             let small = word.is(&ARTICLES) || word.is(&OF);
-            asked = QUESTIONS.has(&word.small) || asked && small;
+            asked = QUESTIONS.has(&word.small) && !word.is(&ALONE) || asked && small;
             own
         });
-        let own = own.collect();
+        let own: Vec<Word> = own.collect();
         let other = |word: &Piece| !sentence.contains(&word.at.start) && !word.number;
         let common = |at: usize| {
             // "der Bäcker" and "6 Bleche"
@@ -348,20 +587,16 @@ impl Asked {
             let noun = before.is_some_and(|before| before.number || before.is(&ARTICLES));
             other(&words[at]) && (noun || !words[at].capital())
         };
-        let size = words.len().min(QUESTION);
-        let texts = |fits: &dyn Fn(usize) -> bool| {
-            let found = (0..size).filter(|&at| fits(at));
-            let mut found: Vec<String> = found.map(|at| words[at].small.clone()).collect();
-            found.sort_unstable();
-            found.dedup();
-            found
-        };
-        let (rest, others) = (texts(&common), texts(&|at| other(&words[at])));
+        let rest = (0..words.len().min(QUESTION)).filter(|&at| common(at));
+        let mut rest: Vec<String> = rest.map(|at| words[at].small.clone()).collect();
+        rest.sort_unstable();
+        rest.dedup();
         let numbers = words.iter().filter(|word| word.number);
+        let asked = asking(&small);
         Self {
+            way: Way::new(text, named, &own, tongue),
             own,
             rest,
-            others,
             numbers: numbers.map(|word| word.small.clone()).collect(),
             asks: true,
             options,
@@ -370,69 +605,161 @@ impl Asked {
                 .iter()
                 .all(|list| words.iter().any(|word| list.has(&word.small))),
             grammar,
-            english,
-            portuguese,
+            tongue,
+            pair: paired(&whole[named.len()..], text, portuguese),
+            translates,
+            time: timed(asked),
+            lasts: lasting(asked),
+            old: asked.contains("how old"),
         }
+    }
+
+    /// A reply, ready to be read if the question asks who somebody is.
+    pub(super) fn named<'a>(&self, reply: &'a str) -> Cow<'a, str> {
+        match self.way.who {
+            true => named(reply).into(),
+            false => reply.into(),
+        }
+    }
+
+    /// Whether it is in this language.
+    pub(super) fn speaks(&self, tongue: Tongue) -> bool {
+        self.tongue == Some(tongue)
     }
 
     /// The words of a sentence, unless it says something else than the question
     /// asks, as "The tuna is no mammal" does.
     fn read<'a>(&self, text: &'a str) -> Option<Vec<Piece<'a>>> {
-        let pieces = pieces(text);
-        let fits = denies(&pieces, self.portuguese) == self.denies;
+        let mut pieces = pieces(text);
+        for piece in &mut pieces {
+            piece.noun = self.speaks(Tongue::English) && piece.is(&NOUNS);
+        }
+        // "and Eva has the cat."
+        let own = |piece: &Piece| self.own.iter().any(|word| word.text == piece.small);
+        if pieces.len() > 2 && pieces[0].is(&JOINS) && !own(&pieces[0]) {
+            pieces.remove(0);
+        }
+        let day = pieces
+            .iter()
+            .rposition(|piece| weekday(piece.text).is_some());
+        let falls = |piece: &Piece| piece.is(&FALLS) && !own(piece);
+        let falls = pieces
+            .iter()
+            .position(falls)
+            .filter(|&at| day.is_some_and(|day| at < day));
+        if let Some(at) = falls {
+            pieces[at].small = "is".to_owned();
+            // "cadeva di venerdì"
+            if pieces[at + 1].is(&OF) {
+                pieces.remove(at + 1);
+            }
+        }
+        for at in 0..pieces.len() {
+            // "among the options given" and "Of these options"
+            let small =
+                |piece: &&Piece| !piece.is(&ARTICLES) && !piece.is(&GIVEN) && !piece.is(&THESE);
+            let of = |piece: &Piece| piece.is(&OF) || opens(piece);
+            let before = pieces[..at].iter().rposition(|piece| small(&piece));
+            let before = before.filter(|&at| of(&pieces[at]));
+            let noun = at > 0 && !pieces[at - 1].is(&ARTICLES) && !BE.has(&pieces[at - 1].small);
+            let piece = &pieces[at];
+            let named = self.options && piece.is(&OPTIONS) && before.is_some();
+            // "La ciudad que está más al norte es Oslo."
+            let own = |piece: &Piece| self.own.iter().any(|word| word.text == piece.small);
+            let that = piece.is(&["que", "qui", "che"]) && at > 0 && own(&pieces[at - 1]);
+            let spare = named || self.options && piece.is(&GIVEN) && noun;
+            let spare = spare || that || piece.is(&ONLY) || self.translates && piece.is(&WORDS);
+            // "30 out of 40"
+            let next = pieces.get(at + 1);
+            let spare =
+                spare || piece.small == "out" && next.is_some_and(|next| next.small == "of");
+            if named && let Some(before) = before {
+                pieces[before].spare = true;
+            }
+            pieces[at].spare |= spare && !own(&pieces[at]);
+        }
+        let fits = denies(&pieces, self.speaks(Tongue::Portuguese)) == self.denies;
         let asks = text.trim_end().ends_with('?');
         (self.asks && pieces.len() <= SENTENCE && fits && !asks).then_some(pieces)
     }
 
     /// Whether it asks who has something. The French "a" is also an article.
-    fn has(&self) -> bool {
+    pub(super) fn has(&self) -> bool {
         let has = |word: &Word| HAS.contains(&&*word.text);
         let french = |two: &[Word]| two[0].text == "qui" && two[1].text == "a";
         self.own.iter().any(has) || self.own.windows(2).any(french)
     }
 
-    /// Whether the sentence that asks has this word, also as "takes" for "take".
-    /// A name has one form.
-    fn owns(&self, piece: &Piece, first: bool, fits: impl Fn(&Word) -> bool) -> bool {
+    /// Whether a piece is this word of the sentence that asks, also as "takes" for
+    /// "take". A name has one form. `first` tells whether it begins a sentence.
+    pub(super) fn repeats(&self, word: &Word, piece: &Piece, first: bool) -> bool {
         let name = self.grammar || piece.number || piece.capital() && !first;
-        self.own.iter().filter(|word| fits(word)).any(|word| {
-            let same = word.text == piece.small || word.forms(&piece.small);
-            same || !name && !word.number && like(&word.text, &piece.small)
-        })
+        let same = word.text == piece.small || word.forms(&piece.small);
+        same || !name && !word.number && like(&word.text, &piece.small)
+    }
+
+    /// Whether the sentence that asks has it.
+    fn owns(&self, piece: &Piece, first: bool, fits: impl Fn(&Word) -> bool) -> bool {
+        let mut words = self.own.iter().filter(|word| fits(word));
+        words.any(|word| self.repeats(word, piece, first))
     }
 
     fn knows(&self, pieces: &[Piece], at: usize, words: Words) -> bool {
         let piece = &pieces[at];
-        if piece.letter {
+        if piece.letter || self.renamed(pieces, at) {
             return false;
         }
         let passive = || pieces.iter().any(|piece| piece.is(&PASSIVE));
         let by = BY.iter().position(|word| *word == piece.small);
         // "Ana wears a hat."
-        let noun = self.english && piece.is(&NOUNS);
-        let fills = || !noun && piece.fills() || by.is_some_and(|by| by < 2 || passive());
+        let fills = || !piece.noun && piece.fills() || by.is_some_and(|by| by < 2 || passive());
         let rest = || {
-            let name = piece.number || piece.capital() && at > 0;
+            // "Il ouvre à midi et demie."
+            if piece.is(&HALVES) {
+                return false;
+            }
+            // In German "der Zug" is no name.
+            let noun = self.speaks(Tongue::German) && at > 0 && pieces[at - 1].is(&ARTICLES);
+            let name = piece.number || piece.capital() && at > 0 && !noun;
             // Behind the verb of "The light is green" stands the answer, also if
             // another sentence of the question has this word.
             let behind = pieces[..at].iter().any(|piece| BE.has(&piece.small));
             let known = || self.rest.iter().any(|word| like(word, &piece.small));
             words == Words::All && !name && !behind && known()
         };
-        !piece.number && (fills() || piece.is(&HAS) && self.has())
+        let sum = || {
+            let theirs = at < 2 && piece.is(&THEIRS);
+            theirs || SUMS.has(&piece.small) || MEASURES.has(&piece.small)
+        };
+        !piece.number && (fills() || piece.is(&HAS) && self.has() || words == Words::Sums && sum())
             || self.owns(piece, at == 0, |word| {
                 words != Words::Common || !word.listed
             })
             || rest()
-            || self.done(pieces, at)
+            || self.done(pieces, at).is_some()
+            || piece.is(&PASSIVE) && self.done(pieces, at + 1).is_some()
     }
 
-    /// Whether a word is a form of the verb of the question that this has not,
-    /// as in "It was written by Cervantes" after "Who wrote it?".
-    fn done(&self, pieces: &[Piece], at: usize) -> bool {
-        let near = at.checked_sub(1).and_then(|at| pieces.get(at..at + 3));
-        let Some([be, verb, by]) = near else {
+    /// Whether a word begins another name than in the question, as in "Louis XVI" after "Who
+    /// came after Louis XV?"
+    fn renamed(&self, pieces: &[Piece], at: usize) -> bool {
+        let Some([one, next]) = pieces.get(at..at + 2) else {
             return false;
+        };
+        let same = |two: &&[Word]| two[0].text == one.small && two[1].ends;
+        let mut own = self.own.windows(2).filter(same).peekable();
+        // "March 15, 2026" is "15 March 2026".
+        let name = one.says() && weekday(one.text).is_none();
+        let ends = name && next.ends() && next.at.start == one.at.end + 1;
+        ends && own.peek().is_some() && own.all(|two| two[1].text != next.small)
+    }
+
+    /// The verb of the question, if a word is a form of it that this has not, as in "It was
+    /// written by Cervantes" after "Who wrote it?".
+    pub(super) fn done(&self, pieces: &[Piece], at: usize) -> Option<usize> {
+        let near = at.checked_sub(1).and_then(|at| pieces.get(at..at + 3));
+        let [be, verb, by] = near? else {
+            return None;
         };
         let kin = |word: &Word| {
             let same = verb.small.chars().zip(word.text.chars());
@@ -442,7 +769,8 @@ impl Asked {
             let within = start.chars().count() == 4 && verb.small.contains(&start);
             word.says && !word.name && !word.number && (same || within)
         };
-        (BE.has(&be.small) || be.is(&PASSIVE)) && by.is(&BY) && self.own.iter().any(kin)
+        let done = (BE.has(&be.small) || be.is(&PASSIVE)) && by.is(&BY);
+        self.own.iter().position(kin).filter(|_| done)
     }
 
     /// What is left of a sentence without the words of the question at its start
@@ -452,17 +780,31 @@ impl Asked {
         let says = |at: usize| {
             self.owns(&pieces[at], at == 0, |word| word.says) || pieces[at].is(&HAS) && self.has()
         };
-        let be = |at: usize| BE.has(&pieces[at].small) || HAVE.has(&pieces[at].small);
+        let be = |at: usize| {
+            let piece = &pieces[at];
+            !piece.noun && (BE.has(&piece.small) || HAVE.has(&piece.small))
+        };
         let first = (0..pieces.len()).take_while(|&at| knows(at)).count();
-        // The word after a number is its unit, unless the question has both.
+        // The word after a number is its unit, unless the question has both. The s of "1 h 30 s"
+        // always is.
         let unit = |at: usize| {
-            let number = at > 0 && pieces[at - 1].number && !knows(at - 1);
-            number && (!pieces[at].fills() || sign(&pieces[at].small).is_some())
+            let single = pieces[at].small.len() == 1;
+            let number = at > 0 && pieces[at - 1].number && (single || !knows(at - 1));
+            // "Die Brücke wurde 1945 eröffnet."
+            let last = self
+                .own
+                .last()
+                .is_some_and(|word| word.text == pieces[at].small);
+            let verb = last && at + 1 == pieces.len() && self.speaks(Tongue::German);
+            // "12 in" is a length, and "5 in più" is 5.
+            let ends = at + 1 == pieces.len() && behind(&pieces[at].small).is_some();
+            let sign = ends || sign(&pieces[at].small).is_some();
+            number && !verb && (!pieces[at].fills() || sign)
         };
         let ends = |at: usize| {
             // In "The third letter is a" the last word is no article. "Ana broke
             // it" and "Ana did" end with nothing else.
-            let last = at + 1 == pieces.len() && pieces[at].fills();
+            let last = at + 1 == pieces.len() && pieces[at].fills() && !pieces[at].spare;
             let verb = |at: usize| says(at) || pieces[at].is(&DID);
             let own = || self.owns(&pieces[at], false, |_| true);
             let small = || verb(at) || own() || at > 0 && verb(at - 1);
@@ -472,9 +814,11 @@ impl Asked {
         let last = pieces.len() - last.count();
         // "went to" is not "went", and "60 turns per minute" are not 60 turns.
         let verb = |at: usize| be(at) || says(at) || pieces[at].is(&DID);
-        // "Der Zug kommt um 21:40 Uhr an."
+        // "Der Zug kommt um 21:40 Uhr an." and "The office is in Paris now."
         let apart = || {
-            let part = pieces.last().filter(|piece| piece.is(&APART));
+            let part = pieces
+                .last()
+                .filter(|piece| !piece.number && !piece.is(&ARTICLES) || piece.is(&APART));
             part.is_some() && part.map(|p| &p.small) == self.own.last().map(|word| &word.text)
         };
         let some = (last..pieces.len()).any(verb) || last < pieces.len() && apart();
@@ -490,24 +834,38 @@ impl Asked {
         if first >= last {
             return None;
         }
+        // "3 r's"
+        let plural = pieces
+            .get(last)
+            .is_some_and(|piece| piece.small == "s" && text[..piece.at.start].ends_with('\''));
+        let last = last + usize::from(plural && last > 1 && pieces[last - 2].number);
+        // "It is April 15, 2024" has the year of the question.
+        let year = (last..pieces.len().min(last + 2)).find(|&at| pieces[at].number);
+        let date = |at: &usize| when(&text[pieces[first].at.start..pieces[*at].at.end]).is_some();
+        let last = year.filter(date).map_or(last, |at| at + 1);
         // "The text contradicts C" has a verb of its own, too.
         let one = &pieces[first];
-        let value = last - first == 1 || one.number || one.capital();
-        let before = first == 0 || value || (0..first).any(be);
-        let joined = before && (last == pieces.len() || be(last) || says(last));
-        // "in the" belongs to "in the garden".
-        let small = |at: &usize| pieces[*at].place() || pieces[*at].is(&ARTICLES);
+        if first + pieces.len() > last && !self.states(text, pieces, first..last) {
+            return None;
+        }
+        // "in the" belongs to "in the garden", and "from" to "from Rome".
+        let small = |at: &usize| {
+            let piece = &pieces[*at];
+            let of = piece.is(&OF);
+            piece.is(&ARTICLES) || (opens(piece) && !of) || self.way.opens && (of || piece.is(&BY))
+        };
         let small = (0..first).rev().take_while(small).count();
         let first = first - if one.number { 0 } else { small };
-        let says = (0..first).chain(last..pieces.len()).any(says);
+        let says = (0..first).chain(last..pieces.len()).any(says) || words == Words::Sums;
         // With the signs of -4 and $42.
         let sign = |c: char| !c.is_alphanumeric() && !c.is_whitespace();
-        let start = text[..pieces[first].at.start].trim_end_matches(sign).len();
+        let start = text[..pieces[first].at.start].trim_end_matches(sign);
+        let start = unsigned(start).len();
         let end = pieces.get(last).map_or(text.len(), |next| next.at.start);
         Some(Left {
             text: text[start..end].trim().trim_end_matches(['(', ':', ' ']),
             says,
-            joined,
+            first: pieces[..first].iter().all(|p| CONCLUDES.has(&p.small)),
         })
     }
 
@@ -537,81 +895,91 @@ impl Asked {
             .chain(own.filter_map(|words| self.left(text, pieces, words)))
     }
 
-    /// The name before the verb in a sentence that says more than the question
-    /// asks, as in "Jupiter is the largest planet in the solar system."
-    fn subject<'a>(&self, text: &'a str, pieces: &[Piece]) -> Option<&'a str> {
-        let first = pieces
-            .iter()
-            .take_while(|piece| CONCLUDES.has(&piece.small));
-        let first = first.count();
-        let be = |piece: &Piece| BE.has(&piece.small);
-        let verb = pieces.iter().position(be)?;
-        let after = &pieces[verb + 1..];
-        let next = after.iter().find(|piece| !piece.fills())?;
-        let says = self.owns(next, false, |word| word.says);
-        let one = !after.iter().any(be) && clauses(text).count() == 1;
-        let names = pieces
-            .get(first..verb)
-            .filter(|names| (1..5).contains(&names.len()))?;
-        // In "Ben was beaten by Ana" the question can have the name of Ben.
-        let known = |name: &Piece| name.fills() || self.owns(name, false, |word| !word.listed);
-        let other = !names.iter().all(known);
-        (one && says && other).then(|| &text[names[0].at.start..pieces[verb - 1].at.end])
-    }
-
-    /// Whether the words before a value can stand for what the question asks.
-    /// After "How much does the pen cost?" those of "The pencil costs 7 €" speak
-    /// of another thing of the question.
-    fn about(&self, pieces: &[Piece]) -> bool {
-        pieces.iter().all(|piece| {
-            let named = |word: &String| like(word, &piece.small);
-            piece.fills()
-                || self.owns(piece, false, |_| true)
-                || !ranks(&piece.small) && !self.others.iter().any(named)
-        })
-    }
-
-    /// The same for a text.
-    pub(super) fn allows(&self, before: &str) -> bool {
-        self.about(&pieces(before))
+    /// The value at the start of a sentence that says more than the question asks, as
+    /// in "Jupiter is the largest planet in the solar system."
+    fn subject<'a>(&self, text: &'a str, pieces: &[Piece]) -> Option<Left<'a>> {
+        let end = (1..pieces.len()).find(|&at| self.whole(&pieces[..at]))?;
+        let next = &pieces[end];
+        // "Ana is taller than Ben" does not say that Ana is the tallest of three.
+        let than = || {
+            let same = |own: &Word| self.repeats(own, &pieces[end - 1], false);
+            let at = self.own.iter().position(same);
+            let before = at.and_then(|at| self.own.get(at.checked_sub(2)?..at));
+            let most = before.is_some_and(|two| {
+                ARTICLES.contains(&&*two[0].text) && MORE.contains(&&*two[1].text)
+            });
+            let form = at.map(|at| &self.own[at].text);
+            let most =
+                most || form.is_some_and(|own| own.ends_with("est") || own.ends_with("sten"));
+            next.is(&THAN) && at.is_some() && (self.pair || !most)
+        };
+        let more = next.place() || next.is(&OF) || than();
+        let text = &text[..next.at.start].trim_end();
+        let left = self.left(text, &pieces[..end], Words::Common);
+        // "Truck B is heavier than truck A."
+        let named = |left: &Left| {
+            let kind = |word: &Word| word.asked && word.text == pieces[0].small;
+            left.text.len() == 1 && pieces[1].letter && self.own.iter().any(kind)
+        };
+        left.filter(|left| more && (left.first || named(left)))
     }
 
     /// The amount of a sentence that calls it by a noun of its own, as in "The
     /// distance is 3 km." after "How far is it?".
-    fn amount<'a>(&self, text: &'a str, pieces: &[Piece]) -> Option<&'a str> {
-        let mut numbers = (0..pieces.len()).filter(|&at| pieces[at].number);
-        let (Some(at), None) = (numbers.next(), numbers.next()) else {
-            return None;
+    fn amount<'a>(&self, text: &'a str, pieces: &[Piece]) -> Option<Left<'a>> {
+        let left = self.left(text, pieces, Words::Sums)?;
+        let number = left.text.trim_start_matches(|c: char| !c.is_alphanumeric());
+        let number = number.starts_with(|c: char| c.is_ascii_digit());
+        let fits = !self.verdict && !self.own.is_empty() && !self.tells(left.text);
+        (number && fits).then_some(left)
+    }
+
+    /// Whether the words before a value say of it what the question asks.
+    pub(super) fn allows(&self, before: &str, value: &str) -> bool {
+        let text = format!("{before} {value}");
+        let Some(pieces) = self.read(&text) else {
+            return false;
         };
-        let gives = |at: &usize| {
-            let word = &pieces[*at].small;
-            BE.has(word) || MEASURES.has(word)
+        let start = pieces.partition_point(|piece| piece.at.start < before.len());
+        let known = |words| (0..start).all(|at| self.knows(&pieces, at, words));
+        let all = [Words::Own, Words::Common, Words::Sums];
+        let all = all
+            .into_iter()
+            .chain(self.whole(&pieces).then_some(Words::All));
+        let end = pieces.len();
+        start < end && all.into_iter().any(known) && self.states(&text, &pieces, start..end)
+    }
+
+    /// Whether a sentence says something only of a part, as "After Saturn, Jupiter is
+    /// the largest planet." does.
+    fn limits(&self, sentence: &str) -> bool {
+        let known = |piece: &Piece| self.own.iter().any(|word| word.text == piece.small);
+        let limits = |clause: &str| {
+            let words = pieces(clause);
+            let mut first = words.iter().skip_while(|word| CONCLUDES.has(&word.small));
+            let amount = words.last().is_some_and(|word| word.number);
+            let from = if amount { 7 } else { 0 };
+            first
+                .next()
+                .is_some_and(|word| word.is(&LIMITS[from..]) && !known(word))
+                || words.iter().any(|word| word.is(&IFS) && !known(word))
         };
-        let verb = (1..at).rfind(gives)?;
-        let small = (verb + 1..at).all(|at| pieces[at].fills());
-        let start = pieces[at].at.start;
-        if !small || self.own.is_empty() || self.tells(&text[pieces[at].at.clone()]) {
-            return None;
-        }
-        let sign = |c: char| !c.is_alphanumeric() && !c.is_whitespace();
-        let start = text[..start].trim_end_matches(sign).len();
-        let value = text[start..].split(", ").next()?;
-        self.about(&pieces[..verb]).then_some(value)
+        clauses(sentence).any(limits)
     }
 
     /// What an answer can say beside the words of the question, as Paris in "The
     /// capital of France is Paris."
     pub(super) fn values<'a>(&self, answer: &'a str) -> Vec<&'a str> {
         let text = short(answer);
-        let Some(pieces) = self.read(text) else {
+        let Some(pieces) = self.read(text).filter(|_| !self.limits(text)) else {
             return Vec::new();
         };
         // "The total is 42. With the discount it is 37." begins with a step.
         let only = sentences(answer, 0..answer.len()).len() < 2;
-        let parts = self.parts(text, &pieces).filter(|left| left.says || only);
-        let parts = parts.map(|left| left.text);
         let others = [self.subject(text, &pieces), self.amount(text, &pieces)];
-        let mut found: Vec<&str> = parts.chain(others.into_iter().flatten()).collect();
+        let parts = self.parts(text, &pieces).filter(|left| left.says || only);
+        let parts = parts.chain(others.into_iter().flatten());
+        let mut found: Vec<&str> = parts.map(|left| left.text).collect();
         // "Ana is the oldest, Carla is the youngest."
         let mut clauses = clauses(text).filter_map(|clause| self.complete(clause));
         found.extend(clauses.next().filter(|_| clauses.next().is_none()));
@@ -623,15 +991,19 @@ impl Asked {
     /// The value of a sentence that repeats the question and says nothing else,
     /// or a sentence with a yes or no that it asks for.
     pub(super) fn given<'a>(&self, sentence: &'a str) -> Option<&'a str> {
-        if self.verdict && verdict(unmarked(sentence).trim()).is_some() {
-            return Some(sentence);
+        if self.verdict {
+            return verdict(unmarked(sentence).trim()).map(|_| sentence);
         }
         let text = short(sentence);
         let read = self.read(text)?;
-        let verb = |piece: &Piece| BE.has(&piece.small) || CONCLUDES.has(&piece.small);
-        let whole = |text: &str| alone(text) && !pieces(text).iter().any(verb);
+        // "Ankara, which is the capital of Turkey" says nothing of "which".
+        let other = |piece: &Piece| {
+            let word = &piece.small;
+            BE.has(word) || CONCLUDES.has(word) || QUESTIONS.has(word) || piece.is(&["que", "che"])
+        };
+        let whole = |text: &str| alone(text) && !pieces(text).iter().any(other);
         let mut parts = self.parts(text, &read);
-        let part = parts.find(|left| left.says && left.joined && whole(left.text));
+        let part = parts.find(|left| left.says && whole(left.text));
         part.map(|left| left.text)
     }
 
@@ -676,7 +1048,16 @@ impl Asked {
     pub(super) fn concluded<'a>(&self, text: &'a str) -> Option<&'a str> {
         let last = sentences(text, 0..text.len()).pop()?;
         let sentence = text[last].trim();
-        let clause = sentence.rsplit_once(", ").map(|(_, clause)| clause);
+        if self.limits(sentence) {
+            return None;
+        }
+        // "June 20, 1969 was a Sunday."
+        let digit = |c: char| c.is_ascii_digit();
+        let date = |before: &str, after: &str| before.ends_with(digit) && after.starts_with(digit);
+        let clause = sentence
+            .rsplit_once(", ")
+            .filter(|(before, after)| !date(before, after));
+        let clause = clause.map(|(_, clause)| clause);
         let mut all = [Some(sentence), clause].into_iter().flatten();
         all.find(|part| self.given(part).is_some())
     }

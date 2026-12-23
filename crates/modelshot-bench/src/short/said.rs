@@ -1,16 +1,72 @@
 //! Sentences that have nothing but a value, as "So the total is 43" does.
 use super::{
+    clean::JOINT,
     find::solved,
     kind::{Kind, MARKS, alone, kind, supposes, worded, words},
     same::{DENY, fold, items},
     units::symbol,
     when::dated,
     words::{
-        ABOUT, AMENDS, AROUND, BAD, CLAIMS, CONCLUDES, DOUBTS, FITS, GIVES, GOOD, INSTEAD,
+        ABOUT, AMENDS, AROUND, BAD, CLAIMS, CONCLUDES, DOUBTS, FILLERS, FITS, GIVES, GOOD, INSTEAD,
         LANGUAGES, List, MUST, NO, OPENERS, RUNS, SURE, TRUTHS, TURNS, VAGUE, YES,
     },
 };
 use std::ops::Range;
+
+/// Words with a point before a name, as in "Dr. Watson" and "St. Petersburg".
+const TITLED: [&str; 16] = [
+    "dr", "dra", "mr", "mrs", "ms", "prof", "st", "ste", "sr", "sra", "srta", "mme", "mlle", "hr",
+    "sig", "dott",
+];
+
+/// Whether a point belongs to a name, as in "Dr. Watson" and "George H. W. Bush".
+pub(super) fn titled(before: &str, after: &str) -> bool {
+    let after = after.trim_start();
+    let initial = |text: &str| {
+        let mut letters = text.chars();
+        letters.next().is_some_and(|c| c.is_ascii_uppercase()) && letters.next() == Some('.')
+    };
+    let (rest, word) = before.rsplit_once(' ').unwrap_or(("", before));
+    let single = word.len() == 1 && word.starts_with(|c: char| c.is_ascii_uppercase());
+    let last = rest.rsplit(' ').next().is_some_and(initial);
+    after.starts_with(char::is_uppercase) && TITLED.contains(&&*word.to_lowercase())
+        || single && (initial(after) || last && after.starts_with(char::is_uppercase))
+}
+
+/// A text about somebody whose name can have an initial, with a sign behind the point of
+/// "John F. Kennedy", so that it ends no sentence. "Box C. Tom put it there" looks the same.
+pub(super) fn named(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    for (at, _) in text.match_indices(". ") {
+        if initialed(&text[from..at], &text[at + 2..]) {
+            out.push_str(&text[from..=at]);
+            out.push(JOINT);
+            from = at + 1;
+        }
+    }
+    out + &text[from..]
+}
+
+/// Whether a point can belong to such a name.
+fn initialed(before: &str, after: &str) -> bool {
+    let Some((rest, letter)) = before.rsplit_once(' ') else {
+        return false;
+    };
+    // "Elizabeth I" and "Malcolm X"
+    let letter = letter.len() == 1 && letter.starts_with(|c: char| c.is_ascii_uppercase());
+    let letter = letter && !before.ends_with(['I', 'V', 'X']);
+    let name = rest.rsplit(' ').next().unwrap_or_default();
+    let name = name.starts_with(char::is_uppercase) && name.chars().all(char::is_alphabetic);
+    let next = after.trim_start();
+    let next = next
+        .split(|c: char| !c.is_alphabetic())
+        .next()
+        .unwrap_or_default();
+    let small = next.to_lowercase();
+    let goes_on = next.starts_with(char::is_uppercase) && next.len() > 1;
+    letter && name && goes_on && !FILLERS.has(&small) && !CONCLUDES.has(&small)
+}
 
 /// The sentences of a part of a text. The point of 3.5 ends none.
 pub(super) fn sentences(text: &str, part: Range<usize>) -> Vec<Range<usize>> {
@@ -19,11 +75,26 @@ pub(super) fn sentences(text: &str, part: Range<usize>) -> Vec<Range<usize>> {
     let inside = &text[part.clone()];
     for (at, c) in inside.char_indices() {
         let next = &inside[at + c.len_utf8()..];
+        // "It says: "No." What does it mean?"
+        let quoted = next.trim_start_matches(['"', '”', '“', '»', '\'']);
+        let begins = |c: char| c.is_uppercase() || "¿¡".contains(c);
+        let closed = quoted.len() < next.len()
+            && quoted.starts_with(char::is_whitespace)
+            && quoted.trim_start().starts_with(begins);
+        let named = |next: &str| {
+            let before = &inside[..at];
+            dated(before, next) || titled(before, next)
+        };
         let ends = ".!?;".contains(c)
-            && !next.starts_with(|c: char| !c.is_whitespace())
-            && !(c == '.' && dated(&inside[..at], next));
+            && (closed || !next.starts_with(|c: char| !c.is_whitespace()))
+            && !(c == '.' && named(next));
         if ends || next.is_empty() {
-            let end = part.start + at + c.len_utf8();
+            let signs = if ends && closed {
+                next.len() - quoted.len()
+            } else {
+                0
+            };
+            let end = part.start + at + c.len_utf8() + signs;
             if text[from..end].contains(char::is_alphanumeric) {
                 found.push(from..end);
             }

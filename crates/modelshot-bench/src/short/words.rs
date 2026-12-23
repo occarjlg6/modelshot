@@ -664,7 +664,7 @@ pub(super) static HOLES: List = List::new(
 pub(super) static FILLERS: List = List::new(
     "the, a, an, this, that, these, those, it, he, she, they, we, there, \
      here, is, are, was, were, be, been, will, would, has, have, had, do, \
-     does, did, s, d, ll, now, then, el, la, los, las, un, una, este, esta, \
+     does, did, s, d, ll, t, now, then, el, la, los, las, un, una, este, esta, \
      esto, eso, ese, esa, él, ella, ellos, ellas, hay, había, es, son, era, \
      eran, fue, fueron, será, serán, sería, ha, han, tiene, tienen, tenía, \
      está, están, estaba, se, lo, le, les, ahora, l, une, ce, cet, cette, \
@@ -696,7 +696,8 @@ pub(super) static BE: List = List::new(
 /// 85 minutes" answers "How long did it take?", and "The winner is Ana" answers
 /// "Who won?".
 pub(super) static VERBS: List = List::new(
-    "become became, begin began begun, bite bit bitten, blow blew blown, \
+    "arrive arrived arrival, become became, begin began begun start \
+     started starts, bite bit bitten, blow blew blown, \
      break broke broken, bring brought, build built, buy bought, catch \
      caught, choose chose chosen, come came, dig dug, draw drew drawn, \
      drink drank drunk, drive drove driven, eat ate eaten, fall fell \
@@ -704,7 +705,7 @@ pub(super) static VERBS: List = List::new(
      flown, forget forgot forgotten, freeze froze frozen, get got gotten, \
      give gave given, go went gone, grow grew grown, hang hung, hear \
      heard, hide hid hidden, hold held, keep kept, know knew known, lay \
-     laid, lead led, leave left, lend lent, lose lost, make made, mean \
+     laid, lead led, leave left depart departs departed departure, lend lent, lose lost, make made, mean \
      meant, meet met, pay paid, ride rode ridden, ring rang rung, rise \
      rose risen, run ran, say said, see saw seen, sell sold, send sent, \
      shake shook shaken, shoot shot, sing sang sung, sink sank sunk, sit \
@@ -722,40 +723,41 @@ pub(super) static VERBS: List = List::new(
      autore autrice",
 );
 
-/// Words that choose one of several things. "The youngest is Carla" does not
-/// answer "Who is the oldest?".
-static RANKS: List = List::new(
-    "first, second, third, last, next, other, most, least, more, less, fewer, \
-     better, worse, best, worst, primero, primera, segundo, segunda, tercero, \
-     tercera, último, última, mayor, menor, más, menos, mejor, peor, otro, \
-     otra, premier, première, seconde, deuxième, troisième, dernier, dernière, \
-     plus, moins, meilleur, meilleure, pire, aîné, aînée, cadet, cadette, \
-     autre, zweite, zweiter, dritte, dritter, mehr, weniger, andere, anderer, \
-     primeiro, primeira, terceiro, terceira, maior, mais, melhor, pior, outro, \
-     outra, primo, prima, secondo, seconda, terzo, terza, ultimo, ultima, \
-     maggiore, minore, più, meno, migliore, peggiore, altro, altra",
-);
-
-/// Whether a word does so, also as "oldest" and the German "älteste" do.
-pub(super) fn ranks(word: &str) -> bool {
-    let ends = ["est", "ste", "ster", "sten"];
-    RANKS.has(word) || word.len() > 4 && ends.iter().any(|end| word.ends_with(end))
-}
-
 /// Verbs before the amount that a question asks for, beside those of `BE`, as
 /// in "The journey takes 85 minutes."
 pub(super) static MEASURES: List = List::new(
     "takes, took, lasts, lasted, weighs, weighed, measures, measured, \
-     costs, equals, departs, departed, leaves, left, arrives, arrived, \
-     starts, started, begins, began, ends, ended, needs, needed, covers, \
-     covered, contains, has, have, had, tarda, tardó, dura, duró, pesa, \
-     mide, cuesta, vale, sale, llega, empieza, termina, necesita, \
+     costs, equals, needs, needed, covers, covered, contains, has, have, \
+     had, tarda, tardó, dura, duró, pesa, mide, cuesta, vale, necesita, \
      recorre, contiene, tiene, equivale, dure, prend, pèse, mesure, \
-     coûte, vaut, part, arrive, commence, finit, parcourt, contient, \
-     dauert, wiegt, misst, kostet, beträgt, fährt, kommt, beginnt, endet, \
-     braucht, enthält, hat, demora, mede, custa, sai, chega, começa, \
-     percorre, precisa, contém, tem, impiega, misura, costa, parte, \
-     arriva, inizia, finisce",
+     coûte, vaut, parcourt, contient, dauert, wiegt, misst, kostet, \
+     beträgt, braucht, enthält, hat, demora, mede, custa, percorre, \
+     precisa, contém, tem, impiega, misura, costa",
+);
+
+/// Nouns that name any amount, and what can stand beside them, as in "The total
+/// distance is 3 km." after "How far is it?". "The original price" is another one.
+pub(super) static SUMS: List = List::new(
+    "total, sum, result, amount, value, number, distance, duration, time, \
+     length, height, width, depth, weight, mass, speed, age, price, cost, \
+     area, volume, temperature, trip, journey, travel, whole, entire, final, \
+     new, overall, distancia, duración, tiempo, longitud, altura, \
+     anchura, profundidad, peso, masa, velocidad, edad, precio, coste, \
+     costo, superficie, área, volumen, temperatura, viaje, trayecto, suma, \
+     resultado, importe, cantidad, valor, número, entero, entera, nuevo, \
+     nueva, durée, temps, longueur, hauteur, largeur, profondeur, poids, \
+     vitesse, âge, prix, coût, aire, température, voyage, trajet, somme, \
+     résultat, montant, valeur, nombre, entier, entière, nouveau, nouvelle, \
+     entfernung, strecke, dauer, zeit, länge, höhe, breite, tiefe, gewicht, \
+     masse, geschwindigkeit, alter, preis, kosten, fläche, volumen, \
+     temperatur, reise, fahrt, fahrzeit, summe, ergebnis, betrag, wert, \
+     zahl, anzahl, gesamte, gesamten, ganze, ganzen, neue, neuer, distância, \
+     duração, tempo, comprimento, largura, profundidade, velocidade, idade, \
+     preço, custo, viagem, trajeto, soma, quantia, quantidade, inteiro, \
+     inteira, novo, nova, distanza, durata, lunghezza, altezza, larghezza, \
+     profondità, velocità, età, prezzo, viaggio, tragitto, somma, risultato, \
+     importo, quantità, valore, numero, intero, intera, nuovo, nuova, \
+     finale, totale, gesamt",
 );
 
 /// Nouns for the kind of an answer, which it seldom repeats, as in "What is the

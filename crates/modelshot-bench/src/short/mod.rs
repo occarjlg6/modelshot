@@ -22,8 +22,11 @@ mod measure;
 mod options;
 mod said;
 mod same;
+mod states;
+mod tongue;
 mod trim;
 mod units;
+mod value;
 mod when;
 mod words;
 
@@ -31,8 +34,9 @@ use crate::number::Number;
 use clean::clean;
 use find::Found;
 use options::{Choice, Question};
-use same::{Forms, Texts, sentence, unmarked};
+use same::{Forms, Texts, fold, sentence, unmarked};
 use std::ops::Range;
+use value::Solutions;
 
 /// What a reply gives as its final answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -138,14 +142,27 @@ pub fn read_for(question: &str, reply: &str) -> Reading {
     if THOUGHTS.iter().any(|(start, _)| begins.starts_with(start)) {
         return Reading::None;
     }
-    let answer = &*list::joined(turn(answer));
-    let text = |at: Range<usize>| unmarked(&answer[at]);
+    let question = Question::new(question);
+    let answer = list::joined(turn(answer));
+    let answer = &*question.asked().named(&answer);
+    let begins = |at: &Range<usize>| at.start == 0 || answer[..at.start].ends_with('\n');
+    let text = |at: Range<usize>| {
+        let quoted = begins(&at);
+        let mut text = &answer[at];
+        // A line that begins with this sign is a quotation.
+        let signs = ["> ", ">>> "].iter();
+        while let Some(inside) = signs.clone().find_map(|sign| text.strip_prefix(sign))
+            && quoted
+        {
+            text = inside.trim_start();
+        }
+        unmarked(text)
+    };
     let several = |one: &str, other: &str| {
         let other = unmarked(other);
         let other = other.trim_start_matches([' ', '—']).trim_end();
         Reading::Several(format!("{} … {other}", sentence(one)))
     };
-    let question = Question::new(question);
     match find::find(answer, &question) {
         None => Reading::None,
         Some(Found::One {
@@ -154,13 +171,23 @@ pub fn read_for(question: &str, reply: &str) -> Reading {
             notes,
             announced,
         }) => {
+            // The line "- 5" can be an item of a list, and "> 5" a comparison.
+            let line = &answer[at.clone()];
+            let item = begins(&at) && line.starts_with("- ");
+            let item = item.then(|| at.start + 2..at.end);
+            let whole = line.starts_with("> ") && !announced;
+            let whole = whole.then(|| unmarked(line));
+            let also = also.or(item).map(text).or(whole);
             let given = text(at);
             match question.rival(&given, announced, &notes) {
                 Some(other) => several(&given, other),
                 None => Reading::Answer {
-                    announced: announced || question.asked().given(&given).is_some(),
+                    announced: announced || {
+                        let asked = question.asked();
+                        asked.given(&asked.named(&given)).is_some()
+                    },
                     text: given,
-                    also: also.map(text),
+                    also,
                 },
             }
         }
@@ -172,7 +199,8 @@ pub fn read_for(question: &str, reply: &str) -> Reading {
 /// question. Both are clean texts.
 fn same(answer: &str, announced: bool, reference: &str, question: &Question) -> bool {
     let is = |answer: &str| equal(answer, announced, reference, question);
-    is(answer) || question.asked().values(answer).into_iter().any(is)
+    let asked = question.asked();
+    is(answer) || asked.values(&asked.named(answer)).into_iter().any(is)
 }
 
 /// The same for a text that repeats no part of the question.
@@ -182,10 +210,17 @@ fn equal(answer: &str, announced: bool, reference: &str, question: &Question) ->
     }
     let measure = question.measure();
     let (given, wanted) = (
-        Texts::answer(answer, announced),
+        Texts::answer(answer, announced, measure),
         Texts::reference(reference),
     );
-    for options in question.options() {
+    // "Le livre" is not "la livre" for a question that has both.
+    let equal = |text: &String| fold(text) == fold(reference);
+    let other = |text: &String| question.chooses(text, reference);
+    let options = question.options();
+    if options.is_empty() && !given.all.iter().any(equal) && given.all.iter().any(other) {
+        return false;
+    }
+    for options in options {
         if let Some(right) = options.reference(&wanted, measure) {
             match options.answer(&given, announced, measure) {
                 Choice::One(given) => return given == right,
@@ -194,8 +229,11 @@ fn equal(answer: &str, announced: bool, reference: &str, question: &Question) ->
             }
         }
     }
-    let given = Forms::new(&given, Some(measure));
-    given.is(&Forms::reference(reference, Some(measure)), &measure.moment)
+    let given = Forms::reply(&given, measure);
+    given.is(&Forms::reference(reference, Some(measure)), &measure.moment) || {
+        let both = Solutions::new(answer).zip(Solutions::new(reference));
+        !measure.exact && both.is_some_and(|(one, other)| one.are(&other, |x| measure.solves(x)))
+    }
 }
 
 impl Reading {

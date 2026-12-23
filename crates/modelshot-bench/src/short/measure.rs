@@ -1,13 +1,16 @@
 //! What a question asks to count or to measure, as minutes in "How many minutes
 //! does it take?". The answer to it is right with this unit and without it.
 use super::{
-    amount::{Amount, power},
+    amount::{Amount, amount, power},
+    asked::OF,
+    same::fold,
+    states::small,
     trim::{ARTICLES, Around, Core},
     units::{
-        EACH, alike, begins, behind, currency, letter, rivals, sign, spatial, spelled, unsure,
-        usual,
+        EACH, alike, begins, behind, currency, letter, plain, rivals, sign, spatial, spelled,
+        unsure, usual,
     },
-    when::Moment,
+    when::{Moment, asking},
     words::{BE, FILLERS, HAVE, REMAINS},
 };
 
@@ -93,6 +96,14 @@ const SMALL: [&str; 32] = [
     "di", "della", "dei",
 ];
 
+/// What stands before a noun in "Which of these boxes".
+const THESE: [&str; 40] = [
+    "the", "these", "those", "his", "her", "their", "los", "las", "estos", "estas", "esos", "esas",
+    "ces", "les", "ses", "des", "den", "diesen", "dieser", "seinen", "os", "as", "estes", "essas",
+    "esses", "i", "gli", "le", "questi", "queste", "quei", "all", "my", "our", "your", "its",
+    "sus", "mis", "suas", "seus",
+];
+
 /// The same at the end of an answer, as in "42 in total".
 const ENDS: [&str; 24] = [
     "in total",
@@ -123,9 +134,96 @@ const ENDS: [&str; 24] = [
 
 /// Words that make another number of the one before them, beside those of
 /// `power`. "4 dozen eggs" are not 4 eggs.
-const MULTIPLES: [&str; 14] = [
-    "hundred", "hundreds", "dozen", "dozens", "k", "cientos", "docena", "docenas", "cents",
+const MULTIPLES: [&str; 15] = [
+    "off", "hundred", "hundreds", "dozen", "dozens", "k", "cientos", "docena", "docenas", "cents",
     "douzaine", "hundert", "dutzend", "dúzia", "dúzias",
+];
+
+/// Words for a factor, as in "How many times faster is it?" and 3x.
+const TIMES_OF: [&str; 6] = ["times", "veces", "fois", "mal", "vezes", "volte"];
+
+/// The parts of "6 litres per 100 km": what stands before the word, the last number and
+/// the text after it.
+fn per(text: &str) -> Option<(&str, &str, &str)> {
+    let digit = |c: char| c.is_ascii_digit();
+    let end = text.rfind(digit)? + 1;
+    let size = |c: char| !digit(c) && !",.".contains(c);
+    let start = text[..end].rfind(size).map(|at| at + 1)?;
+    let before = text.get(..start)?.trim_end();
+    let before = before.strip_suffix('/').or_else(|| {
+        let (before, word) = before.rsplit_once(' ')?;
+        EACH.contains(&word).then_some(before)
+    });
+    Some((before?.trim_end(), &text[start..end], text[end..].trim()))
+}
+
+/// Words for the form of a number that a question asks for, without accents.
+const SHAPES: [&str; 27] = [
+    "fraction",
+    "decimal",
+    "mixed number",
+    "scientific notation",
+    "standard form",
+    "fraccion",
+    "numero mixto",
+    "notacion cientifica",
+    "nombre mixte",
+    "notation scientifique",
+    "bruch",
+    "dezimal",
+    "gemischte",
+    "wissenschaftlich",
+    "fracao",
+    "numero misto",
+    "notacao cientifica",
+    "frazione",
+    "notazione scientifica",
+    "simplest form",
+    "lowest terms",
+    "simplif",
+    "vereinfach",
+    "roman numeral",
+    "numeros romanos",
+    "chiffres romains",
+    "romische",
+];
+
+/// The same for a percentage.
+const PERCENT: [&str; 10] = [
+    "%",
+    "percent",
+    "per cent",
+    "porcentaje",
+    "por ciento",
+    "pourcent",
+    "prozent",
+    "porcentagem",
+    "por cento",
+    "percentual",
+];
+
+/// Words of a question that asks for the solutions of an equation.
+const SOLVES: [&str; 20] = [
+    "solve",
+    "solution",
+    "equation",
+    "roots",
+    "zeros of",
+    "resuelv",
+    "soluci",
+    "ecuacion",
+    "raices",
+    "resou",
+    "racines",
+    "lose ",
+    "losung",
+    "gleichung",
+    "nullstelle",
+    "resolv",
+    "soluc",
+    "equacao",
+    "raizes",
+    "equazion",
 ];
 
 /// Names of units that are also other words, as in "mi hermana", "the second
@@ -192,6 +290,176 @@ const THAT: [&str; 10] = [
 /// How many words after them can name the thing, as in "What is the second
 /// longest river?".
 const NAMES: usize = 8;
+
+/// Things whose number is a name.
+const LABELS: [&str; 52] = [
+    "version",
+    "versions",
+    "versao",
+    "versione",
+    "release",
+    "build",
+    "chapter",
+    "capitulo",
+    "chapitre",
+    "kapitel",
+    "capitolo",
+    "section",
+    "seccion",
+    "abschnitt",
+    "secao",
+    "sezione",
+    "paragraph",
+    "paragrafo",
+    "article",
+    "articulo",
+    "artikel",
+    "articolo",
+    "pin",
+    "code",
+    "codigo",
+    "codice",
+    "password",
+    "contrasena",
+    "passwort",
+    "senha",
+    "id",
+    "serial",
+    "phone",
+    "telephone",
+    "telefono",
+    "telefone",
+    "telefonnummer",
+    "zip",
+    "postal",
+    "postleitzahl",
+    "name",
+    "nombre",
+    "nome",
+    "nom",
+    "folder",
+    "carpeta",
+    "ordner",
+    "file",
+    "archivo",
+    "fichier",
+    "datei",
+    "branch",
+];
+
+/// Words of a question whose answer has its own capital letters and apostrophes.
+const CASES: [&str; 42] = [
+    "genotyp",
+    "genotip",
+    "symbol",
+    "simbol",
+    "formula",
+    "formel",
+    "formule",
+    "pascalcase",
+    "camelcase",
+    "pascal case",
+    "camel case",
+    "upper case",
+    "uppercase",
+    "lower case",
+    "lowercase",
+    "capital letter",
+    "mayuscul",
+    "minuscul",
+    "majuscul",
+    "maiuscol",
+    "grossbuchstab",
+    "großbuchstab",
+    "kleinbuchstab",
+    "spell",
+    "schreibweise",
+    "schreibt man",
+    "orthograph",
+    "way to write",
+    "se escribe",
+    "abbreviat",
+    "abreviat",
+    "abreviatura",
+    "abkurzung",
+    "abrege",
+    "abbreviazion",
+    "apostroph",
+    "apostrofo",
+    "capitaliz",
+    "title case",
+    "correct word",
+    "correct plural",
+    "correct the",
+];
+
+/// The same in a question with code.
+const OPTIONS: [&str; 7] = [
+    "option", "flag", "switch", "opcion", "opcao", "opzione", "command",
+];
+
+/// Words of a question for what a program gives, and for its code.
+const GIVES: [&str; 28] = [
+    "print",
+    "output",
+    "return",
+    "evaluat",
+    "result of",
+    "imprime",
+    "muestra",
+    "devuelve",
+    "salida",
+    "resultado de",
+    "affiche",
+    "renvoie",
+    "retourne",
+    "sortie",
+    "resultat de",
+    "ausgabe",
+    "ausgegeben",
+    "gibt",
+    "liefert",
+    "ergebnis von",
+    "exibe",
+    "retorna",
+    "saida",
+    "stampa",
+    "restituisce",
+    "risultato di",
+    "mostra",
+    "display",
+];
+const CODE: [&str; 17] = [
+    "command", "option", "function", "method", "keyword", "operator", "comando", "opcion",
+    "funcion", "metodo", "commande", "fonction", "befehl", "funktion", "opcao", "funcao",
+    "funzione",
+];
+
+/// What stands before them in a question that asks for one, as in "What is the command
+/// that prints a file?" and not in "What does the command print?"
+const NAMING: [&str; 21] = [
+    "what ",
+    "what is the ",
+    "which ",
+    "which is the ",
+    "que ",
+    "cual es el ",
+    "cual es la ",
+    "quelle ",
+    "quelle est la ",
+    "welcher ",
+    "welche ",
+    "wie heisst der ",
+    "wie heisst die ",
+    "qual ",
+    "qual o ",
+    "qual a ",
+    "qual e o ",
+    "qual e a ",
+    "quale ",
+    "qual e il ",
+    "qual e la ",
+];
 
 /// Calls that print something in usual languages.
 const PRINTS: [&str; 8] = [
@@ -544,11 +812,25 @@ fn nouns(asked: &[Token]) -> Vec<String> {
     let Some(at) = (0..asked.len()).find(which) else {
         return Vec::new();
     };
-    let words = asked[at + 1..].iter().map_while(|token| token.word());
-    // "Which of the boxes"
-    let words = words.skip_while(|word| SMALL.contains(word));
-    let words = words.take_while(|word| !STOPS.contains(word) || ARTICLES.contains(word));
-    let words = words.filter(|word| !ARTICLES.contains(word));
+    // "Welche Python-Version"
+    let after = asked[at + 1..]
+        .iter()
+        .filter(|token| **token != Token::Sign('-'));
+    let words = after.map_while(|token| token.word());
+    // "Which of the boxes" asks for a box, and "Which of Ana and Ben" for no Ana.
+    let first: Vec<&str> = words.clone().take(2).collect();
+    if matches!(first[..], [of, next] if OF.contains(&of) && !THESE.contains(&next)) {
+        return Vec::new();
+    }
+    let words = words.skip_while(|word| SMALL.contains(word) || THESE.contains(word));
+    // "What is the largest ocean on Earth?" and "In what country is the city of Lyon?"
+    let words = words.skip_while(|word| BE.has(word) || ARTICLES.contains(word));
+    let ends = |word: &str| {
+        let lists = [&BE, &HAVE, &FILLERS].iter().any(|list| list.has(word));
+        lists || small(word) || ["se", "si"].contains(&word)
+    };
+    let words =
+        words.take_while(|word| !STOPS.contains(word) && !ARTICLES.contains(word) && !ends(word));
     words.take(NAMES).map(str::to_owned).collect()
 }
 
@@ -608,6 +890,11 @@ fn only(used: &[String]) -> Option<String> {
     })
 }
 
+/// Whether a word compares two things, as in "5 kg more than Ben".
+fn than(word: &str) -> bool {
+    ["than", "als"].contains(&word)
+}
+
 /// Whether two units can be the same one, as in "-4 °C" and "7 degrees".
 fn same(one: &str, other: &str) -> bool {
     let degrees = [one, other].iter().all(|sign| sign.starts_with('°'));
@@ -618,7 +905,12 @@ fn same(one: &str, other: &str) -> bool {
 pub(super) fn like(one: &str, other: &str) -> bool {
     let same = one.chars().zip(other.chars()).take_while(|(a, b)| a == b);
     let (same, long) = (same.count(), one.chars().count().max(other.chars().count()));
-    one == other || same >= 3 && same + 2 >= long
+    // "city" and "cities"
+    let ends = |one: &str, other: &str| {
+        let stem = one.strip_suffix("ies").filter(|stem| stem.len() > 1);
+        stem.is_some() && other.strip_suffix('y') == stem
+    };
+    one == other || same >= 3 && same + 2 >= long || ends(one, other) || ends(other, one)
 }
 
 /// A unit without words that change nothing at its end, as in "minutes in
@@ -664,6 +956,22 @@ pub(super) struct Measure {
     unsure: Vec<&'static str>,
     /// The power of ten that it names, as 6 in "in millions".
     pub(super) power: Option<i64>,
+    /// Whether it asks for something such as a version, whose number is a name. 3.1 is
+    /// not 3.10 then.
+    pub(super) label: bool,
+    /// Whether capital letters count, as in the symbol of an element.
+    pub(super) cased: bool,
+    /// Whether it asks for an age, which nobody gives in months.
+    age: bool,
+    /// Whether it compares, as in "How much older is Ana than Ben?"
+    than: bool,
+    /// Whether it asks for a form of a number, as in "Give a fraction", speaks of
+    /// percentages and asks for the solutions of an equation.
+    shape: bool,
+    pub(super) percent: bool,
+    solves: bool,
+    /// The question in its own letters.
+    text: String,
     pub(super) moment: Moment,
     around: Around,
 }
@@ -678,20 +986,36 @@ impl Measure {
         let asks = tokens
             .rsplit(end)
             .find_map(|part| Some((part, wanted(part)?)));
+        let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
+        let small = question.to_lowercase();
+        let folded = plain(&small);
+        let code = question.contains('`');
+        // "How many lines does it print?" asks for a number.
+        let counts = asks
+            .as_ref()
+            .is_some_and(|(_, wanted)| !wanted.things.is_empty() || !wanted.named.is_empty());
+        let gives = || {
+            let asked = asking(&folded);
+            let names =
+                |(at, _): (usize, &str)| NAMING.iter().any(|start| asked[..at].ends_with(start));
+            let named = CODE.iter().any(|word| asked.match_indices(word).any(names));
+            code && GIVES.iter().any(|word| asked.contains(word)) && !named
+        };
+        let exact = !counts && (has(&PRINTS) || gives());
+        let asks = asks.filter(|_| !exact);
         let strict = asks
             .as_ref()
             .is_some_and(|(_, wanted)| !wanted.units.is_empty());
-        let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
-        let exact = asks.is_none() && has(&PRINTS);
         let open = asks.is_none() && !exact && !text.trim().is_empty();
         let used = used(&tokens);
         // "How much flour is needed for 6 people?" counts no people.
         let much = |at: usize| AMOUNTS.iter().any(|words| stands(&tokens, at, words));
         let counts = used.iter().all(|unit| unit == "person") && !(0..tokens.len()).any(much);
         let numbers = counts.then(|| numbers(&tokens));
+        let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
+        let age = (0..tokens.len()).any(old);
         let (part, mut wanted) = asks.unwrap_or_else(|| {
-            let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
-            let age = (0..tokens.len()).any(old).then(|| "year".to_owned());
+            let age = age.then(|| "year".to_owned());
             let units = age.or_else(|| only(&used)).into_iter().collect();
             (
                 &tokens,
@@ -743,10 +1067,22 @@ impl Measure {
             let next = at + 1 + usize::from(asked.get(at + 1) == Some(&Token::Sign('\'')));
             unit(asked, next).filter(|unit| each && !unit.numbered && !given)
         };
-        let rates = (0..asked.len()).filter_map(each);
+        let rates = (0..asked.len()).filter_map(each).map(|unit| unit.sign);
+        let word = |at: usize, name: &str| {
+            asked
+                .get(at)
+                .is_some_and(|token| token.word() == Some(name))
+        };
+        let yearly = (0..asked.len()).filter(|&at| word(at, "par") && word(at + 1, "an"));
+        let rates = rates.chain(yearly.map(|_| "year".to_owned()));
         let mut things = wanted.things;
         things.extend(wanted.next);
-        let small = question.to_lowercase();
+        let moment = Moment::new(&small);
+        let nouns = nouns(asked);
+        let counts = strict || !things.is_empty() || moment.lasts;
+        let label = nouns.iter().any(|noun| LABELS.contains(&&*plain(noun)));
+        let cased = CASES.iter().any(|word| folded.contains(word))
+            || code && OPTIONS.iter().any(|word| folded.contains(word));
         Self {
             unit: units.pop().filter(|_| units.is_empty()),
             strict,
@@ -754,16 +1090,146 @@ impl Measure {
             numbers,
             words,
             named: wanted.named,
-            rates: rates.map(|unit| unit.sign).collect(),
+            rates: rates.collect(),
             used,
             open,
             angle: has(&ANGLES) && !has(&HEAT),
             exact,
             unsure: unsure(&text),
             power: powers(&tokens),
-            moment: Moment::new(&small),
-            around: Around::new(&small, nouns(asked)),
+            label,
+            cased,
+            age,
+            than: asked.iter().any(|token| token.word().is_some_and(than)),
+            shape: SHAPES.iter().any(|word| folded.contains(word)),
+            percent: PERCENT.iter().any(|word| folded.contains(word)),
+            solves: SOLVES.iter().any(|word| folded.contains(word)),
+            text: question.to_owned(),
+            moment,
+            around: Around::new(&small, nouns, counts),
         }
+    }
+
+    /// How the question writes a text itself, or `None` if it has it in one way only or
+    /// not at all, as in "its or it's?" and "Is it Sie or sie?". The value tells whether
+    /// the first letter counts, too.
+    pub(super) fn spells(&self, reference: &str) -> Option<bool> {
+        let edge = |c: char| !c.is_alphanumeric();
+        let core = reference.trim_matches(edge);
+        let wanted = fold(core);
+        let plain = |text: &str| fold(text).replace(' ', "");
+        if core.is_empty() || !plain(&self.text).contains(&plain(core)) {
+            return None;
+        }
+        let mut from = 0;
+        let words = self.text.split(char::is_whitespace).map(|word| {
+            let at = from;
+            from = at + word.len() + 1;
+            at..at + word.len()
+        });
+        let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
+        let size = core.split_whitespace().count();
+        let parts = words
+            .windows(size)
+            .map(|words| self.text[words[0].start..words[size - 1].end].trim_matches(edge));
+        let parts: Vec<&str> = parts.collect();
+        let same = |part: &str| part == core;
+        let first = |text: &str| {
+            let mut letters = text.chars();
+            letters.next().map(|c| (c, letters.as_str().to_owned()))
+        };
+        let (letter, rest) = first(core)?;
+        let mut found = None;
+        for (at, part) in parts.iter().enumerate() {
+            if same(part) || fold(part) != wanted {
+                continue;
+            }
+            // Any word can begin a sentence.
+            let (other, after) = first(part)?;
+            let near = |step: usize| {
+                let before = at.checked_sub(step).and_then(|at| parts.get(at));
+                before.is_some_and(|part| same(part))
+                    || parts.get(at + step).is_some_and(|p| same(p))
+            };
+            let choice = near(size) || near(size + 1);
+            match after == rest {
+                true if choice => found = Some(true),
+                false if parts.iter().any(|part| same(part)) => {
+                    found = Some(found == Some(true) || other != letter);
+                }
+                _ => {}
+            }
+        }
+        found
+    }
+
+    /// The sentence that asks.
+    fn asking(&self) -> &str {
+        let end = self.text.rfind('?').unwrap_or(self.text.trim_end().len());
+        let before = self.text[..end].trim_end_matches(['.', '!', '?', ' ', '\n']);
+        let starts = [". ", "? ", "! ", "\n", ": "].iter();
+        let starts = starts.filter_map(|sign| Some(before.rfind(sign)? + sign.len()));
+        &before[starts.max().unwrap_or(0)..]
+    }
+
+    /// Whether the form of a number counts, as in "Write 1500 in scientific notation". If it
+    /// does because the question has the same number in another form, its decimals do, too.
+    pub(super) fn shapes(&self, reference: &str) -> Option<bool> {
+        // More numbers belong to no usual question.
+        const MOST: usize = 60;
+        let number = amount(reference)?;
+        let wanted = fold(reference);
+        let edge = |c: char| !c.is_alphanumeric() && !"-%√$€£".contains(c);
+        let words: Vec<&str> = self.asking().split_whitespace().take(MOST).collect();
+        let mut parts = (0..words.len()).flat_map(|at| {
+            let sizes = 1..=3.min(words.len() - at);
+            sizes
+                .map(|size| words[at..at + size].join(" "))
+                .collect::<Vec<_>>()
+        });
+        let other = parts.any(|part| {
+            let part = part.trim_matches(edge);
+            let digit = part.contains(|c: char| c.is_ascii_digit());
+            let same = |part: &str| amount(part).is_some_and(|one| one.counts(&number));
+            digit && fold(part) != wanted && same(part)
+        });
+        (other || self.shape).then_some(other)
+    }
+
+    /// Whether the question asks for the solutions of an equation, or whether a name is its
+    /// unknown.
+    pub(super) fn solves(&self, name: &str) -> bool {
+        if name.is_empty() {
+            return self.solves;
+        }
+        let near = |c: Option<char>| c.is_none_or(|c| !c.is_alphabetic());
+        let text = &self.text;
+        let mut places = text.match_indices(name);
+        places.any(|(at, _)| {
+            let (before, after) = (&text[..at], &text[at + name.len()..]);
+            let next = after.trim_start().chars().next();
+            let signs = |c: char| "=+-*/^²³<>≤≥".contains(c);
+            near(before.chars().next_back())
+                && near(after.chars().next())
+                && (next.is_some_and(signs) || before.ends_with(|c: char| c.is_ascii_digit()))
+        })
+    }
+
+    /// Whether it counts something, as in "How many boxes are there?"
+    pub(super) fn counting(&self) -> bool {
+        !self.things.is_empty() || !self.named.is_empty()
+    }
+
+    /// Whether the question has a word in small letters.
+    pub(super) fn tells(&self, word: &str) -> bool {
+        let mut words = self.text.split(|c: char| !c.is_alphanumeric());
+        words.any(|own| own.to_lowercase() == word)
+    }
+
+    /// Whether the sentence that asks has a word.
+    pub(super) fn has(&self, word: &str) -> bool {
+        let mut words = self.asking().split(|c: char| !c.is_alphanumeric());
+        words.any(|own| own.to_lowercase() == word)
     }
 
     /// An answer without the words that change nothing around it.
@@ -794,8 +1260,32 @@ impl Measure {
     /// Whether a word beside the unit of an answer changes nothing, as the last ones
     /// in "42 boxes of red apples".
     fn known(&self, word: &str) -> bool {
-        let named = self.words.iter().any(|name| like(name, word));
-        !MULTIPLES.contains(&word) && (named || SMALL.contains(&word))
+        // "3x" after "What is x?" is no 3.
+        let single = word.chars().nth(1).is_none();
+        let named = !single && self.words.iter().any(|name| like(name, word));
+        let changes = MULTIPLES.contains(&word) || than(word) && !self.than;
+        !changes && (named || SMALL.contains(&word))
+    }
+
+    /// What stands before an amount that the question has too, as in "6 litres per 100 km".
+    pub(super) fn per<'a>(&self, text: &'a str) -> Option<&'a str> {
+        let (before, size, unit) = per(text)?;
+        let before = Some(before).filter(|text| text.contains(|c: char| c.is_ascii_digit()))?;
+        let asking = self.asking();
+        let ends = asking
+            .match_indices(size)
+            .map(|(at, _)| &asking[..at + size.len()]);
+        let same = |to: &str| {
+            let rest = asking[to.len()..].trim_start();
+            let end = rest
+                .find(|c: char| !c.is_alphanumeric())
+                .unwrap_or(rest.len());
+            let (own, unit) = (rest[..end].to_lowercase(), unit.to_lowercase());
+            let signs = || behind(&own).zip(behind(&unit));
+            let same = like(&own, &unit) || signs().is_some_and(|(one, other)| alike(&one, &other));
+            same && per(to).is_some_and(|(_, own, _)| own == size)
+        };
+        ends.clone().any(same).then_some(before)
     }
 
     /// The words after a number without a size, as in "4 whole weeks".
@@ -812,7 +1302,10 @@ impl Measure {
         words.split_first().is_some_and(|(thing, rest)| {
             words.len() <= UNIT
                 && !amount.unit.contains('/')
-                && self.things.iter().any(|counted| counted == thing)
+                && self.things.iter().any(|counted| {
+                    // "How many Rs" and "3 R's"
+                    counted == thing || counted.replace('\'', "") == thing.replace('\'', "")
+                })
                 && rest.iter().all(|word| self.known(word))
         })
     }
@@ -822,7 +1315,8 @@ impl Measure {
     /// minutes does it take?".
     pub(super) fn rest(&self, amount: &Amount) -> String {
         let unit = &*amount.unit;
-        if self.asked(letter(unit).unwrap_or(unit)) || self.counts(amount) {
+        let times = || unit == "x" && TIMES_OF.iter().any(|word| self.has(word));
+        if self.asked(letter(unit).unwrap_or(unit)) || self.counts(amount) || times() {
             return String::new();
         }
         // The spaces around the € of "2 € per kilo" are gone.
@@ -849,7 +1343,13 @@ impl Measure {
         match signs.next() {
             Some((sign, size)) if known(&words[size..]) => match self.asked(&sign) {
                 true => String::new(),
-                false => sign,
+                // "$60 a year" after "How much is it per year?"
+                false => match sign.split_once('/') {
+                    Some((above, rate)) if self.rates.iter().any(|own| alike(own, rate)) => {
+                        above.to_owned()
+                    }
+                    _ => sign,
+                },
             },
             None if words.first().is_some_and(|word| {
                 let mut things = self.things.iter().chain(&self.named);
@@ -874,6 +1374,8 @@ impl Measure {
         let fits = |part: &str| match part {
             "%" => false,
             "person" => self.numbers.is_some(),
+            // "12 months" is no age of 12.
+            _ if self.age => false,
             _ => used(part, alike) || !used(part, rivals),
         };
         let known = |sign: &str| {

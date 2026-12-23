@@ -7,7 +7,7 @@ use super::{
     kind::{Kind, bare, kind, words},
     measure::Measure,
     said::Says,
-    same::{DENY, Forms, Texts, chosen, option, reasoned, repeats, unmarked},
+    same::{DENY, Forms, Texts, chosen, fold, option, reasoned, repeats, unmarked},
     trim::ARTICLES,
     words::{BAD, EXCEPT, FITS, GOOD, List, TRUTHS},
 };
@@ -229,6 +229,20 @@ impl Question {
         })
     }
 
+    /// Whether it names both texts to choose one of them, as in "le livre ou la livre".
+    pub(super) fn chooses(&self, one: &str, other: &str) -> bool {
+        let (text, [one, other]) = (fold(&self.text), [one, other].map(fold));
+        let has = |part: &str| {
+            let edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+            !part.is_empty()
+                && text.match_indices(part).any(|(at, _)| {
+                    edge(text[..at].chars().next_back())
+                        && edge(text[at + part.len()..].chars().next())
+                })
+        };
+        !one.contains(&other) && !other.contains(&one) && has(&one) && has(&other)
+    }
+
     /// Whether a line is one of the options with its text and no more. Without
     /// options nobody can tell.
     pub(super) fn spells(&self, line: &str) -> Option<bool> {
@@ -249,7 +263,7 @@ impl Question {
             return None;
         }
         let measure = self.measure();
-        let texts = Texts::answer(answer, announced);
+        let texts = Texts::answer(answer, announced, measure);
         let chosen = self.options().iter().find_map(|options| {
             let choice = options.answer(&texts, announced, measure);
             match choice {
@@ -260,7 +274,7 @@ impl Question {
         let letter = |note: &Note| kind(note.name) == Kind::Letter;
         let same = |note: &Note| match chosen {
             Some((options, given)) => {
-                let texts = Texts::answer(&unmarked(note.name), true);
+                let texts = Texts::answer(&unmarked(note.name), true, measure);
                 let named = options.named(&texts, measure);
                 let named = named.filter(|_| note.says == Says::Chosen || !letter(note));
                 let one = named.or_else(|| options.labelled(note.name))?;
@@ -411,7 +425,7 @@ impl Options {
         if let Some((one, label, name)) =
             pairs.find_map(|(label, name)| Some((self.labelled(label)?, label, name)))
         {
-            let named = self.named(&Texts::answer(name, true), measure);
+            let named = self.named(&Texts::answer(name, true, measure), measure);
             let step = !announced && label.starts_with(|c: char| c.is_ascii_digit());
             return match named.or_else(|| self.labelled(name)) {
                 Some(other) if other != one => Choice::Two,
