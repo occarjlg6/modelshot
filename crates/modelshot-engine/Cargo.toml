@@ -2,7 +2,8 @@
 name = "modelshot-engine"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# library.rs contains examples/bbeh-30.modelshot-pack. See examples/BBEH.md.
+license = "AGPL-3.0-only AND CC-BY-4.0 AND MIT"
 repository.workspace = true
 publish.workspace = true
 

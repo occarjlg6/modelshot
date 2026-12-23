@@ -4,7 +4,15 @@ Begin with [project status](docs/PROJECT_STATUS.md), [architecture](docs/ARCHITE
 
 ## License of contributions
 
-Modelshot is licensed under the [Apache License 2.0](LICENSE). Contributions are accepted under the same license, as its section 5 states. Questions and answers for `catalog/` are accepted under CC BY 4.0. You keep your copyright, and there is no contributor agreement. Submit only work that you wrote or may license this way, and name the source and license of third-party material.
+Modelshot is published under the [GNU AGPL 3.0](LICENSE). Contributions come in under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) instead. To accept, tick the box in the pull request form. It covers every commit of that pull request. There is nothing else to sign.
+
+- **You keep your copyright.** The Apache License lets the project publish your contribution as part of Modelshot under the AGPL, use it in the marketplace server, whose source is private, and publish it under other terms later. Anyone else can use it under the Apache License as well.
+- **The files that people make stay free.** Modelshot may copy part of your contribution into them, such as the page of a report. People may use that part on any terms, as [NOTICE](NOTICE) says.
+- **Submit only what you may license.** That is your own work, or work whose owner allows it. If you wrote it for an employer, check that you may contribute it. If several people wrote it, all of them have to agree.
+- **Name third-party material.** Give its source and license in the pull request, and keep its notices. It keeps its own license.
+- **Benchmark questions are different.** Questions and answers for `catalog/` come in under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+A contribution without the ticked box is not merged. The owner's own pull requests leave the box out, and their code is only under the AGPL.
 
 ## Report a problem
 
@@ -39,7 +47,7 @@ Remove credentials, personal paths and private answers. A full snapshot or repor
 ## Review checklist
 
 - Keep parsing and presentation in the clients, I/O in `modelshot-engine`, grades and inference in `modelshot-core` and task definitions in `modelshot-bench`. Prefer borrowed views for reads and owned records for persistence.
-- Express invalid states through explicit types and errors. Avoid panics in production. Workspace lints forbid unsafe Rust in project crates. Explain new dependencies, check lockfile changes and confirm that their licenses allow distribution with Apache 2.0 code.
+- Express invalid states through explicit types and errors. Avoid panics in production. Workspace lints forbid unsafe Rust in project crates. Explain new dependencies, check lockfile changes and confirm that their licenses allow distribution as part of an AGPL 3.0 program.
 - Test success, missing data and corrupted inputs. Add an end-to-end test for each new user workflow. Use reviewed fixtures and account for Windows paths and file locks.
 - Preserve historical v1 and v2 evidence. Treat generator order, wording, references, grading, serialization and omission of optional fields as compatibility decisions. Check golden assertions independently before updating them.
 - Review [security boundaries](docs/THREAT_MODEL.md), [statistical assumptions](docs/METHODOLOGY.md) and [provider accounting](docs/PROVIDERS.md). Never guess billing or model revision data. Report unscored and incomplete observations.

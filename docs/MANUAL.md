@@ -3527,7 +3527,7 @@ Choose **Tools** at the bottom of the sidebar.
 | **Rebuild index** | Reads every saved snapshot again and makes a fresh list. See [Rebuild index](#rebuild-index). |
 | **System**, **Light**, **Dark** | Choose the colors. See [Theme](#theme). |
 | **Keyboard shortcuts** | Shows the list of keys. See [Keyboard shortcuts](#keyboard-shortcuts). |
-| **About Modelshot** | Shows the version, the copyright and the license of Modelshot. **Typeface license** opens the license of the letters on the screen. |
+| **About Modelshot** | Shows the version, the copyright and the license of Modelshot. **License and source code** opens its page on GitHub in your browser. **Typeface license** opens the license of the letters on the screen. |
 
 **Run offline example** requires no account, API key or network connection. Its two snapshots have 12 questions each. The first has only correct answers, the second has some wrong ones, so you can see what a loss looks like. The questions are the same each time.
 

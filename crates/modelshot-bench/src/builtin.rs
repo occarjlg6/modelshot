@@ -1,3 +1,4 @@
+// People may use what this file writes into theirs on any terms. See NOTICE.
 use crate::{Rubric, Settings, Task, Track, code, stream::Stream};
 use serde_json::json;
 use std::fmt::Write;

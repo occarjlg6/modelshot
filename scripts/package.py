@@ -49,6 +49,12 @@ def host_target():
     return next(s.removeprefix("host: ") for s in info.splitlines() if s.startswith("host: "))
 
 
+# These hold no code that becomes part of a program.
+ASIDE = {"tests", "benches", "examples", "autotests"}
+# The crates whose typefaces scripts/notices/BUNDLED*.txt describes.
+TYPEFACES = {"epaint_default_fonts", "sctk-adwaita"}
+
+
 def grants(comment):
     """Whether a comment names a holder and gives a permission."""
     return (re.search("copyright", comment, re.I)
@@ -90,7 +96,7 @@ def terms_in_sources(root, known):
         inside = path.relative_to(root)
         if path.is_symlink() or not path.is_file():
             continue
-        if {"tests", "benches", "examples", "autotests"} & set(inside.parts):
+        if ASIDE & set(inside.parts):
             continue
         if path.suffix == ".xml":
             xml = path.read_text("utf-8")
@@ -125,7 +131,7 @@ def dependency_notices(target):
     lines = [
         f"Third-party dependency inventory for {target}",
         "License terms below apply to the listed dependencies only.",
-        "Modelshot itself is under the Apache License 2.0, in LICENSE and NOTICE.",
+        "Modelshot itself is under the GNU AGPL 3.0, in LICENSE and NOTICE.",
         "The target graph can include optional crates and build tools.",
         "",
     ]
@@ -153,6 +159,9 @@ def dependency_notices(target):
         root = Path(p["manifest_path"]).parent
         found = []
         for path in sorted(root.rglob("*")):
+            if (path.suffix.lower() in (".ttf", ".otf", ".ttc", ".woff", ".woff2") and name not in TYPEFACES
+                    and not ASIDE & set(path.relative_to(root).parts)):
+                raise SystemExit(f"Add the typeface of {name} {version} to scripts/notices/BUNDLED.txt")
             font = name == "epaint_default_fonts" and path.suffix == ".txt"
             if not (font or pattern.match(path.name)) or not path.is_file():
                 continue

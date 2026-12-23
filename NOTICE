@@ -1,6 +1,37 @@
 Modelshot
 Copyright 2026 Jose Lopez Garcia
 
+Modelshot is licensed under the GNU Affero General Public License, version 3
+only, in the file LICENSE. It comes without warranty, to the extent permitted by
+law. The source code is at https://github.com/occarjlg6/modelshot
+
+Additional permissions under section 7 of the license:
+
+1. You may use, change and share the snapshots, benchmarks, sheets, reports,
+   images and other files that Modelshot writes or copies to the clipboard, on
+   any terms. This includes what Modelshot copies into them: the page, script,
+   style and logo drawing of reports and images, and its built-in questions,
+   starter examples and instructions. It also covers examples/dispatch.json and
+   examples/human-review.json. It does not cover the manual, the list of
+   commands, a program that uses those parts to write such files itself, or
+   material that belongs to other people or has terms of its own, such as the
+   questions of BIG-Bench Extra Hard or of a benchmark that you downloaded.
+
+2. If you convey Modelshot, or a work based on it, linked or combined with
+   typefaces under the SIL Open Font License 1.1 or the Ubuntu Font Licence 1.0,
+   or with the C and C++ runtime libraries that Microsoft supplies with its
+   compiler or the Windows SDK, you may convey the result with those typefaces
+   and libraries under their own terms. The Corresponding Source includes the
+   typefaces. It does not include the source code of those libraries.
+
+Under section 7(e) of the license, no rights are granted under trademark law to
+the name Modelshot or its logo. You may truthfully say that your version is
+based on Modelshot.
+
+The rest of this file names material of others in Modelshot, which keeps its own
+terms. The license section of README.md and THIRD_PARTY_NOTICES.txt in each
+package name the rest.
+
 This product includes questions from BIG-Bench Extra Hard
 (https://github.com/google-deepmind/bbeh), Copyright 2025 Google LLC, under
 the Creative Commons Attribution 4.0 International license

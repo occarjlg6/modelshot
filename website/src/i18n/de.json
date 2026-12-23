@@ -98,7 +98,7 @@
       "account": "Keine Telemetrie",
       "accountText": "Modelshot erhebt keine Nutzungsdaten und erfordert kein Konto. Ihre Fragen gehen nur an den ausgewählten Anbieter.",
       "code": "Open Source",
-      "codeText": "Der Quellcode und die Bewertungsregeln stehen auf GitHub unter der Apache License 2.0.",
+      "codeText": "Der Quellcode und die Bewertungsregeln stehen auf GitHub unter der GNU AGPL 3.0.",
       "link": "Gespeicherte Daten und Netzwerkzugriff"
     },
     "end": {

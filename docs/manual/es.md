@@ -3527,7 +3527,7 @@ Elige **Herramientas** al final de la barra lateral.
 | **Reconstruir índice** | Vuelve a leer todas las instantáneas guardadas y crea una lista nueva. Consulta [Reconstruir índice](#rebuild-index). |
 | **Sistema**, **Claro**, **Oscuro** | Eligen los colores. Consulta [Tema](#theme). |
 | **Atajos de teclado** | Muestra la lista de teclas. Consulta [Atajos de teclado](#keyboard-shortcuts). |
-| **Acerca de Modelshot** | Muestra la versión, el copyright y la licencia de Modelshot. **Licencia de la tipografía** abre la licencia del tipo de letra que se usa en la pantalla. |
+| **Acerca de Modelshot** | Muestra la versión, el copyright y la licencia de Modelshot. **Licencia y código fuente** abre su página de GitHub en tu navegador. **Licencia de la tipografía** abre la licencia del tipo de letra que se usa en la pantalla. |
 
 **Ejecutar ejemplo sin conexión** no necesita cuenta, clave de API ni conexión de red. Sus dos instantáneas tienen 12 preguntas cada una. La primera solo tiene respuestas correctas y la segunda tiene algunas incorrectas, así que muestra cómo se ve una bajada. Las preguntas son siempre las mismas.
 

@@ -3527,7 +3527,7 @@ Choisissez **Outils** en bas de la barre latérale.
 | **Reconstruire l’index** | Relit chaque instantané enregistré et crée une nouvelle liste. Voir [Reconstruire l’index](#rebuild-index). |
 | **Système**, **Clair**, **Sombre** | Choisissent les couleurs. Voir [Thème](#theme). |
 | **Raccourcis clavier** | Affiche la liste des touches. Voir [Raccourcis clavier](#keyboard-shortcuts). |
-| **À propos de Modelshot** | Affiche la version, le copyright et la licence de Modelshot. **Licence de la police** ouvre la licence de la police de caractères utilisée à l’écran. |
+| **À propos de Modelshot** | Affiche la version, le copyright et la licence de Modelshot. **Licence et code source** ouvre sa page GitHub dans votre navigateur. **Licence de la police** ouvre la licence de la police de caractères utilisée à l’écran. |
 
 **Lancer l’exemple hors ligne** ne demande ni compte, ni clé API, ni connexion au réseau. Ses deux instantanés ont 12 questions chacun. Le premier ne contient que des réponses correctes, le second en contient quelques-unes de fausses, ce qui montre à quoi ressemble une perte. Les questions sont les mêmes à chaque fois.
 

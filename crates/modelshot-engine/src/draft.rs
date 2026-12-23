@@ -1,3 +1,4 @@
+// People may use what this file writes into theirs on any terms. See NOTICE.
 //! A benchmark while someone writes it: what was typed, what is still
 //! missing, and the file it becomes. Nothing here draws anything.
 //!

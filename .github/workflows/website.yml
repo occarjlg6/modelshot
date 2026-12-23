@@ -10,7 +10,7 @@ on:
       - docs/manual/**
       - docs/COMMANDS.md
       - docs/PARITY.md
-      - LICENSE
+      - examples/BBEH-APACHE-2.0.txt
       - crates/modelshot-desktop/assets/modelshot.svg
       - .github/workflows/website*.yml
 

@@ -1,6 +1,6 @@
 # Upstream notices for review packages
 
-These files apply only to third-party dependencies. Modelshot itself is under the [Apache License 2.0](../../LICENSE).
+These files apply only to third-party dependencies. Modelshot itself is under the [GNU AGPL 3.0](../../LICENSE).
 
 Some crates omit the license files from the root of their upstream workspace. The packager reads the `.cargo_vcs_info.json` revision from the downloaded crate and looks it up in [sources.json](sources.json). It includes matching terms in `THIRD_PARTY_NOTICES.txt`. This step works offline. Multiple revisions can share a file only when the file contents match.
 

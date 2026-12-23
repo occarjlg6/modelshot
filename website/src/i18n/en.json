@@ -98,7 +98,7 @@
       "account": "No telemetry",
       "accountText": "Modelshot collects no usage data and requires no account. Your questions are sent only to the provider you select.",
       "code": "Open source",
-      "codeText": "The source code and the grading rules are on GitHub, under the Apache License 2.0.",
+      "codeText": "The source code and the grading rules are on GitHub, under the GNU AGPL 3.0.",
       "link": "Stored data and network access"
     },
     "end": {
