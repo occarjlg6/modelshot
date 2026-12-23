@@ -5,6 +5,7 @@ use super::*;
 use crate::files::Files;
 use egui_file_dialog::FileSystem;
 use modelshot_engine::library::example;
+use std::io::Write;
 
 #[test]
 fn what_the_terminal_saves_appears_without_a_click() {
@@ -82,14 +83,14 @@ fn a_run_is_interrupted_only_when_nobody_writes_its_answers() {
     let ctx = test_context();
     let terminal = Home(w.0.clone());
     let file = w.0.join("snapshots/run.pending");
-    let answers = fs::File::create_new(&file).unwrap();
+    let mut answers = fs::File::create_new(&file).unwrap();
     answers.lock().unwrap();
     app.follower.tell(&terminal);
     app.keep_up(&ctx);
     assert!(!visible(&mut app, &ctx).contains("A run was interrupted"));
     // Nobody writes any more. A run in this window can be the one that ended,
     // and its snapshot is on its way.
-    fs::write(&file, "1").unwrap();
+    answers.write_all(b"the first row").unwrap();
     drop(answers);
     let _events = pretend(&mut app, false);
     app.follower.tell(&terminal);
