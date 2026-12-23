@@ -301,9 +301,38 @@ fn fold(text: &str) -> String {
 }
 
 /// A number and its unit, as in 1,500 m and $42. The unit of 42 is empty.
-fn amount(text: &str) -> Option<(Number, String)> {
-    if let Some(number) = Number::read(text) {
-        return Some((number, String::new()));
+struct Amount {
+    number: Number,
+    /// The number if its only sign separates the thousands, as in 1.234.
+    thousands: Option<Number>,
+    unit: String,
+}
+
+impl Amount {
+    fn new(number: &str, unit: &str) -> Option<Self> {
+        Some(Self {
+            number: Number::read(number)?,
+            thousands: Number::thousands(number),
+            unit: unit.to_owned(),
+        })
+    }
+
+    /// Whether a reply means the amount of the reference, where a point always
+    /// stands before the decimals. A reply can write 1234 as 1.234 and 1.234
+    /// as 1,234, because models write what their language writes. 2,000 is
+    /// never 2.
+    fn is(&self, reference: &Self) -> bool {
+        let thousands = self.thousands.as_ref().is_some_and(|number| {
+            *number == reference.number || Some(number) == reference.thousands.as_ref()
+        });
+        (self.number == reference.number || thousands) && self.unit == reference.unit
+    }
+}
+
+/// The amount of a text that has nothing else.
+fn amount(text: &str) -> Option<Amount> {
+    if let Some(amount) = Amount::new(text, "") {
+        return Some(amount);
     }
     let digit = |c: char| c.is_ascii_digit();
     // "4, 5 km" has two numbers.
@@ -322,7 +351,6 @@ fn amount(text: &str) -> Option<(Number, String)> {
         !digit(c) && !".,'".contains(c) && !group
     });
     let (number, unit) = rest.split_at(end.map_or(rest.len(), |(at, _)| at));
-    let number = Number::read(&format!("{minus}{number}"))?;
     let name = unit.trim_start();
     // "1.0-beta" is a version, and "5 km 300" has two numbers.
     let measures = name.starts_with(|c: char| c.is_alphabetic() || "$€£%°".contains(c))
@@ -337,7 +365,7 @@ fn amount(text: &str) -> Option<(Number, String)> {
         false => name,
         true => return None,
     };
-    Some((number, unit.to_owned()))
+    Amount::new(&format!("{minus}{number}"), unit)
 }
 
 /// A list with a comma in place of the word before its last item, as in "Ana,
@@ -355,7 +383,7 @@ fn listed(text: &str) -> Option<String> {
 /// A text ready to compare.
 struct Form {
     text: String,
-    number: Option<(Number, String)>,
+    number: Option<Amount>,
     /// Whether the brackets around it were left out.
     bare: bool,
 }
@@ -375,12 +403,14 @@ impl Form {
         })
     }
 
-    /// Whether two texts are the same, letter by letter or by their value.
-    /// Only one of them can have brackets that the other one has not.
-    fn is(&self, other: &Self) -> bool {
-        let same = !self.text.is_empty() && self.text == other.text;
-        let equal = self.number.is_some() && self.number == other.number;
-        (same || equal) && !(self.bare && other.bare)
+    /// Whether a reply is the same as the reference, letter by letter or by
+    /// its value. Only one of them can have brackets that the other one has
+    /// not.
+    fn is(&self, reference: &Self) -> bool {
+        let same = !self.text.is_empty() && self.text == reference.text;
+        let numbers = self.number.as_ref().zip(reference.number.as_ref());
+        let equal = numbers.is_some_and(|(one, other)| one.is(other));
+        (same || equal) && !(self.bare && reference.bare)
     }
 }
 

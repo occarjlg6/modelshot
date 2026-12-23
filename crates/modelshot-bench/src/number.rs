@@ -62,6 +62,15 @@ fn parts(text: &str) -> Option<(String, &str)> {
     })
 }
 
+/// The digits of a number whose only sign stands before the last three. In
+/// 1,234 and in 1.234 it separates the thousands in some countries and the
+/// decimals in others.
+fn grouped(text: &str) -> Option<String> {
+    let sign = if text.contains(',') { ',' } else { '.' };
+    let digits = whole(text, Some(sign))?;
+    (text.matches(sign).count() == 1).then_some(digits)
+}
+
 /// The power of ten after a number, as in 6.02e23, 6.02 × 10^23 and
 /// 6.02 × 10^{23}, and the number before it.
 fn scaled(text: &str) -> Option<(&str, i64)> {
@@ -82,15 +91,30 @@ impl Number {
     /// the decimals, and so does a comma, unless it separates groups of three
     /// digits. 1,234 is then one thousand, and 1.234 is a little more than one.
     pub fn read(text: &str) -> Option<Self> {
+        let digits = |text: &str| {
+            let (whole, decimals) = parts(text)?;
+            Some((whole + decimals, decimals.len()))
+        };
+        Self::with(text, digits)
+    }
+
+    /// Read a number whose only sign stands before its last three digits, and
+    /// take the sign for one that separates the thousands. 1,234 and 1.234 are
+    /// both one thousand then.
+    pub fn thousands(text: &str) -> Option<Self> {
+        Self::with(text, |text| Some((grouped(text)?, 0)))
+    }
+
+    /// The number of a text, with its digits and how many of them are decimals.
+    fn with(text: &str, digits: impl Fn(&str) -> Option<(String, usize)>) -> Option<Self> {
         let text = text.trim();
         let (negative, text) = match text.strip_prefix('-') {
             Some(rest) => (true, rest.trim_start()),
             None => (false, text.strip_prefix('+').unwrap_or(text)),
         };
         let (number, power) = scaled(text)?;
-        let (mut digits, decimals) = parts(number)?;
-        digits.push_str(decimals);
-        let power = power - i64::try_from(decimals.len()).ok()?;
+        let (digits, decimals) = digits(number)?;
+        let power = power - i64::try_from(decimals).ok()?;
         let kept = digits.trim_end_matches('0');
         let zeros = i64::try_from(digits.len() - kept.len()).ok()?;
         let kept = kept.trim_start_matches('0');
@@ -112,8 +136,7 @@ impl Number {
     /// as 1,234 is.
     pub fn ambiguous(text: &str) -> bool {
         let text = text.trim().trim_start_matches(['-', '+']);
-        let one = text.matches(',').count() == 1;
-        one && whole(text, Some(',')).is_some()
+        text.contains(',') && grouped(text).is_some()
     }
 }
 
@@ -195,6 +218,34 @@ mod tests {
             "2026-12-23",
         ] {
             assert_eq!(Number::read(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_sign_before_the_last_three_digits_can_separate_the_thousands() {
+        for (text, number) in [
+            ("1,234", "1234"),
+            ("1.234", "1234"),
+            ("-12.500", "-12500"),
+            ("999,000", "999000"),
+            ("6,022e23", "6022e23"),
+        ] {
+            let thousands = Number::thousands(text).expect(text);
+            assert_eq!(thousands, Number::read(number).expect(number), "{text}");
+        }
+        for text in [
+            "",
+            "1234",
+            "1.23",
+            "1.2345",
+            "0.125",
+            "0,125",
+            "1234.567",
+            "1.234.567",
+            "1.234,5",
+            "1, 234",
+        ] {
+            assert_eq!(Number::thousands(text), None, "{text:?}");
         }
     }
 
