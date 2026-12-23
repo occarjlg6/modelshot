@@ -4,7 +4,7 @@
 use crate::{
     Error, SessionKey, key_name, names, privacy,
     storage::Home,
-    vault::{Found, Place, Store, Trouble},
+    vault::{self, Found, Place, Store, Trouble},
 };
 use modelshot_core::study::Provider;
 use zeroize::Zeroizing;
@@ -247,6 +247,38 @@ pub fn find(
         let _ = home.note_key(provider, false);
     }
     Ok(found)
+}
+
+/// Refuse data that repeats a kept key. A store that is locked or gone cannot
+/// tell, and nobody is asked for its password only for this.
+pub fn none_kept_in<T: serde::Serialize>(
+    home: &Home,
+    store: &dyn Store,
+    data: &T,
+) -> Result<(), Error> {
+    let kept = home.kept_keys();
+    if kept.is_empty() {
+        return Ok(());
+    }
+    let text = serde_json::to_string(data)?;
+    for provider in kept {
+        if let Ok(Found::Key { key, .. }) = find(home, store, provider, false)
+            && privacy::plausible(&key)
+            && privacy::repeats(&text, key.trim())?
+        {
+            return Err(Error::Credential("your password store"));
+        }
+    }
+    Ok(())
+}
+
+/// The same with the data folder and the password store of this person. The
+/// window compares with the keys that it holds, and a command holds none.
+pub fn none_saved_in<T: serde::Serialize>(data: &T) -> Result<(), Error> {
+    match vault::system() {
+        Some(store) => none_kept_in(&Home::discover()?, &*store, data),
+        None => Ok(()),
+    }
 }
 
 /// Tells whether two keys are the same without keeping a copy of either.

@@ -16,7 +16,7 @@ use modelshot_engine::{
         Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, bbeh_matches,
         label,
     },
-    ensure_private,
+    ensure_private, keys,
     library::{self, taken},
     load_pack,
     rows::Rows,
@@ -192,7 +192,9 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
         .iter()
         .map(|r| (&r.question, &r.answer, &r.why))
         .collect();
-    ensure_private(&(texts, &rows.first, &rows.numbers, &rows.other))?;
+    let texts = (texts, &rows.first, &rows.numbers, &rows.other);
+    ensure_private(&texts)?;
+    keys::none_saved_in(&texts)?;
     let written = draft.content.questions.iter().filter(|q| !q.untouched());
     let room = QUESTIONS.saturating_sub(written.count());
     let found = rows.found.len();

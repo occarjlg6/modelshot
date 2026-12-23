@@ -191,14 +191,28 @@ fn the_baseline_of_the_terminal_reaches_the_window() {
     let text = "The baseline was changed in the terminal or in another window.";
     assert_eq!(app.status, Some((text.into(), false)));
 
-    // A form goes on with what it shows until somebody leaves it.
-    app.page = Page::New;
+    // A form goes on with what it shows until somebody leaves it, also for
+    // the other form.
+    for left in [Page::Snapshots, Page::Schedule] {
+        app.page = Page::New;
+        app.keep_up(&ctx);
+        let (before, now) = match left {
+            Page::Schedule => (&a, &b),
+            _ => (&b, &a),
+        };
+        terminal.pin(Some(now.id())).unwrap();
+        for page in [Page::New, Page::Confirm { schedule: false }, Page::New] {
+            app.page = page;
+            look(&mut app);
+            assert_eq!(shown(&app).as_deref(), Some(before.id()));
+        }
+        app.page = left;
+        app.keep_up(&ctx);
+        assert_eq!(shown(&app).as_deref(), Some(now.id()));
+    }
+    app.page = Page::Snapshots;
     terminal.pin(Some(a.id())).unwrap();
     look(&mut app);
-    assert_eq!(shown(&app).as_deref(), Some(b.id()));
-    app.page = Page::Snapshots;
-    app.keep_up(&ctx);
-    assert_eq!(shown(&app).as_deref(), Some(a.id()));
 
     // The example has a baseline of its own, and the saved one waits.
     app.perform(Action::Demo).unwrap();

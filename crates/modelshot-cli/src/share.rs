@@ -11,6 +11,7 @@ use modelshot_engine::{
     card::{DARK, LIGHT, Picture, WIDTH},
     clipboard::Clipboard,
     display::{counted, path as shown},
+    keys,
     library::kind,
     lookup,
     report::{self, Held},
@@ -89,6 +90,8 @@ impl Export {
                 json: endings == JSON,
             },
         )?;
+        // A report is made to be shared.
+        keys::none_saved_in(&String::from_utf8_lossy(&bytes))?;
         match &previous {
             Some(earlier) => {
                 writeln!(out, "{}", chosen("Before", earlier)?)?;
@@ -241,6 +244,7 @@ impl Share {
             None => !named(plan) || published(plan, &Home::discover()?),
         };
         let card = share::picture(before.as_ref(), &latest, shows)?;
+        keys::none_saved_in(&share::text(&card))?;
         if before.as_ref().is_some_and(|b| backwards(b, &latest)) {
             // Whatever goes to standard output may be on its way into a post.
             note(

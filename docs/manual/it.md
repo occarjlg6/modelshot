@@ -2117,7 +2117,7 @@ I metadati dello snapshot: modello, data, numero di richieste e costo noto.
 
 **Tipo** ha uno di questi valori:
 
-- **Riferimento**: un primo snapshot. Non è necessariamente quello che hai impostato come riferimento.
+- **Prima esecuzione**: un primo snapshot, che non ne ripete uno precedente.
 - **Nuovo test**: la ripetizione di uno snapshot precedente.
 - **Valutazione umana**: almeno una risposta è stata giudicata da una persona o da un giudice IA.
 - **Nuova valutazione**: le risposte salvate sono state valutate di nuovo.
@@ -3749,7 +3749,7 @@ Modelshot cerca inoltre le chiavi che conosce nei tuoi testi e file:
 - Un report che contiene una chiave non viene salvato, sia che tu abbia scritto la chiave, sia che la conservi Modelshot, sia che si trovi in una [variabile d’ambiente](#api-key).
 - Uno snapshot che contiene la chiave di una variabile d’ambiente non viene aperto. Le chiavi scritte da te o conservate da Modelshot non vengono cercate negli snapshot.
 
-Questa ricerca trova solo una chiave completa di almeno 8 caratteri, non una parte o una forma modificata. Perciò non scrivere mai una chiave in una domanda, in un ID modello, in un prompt di sistema o in un comando. Se altri possono aver visto una chiave, revocala nel sito del provider.
+Questa ricerca trova solo una chiave completa di almeno 8 caratteri, non una parte o una forma modificata. Una chiave salvata non viene trovata finché l’archivio delle password è bloccato. Perciò non scrivere mai una chiave in una domanda, in un ID modello, in un prompt di sistema o in un comando. Se altri possono aver visto una chiave, revocala nel sito del provider.
 
 Prima di rimuovere Modelshot da un computer, togli la spunta a **Salva questa chiave in modo sicuro in …** per ogni provider. Altrimenti l’archivio delle password continua a conservare le [chiavi salvate](#remember-a-key).
 
@@ -3828,7 +3828,7 @@ Le parole in maiuscolo indicano valori da sostituire. Scrivi i decimali come `0.
 
 **L’app e il terminale**
 
-Le operazioni della finestra sono disponibili anche qui. La maggior parte delle sezioni di questa guida contiene una riga che comincia con “Nel terminale” e indica il comando. Gli snapshot, i benchmark, le impostazioni predefinite, i modelli salvati, i profili di impostazioni, le chiavi salvate e lo snapshot di riferimento sono in comune, quindi una modifica da una parte vale anche dall’altra.
+Le operazioni della finestra sono disponibili anche qui. La maggior parte delle sezioni di questa guida contiene una riga che comincia con “Nel terminale” e indica il comando. Gli snapshot, i benchmark, le impostazioni predefinite, i modelli salvati, i profili di impostazioni, le chiavi salvate e lo snapshot di riferimento sono in comune, quindi una modifica da una parte vale anche dall’altra. Una finestra già aperta riprende le impostazioni predefinite e le chiavi salvate solo al prossimo avvio.
 
 **Autorizzazione e chiavi**
 
@@ -4568,7 +4568,7 @@ Se hai scaricato l’app come pacchetto, apri il terminale nella sua cartella. I
 | **Missing Linux keyboard libraries.** | Installa i pacchetti indicati sotto. |
 | **MODELSHOT_HOME must be an absolute path** | La variabile contiene un percorso breve come `work`. Scrivilo per intero, per esempio `/home/ana/work`, oppure rimuovi la variabile. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | Il sistema non indica una cartella personale. Imposta la variabile. Vedi [Cartella dei dati](#data-folder). |
-| **local storage error** | Non è possibile creare o leggere la cartella dei dati. Il resto della riga indica il motivo, per esempio un permesso mancante o un disco pieno. |
+| **cannot save a file in the folder** | Non è possibile creare o leggere la cartella dei dati. Il resto della riga indica il motivo, per esempio un permesso mancante o un disco pieno. |
 | **Failed to open connection to X server** | La variabile `DISPLAY` indica uno schermo che non risponde. Avvia l’app da un terminale aperto nel desktop. |
 | Un altro testo con **winit** o **glutin** | Il driver grafico o la sessione del desktop ha un problema. Aggiorna il driver. In Linux installa anche i pacchetti indicati sotto. |
 
