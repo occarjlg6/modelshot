@@ -563,7 +563,7 @@ fn the_lists_of_the_marketplace_explain_their_entries_too() {
     asked(
         &mut app,
         "Newest first",
-        "Most downloaded",
+        "Most downloaded, all time",
         "Find a shared benchmark",
     );
     app.market.open = Some(entry);

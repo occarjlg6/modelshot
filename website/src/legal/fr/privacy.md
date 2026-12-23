@@ -7,7 +7,7 @@ version: "2026-12-22"
 
 ## Si vous ne faites que lire ou télécharger
 
-Il n’y a ni cookies, ni identifiants, ni mesure d’audience. Votre adresse IP parvient à Cloudflare, qui exploite les serveurs. Pendant une minute, elle sert à limiter le nombre de requêtes et à ne compter qu’une fois un téléchargement répété. Passé cette minute, elle est oubliée. Elle n’est jamais enregistrée dans notre base de données. Chaque benchmark a un nombre de téléchargements qui ne dit rien sur les personnes qui les ont effectués.
+Il n’y a ni cookies, ni identifiants, ni mesure d’audience. Votre adresse IP parvient à Cloudflare, qui exploite les serveurs. Pendant une minute, elle sert à limiter le nombre de requêtes et à ne compter qu’une fois un téléchargement répété. Passé cette minute, elle est oubliée. Elle n’est jamais enregistrée dans notre base de données. Chaque benchmark a un nombre de téléchargements pour chaque jour, qui ne dit rien sur les personnes qui les ont effectués.
 
 ## Si vous vous connectez
 

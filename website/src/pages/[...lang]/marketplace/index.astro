@@ -1,9 +1,10 @@
 ---
 import ListingCard from '../../../components/ListingCard.astro';
 import Icon from '../../../components/Icon.astro';
+import Levels from '../../../components/Levels.astro';
 import Base from '../../../layouts/Base.astro';
-import { fill, guide, language, path, spoken, tag, topicName, use } from '../../../lib/i18n';
-import { market, search } from '../../../lib/market';
+import { fill, guide, language, path, plural, spoken, tag, topicName, use } from '../../../lib/i18n';
+import { common, market, recent, search } from '../../../lib/market';
 export const prerender = false;
 
 const code = language(Astro.params.lang);
@@ -30,7 +31,13 @@ const topic = (name: string) => {
   const next = new URLSearchParams(Object.entries({ q: query.text, language: query.language, sort: query.sort, topic: name === query.tag ? '' : name }).filter(([, v]) => v));
   return next.size ? `${here}?${next}` : here;
 };
-const usable = live ? sorts : (['new', 'title'] as const);
+const number = new Intl.NumberFormat(tag(code));
+// One scale for the whole list, whatever the search finds, so that a bar keeps its height.
+const known = listings.map((l) => recent(l.community)).filter((r) => r !== undefined);
+const scale = known.length ? common(known) : undefined;
+const shown = found.map((l) => recent(l.community)).filter((r) => r !== undefined);
+const usable = sorts.filter((s) => s === 'new' || s === 'title' || (live && (s !== 'lately' || scale)));
+const all = query.sort === 'downloads';
 Astro.response.headers.set('cache-control', 'public, max-age=120');
 ---
 <Base code={code} page="/marketplace/" title={t.title} description={t.description}>
@@ -63,10 +70,24 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
     <div>
       {!live && <p class="notice small">{t.offline}</p>}
       <div class="count">
-        <h2>{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{topicName(code, query.tag)}</span>}</h2>
+        <h2>{plural(code, found.length, t.one, t.many)}{query.tag && <span class="tag">{topicName(code, query.tag)}</span>}</h2>
         {filtered && <a href={here}>{t.clear}</a>}
       </div>
-      {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} />)}</div> : <p class="none">{t.none}</p>}
+      {found.length > 0 && (
+        <div class="legend">
+          <Levels code={code} />
+          {found.some((l) => l.community) && (
+            <ul role="list">
+              <li><Icon name="download" size={15} />{scale && !all ? t.legend.lately : t.legend.total}</li>
+              {scale && all && <li><svg width="16" height="12" aria-hidden="true"><path class="bar" d="M0 7h4v5H0zM6 2h4v10H6zM12 5h4v7h-4z" /></svg>{t.item.lastDays}</li>}
+              {scale && <li><svg width="4" height="12" aria-hidden="true"><path class="bar" d="M0 0h4v12H0z" /></svg>{fill(t.legend.full, { count: number.format(scale) })}</li>}
+              {shown.some((r) => r.peak > scale!) && <li><svg width="4" height="12" aria-hidden="true"><path class="bar" d="M0 0h4v3H0zM0 5h4v7H0z" /></svg>{fill(t.legend.beyond, { count: number.format(scale!) })}</li>}
+              {shown.some((r) => r.before) && <li><svg width="12" height="12" aria-hidden="true"><path class="dots" d="M0 10h2v2H0zM5 10h2v2H5zM10 10h2v2h-2z" /></svg>{t.legend.before}</li>}
+            </ul>
+          )}
+        </div>
+      )}
+      {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} scale={scale} all={all} />)}</div> : <p class="none">{t.none}</p>}
       <section class="share">
         <h2>{t.publish.heading}</h2>
         <p>{t.publish.text}</p>
@@ -79,7 +100,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
 <style>
   .top { padding-block: clamp(40px, 5vw, 64px); border-bottom: 1px solid var(--line); }
   h1 { margin-bottom: 14px; font-size: clamp(2rem, 1.5rem + 2vw, 2.875rem); }
-  form { display: grid; grid-template-columns: minmax(0, 1fr) 210px 200px auto; gap: 12px; align-items: end; margin-top: 30px; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) 190px 272px auto; gap: 12px; align-items: end; margin-top: 30px; }
   label { display: grid; gap: 5px; font-weight: 520; }
   .words { position: relative; }
   .words :global(svg) { position: absolute; left: 14px; bottom: 12px; color: var(--muted); }
@@ -94,9 +115,14 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
   aside a[aria-current] { color: var(--ink); font-weight: 580; border-left-color: var(--accent); box-shadow: inset 1px 0 var(--accent); }
   aside span { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
   .notice { margin-bottom: 24px; }
-  .count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 18px; }
+  .count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 10px; }
   .tag { margin-left: 10px; padding: 3px 9px; border-radius: 6px; background: var(--accent-soft); font-size: 0.875rem; font-weight: 520; letter-spacing: 0; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
+  .legend, .legend ul { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .legend { justify-content: space-between; margin-bottom: 18px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 7px; }
+  .legend .bar { fill: var(--control); }
+  .legend .dots { fill: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; }
   .none { padding: 48px 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius-large); text-align: center; color: var(--soft); }
   .share { margin-top: 48px; padding: 26px 28px; border: 1px solid var(--line-strong); display: grid; gap: 8px; justify-items: start; }
   .share p { color: var(--soft); max-width: 40em; }
@@ -109,7 +135,8 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
   @media (max-width: 460px) {
     form { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 760px) {
+  /* Two cards side by side need the place of the topics. */
+  @media (max-width: 980px) {
     .body { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
     aside { position: static; }
     aside ul { display: flex; gap: 8px; border: 0; overflow-x: auto; margin-inline: calc(-1 * var(--gap)); padding: 2px var(--gap) 8px; scrollbar-width: none; }

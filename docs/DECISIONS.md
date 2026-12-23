@@ -389,3 +389,17 @@ An answer can have cost money, and nobody can ask for the same one again. The sa
 - **Long output is cut and not refused.** The sandbox keeps the first 16 KiB of what a program prints and of what the compiler says. A program that prints more fails its test, because no right answer is that long. A long message of the compiler changes no grade. Before, both left the program without a grade, and the reason named a sandbox that was fine.
 
 A row of the history index is bound to its own summary as well as to its file, which completes [ADR 029](#adr-029--hash-each-source-file-when-listing-history). A damaged score is made again from the snapshot instead of drawing a drop that never happened.
+
+## ADR 060 — Show how a shared benchmark is received without calling it good
+
+The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. A page of npm came with the request, for the kind of information and not for its style.
+
+**Rows and not cards.** Three designs were drawn with the real list and with an imagined one three months later: rows, cards and a list beside a reading pane. Rows won in the app, because numbers in one column can be compared by eye and a card puts them in different places. The website keeps its cards, where a visitor reads one after another. Both show the same numbers with the same rules.
+
+**One scale for the list.** Every small chart with a scale of its own would make 3 downloads look like 3,000. All rows share one scale, which stands above the column. It follows the usual day of the most popular benchmarks, because the first day of a single one would flatten all others. A bar beyond the scale has a gap, and the highest one has its number. The scale never ends below 20, so the first downloads of a benchmark stay small. There is no trend line, no percentage and no arrow, because a few days do not make a trend. The page of a benchmark has a scale of its own with its numbers.
+
+**Three kinds of nothing.** A day before a benchmark was published is a dot, a day without a download is only the line, and a marketplace that does not count days has no chart. The difference is in the shape and not in the color.
+
+**Grey and not green.** Green means a good result in the scores of Modelshot. Downloads only say that somebody took a benchmark, so the bars and the average are grey, and no order is called the best. The tiles of the questions use the green of the brand, because their fill shows the difficulty and not a result, and the stars of a single rating keep the accent color. An average needs at least 5 ratings. Below that a single five would stand above everything else, so those benchmarks come last in the order by rating.
+
+**Only sums.** The server counts downloads by benchmark and day. It keeps no address, account or time for them, and the first count was written from the totals that it already had.

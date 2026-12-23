@@ -97,6 +97,20 @@ pub fn readable(key: &str) -> String {
     words.join(" ")
 }
 
+/// Keys without the first word that all of them share. The skills of a
+/// benchmark about SQL need not say so each time.
+pub fn apart(keys: &[String]) -> Vec<&str> {
+    let first = keys.first().and_then(|key| key.split_once('-'));
+    let short = |word: &str| {
+        let rest = |key| str::strip_prefix(key, word)?.strip_prefix('-');
+        keys.iter().map(|key| rest(key)).collect::<Option<Vec<_>>>()
+    };
+    first
+        .filter(|_| keys.len() > 1)
+        .and_then(|(word, _)| short(word))
+        .unwrap_or_else(|| keys.iter().map(String::as_str).collect())
+}
+
 /// The first line of a question names it in every list.
 pub fn first_line(text: &str) -> &str {
     text.lines()
@@ -132,4 +146,23 @@ pub fn grouped(n: u64) -> String {
         text.push(digit);
     }
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skills_lose_only_a_first_word_that_all_of_them_have() {
+        let short = |keys: &[&str]| {
+            let keys: Vec<_> = keys.iter().map(|key| key.to_string()).collect();
+            apart(&keys).join(" ")
+        };
+        assert_eq!(short(&["sql-join", "sql-left-join"]), "join left-join");
+        assert_eq!(short(&["sql-join", "sqlite-join"]), "sql-join sqlite-join");
+        assert_eq!(short(&["sql-join", "sql"]), "sql-join sql");
+        assert_eq!(short(&["sql-join"]), "sql-join");
+        assert_eq!(short(&["join", "filter"]), "join filter");
+        assert_eq!(short(&[]), "");
+    }
 }

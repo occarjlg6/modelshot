@@ -1,37 +1,85 @@
 ---
-import { average, type Listing } from '../lib/market';
-import { fill, path, spoken, tag, use } from '../lib/i18n';
+import { average, recent, sameName, type Listing } from '../lib/market';
+import { day, fill, lastDays, path, plural, spoken, tag, use } from '../lib/i18n';
+import Bars from './Bars.astro';
 import Icon from './Icon.astro';
 import Plan from './Plan.astro';
-interface Props { code: string; item: Listing; heading?: 'h2' | 'h3' }
-const { code, item, heading: Heading = 'h3' } = Astro.props;
+interface Props {
+  code: string;
+  item: Listing;
+  heading?: 'h2' | 'h3';
+  /** What a bar of full height stands for in every card of the list. Without it there are no bars. */
+  scale?: number;
+  /** Whether the number counts all downloads, because the cards stand in that order. */
+  all?: boolean;
+}
+const { code, item, heading: Heading = 'h3', scale, all } = Astro.props;
 const t = use(code).market;
 const number = new Intl.NumberFormat(tag(code));
-const rating = average(item);
+const tenth = new Intl.NumberFormat(tag(code), { minimumFractionDigits: 1 });
+const community = item.community;
+const rating = average(community);
+const lately = scale ? recent(community) : undefined;
+const added = day(code, item.added);
+const same = sameName(item);
 ---
 <article class="card">
-  <Plan levels={item.levels} questions={item.questions} />
+  <Plan levels={item.levels} questions={item.questions} label={fill(t.item.planLabel, { easy: item.levels[0], medium: item.levels[1], hard: item.levels[2] })}>
+    <p class="size"><b>{plural(code, item.questions, t.question, t.questions)}</b><span>{spoken(code, item.language)}</span></p>
+  </Plan>
   <div class="body">
     <Heading lang={item.language}><a class="plain" href={path(code, `/marketplace/${encodeURIComponent(item.name)}/`)}>{item.title}</a></Heading>
     <p class="summary" lang={item.language}>{item.summary}</p>
-    <p class="facts">
-      <span>{item.questions === 1 ? t.question : fill(t.questions, { count: number.format(item.questions) })}</span>
-      <span>{spoken(code, item.language)}</span>
-      {rating !== undefined && <span class="stars"><Icon name="star" size={14} />{number.format(rating)}<span class="sr">/5</span></span>}
-      {!!item.community?.downloads && <span><Icon name="download" size={14} />{number.format(item.community.downloads)}</span>}
+    <p class="by">
+      <span class="names">{!same && <span>{item.author}</span>}{community && <span class:list={{ account: !same }}>@{community.publisher}</span>}</span>
+      <time datetime={item.added}>{community?.since && community.since !== item.added ? fill(t.updated, { date: added }) : added}</time>
     </p>
   </div>
+  {community && (lately || community.downloads > 0 || community.ratings > 0) && (
+    <div class="counts">
+      <div class="numbers">
+        <p>
+          <Icon name="download" size={16} />
+          {lately || !scale
+            ? <b aria-hidden="true">{number.format(lately && !all ? lately.sum : community.downloads)}</b>
+            : <span aria-hidden="true">{fill(t.total, { count: number.format(community.downloads) })}</span>}
+          {/* The bars say the number of the last 30 days in words, but not the one of all time. */}
+          {(!lately || all) && <span class="sr">{plural(code, community.downloads, t.download1, t.downloads)}</span>}
+        </p>
+        {community.ratings > 0 && (
+          <p class="rating">
+            {rating !== undefined && <><Icon name="star" size={16} /><b aria-hidden="true">{tenth.format(rating)}</b><span aria-hidden="true">({number.format(community.ratings)})</span><span class="sr">{fill(t.item.stars, { count: tenth.format(rating) })},</span></>}
+            <span class:list={{ sr: rating !== undefined }}>{plural(code, community.ratings, t.ratings1, t.ratings)}</span>
+          </p>
+        )}
+      </div>
+      {lately && <Bars code={code} recent={lately} scale={scale!} height={44} label={lastDays(code, lately)} />}
+    </div>
+  )}
 </article>
 
 <style>
-  .card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-large); background: var(--raised); overflow: hidden; transition: border-color 0.12s; }
+  .card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-large); background: var(--raised); overflow: hidden; transition: border-color 0.12s; }
   .card:hover { border-color: var(--muted); }
-  .body { display: flex; flex-direction: column; flex: 1; gap: 8px; padding: 18px 20px 16px; }
+  .size { flex: none; display: grid; font-size: 0.875rem; line-height: 1.5; text-align: right; color: var(--soft); }
+  .size b { font-weight: 580; color: var(--ink); }
+  .body { display: flex; flex-direction: column; flex: 1; padding: 20px; }
   a::after { content: ''; position: absolute; inset: 0; }
   a:focus-visible { outline: none; }
   .card:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  h2, h3 { font-size: 1.0625rem; line-height: 1.3; letter-spacing: -0.012em; }
-  .summary { font-size: 0.9375rem; line-height: 1.5; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; padding-top: 6px; font-size: 0.8125rem; color: var(--muted); }
-  .facts span { display: inline-flex; align-items: center; gap: 4px; }
+  h2, h3 { font-size: 1.125rem; line-height: 1.3; letter-spacing: -0.012em; }
+  .summary { margin-top: 8px; font-size: 0.9375rem; line-height: 1.55; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .by { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: auto; padding-top: 18px; font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+  .names { display: flex; gap: 8px; min-width: 0; max-width: 100%; color: var(--soft); }
+  .names span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The author can be any text. The verified account keeps its place beside it. */
+  .names .account { flex: 0 0 auto; max-width: 70%; color: var(--muted); }
+  /* The downloads stand on the line of the bars and the rating above them. Both
+     lines are as high as the bars, so that every card has the same height here. */
+  .counts { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-inline: 20px; padding-block: 18px 20px; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1; color: var(--muted); }
+  .numbers { flex: none; display: flex; flex-direction: column-reverse; gap: 10px; }
+  .numbers:only-child { flex: 1; flex-flow: wrap; justify-content: space-between; }
+  .numbers p { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .numbers b { font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
+  .rating :global(path) { fill: currentColor; }
 </style>
