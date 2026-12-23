@@ -3,8 +3,10 @@
 
 mod builtin;
 mod code;
+pub mod number;
 mod pack;
 mod repository;
+pub mod short;
 mod stream;
 
 pub use code::{Case, Program, cases, reductions};

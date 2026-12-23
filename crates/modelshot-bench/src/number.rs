@@ -1,0 +1,218 @@
+//! Decimal numbers as people and models write them, without rounding.
+
+/// A number by its value, so 85 and 85.0 are the same. A binary fraction would
+/// also make 9007199254740993 the same as 9007199254740992.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Number {
+    negative: bool,
+    /// Without zeros at either end. Empty for zero.
+    digits: String,
+    /// The power of ten that the last digit counts.
+    power: i64,
+}
+
+/// What stands between groups of three digits, and what before the decimals.
+/// Only the first form is read from any text. In the others the separators
+/// have to be there.
+const FORMS: [(Option<char>, char); 8] = [
+    (None, '.'),
+    (Some(','), '.'),
+    (Some('.'), ','),
+    (Some(' '), '.'),
+    (Some(' '), ','),
+    (Some('\''), '.'),
+    (Some('\''), ','),
+    (None, ','),
+];
+
+fn all_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The digits of a whole number, without what separates its groups of three.
+fn whole(text: &str, group: Option<char>) -> Option<String> {
+    let Some(group) = group else {
+        return (text.is_empty() || all_digits(text)).then(|| text.to_owned());
+    };
+    let mut groups = text.split(group);
+    let first = groups.next()?;
+    let fits = (1..=3).contains(&first.len()) && all_digits(first) && !first.starts_with('0');
+    let mut digits = first.to_owned();
+    for next in groups {
+        if next.len() != 3 || !all_digits(next) {
+            return None;
+        }
+        digits.push_str(next);
+    }
+    (fits && digits.len() > first.len()).then_some(digits)
+}
+
+/// The digits before and after the decimal sign.
+fn parts(text: &str) -> Option<(String, &str)> {
+    FORMS.iter().find_map(|&(group, point)| {
+        let (start, decimals) = match text.rsplit_once(point) {
+            Some((start, decimals)) => (start, decimals),
+            // Without its sign this form is no other than the first one.
+            None if group.is_none() && point == ',' => return None,
+            None => (text, ""),
+        };
+        let digits = whole(start, group)?;
+        let some = !digits.is_empty() || !decimals.is_empty();
+        (some && (decimals.is_empty() || all_digits(decimals))).then_some((digits, decimals))
+    })
+}
+
+/// The power of ten after a number, as in 6.02e23, 6.02 × 10^23 and
+/// 6.02 × 10^{23}, and the number before it.
+fn scaled(text: &str) -> Option<(&str, i64)> {
+    if let Some((number, power)) = text.split_once(['e', 'E']) {
+        return Some((number, power.parse::<i32>().ok()?.into()));
+    }
+    let Some((number, power)) = text.split_once("10^") else {
+        return Some((text, 0));
+    };
+    let number = number.trim_end().strip_suffix(['×', '*', 'x', '·'])?;
+    let inside = power.strip_prefix('{').and_then(|p| p.strip_suffix('}'));
+    let power = inside.unwrap_or(power).parse::<i32>().ok()?;
+    Some((number.trim_end(), power.into()))
+}
+
+impl Number {
+    /// Read a text that is a number and nothing else. A point stands before
+    /// the decimals, and so does a comma, unless it separates groups of three
+    /// digits. 1,234 is then one thousand, and 1.234 is a little more than one.
+    pub fn read(text: &str) -> Option<Self> {
+        let text = text.trim();
+        let (negative, text) = match text.strip_prefix('-') {
+            Some(rest) => (true, rest.trim_start()),
+            None => (false, text.strip_prefix('+').unwrap_or(text)),
+        };
+        let (number, power) = scaled(text)?;
+        let (mut digits, decimals) = parts(number)?;
+        digits.push_str(decimals);
+        let power = power - i64::try_from(decimals.len()).ok()?;
+        let kept = digits.trim_end_matches('0');
+        let zeros = i64::try_from(digits.len() - kept.len()).ok()?;
+        let kept = kept.trim_start_matches('0');
+        Some(match kept.is_empty() {
+            true => Self {
+                negative: false,
+                digits: String::new(),
+                power: 0,
+            },
+            false => Self {
+                negative,
+                digits: kept.to_owned(),
+                power: power + zeros,
+            },
+        })
+    }
+
+    /// Whether a text is one number for some readers and another for the rest,
+    /// as 1,234 is.
+    pub fn ambiguous(text: &str) -> bool {
+        let text = text.trim().trim_start_matches(['-', '+']);
+        let one = text.matches(',').count() == 1;
+        one && whole(text, Some(',')).is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_number_is_the_same_in_every_form() {
+        for (one, other) in [
+            ("85", "85.0"),
+            ("85", "+85"),
+            ("85", "085.00"),
+            ("-7036", "- 7036"),
+            ("0", "-0.00"),
+            ("0.5", ".5"),
+            ("1000", "1e3"),
+            ("1000", "1,000"),
+            ("1000", "1 000"),
+            ("1000", "1'000"),
+            ("1234567.5", "1,234,567.50"),
+            ("1234567.5", "1.234.567,5"),
+            ("1234567", "1.234.567"),
+            ("1234.5", "1 234,5"),
+            ("10.5", "10,5"),
+            ("0.125", "0,125"),
+            ("3.1416", "3,1416"),
+            ("602200000000000000000000", "6.022e23"),
+            ("6.022e23", "6.022 × 10^23"),
+            ("0.00012", "1.2 × 10^{-4}"),
+            ("1e400", "10E399"),
+        ] {
+            let [a, b] = [one, other].map(|text| Number::read(text).expect(text));
+            assert_eq!(a, b, "{one} and {other}");
+        }
+    }
+
+    #[test]
+    fn numbers_with_another_value_differ_however_close_they_are() {
+        for (one, other) in [
+            ("9007199254740992", "9007199254740993"),
+            ("1e400", "2e400"),
+            ("1.0", "1.0000000000000001"),
+            ("85", "-85"),
+            ("85", "850"),
+            ("1.234", "1234"),
+            ("1.234", "1,234"),
+            ("0.1", "0.01"),
+        ] {
+            let [a, b] = [one, other].map(|text| Number::read(text).expect(text));
+            assert_ne!(a, b, "{one} and {other}");
+        }
+    }
+
+    #[test]
+    fn other_text_is_no_number() {
+        for text in [
+            "",
+            "-",
+            ".",
+            ",",
+            "1,2,3",
+            "1, 234",
+            "12,34,567",
+            "1,23,456",
+            "1.2.3",
+            "0,1,234",
+            "85 minutes",
+            "85%",
+            "1/2",
+            "2 3",
+            "inf",
+            "NaN",
+            "0x10",
+            "1e",
+            "1e99999999999",
+            "10^3",
+            "٤٢",
+            "2026-12-23",
+        ] {
+            assert_eq!(Number::read(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_comma_before_three_digits_can_mean_two_numbers() {
+        for text in ["1,234", "-12,500", "999,000"] {
+            assert!(Number::ambiguous(text), "{text}");
+        }
+        for text in [
+            "1234",
+            "1.234",
+            "10,5",
+            "0,125",
+            "1,234,567",
+            "1,234.5",
+            "1, 234",
+        ] {
+            assert!(!Number::ambiguous(text), "{text}");
+        }
+    }
+}

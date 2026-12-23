@@ -1,0 +1,366 @@
+//! Whether two short answers are the same.
+use super::clean::BOX;
+use crate::number::Number;
+use std::collections::BTreeSet;
+
+/// What can stand before the letter of an option, as in "option B" and
+/// "la respuesta es la B".
+const OPTION: [&str; 14] = [
+    "option",
+    "choice",
+    "letter",
+    "opción",
+    "opção",
+    "opzione",
+    "letra",
+    "lettre",
+    "lettera",
+    "buchstabe",
+    "the",
+    "la",
+    "a",
+    "die",
+];
+
+/// What joins one answer to the next, as in "(A) and (C)".
+const JOINS: [&str; 11] = [
+    "and", "or", "y", "o", "e", "et", "ou", "und", "oder", "&", "+",
+];
+
+/// What begins the reason for an answer.
+const REASONS: [&str; 5] = [" because ", " porque ", " parce que ", " weil ", " perché "];
+
+/// Marks that stand around an answer. Those at the end can also belong to a
+/// name, such as __init__.
+const PAIRS: [(&str, &str); 8] = [
+    ("$$", "$$"),
+    ("$", "$"),
+    ("*", "*"),
+    ("\"", "\""),
+    ("'", "'"),
+    ("«", "»"),
+    ("__", "__"),
+    ("_", "_"),
+];
+
+const BRACKETS: [(char, char); 3] = [('(', ')'), ('[', ']'), ('{', '}')];
+
+/// The first sentence of a text. The point of 3.5 ends nothing.
+pub(super) fn sentence(text: &str) -> &str {
+    text.find(". ").map_or(text, |at| &text[..=at])
+}
+
+/// An answer without the reason that follows it.
+fn reasoned(text: &str) -> &str {
+    let ends = REASONS.iter().filter_map(|reason| text.find(reason));
+    ends.min().map_or(text, |at| &text[..at])
+}
+
+/// The first sentence of an answer, without the reason that follows it.
+pub(super) fn short(text: &str) -> &str {
+    sentence(reasoned(text))
+}
+
+/// Whether a word is the label of another option, such as "(C)" or "C:".
+fn labels(word: &str, last: bool) -> bool {
+    let mut signs = word.trim_start_matches(['(', '[']).chars();
+    let Some(label) = signs.next().filter(char::is_ascii_alphanumeric) else {
+        return false;
+    };
+    match signs.next() {
+        Some(')' | ']') => true,
+        Some('.' | ':') => label.is_ascii_uppercase() && signs.next().is_none() && !last,
+        _ => false,
+    }
+}
+
+/// The label of an option and its text, as in "(B) Dolphin", "B. Dolphin" and
+/// "B - Dolphin". Only a letter counts unless `numbered`, because the steps of
+/// an explanation have numbers.
+pub(super) fn option(text: &str, numbered: bool) -> Option<(&str, &str)> {
+    let inside = text.strip_prefix(['(', '[']);
+    let label = inside.unwrap_or(text);
+    let digits = label.len() - label.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let size = match digits {
+        0 if label.starts_with(|c: char| c.is_ascii_alphabetic()) => 1,
+        1 | 2 if numbered => digits,
+        _ => return None,
+    };
+    let (label, rest) = label.split_at(size);
+    let rest = match inside {
+        Some(_) => rest
+            .strip_prefix([')', ']'])?
+            .trim_start_matches([':', '.']),
+        None if rest.starts_with(" - ") || rest.starts_with(" (") => rest,
+        None => rest.strip_prefix([')', ':', '.'])?,
+    };
+    let rest = rest.strip_prefix(' ')?;
+    let name = rest.trim_start_matches("- ").trim();
+    let mut words = name.split(' ').peekable();
+    let first = words.peek()?.to_lowercase();
+    // "A - B" and "A (B)" are two options.
+    let single = name.trim_matches(['(', ')']).len() < 2;
+    let mut several = JOINS.contains(&&*first) || rest.starts_with(['-', '(']) && single;
+    while let Some(word) = words.next() {
+        several |= labels(word, words.peek().is_none());
+    }
+    (!name.is_empty() && !several).then_some((label, name))
+}
+
+/// What a few words such as "option B" and "la letra B" name.
+pub(super) fn chosen(text: &str) -> &str {
+    let mut rest = text;
+    // In "A (B)" the first letter is an option, too.
+    while let Some((word, after)) = rest.split_once(' ')
+        && word != "A"
+        && OPTION.contains(&&*word.to_lowercase())
+    {
+        rest = after.trim_start_matches([' ', '*']);
+    }
+    let letter = rest.trim_start_matches(['(', '[']);
+    let mut signs = letter.chars();
+    let one = signs.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && !signs.next().is_some_and(char::is_alphanumeric);
+    if one { rest } else { text }
+}
+
+/// The value of an equation, as in x = 5. "x = 5 or x = 6" has two.
+fn value(text: &str) -> Option<&str> {
+    let (left, right) = text.rsplit_once('=')?;
+    let compares = left.ends_with(['=', '!', '<', '>', ':']) || right.starts_with(['=', '>']);
+    let mut words = left.split(' ');
+    let several = left.contains([',', ';'])
+        || left.contains('=') && words.any(|word| JOINS.contains(&&*word.to_lowercase()));
+    (!compares && !several).then(|| right.trim())
+}
+
+/// Text without marks for bold and code, which can stand around any part of
+/// it. In 5**2 and 5 ** 2 they are no marks.
+pub(super) fn unmarked(text: &str) -> String {
+    let mut text = text.replace(BOX, "");
+    for mark in ["**", "`"] {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = &*text;
+        while let Some((before, after)) = rest.split_once(mark) {
+            out.push_str(before);
+            let sides = [before.chars().next_back(), after.chars().next()];
+            let within = |is: fn(char) -> bool| sides.iter().all(|side| side.is_some_and(is));
+            if within(char::is_alphanumeric) || within(char::is_whitespace) {
+                out.push_str(mark);
+            }
+            rest = after;
+        }
+        out.push_str(rest);
+        text = out;
+    }
+    text
+}
+
+/// The text without its outermost mark or its last sign.
+fn inner(text: &str, reply: bool) -> Option<&str> {
+    let pairs = if reply { &PAIRS[..] } else { &PAIRS[..6] };
+    let around = pairs.iter().find_map(|(open, close)| {
+        let inside = text.strip_prefix(open)?.strip_suffix(close)?;
+        (!inside.contains(open) && !inside.contains(close)).then_some(inside)
+    });
+    let sign = || {
+        let (at, last) = text.char_indices().next_back()?;
+        let rest = &text[..at];
+        // 5! is a number and "Paris!" is not.
+        let word = rest.chars().rev().take_while(|c| c.is_alphabetic()).count() > 1;
+        let ends = ['.', ',', ';', ':', '?'].contains(&last) || last == '!' && word;
+        ends.then_some(rest)
+    };
+    // A mark can begin before the words that announce the answer, as in
+    // (Answer: 42) and *Answer: 42*.
+    let open = || {
+        let odd = |mark: &str| text.matches(mark).count() % 2 == 1;
+        let marks = ["*", "\"", "'", "__", "_"];
+        let mark = marks.iter().find(|m| text.ends_with(**m) && odd(m));
+        let count = |c: char| text.matches(c).count();
+        let bracket = BRACKETS
+            .iter()
+            .find(|(a, b)| text.ends_with(*b) && count(*b) > count(*a));
+        let long = mark.map(|m| m.len()).or(bracket.map(|_| 1))?;
+        Some(&text[..text.len() - long])
+    };
+    let next = around.or_else(sign).or_else(|| reply.then(open).flatten());
+    next.map(str::trim).filter(|text| !text.is_empty())
+}
+
+/// An answer in every form from the whole text to its core.
+fn forms(text: &str, reply: bool) -> Vec<String> {
+    let mut next = Some(text.trim()).filter(|text| !text.is_empty());
+    let mut found = Vec::new();
+    // Nobody writes this many marks, and a row of dots has thousands.
+    while let Some(text) = next.filter(|_| found.len() < 12) {
+        found.push(text.to_owned());
+        next = inner(text, reply);
+    }
+    found
+}
+
+/// Text to compare, without what never makes an answer another one.
+fn fold(text: &str) -> String {
+    let words: Vec<_> = text.split_whitespace().collect();
+    let signs: Vec<char> = words.join(" ").to_lowercase().chars().collect();
+    let mut out = String::with_capacity(text.len());
+    for (i, &c) in signs.iter().enumerate() {
+        let before = i.checked_sub(1).map_or(' ', |at| signs[at]);
+        let after = signs.get(i + 1).copied().unwrap_or(' ');
+        let spare = match c {
+            // 5'3 and 53 differ, and so do ['1'] and [1].
+            '\'' | '"' => !before.is_ascii_digit() && !after.is_ascii_digit(),
+            ' ' => ",$€£".contains(before) || ",$€£%°".contains(after),
+            _ => false,
+        };
+        if !spare {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A text ready to compare.
+struct Form {
+    text: String,
+    number: Option<Number>,
+    /// Whether the brackets around it were left out.
+    bare: bool,
+}
+
+impl Form {
+    /// A text, and also the one between its brackets.
+    fn all(text: &str) -> impl Iterator<Item = Self> {
+        let inside = BRACKETS.iter().find_map(|&(open, close)| {
+            let inside = text.strip_prefix(open)?.strip_suffix(close)?;
+            Some((inside.trim(), true))
+        });
+        let texts = [Some((text, false)), inside].into_iter().flatten();
+        texts.map(|(text, bare)| Self {
+            text: fold(text),
+            number: Number::read(text),
+            bare,
+        })
+    }
+
+    /// Whether two texts are the same, letter by letter or by their value.
+    /// Only one of them can have brackets that the other one has not.
+    fn is(&self, other: &Self) -> bool {
+        let same = !self.text.is_empty() && self.text == other.text;
+        let equal = self.number.is_some() && self.number == other.number;
+        (same || equal) && !(self.bare && other.bare)
+    }
+}
+
+/// An answer or a reference in every form that counts.
+pub(super) struct Forms {
+    all: Vec<Form>,
+    /// The label and the text of an option, as in "B) Dolphin".
+    option: Option<[Vec<Form>; 2]>,
+}
+
+impl Forms {
+    fn new(mut texts: Vec<String>, option: Option<(&str, &str)>) -> Self {
+        let mut seen = BTreeSet::new();
+        texts.retain(|text| seen.insert(text.clone()));
+        Self {
+            all: texts.iter().flat_map(|text| Form::all(text)).collect(),
+            option: option.map(|(label, name)| [label, name].map(|t| Form::all(t).collect())),
+        }
+    }
+
+    pub(super) fn reference(text: &str) -> Self {
+        let texts = forms(&unmarked(text), false);
+        let core = texts.last().cloned().unwrap_or_default();
+        // "B. Dolphin" could be a name, as "J. Smith" is.
+        let option = option(&core, true).filter(|(label, _)| {
+            let after = core.trim_start_matches(['(', '[']).strip_prefix(label);
+            after.is_some_and(|after| after.starts_with([')', ']']))
+        });
+        let mut forms = Self::new(texts, option);
+        // The output "13 900" of a program is no number.
+        let apart = |w: &[u8]| w[1] == b' ' && w[0].is_ascii_digit() && w[2].is_ascii_digit();
+        if text.as_bytes().windows(3).any(apart) {
+            forms.all.iter_mut().for_each(|form| form.number = None);
+        }
+        forms
+    }
+
+    /// The whole answer, the answer without the reason or the sentences that
+    /// follow it, the label and the text of an option, and the value of an
+    /// equation.
+    pub(super) fn answer(text: &str, announced: bool) -> Self {
+        let mut texts = forms(&unmarked(text), true);
+        let core = texts.last().cloned().unwrap_or_default();
+        let text = chosen(reasoned(&core));
+        let option = option(text, announced);
+        let mut parts = vec![text];
+        if let Some((label, name)) = option {
+            parts.extend([label, name, sentence(name)]);
+        }
+        // The point after a letter or after the number of a step ends nothing.
+        let first = sentence(text);
+        let letter = first.len() == 2 && first.starts_with(|c: char| c.is_ascii_alphabetic());
+        if !letter && (announced || first != "1.") {
+            parts.push(first);
+            parts.extend(value(first));
+        }
+        texts.extend(parts.into_iter().flat_map(|part| forms(part, true)));
+        Self::new(texts, option)
+    }
+
+    /// Whether this answer is the one of the reference.
+    pub(super) fn is(&self, reference: &Self) -> bool {
+        let any = |others: &[Form]| self.all.iter().any(|one| others.iter().any(|o| one.is(o)));
+        any(&reference.all)
+            || reference.option.as_ref().is_some_and(|[label, name]| {
+                // "C) Dolphin" is not the option "B) Dolphin".
+                any(label) || self.option.is_none() && any(name)
+            })
+    }
+}
+
+/// A text as it is compared, from its first letter, digit or minus on.
+fn start(text: &str) -> String {
+    let text = unmarked(text).replace('$', "");
+    fold(text.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '-'))
+}
+
+/// An answer without what surrounds it.
+fn core(answer: &str) -> String {
+    let core = forms(&unmarked(answer), true).pop();
+    core.map(|core| start(&core)).unwrap_or_default()
+}
+
+/// Whether nothing of a word or of a number follows.
+fn ends(rest: &str) -> bool {
+    let mut rest = rest.chars();
+    let next = rest.next().unwrap_or(' ');
+    let decimals = [',', '.'].contains(&next) && rest.next().is_some_and(char::is_numeric);
+    !next.is_alphanumeric() && !decimals
+}
+
+/// Whether a text about the answer repeats the one that was given, as "the
+/// answer is B, which breathes air" does after "Answer: B".
+pub(super) fn repeats(text: &str, answer: &str) -> bool {
+    let core = core(answer);
+    let same = |one: &str, other: &str| Forms::answer(one, true).is(&Forms::reference(other));
+    !core.is_empty() && start(text).strip_prefix(&*core).is_some_and(ends)
+        || same(text, answer)
+        || same(answer, text)
+}
+
+/// Whether a text contains an answer and does not deny it, as "not 42" does.
+pub(super) fn mentions(text: &str, answer: &str) -> bool {
+    let (text, core) = (fold(&unmarked(text)), core(answer));
+    let mut places = text.match_indices(&*core);
+    !core.is_empty()
+        && places.any(|(at, _)| {
+            let before = text[..at].trim_end();
+            let word = before.rsplit(' ').next().unwrap_or_default();
+            let denied = ["not", "no", "nicht", "pas", "non", "não"].contains(&word);
+            let begins = !text[..at].ends_with(char::is_alphanumeric);
+            begins && !denied && ends(&text[at + core.len()..])
+        })
+}
