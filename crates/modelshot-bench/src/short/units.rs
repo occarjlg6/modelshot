@@ -184,7 +184,7 @@ const UNITS: [(&str, &str); 40] = [
 
 /// Units that are less usual. A question that has one beside a usual one, as in
 /// "A 12 V battery lasts 5 hours", seldom asks for it.
-const RARE: [(&str, &str); 43] = [
+const RARE: [(&str, &str); 44] = [
     ("yen", "¥, jpy, yenes, yens, iene, ienes"),
     ("yuan", "¥, cny, rmb, renminbi, yuans, yuanes"),
     (
@@ -290,6 +290,12 @@ const RARE: [(&str, &str); 43] = [
     ("mebibyte", "mebibytes, mib"),
     ("gibibyte", "gibibytes, gib"),
     ("tebibyte", "tebibytes, tib"),
+    (
+        "person",
+        "people, persons, inhabitants, residents, persona, personas, \
+         habitantes, personne, personnes, habitants, personen, menschen, \
+         einwohner, pessoa, pessoas, persone, abitanti",
+    ),
     // A figure without a scale has square units.
     (
         "unit",
@@ -643,16 +649,16 @@ pub(super) fn begins(text: &str) -> bool {
 }
 
 /// A name without its accents, as "kilometros" for "kilómetros".
-fn plain(name: &str) -> Cow<'_, str> {
+pub(super) fn plain(name: &str) -> Cow<'_, str> {
     if name.is_ascii() {
         return name.into();
     }
     let letter = |c: char| match c {
         'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
-        'é' | 'è' | 'ê' => 'e',
-        'í' | 'ì' => 'i',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
         'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-        'ú' | 'ù' | 'ü' => 'u',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
         'ñ' => 'n',
         'ç' => 'c',
         _ => c,
@@ -767,6 +773,8 @@ fn ratio(name: &str, words: &[&str]) -> Option<String> {
         })
     };
     one(name).or_else(|| match name.split_once('/') {
+        // "60 €/an"
+        Some((above, "an")) => two(above, "ans"),
         Some((above, below)) => two(above, below),
         None => per(),
     })
@@ -774,7 +782,11 @@ fn ratio(name: &str, words: &[&str]) -> Option<String> {
 
 /// Whether two units can be the same one, as pound and £ can.
 pub(super) fn alike(one: &str, other: &str) -> bool {
-    if one == other {
+    // "3/4 cup" and "0.75 cups"
+    let plural = |one: &str, other: &str| {
+        one.len() > 3 && one.strip_suffix('s').is_some_and(|one| one == other)
+    };
+    if one == other || plural(one, other) || plural(other, one) {
         return true;
     }
     let (one, other) = match (letter(one), letter(other)) {

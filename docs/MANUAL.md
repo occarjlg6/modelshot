@@ -2045,7 +2045,7 @@ Each question has one of these rules:
 | --- | --- | --- |
 | **Exact text** | 1 | The same characters as the expected answer. An extra space or word loses the point. |
 | **JSON fields** | 1 for the form, 1 per field | Exactly the fields that were asked for, each with the right value. |
-| **Short answer** | 1 | The final answer of the reply is right, as in “The answer is: 42”. Without such words, the answer has to stand alone on the first or the last line. Capitals and the format of a number do not matter. A unit that the question names can be missing, and an option counts by its letter or its text. |
+| **Short answer** | 1 | The final answer of the reply is right, as in “The answer is: 42”. Without such words, the answer has to stand alone on the first or the last line, or in a sentence that repeats the question. Capitals and the format of a number do not matter. A unit that the question names can be missing, and an option counts by its letter or its text. |
 | **Written answer** | 1 per criterion | A person or a judge model says that it passed. |
 | **Rust program** | 31 | The program runs, and each of 30 test cases is right. |
 
@@ -3055,14 +3055,14 @@ Sets how the answer is graded: short answer, exact text, JSON fields or written 
 
 The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the method you chose under [New benchmark](#new-benchmark), and a new question with the method of the one before it. Test your choice with [Test an answer](#test-an-answer).
 
-**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line, or in a sentence with nothing else, as in `So it is 42.` What the reply says after its answer counts too. A new answer, such as `Corrected answer: 43`, takes the place of the earlier one. If the reply only takes its answer back, or gives two and does not say which one is final, nothing counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
+**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line, or in a sentence that says nothing else or only repeats the question, as in `So it is 42.` or `The capital of France is Paris.` What the reply says after its answer counts too. A new answer, such as `Corrected answer: 43`, takes the place of the earlier one. If the reply only takes its answer back, or gives two and does not say which one is final, nothing counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
 
 | Correct answer | Reply | Result |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Right |
 | `Paris` | `Paris` | Right |
 | `Paris` | `**Answer:** Paris` | Right |
-| `Paris` | `The capital is Paris` | No credit, the answer does not stand alone |
+| `Paris` | `Many people would say Paris` | No credit, the answer does not stand alone |
 | `Paris` | `The answer is: Paris, France` | No credit, there is another word |
 | `42` | `$\boxed{42}$` | Right, LaTeX marks an answer like this |
 | `42` | `The answer is: 42 or 43` | No credit, there are two answers |
@@ -3070,14 +3070,17 @@ The points of a question are divided by the points it can have, so every questio
 | `85` | `The answer is: 85.0` | Right, the numbers are equal |
 | `1000` | `The answer is: 1,000` | Right, the separator does not matter |
 | `10.5` | `The answer is: 10,5` | Right, the decimal sign does not matter |
+| `0.25` | `The answer is: 1/4` | Right, the values are equal |
+| `7` | `The answer is: seven` | Right, numbers in words count up to twenty |
 | `08:30` | `The answer is: 8:30` | Right, the first zero does not matter |
-| `08:30` | `The answer is: 8:30 AM` | No credit, the time has another form |
+| `08:30` | `The answer is: 8:30 AM` | Right, it is the same time |
+| `15 March 2024` | `The answer is: March 15, 2024` | Right, it is the same date |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Right, it is the same list |
 | `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
 
-Capital letters, a final dot, bold marks, the signs of LaTeX, the format of a number and `about` before it do not matter. Accents and extra words do, and so does the form of a date or a time: `March 15, 2024` is not `15 March 2024`, and `1:25` is not `85 minutes`. A number in words, such as `forty-two`, is not `42`. Say in your question which form and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
+Capital letters, a final dot, bold marks, the signs of LaTeX, the format of a number and `about` before it do not matter. Numbers count by their value, so `1/4` and `25%` are right for `0.25`. A rounded value is another one, so `0.33` is not right for `1/3`. Numbers in words count up to twenty: `seven` is right for `7`, but `forty-two` is not right for `42`. Dates and times count in any usual form, so `8:30 PM` is right for `20:30`. If your question asks for one, as in `Use the form YYYY-MM-DD.`, only that form counts. `5/4/2024` can be in April or in May, so it has to be written the same way. Accents and extra words do matter, and `1:25` is not `85 minutes`. Say in your question which form and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
 
-For units and options, your question counts too:
+For units, options and whole sentences, your question counts too:
 
 | Question | Correct answer | Reply | Result |
 | --- | --- | --- | --- |
@@ -3089,6 +3092,11 @@ For units and options, your question counts too:
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | No credit, the question asks for minutes |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Right, it is the text of option B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | No credit, A is another option |
+| `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Right, the sentence repeats the question |
+| `Where is the key?` | `kitchen` | `in the kitchen` | Right, small words before the answer do not matter |
+| `What does print("Yes") show?` | `Yes` | `yes` | No credit, capital letters count in the output of a program |
+| `Which version is installed?` | `3.10` | `3.1` | No credit, a version is not a decimal number |
+| `Solve x² − 5x + 6 = 0.` | `2, 3` | `x = 3 or x = 2` | Right, the solutions can be in any order |
 
 So name the unit in your question, as in `How many minutes?` or `Give the price in euros.` If the question leaves the unit open, write it in your answer, because otherwise only the number is checked. Write options as a list, each with its letter or number, such as `A) Shark`.
 

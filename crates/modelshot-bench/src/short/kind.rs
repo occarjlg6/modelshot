@@ -2,6 +2,7 @@
 use super::{
     clean::{BOX, MATH},
     same::{JOINS, chosen, option, repeats, short, unmarked, verdict},
+    when::{dated, when},
     words::{HAVE, LANGUAGES, NO},
 };
 use crate::number::Number;
@@ -100,9 +101,17 @@ pub(super) fn words(text: &str) -> Vec<(Range<usize>, String)> {
                 let word = &text[from..at];
                 // "Les deux" begins with a word.
                 let inside = !found.is_empty() || c != ' ';
+                // "17:00 EST" has a time zone.
+                let zone = ["EST", "IST"].contains(&word)
+                    && text[..from]
+                        .trim_end()
+                        .ends_with(|c: char| c.is_ascii_digit() || c == 'M');
+                // "Tom's son" has no Spanish verb.
+                let child = word == "son" && text[..from].ends_with("'s ");
                 found.push((
                     from..at,
-                    match inside && NAMES.contains(&word) {
+                    match inside && NAMES.contains(&word) || zone {
+                        _ if child => "Son".to_owned(),
                         true => word.to_owned(),
                         false => word.to_lowercase(),
                     },
@@ -145,7 +154,10 @@ pub(super) fn alone(text: &str) -> bool {
     let open = [":", "!", "?", ",", ".."];
     let brief = |part: &str| part.trim().split(' ').count() <= 3;
     let whole = match option(core, true) {
-        Some((label, _)) => !label.starts_with(|c: char| c.is_ascii_digit()),
+        // "15. April" is no step.
+        Some((label, name)) => {
+            !label.starts_with(|c: char| c.is_ascii_digit()) || dated(label, name)
+        }
         None => core.split(',').all(brief) || stressed(text),
     };
     whole && !open.iter().any(|sign| core.ends_with(sign))
@@ -198,9 +210,13 @@ pub(super) fn differs(new: &str, given: &str) -> bool {
     kind == self::kind(given)
         && match kind {
             Kind::Number if numbers(new) && numbers(given) => true,
-            Kind::Number => match (figure(new), figure(given)) {
-                (Some(new), given) => Some(new) != given,
-                _ => shape(new).is_some_and(|new| Some(new) == shape(given)),
+            // "9:15 PM" and "9:25 PM"
+            Kind::Number => match when(new).zip(when(given)) {
+                Some((new, given)) => new.differs(&given),
+                None => match (figure(new), figure(given)) {
+                    (Some(new), given) => Some(new) != given,
+                    _ => shape(new).is_some_and(|new| Some(new) == shape(given)),
+                },
             },
             // "True" says the same as "Yes".
             Kind::Verdict => affirms(new) != affirms(given),

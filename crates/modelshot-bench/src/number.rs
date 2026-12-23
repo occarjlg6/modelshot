@@ -9,6 +9,9 @@ pub struct Number {
     digits: String,
     /// The power of ten that the last digit counts.
     power: i64,
+    /// What all of this is divided by, as 3 in 1/3. Neither 2 nor 5 divides it,
+    /// because decimals say these parts.
+    below: u64,
 }
 
 /// What stands between groups of three digits, and what before the decimals.
@@ -126,18 +129,91 @@ impl Number {
                 negative: false,
                 digits: String::new(),
                 power: 0,
+                below: 1,
             },
             false => Self {
                 negative,
                 digits: kept.to_owned(),
                 power: power + zeros,
+                below: 1,
             },
         })
+    }
+
+    /// The value of a fraction in its lowest terms, as 0.75 for 3/4. 6/8 has
+    /// none here, because it can also be a measure or a score.
+    pub(crate) fn fraction(above: u64, below: u64) -> Option<Self> {
+        let (mut one, mut other) = (above, below);
+        while other > 0 {
+            (one, other) = (other, one % other);
+        }
+        // More digits belong to no usual fraction.
+        const MOST: u64 = 1_000_000_000;
+        if one != 1 || below < 2 || above.max(below) > MOST {
+            return None;
+        }
+        let (mut above, mut below, mut decimals) = (u128::from(above), below, 0);
+        while below.is_multiple_of(2) || below.is_multiple_of(5) {
+            let part = if below.is_multiple_of(10) {
+                10
+            } else if below.is_multiple_of(5) {
+                5
+            } else {
+                2
+            };
+            below /= part;
+            above *= u128::from(10 / part);
+            decimals += 1;
+        }
+        let number = Self::read(&above.to_string())?;
+        Some(Self {
+            power: number.power - decimals,
+            below,
+            ..number
+        })
+    }
+
+    /// The same number with the other sign.
+    pub(crate) fn negated(mut self) -> Self {
+        self.negative = !self.negative && !self.digits.is_empty();
+        self
+    }
+
+    /// Whether no decimals say all of it, as in 1/3.
+    pub(crate) fn endless(&self) -> bool {
+        self.below > 1
+    }
+
+    pub(crate) fn decimals(&self) -> bool {
+        self.power < 0
+    }
+
+    /// Whether the other number is this one with fewer decimals, as 0.17 is for
+    /// 1/6. Its last digit can be rounded up or not.
+    pub(crate) fn rounds_to(&self, other: &Self) -> bool {
+        let value = |number: &Self| {
+            let digits = number.digits.parse::<f64>().unwrap_or(0.0);
+            let power = i32::try_from(number.power).unwrap_or(i32::MAX);
+            digits * 10_f64.powi(power) / number.below as f64
+        };
+        let last = 10_f64.powi(i32::try_from(other.power).unwrap_or(i32::MAX));
+        let apart = (value(self) - value(other)).abs();
+        self.negative == other.negative && other.below == 1 && apart < last * 0.999
+    }
+
+    /// The number times a power of ten, as in 1.5 million.
+    pub(crate) fn scaled(mut self, power: i64) -> Self {
+        // Zero has only one form.
+        self.power += if self.digits.is_empty() { 0 } else { power };
+        self
     }
 
     /// The number times a power of ten, if that is a whole number of a usual
     /// length.
     pub(crate) fn times_ten(&self, power: i64) -> Option<i128> {
+        if self.below > 1 {
+            return None;
+        }
         let zeros = u32::try_from(self.power + power).ok()?;
         let digits = match self.digits.is_empty() {
             true => 0,

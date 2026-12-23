@@ -2045,7 +2045,7 @@ Cada pergunta tem uma destas regras:
 | --- | --- | --- |
 | **Texto exato** | 1 | Os mesmos caracteres da resposta esperada. Um espaço ou uma palavra a mais perde o ponto. |
 | **Campos JSON** | 1 pela forma, 1 por campo | Exatamente os campos pedidos, cada um com o valor certo. |
-| **Resposta curta** | 1 | A resposta final do modelo está certa, como em “The answer is: 42”. Sem palavras assim, a resposta precisa estar sozinha na primeira ou na última linha. Maiúsculas e o formato de um número não importam. A unidade que a pergunta indica pode faltar, e uma opção vale pela letra ou pelo texto. |
+| **Resposta curta** | 1 | A resposta final do modelo está certa, como em “The answer is: 42”. Sem palavras assim, a resposta precisa estar sozinha na primeira ou na última linha, ou em uma frase que repita a pergunta. Maiúsculas e o formato de um número não importam. A unidade que a pergunta indica pode faltar, e uma opção vale pela letra ou pelo texto. |
 | **Texto livre** | 1 por critério | Uma pessoa ou um modelo juiz indica que o critério foi atendido. |
 | **Programa em Rust** | 31 | O programa é executado, e cada um dos 30 casos de teste está certo. |
 
@@ -3055,14 +3055,14 @@ Define como a resposta recebe nota: resposta curta, texto exato, campos JSON ou 
 
 Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas as perguntas têm o mesmo peso. Um novo benchmark começa com o método que você selecionou em [Novo benchmark](#new-benchmark), e uma nova pergunta, com o método da anterior. Teste sua opção com [Testar uma resposta](#test-an-answer).
 
-**Resposta curta** lê a resposta final do modelo. O modelo pode anunciá-la, como em `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. As mesmas palavras em espanhol, francês, alemão, português e italiano também valem, como `Respuesta: 42`. Se o modelo não anunciar nenhuma, a resposta precisa estar sozinha na primeira ou na última linha, ou em uma frase que não diga mais nada, como `So it is 42.` O que o modelo diz depois da resposta também conta. Uma resposta nova, como `Corrected answer: 43`, toma o lugar da anterior. Se o modelo apenas voltar atrás, ou der duas respostas sem dizer qual é a final, nenhuma vale. Uma resposta com uma condição, como em `If you count both days, the answer is 43`, só vale se não houver outra.
+**Resposta curta** lê a resposta final do modelo. O modelo pode anunciá-la, como em `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. As mesmas palavras em espanhol, francês, alemão, português e italiano também valem, como `Respuesta: 42`. Se o modelo não anunciar nenhuma, a resposta precisa estar sozinha na primeira ou na última linha, ou em uma frase que não diga mais nada ou que só repita a pergunta, como `So it is 42.` ou `The capital of France is Paris.` O que o modelo diz depois da resposta também conta. Uma resposta nova, como `Corrected answer: 43`, toma o lugar da anterior. Se o modelo apenas voltar atrás, ou der duas respostas sem dizer qual é a final, nenhuma vale. Uma resposta com uma condição, como em `If you count both days, the answer is 43`, só vale se não houver outra.
 
 | Resposta correta | Resposta do modelo | Resultado |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Certa |
 | `Paris` | `Paris` | Certa |
 | `Paris` | `**Answer:** Paris` | Certa |
-| `Paris` | `The capital is Paris` | Nenhum ponto, a solução não está sozinha |
+| `Paris` | `Many people would say Paris` | Nenhum ponto, a solução não está sozinha |
 | `Paris` | `The answer is: Paris, France` | Nenhum ponto, há outra palavra |
 | `42` | `$\boxed{42}$` | Certa, o LaTeX indica assim uma resposta |
 | `42` | `The answer is: 42 or 43` | Nenhum ponto, há duas respostas |
@@ -3070,14 +3070,17 @@ Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas
 | `85` | `The answer is: 85.0` | Certa, os números são iguais |
 | `1000` | `The answer is: 1,000` | Certa, o separador de milhares não importa |
 | `10.5` | `The answer is: 10,5` | Certa, o sinal decimal não importa |
+| `0.25` | `The answer is: 1/4` | Certa, os valores são iguais |
+| `7` | `The answer is: seven` | Certa, números por extenso valem até vinte |
 | `08:30` | `The answer is: 8:30` | Certa, o primeiro zero não importa |
-| `08:30` | `The answer is: 8:30 AM` | Nenhum ponto, a hora tem outra forma |
+| `08:30` | `The answer is: 8:30 AM` | Certa, é a mesma hora |
+| `15 March 2024` | `The answer is: March 15, 2024` | Certa, é a mesma data |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Certa, é a mesma lista |
 | `Velázquez` | `The answer is: Velazquez` | Nenhum ponto, falta o acento |
 
-Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Acentos e palavras a mais importam, assim como a forma de uma data ou de uma hora: `March 15, 2024` não é `15 March 2024`, e `1:25` não é `85 minutes`. Um número por extenso, como `forty-two`, não é `42`. Indique na sua pergunta que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
+Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Os números são comparados pelo valor, então `1/4` e `25%` estão certos para `0.25`. Um valor arredondado é outro, então `0.33` não está certo para `1/3`. Números por extenso valem até vinte: `seven` está certo para `7`, mas `forty-two` não está certo para `42`. Datas e horas valem em qualquer forma comum, então `8:30 PM` está certa para `20:30`. Se a sua pergunta pedir uma, como em `Use the form YYYY-MM-DD.`, só essa vale. `5/4/2024` pode ser em abril ou em maio, então precisa estar escrita do mesmo jeito. Acentos e palavras a mais importam, e `1:25` não é `85 minutes`. Indique na sua pergunta que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
 
-Com unidades e opções, a sua pergunta também conta:
+Com unidades, opções e frases inteiras, a sua pergunta também conta:
 
 | Pergunta | Resposta correta | Resposta do modelo | Resultado |
 | --- | --- | --- | --- |
@@ -3089,6 +3092,11 @@ Com unidades e opções, a sua pergunta também conta:
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Nenhum ponto, a pergunta pede minutos |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Certa, é o texto da opção B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Nenhum ponto, A é outra opção |
+| `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Certa, a frase repete a pergunta |
+| `Where is the key?` | `kitchen` | `in the kitchen` | Certa, as palavras pequenas antes da resposta não importam |
+| `What does print("Yes") show?` | `Yes` | `yes` | Nenhum ponto, na saída de um programa as maiúsculas contam |
+| `Which version is installed?` | `3.10` | `3.1` | Nenhum ponto, uma versão não é um número decimal |
+| `Solve x² − 5x + 6 = 0.` | `2, 3` | `x = 3 or x = 2` | Certa, as soluções podem estar em qualquer ordem |
 
 Por isso, indique a unidade na sua pergunta, como em `How many minutes?` ou `Give the price in euros.` Se a pergunta deixar a unidade em aberto, escreva-a na sua resposta, porque senão só o número é verificado. Escreva as opções como uma lista, cada uma com a letra ou o número, como `A) Shark`.
 
