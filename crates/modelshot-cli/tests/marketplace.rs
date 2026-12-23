@@ -159,6 +159,15 @@ fn a_description_is_explained_in_words() {
     let list = dir.cli(&["marketplace", "list", "--offline"], true);
     assert!(list.contains("The list comes from https://api.modelshot.dev/v1/ and was read "));
     assert!(list.contains(" days ago, at 2025-12-17 "), "{list}");
+    // This one has no accounts, so there is nothing to sort by.
+    for (sort, told) in [("rating", true), ("downloads", true), ("newest", false)] {
+        let args = ["marketplace", "list", "--offline", "--sort", sort];
+        let output = dir.command(&args).output().unwrap();
+        assert_eq!(output.stdout, list.as_bytes());
+        let notice = String::from_utf8(output.stderr).unwrap();
+        let expected = notice.contains("counts no downloads or ratings, so the newest");
+        assert_eq!(expected, told, "{notice}");
+    }
 }
 
 #[test]

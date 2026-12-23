@@ -608,45 +608,24 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
     let missing = coverage.partial() || earlier.coverage.partial();
     let [before, after] = [earlier.value, value].map(pct);
     // Fresh asks other questions of the same skills, so those are what match.
-    let basis = match (score.track, shared, missing) {
-        (Track::Replay, 0, true) => t!("No question is graded in both runs").into(),
-        (Track::Replay, 0, false) => t!("No question is graded the same way in both runs").into(),
-        (Track::Replay, _, true) if earlier.several => plural!(
-            shared,
-            "{before} → {after} on the 1 attempt graded in both runs",
-            "{before} → {after} on the {n} attempts graded in both runs",
-            before,
-            after
-        ),
-        (Track::Replay, _, false) if earlier.several => plural!(
+    let basis = match (score.track, shared) {
+        (Track::Replay, 0) => t!("No question is graded the same way in both runs").into(),
+        (Track::Replay, _) if earlier.several => plural!(
             shared,
             "{before} → {after} on the 1 attempt graded the same way in both runs",
             "{before} → {after} on the {n} attempts graded the same way in both runs",
             before,
             after
         ),
-        (Track::Replay, _, true) => plural!(
-            shared,
-            "{before} → {after} on the 1 question graded in both runs",
-            "{before} → {after} on the {n} questions graded in both runs",
-            before,
-            after
-        ),
-        (Track::Replay, _, false) => plural!(
+        (Track::Replay, _) => plural!(
             shared,
             "{before} → {after} on the 1 question graded the same way in both runs",
             "{before} → {after} on the {n} questions graded the same way in both runs",
             before,
             after
         ),
-        (Track::Fresh, 0, true) => t!("No skill is graded in both runs").into(),
-        (Track::Fresh, 0, false) => t!("No skill is graded the same way in both runs").into(),
-        (Track::Fresh, _, true) => t!(
-            "{before} → {after} on the skills graded in both runs",
-            before,
-            after
-        ),
-        (Track::Fresh, _, false) => t!(
+        (Track::Fresh, 0) => t!("No skill is graded the same way in both runs").into(),
+        (Track::Fresh, _) => t!(
             "{before} → {after} on the skills graded the same way in both runs",
             before,
             after

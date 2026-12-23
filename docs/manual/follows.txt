@@ -64,8 +64,8 @@ active-schedule b733b673a482cc18
 results be9f6f82b87d4c71
 results-page df53b65bd7b910f8
 compare-two-snapshots d1a2ca500e12aac1
-replay-score 172a66635e28594f
-fresh-score 73780ad9167b36fd
+replay-score db3b255e466b8155
+fresh-score e281a1aff632b2fb
 graded-coverage 0ad7d673062aaaa8
 right-answers-in-the-wrong-format 9025bc60a1e9611e
 interpreting-score-changes 72a853070e62e617
@@ -77,7 +77,7 @@ response-statuses 3f7701a4a46f0b6e
 grading 2ab41ddab8b9f10d
 review-an-answer 03f8f12720a9f0db
 record f3388f209bd76006
-regrade-offline e93a4efc04610e45
+regrade-offline 3d5b7b0bde9649a5
 ai-judge 11375ca90c672077
 scores-by-skill 76002b3052b1fe84
 model-and-configuration 608b3353619fe2c5
@@ -153,7 +153,7 @@ study-design-commands 31b91dc8ee4d9e50
 troubleshooting 80b733098ad4721d
 the-app-does-not-start 984166fcf1253063
 a-run-does-not-start da80bfbfba2cb2fc
-requests-fail 61e47e96b8e35863
+requests-fail ee6d612aad737df6
 a-file-does-not-open 958f6d53e56242d0
 two-snapshots-cannot-be-compared 8b552d11bc534add
 a-benchmark-is-not-accepted 47516b24604d5a09

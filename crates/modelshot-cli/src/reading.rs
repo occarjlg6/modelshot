@@ -4,7 +4,7 @@ pub mod answers;
 use crate::{
     common::{DEFAULT_THRESHOLD, Result, load, study},
     legacy,
-    options::{fraction, method},
+    options::{fraction, method, some},
     render,
 };
 use answers::{Field, Reading, SAME};
@@ -441,7 +441,7 @@ pub struct Find {
     #[arg(long, value_name = "SNAPSHOT")]
     baseline: Option<PathBuf>,
     /// Show at most this many answers
-    #[arg(long, value_name = "NUMBER", default_value_t = 50, value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..))]
+    #[arg(long, value_name = "NUMBER", default_value_t = 50, value_parser = some)]
     limit: usize,
 }
 

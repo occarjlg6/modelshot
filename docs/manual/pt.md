@@ -1743,9 +1743,9 @@ Uma comparação de duas execuções completas mostra também:
 - um símbolo: seta para baixo para menor, seta para cima para maior, sinal de igual para nenhuma mudança
 - a pontuação anterior, como **Antes: 100,0%**, e uma barra de 0 a 100% com uma marca nessa pontuação. A parte perdida aparece em vermelho, e uma parte ganha, em verde.
 
-Se uma das duas execuções tiver lacunas, a própria variação aparece em letras grandes. Abaixo dela ficam a pontuação antes e depois e o número de perguntas em que as duas se baseiam, como **nas 5 perguntas com nota nas duas execuções**. Se cada pergunta foi feita várias vezes, a linha conta as tentativas. Toda resposta com nota em só uma das execuções fica de fora. Se a pontuação de cada execução sozinha for outra, ela aparece em **Todas as respostas com nota:** abaixo. Para a comparação, use o primeiro par.
+Se uma das duas execuções tiver lacunas, a própria variação aparece em letras grandes. Abaixo dela ficam a pontuação antes e depois e o número de perguntas em que as duas se baseiam, como **nas 5 perguntas que receberam nota da mesma forma nas duas execuções**. Se cada pergunta foi feita várias vezes, a linha conta as tentativas. Toda resposta com nota em só uma das execuções fica de fora. Se a pontuação de cada execução sozinha for outra, ela aparece em **Todas as respostas com nota:** abaixo. Para a comparação, use o primeiro par.
 
-Uma resposta que recebeu nota por um método diferente do anterior, por exemplo de uma pessoa em vez da verificação automática, também fica de fora. Se não faltar mais nada, a linha termina com **que receberam nota da mesma forma nas duas execuções**.
+Uma resposta que recebeu nota por um método diferente do anterior, por exemplo de uma pessoa em vez da verificação automática, também fica de fora.
 
 Um benchmark pequeno varia em passos grandes. Com seis perguntas repetidas, uma pergunta perdida equivale a cerca de 17 pontos. Leia [Como interpretar as diferenças de pontuação](#interpreting-score-changes) antes de confiar em uma diferença.
 
@@ -1759,7 +1759,7 @@ As perguntas novas seguem os mesmos padrões das repetidas, com outros números 
 
 Leia as duas pontuações juntas. Se as duas caírem, a queda não se limita às perguntas repetidas. Se só uma cair, a causa pode estar em algumas poucas perguntas, por isso leia primeiro essas respostas.
 
-As perguntas novas de duas execuções normalmente são diferentes, por isso nenhuma resposta tem um par para comparar. A comparação usa então grupos da mesma categoria, habilidade e nível, e dá mais peso aos grupos maiores. Ela deixa de fora um grupo que não tem nenhuma resposta com nota em um dos lados ou que recebeu nota por métodos diferentes. Se houver grupos de fora, aparece **nas habilidades com nota nas duas execuções**. Se não sobrar nenhum, aparece um traço com **Nenhuma habilidade tem nota nas duas execuções**.
+As perguntas novas de duas execuções normalmente são diferentes, por isso nenhuma resposta tem um par para comparar. A comparação usa então grupos da mesma categoria, habilidade e nível, e dá mais peso aos grupos maiores. Ela deixa de fora um grupo que não tem nenhuma resposta com nota em um dos lados ou que recebeu nota por métodos diferentes. Se houver grupos de fora, aparece **nas habilidades que receberam nota da mesma forma nas duas execuções**. Se não sobrar nenhum, aparece um traço com **Nenhuma habilidade recebeu nota da mesma forma nas duas execuções**.
 
 O que esperar:
 
@@ -2120,7 +2120,7 @@ O recálculo não:
 
 Para dar nota a uma resposta que não tem, veja [Status das respostas](#response-statuses) e [Revisar uma resposta](#review-an-answer). O recálculo não pode fornecê-la.
 
-O comando `modelshot regrade` faz o mesmo, mas sempre grava um arquivo novo. Veja [Comandos de notas e revisão](#grading-and-review-commands).
+O comando `modelshot regrade` faz o mesmo. Ele salva um arquivo novo se alguma nota mudou, ou sempre com `--out`. Veja [Comandos de notas e revisão](#grading-and-review-commands).
 
 No terminal, use `modelshot regrade SNAPSHOT`.
 
@@ -4651,7 +4651,7 @@ Se nenhuma resposta tiver chegado inteira, a mensagem começa com **Nenhuma resp
 | **O modelo não respondeu a tempo.** | Aumente o [Tempo limite](#timeout) ou verifique se o servidor não está sobrecarregado. |
 | **As respostas foram truncadas no limite de tokens de saída.** | Aumente o [limite de tokens de saída](#output-token-cap). Um modelo que raciocina antes de responder precisa de mais espaço. |
 | **O provedor informou uma recusa em vez de uma resposta.** | O modelo ou um filtro recusou a pergunta. Outro modelo talvez responda. |
-| **Os dados recebidos não puderam ser lidos como uma resposta.** | Verifique se você escolheu o provedor certo para este servidor. |
+| **Os dados recebidos não puderam ser lidos como uma resposta ou passaram de 32 KiB.** | Verifique se você escolheu o provedor certo para este servidor. Se a resposta era longa demais, diminua o [limite de tokens de saída](#output-token-cap). |
 | **O provedor não confirmou que a resposta estava completa.** | Leia as respostas em **Respostas**. O servidor as encerra de um modo incomum. |
 | **A resposta repetiu uma credencial, por isso foi descartada.** | A resposta continha sua chave. Crie uma nova chave e revogue a antiga. |
 

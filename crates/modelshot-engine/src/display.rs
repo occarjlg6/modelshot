@@ -327,7 +327,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::InvalidResponse => (
             "Invalid response",
-            "The provider's reply could not be read as an answer.",
+            "The provider's reply could not be read as an answer, or it was longer than 32 KiB.",
         ),
     }
 }

@@ -289,7 +289,7 @@ impl Pressed {
                     ui,
                     match report.login.as_deref() {
                         Some(account) => t!("Sent by {account}" as report, account),
-                        None => t!("Sent by someone without an account" as report).into(),
+                        None => t!("Sent without a name" as report).into(),
                     },
                 );
             });

@@ -1743,9 +1743,9 @@ Une comparaison de deux exécutions complètes affiche aussi :
 - un signe : une flèche vers le bas pour une baisse, une flèche vers le haut pour une hausse, un signe égal sans écart
 - le score précédent, par exemple **Avant : 100,0 %**, et une barre de 0 à 100 % avec un repère à ce score. La partie perdue est teintée de rouge, la partie gagnée de vert.
 
-S’il manque des notes dans l’une des deux exécutions, c’est l’écart qui s’affiche en grands caractères. En dessous figurent le score avant et après, et le nombre de questions sur lequel ils reposent, par exemple **sur les 5 questions notées dans les deux exécutions**. Si chaque question a été posée plusieurs fois, la ligne compte les essais. Toute réponse notée dans une seule des deux exécutions est exclue. Si le score de chaque exécution prise seule est différent, **Toutes les réponses notées :** l’indique. Pour la comparaison, fiez-vous aux deux premiers scores.
+S’il manque des notes dans l’une des deux exécutions, c’est l’écart qui s’affiche en grands caractères. En dessous figurent le score avant et après, et le nombre de questions sur lequel ils reposent, par exemple **sur les 5 questions notées de la même façon dans les deux exécutions**. Si chaque question a été posée plusieurs fois, la ligne compte les essais. Toute réponse notée dans une seule des deux exécutions est exclue. Si le score de chaque exécution prise seule est différent, **Toutes les réponses notées :** l’indique. Pour la comparaison, fiez-vous aux deux premiers scores.
 
-Une réponse notée par une autre méthode qu’avant, par exemple par une personne au lieu de la vérification automatique, est exclue de la même façon. Si rien d’autre ne manque, la ligne se termine alors par **notées de la même façon dans les deux exécutions**.
+Une réponse notée par une autre méthode qu’avant, par exemple par une personne au lieu de la vérification automatique, est exclue de la même façon.
 
 Le score d’un petit benchmark varie par grands paliers. Avec six questions répétées, une question perdue représente environ 17 points de pourcentage. Lisez [Interpréter les écarts de score](#interpreting-score-changes) avant de vous fier à une différence.
 
@@ -1759,7 +1759,7 @@ Les questions nouvelles suivent les mêmes modèles de construction que les ques
 
 Lisez les deux scores ensemble. Si les deux sont plus bas, la baisse ne se limite pas aux questions répétées. Si un seul est plus bas, la cause peut se trouver dans quelques questions particulières : lisez d’abord ces réponses.
 
-Les questions nouvelles de deux exécutions sont normalement différentes : leurs réponses ne peuvent pas être appariées. La comparaison porte donc sur des ensembles de questions de même catégorie, de même compétence et de même niveau, et donne plus de poids aux plus grands. Elle exclut un ensemble sans réponse notée d’un côté, ou noté par des méthodes différentes. Si des ensembles sont exclus, la ligne indique **sur les compétences notées dans les deux exécutions**. S’il n’en reste aucun, un tiret s’affiche avec **Aucune compétence n’est notée dans les deux exécutions**.
+Les questions nouvelles de deux exécutions sont normalement différentes : leurs réponses ne peuvent pas être appariées. La comparaison porte donc sur des ensembles de questions de même catégorie, de même compétence et de même niveau, et donne plus de poids aux plus grands. Elle exclut un ensemble sans réponse notée d’un côté, ou noté par des méthodes différentes. Si des ensembles sont exclus, la ligne indique **sur les compétences notées de la même façon dans les deux exécutions**. S’il n’en reste aucun, un tiret s’affiche avec **Aucune compétence n’est notée de la même façon dans les deux exécutions**.
 
 Particularités :
 
@@ -2120,7 +2120,7 @@ Une nouvelle notation ne fait rien de ce qui suit :
 
 Pour noter une réponse qui n’a pas de note, voir [État des réponses](#response-statuses) et [Évaluer une réponse](#review-an-answer). Une nouvelle notation ne peut pas la fournir.
 
-La commande `modelshot regrade` fait la même chose, mais écrit toujours un nouveau fichier. Voir [Commandes de notation et d’évaluation](#grading-and-review-commands).
+La commande `modelshot regrade` fait la même chose. Elle enregistre un nouveau fichier si une note a changé, ou toujours avec `--out`. Voir [Commandes de notation et d’évaluation](#grading-and-review-commands).
 
 Dans le terminal, utilisez `modelshot regrade SNAPSHOT`.
 
@@ -4651,7 +4651,7 @@ Si aucune réponse n’est arrivée en entier, le message commence par **Aucune 
 | **Le modèle n’a pas répondu à temps.** | Augmentez le [délai d’attente](#timeout), ou vérifiez que le serveur n’est pas surchargé. |
 | **Les réponses ont été tronquées à la limite de tokens de sortie.** | Augmentez la [limite de tokens de sortie](#output-token-cap). Un modèle qui raisonne avant de répondre a besoin de plus de place. |
 | **Le fournisseur a signalé un refus au lieu d’une réponse.** | Le modèle ou un filtre a refusé. Un autre modèle répondra peut-être. |
-| **Le contenu reçu n’a pas pu être interprété comme une réponse.** | Vérifiez que vous avez choisi le bon fournisseur pour ce serveur. |
+| **Le contenu reçu n’a pas pu être interprété comme une réponse, ou il dépasse 32 Kio.** | Vérifiez que vous avez choisi le bon fournisseur pour ce serveur. Si la réponse était trop longue, baissez la [limite de sortie](#output-token-cap). |
 | **Le fournisseur n’a pas confirmé que sa réponse était complète.** | Lisez les réponses dans **Réponses**. Le serveur les termine de manière inhabituelle. |
 | **La réponse a été supprimée, car elle répétait une clé.** | La réponse contenait votre clé. Créez une nouvelle clé et révoquez l’ancienne. |
 

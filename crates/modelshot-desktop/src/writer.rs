@@ -691,6 +691,9 @@ impl Writing {
             };
             help::about(ui, Topic::Editor, |ui| list(ui, rows));
         }
+        // A button that was pressed with the keyboard is gone with its question,
+        // so the cursor goes to the way back.
+        let goes_on = remove.is_some() && !ui.input(|i| i.pointer.any_released());
         if let Some(i) = remove {
             self.remove(i);
         } else if let Some(i) = up {
@@ -708,7 +711,11 @@ impl Writing {
                         t!("Removed “{question}”.", question = name)
                     },
                 );
-                undo = quiet(ui, t!("Undo")).about(ui, Topic::Editor).clicked();
+                let back = quiet(ui, t!("Undo")).about(ui, Topic::Editor);
+                if goes_on {
+                    back.request_focus();
+                }
+                undo = back.clicked();
             });
             if undo {
                 self.draft.restore();

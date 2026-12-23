@@ -771,7 +771,6 @@
   "No password store is available on this computer, so the key was not saved.": "Auf diesem Computer ist kein Passwortspeicher verfügbar, deshalb wurde der Schlüssel nicht gespeichert.",
   "No profiles yet": "Noch keine Profile",
   "No question has been sent yet": "Noch wurde keine Frage gesendet",
-  "No question is graded in both runs": "Keine Frage ist in beiden Durchläufen bewertet",
   "No question is graded the same way in both runs": "Keine Frage ist in beiden Durchläufen auf dieselbe Weise bewertet",
   "No question was graded the same way in both runs.": "Keine Frage wurde in beiden Durchläufen auf dieselbe Weise bewertet.",
   "No repeated question kept its score.": "Bei keiner wiederholten Frage ist der Score gleich geblieben.",
@@ -783,7 +782,6 @@
   "No score": "Kein Score",
   "No score without a graded answer": "Kein Score ohne bewertete Antwort",
   "No server responded at {address}. Start it, or change the address in {advanced_settings}.": "Unter {address} hat kein Server geantwortet. Starten Sie den Server oder ändern Sie die Adresse unter „{advanced_settings}“.",
-  "No skill is graded in both runs": "Keine Fähigkeit ist in beiden Durchläufen bewertet",
   "No skill is graded the same way in both runs": "Keine Fähigkeit ist in beiden Durchläufen auf dieselbe Weise bewertet",
   "No snapshot is open": "Kein Snapshot geöffnet",
   "No space left on device (os error {code})": "Auf dem Gerät ist kein Speicherplatz mehr verfügbar (os error {code})",
@@ -1191,8 +1189,8 @@
   "Send it with my GitHub name": "Mit meinem GitHub-Namen senden",
   "Send the report": "Meldung senden",
   "Sending…": "Wird gesendet…",
-  "Sent by someone without an account|report": "Von jemandem ohne Konto gesendet",
   "Sent by {account}|report": "Gesendet von {account}",
+  "Sent without a name|report": "Ohne Namen gesendet",
   "Sep|month": "Sept.",
   "Server address on this computer": "Serveradresse auf diesem Computer",
   "Sets every setting to its default.": "Setzt alle Einstellungen auf den Standard.",
@@ -1437,12 +1435,12 @@
   "The provider returned an error ({code}). Check the settings, because not every model takes all of them.": "Der Anbieter hat einen Fehler gemeldet ({code}). Prüfen Sie die Einstellungen, denn nicht jedes Modell unterstützt alle.",
   "The provider returned an error ({code}). Try again later.": "Der Anbieter hat einen Fehler gemeldet ({code}). Versuchen Sie es später erneut.",
   "The provider returned an error.": "Der Anbieter hat einen Fehler gemeldet.",
-  "The provider's reply could not be read as an answer.": "Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden.",
+  "The provider's reply could not be read as an answer, or it was longer than 32 KiB.": "Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden oder war länger als 32 KiB.",
   "The provider’s rate limit rejected the request.": "Der Anbieter hat die Anfrage wegen seines Ratenlimits abgelehnt.",
   "The provider’s rate limit rejected the request. Wait, or check the quota of the account.": "Der Anbieter hat die Anfrage wegen seines Ratenlimits abgelehnt. Warten Sie oder prüfen Sie das Kontingent des Kontos.",
   "The question, the expected answer, both responses and the reason for each lost point.": "Die Frage, die erwartete Antwort, beide Antworten des Modells und der Grund für jeden verlorenen Punkt.",
   "The reply announces no final answer, and this line is not the expected one.": "Das Modell kennzeichnet keine endgültige Antwort, und diese Zeile entspricht nicht der erwarteten.",
-  "The reply could not be read as an answer. Check the provider and the address.": "Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden. Prüfen Sie Anbieter und Adresse.",
+  "The reply could not be read as an answer, or it was longer than 32 KiB. Check the provider, the address and the output token cap.": "Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden oder war länger als 32 KiB. Prüfen Sie Anbieter, Adresse und „Max. Ausgabe-Token“.",
   "The reply gives more than one final answer.": "Das Modell nennt mehr als eine endgültige Antwort.",
   "The reply gives no final answer.": "Das Modell nennt keine endgültige Antwort.",
   "The reply has to be only the answer, or end with “The answer is: …”.": "Der Antworttext darf nur die Antwort selbst enthalten oder muss mit „The answer is: …“ enden.",
@@ -2161,19 +2159,10 @@
   "{automatic} shows the names while the window has room for them.": "„{automatic}“ zeigt die Namen, solange das Fenster Platz dafür hat.",
   "{before} before, {after} after": "vorher {before}, nachher {after}",
   "{before} to {after}": "von {before} auf {after}",
-  "{before} → {after} on the skills graded in both runs": "{before} → {after} bei den Fähigkeiten, die in beiden Durchläufen bewertet sind",
   "{before} → {after} on the skills graded the same way in both runs": "{before} → {after} bei den Fähigkeiten, die in beiden Durchläufen auf dieselbe Weise bewertet sind",
-  "{before} → {after} on the {n} attempts graded in both runs": {
-    "one": "{before} → {after} bei dem einen Versuch, der in beiden Durchläufen bewertet ist",
-    "other": "{before} → {after} bei den {n} Versuchen, die in beiden Durchläufen bewertet sind"
-  },
   "{before} → {after} on the {n} attempts graded the same way in both runs": {
     "one": "{before} → {after} bei dem einen Versuch, der in beiden Durchläufen auf dieselbe Weise bewertet ist",
     "other": "{before} → {after} bei den {n} Versuchen, die in beiden Durchläufen auf dieselbe Weise bewertet sind"
-  },
-  "{before} → {after} on the {n} questions graded in both runs": {
-    "one": "{before} → {after} bei der einen Frage, die in beiden Durchläufen bewertet ist",
-    "other": "{before} → {after} bei den {n} Fragen, die in beiden Durchläufen bewertet sind"
   },
   "{before} → {after} on the {n} questions graded the same way in both runs": {
     "one": "{before} → {after} bei der einen Frage, die in beiden Durchläufen auf dieselbe Weise bewertet ist",

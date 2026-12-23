@@ -1,9 +1,9 @@
 //! Preparing this computer: the data folder, the defaults, the offline
 //! example, the sandbox and the manual.
 use crate::{
-    common::{Result, escaped, preflight_output, study},
+    common::{Result, escaped, new_pair, preflight_output, study},
     legacy,
-    options::{exact_id, mock_profile, model_id, no_key, preset, provider},
+    options::{count, exact_id, mock_profile, model_id, no_key, preset, provider},
     render,
     wrap::wrapped,
 };
@@ -16,7 +16,7 @@ use modelshot_engine::{
     display::{path as shown, typed_path},
     model_list::askable,
     sandbox as docker,
-    storage::Home,
+    storage::{Home, unwritable},
 };
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -106,7 +106,7 @@ pub struct Config {
     #[arg(long, value_name = "NUMBER")]
     repeats: Option<u8>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     max_output_tokens: Option<u32>,
     /// Whether to add the Rust programs: true or false
     #[arg(long, value_name = "BOOL")]
@@ -228,7 +228,7 @@ pub struct Demo {
     #[arg(long)]
     legacy: bool,
     /// The number that decides the questions
-    #[arg(long, default_value_t = 42, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u64>, default_value_t = 42, value_name = "NUMBER")]
     seed: u64,
     /// New folder for the pair (default: one named by the time, inside modelshot-runs)
     #[arg(long, value_name = "FOLDER")]
@@ -249,11 +249,11 @@ impl Demo {
                 std::process::id()
             ))
         });
-        modelshot_engine::storage::new_private_directory(&dir)?;
-        let first = dir.join("baseline.modelshot");
-        let last = dir.join("latest.modelshot");
-        a.save(&first)?;
-        b.save(&last)?;
+        let [first, last] = new_pair(&dir, |[first, last]| {
+            a.save(first).map_err(|e| unwritable(first, e))?;
+            b.save(last).map_err(|e| unwritable(last, e))?;
+            Ok(())
+        })?;
         let (a, b) = (study(&first)?, study(&last)?);
         writeln!(
             out,

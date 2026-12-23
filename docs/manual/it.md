@@ -1743,9 +1743,9 @@ Un confronto tra due esecuzioni complete mostra anche:
 - un simbolo: una freccia in basso per un punteggio più basso, una freccia in alto per uno più alto, un segno di uguale se è invariato
 - il punteggio precedente, per esempio **Prima: 100,0%**, e una barra da 0 a 100% con un segno in quel punto. La parte persa è colorata di rosso, quella guadagnata di verde.
 
-Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Se ogni domanda è stata posta più volte, la riga conta le prove. Ogni risposta valutata in una sola delle due esecuzioni resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
+Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate allo stesso modo in entrambe le esecuzioni**. Se ogni domanda è stata posta più volte, la riga conta le prove. Ogni risposta valutata in una sola delle due esecuzioni resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
 
-Allo stesso modo resta esclusa una risposta valutata con un metodo diverso da prima, per esempio da una persona invece che dal controllo automatico. Se non manca nient’altro, la riga termina allora con **valutate allo stesso modo in entrambe le esecuzioni**.
+Allo stesso modo resta esclusa una risposta valutata con un metodo diverso da prima, per esempio da una persona invece che dal controllo automatico.
 
 In un benchmark piccolo il punteggio varia a grandi passi. Con sei domande ripetute, una domanda persa vale circa 17 punti. Leggi [Come interpretare le differenze di punteggio](#interpreting-score-changes) prima di fidarti di una differenza.
 
@@ -1759,7 +1759,7 @@ Le domande nuove seguono gli stessi schemi di quelle ripetute, con numeri e paro
 
 Leggi i due punteggi insieme. Se calano entrambi, il calo non è limitato alle domande ripetute. Se ne cala uno solo, la causa può trovarsi in poche domande particolari, quindi leggi prima quelle risposte.
 
-Le domande nuove di due esecuzioni sono di norma diverse, quindi per nessuna risposta ce n’è una corrispondente nell’altro snapshot. Il confronto usa invece gruppi della stessa categoria, abilità e livello, e dà più peso ai gruppi più grandi. Esclude un gruppo senza risposte valutate da una delle due parti, o valutato con metodi diversi. Se alcuni gruppi sono esclusi, compare **sulle abilità valutate in entrambe le esecuzioni**. Se non ne resta nessuno, compare un trattino con **Nessuna abilità è valutata in entrambe le esecuzioni**.
+Le domande nuove di due esecuzioni sono di norma diverse, quindi per nessuna risposta ce n’è una corrispondente nell’altro snapshot. Il confronto usa invece gruppi della stessa categoria, abilità e livello, e dà più peso ai gruppi più grandi. Esclude un gruppo senza risposte valutate da una delle due parti, o valutato con metodi diversi. Se alcuni gruppi sono esclusi, compare **sulle abilità valutate allo stesso modo in entrambe le esecuzioni**. Se non ne resta nessuno, compare un trattino con **Nessuna abilità è valutata allo stesso modo in entrambe le esecuzioni**.
 
 Tieni presente che:
 
@@ -2120,7 +2120,7 @@ La nuova valutazione non serve a:
 
 Se una risposta non ha una valutazione, questa funzione non può fornirla. Vedi [Stati delle risposte](#response-statuses) e [Valuta una risposta](#review-an-answer).
 
-Il comando `modelshot regrade` fa la stessa cosa, ma scrive sempre un nuovo file. Vedi [Comandi per la valutazione](#grading-and-review-commands).
+Il comando `modelshot regrade` fa la stessa cosa. Salva un nuovo file se una valutazione è cambiata, o sempre con `--out`. Vedi [Comandi per la valutazione](#grading-and-review-commands).
 
 Nel terminale, usa `modelshot regrade SNAPSHOT`.
 
@@ -4651,7 +4651,7 @@ Se non è arrivata completa nemmeno una risposta, il messaggio comincia con **No
 | **Il modello non ha risposto in tempo.** | Aumenta il [timeout](#timeout), oppure verifica che il server non sia sovraccarico. |
 | **Le risposte sono state troncate al limite di token di output.** | Aumenta [Max token di output](#output-token-cap). Un modello che ragiona prima di rispondere ha bisogno di più spazio. |
 | **Il provider ha segnalato un rifiuto invece di una risposta.** | Il modello o un filtro ha rifiutato. Un altro modello può rispondere. |
-| **I dati ricevuti non sono leggibili come risposta.** | Verifica di aver scelto il provider giusto per questo server. |
+| **I dati ricevuti non sono leggibili come risposta oppure superano i 32 KiB.** | Verifica di aver scelto il provider giusto per questo server. Se la risposta era troppo lunga, abbassa il valore di [Max token di output](#output-token-cap). |
 | **Il provider non ha confermato che la sua risposta fosse completa.** | Leggi le risposte in **Risposte**. Il server le conclude in un modo insolito. |
 | **La risposta ripeteva una credenziale, quindi è stata scartata.** | La risposta conteneva la tua chiave. Crea una nuova chiave e revoca quella vecchia. |
 

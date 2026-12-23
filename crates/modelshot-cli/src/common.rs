@@ -11,8 +11,9 @@ use modelshot_engine::{
     display::{path as shown, typed_path},
     library::{KINDS, kind},
     load_pack,
-    storage::{Document, Home},
+    storage::{Document, Home, new_private_directory},
 };
+use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
@@ -34,6 +35,24 @@ pub fn load(name: &Path) -> Result<Document> {
         }
         .into()
     })
+}
+
+/// Save the two snapshots of an example in a new folder. When one cannot be
+/// saved, the folder goes away again, so the next try can have its name.
+pub fn new_pair(
+    folder: &Path,
+    save: impl FnOnce([&Path; 2]) -> Result<()>,
+) -> Result<[PathBuf; 2]> {
+    new_private_directory(folder)?;
+    let files = ["baseline.modelshot", "latest.modelshot"].map(|name| folder.join(name));
+    if let Err(e) = save([&files[0], &files[1]]) {
+        for file in &files {
+            let _ = fs::remove_file(file);
+        }
+        let _ = fs::remove_dir(folder);
+        return Err(e);
+    }
+    Ok(files)
 }
 
 /// Why a file is no snapshot to work with, and what helps.
@@ -230,5 +249,27 @@ mod tests {
         assert!(written.contains("ñ \u{1f9ea}"), "{written}");
         let read: serde_json::Value = serde_json::from_str(&written).unwrap();
         assert_eq!(read["sample"], text);
+    }
+
+    #[test]
+    fn an_example_that_cannot_be_saved_leaves_its_name_free() {
+        let name = format!("modelshot-pair-{}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        for full in [true, false] {
+            let saved = new_pair(&folder, |files| {
+                fs::write(files[0], "one")?;
+                if full {
+                    return Err("The disk is full.".into());
+                }
+                fs::write(files[1], "two")?;
+                Ok(())
+            });
+            assert_eq!(saved.is_err(), full);
+            assert_eq!(folder.exists(), !full);
+        }
+        // What is there already stays as it is.
+        assert!(new_pair(&folder, |_| Ok(())).is_err());
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+        fs::remove_dir_all(folder).unwrap();
     }
 }

@@ -754,7 +754,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
                 let reason = REASONS.iter().find(|(key, _)| *key == report.reason);
                 writeln!(
                     out,
-                    "  {}  {} {}  {}{}\n      Published by {} · sent by {}",
+                    "  {}  {} {}  {}{}\n      Published by {} · sent {}",
                     report.id,
                     report.name,
                     report.version,
@@ -771,7 +771,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
                     report
                         .login
                         .as_deref()
-                        .unwrap_or("someone without an account")
+                        .map_or("without a name".into(), |login| format!("by {login}"))
                 )?;
                 below(out, &report.detail)?;
             }

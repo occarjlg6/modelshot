@@ -807,7 +807,7 @@ pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> Strin
             "The provider did not confirm that its answer was complete.".into()
         }
         Status::Cancelled => "It was stopped before the request was sent.".into(),
-        _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
+        _ => "The reply could not be read as an answer, or it was longer than 32 KiB. Check the provider, the address and the output token cap.".into(),
     }
 }
 

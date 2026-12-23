@@ -648,6 +648,44 @@ fn long_identifiers_show_the_part_in_which_they_differ() {
 }
 
 #[test]
+fn a_name_is_told_from_its_neighbors_whatever_else_is_in_the_list() {
+    let ctx = test_context();
+    let cut = |name: &str, others: &[&str], room: f32| {
+        let others: Vec<String> = others.iter().map(|&other| other.into()).collect();
+        let mut shown = String::new();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let font = egui::FontId::proportional(14.);
+            let line = ends_apart(ui, name, &others, font, egui::Color32::BLACK, room);
+            shown = line.text().to_owned();
+        });
+        output.textures_delta.clear();
+        assert!(shown.contains('…'), "{shown}");
+        shown
+    };
+    let long =
+        |middle: &str| format!("sample-laboratory/assistant-{middle}-large-instruct-preview");
+    let names = ["opus-5.6", "haiku-5.5"].map(long);
+    // One that has nothing in common with them does not hide the difference.
+    for more in [&[][..], &["zeta"], &["zeta", "sample"]] {
+        for (name, other, own) in [(0, 1, ["opus", "5.6"]), (1, 0, ["haiku", "5.5"])] {
+            let others = [&[names[other].as_str()], more].concat();
+            for room in [130., 160., 200.] {
+                let shown = cut(&names[name], &others, room);
+                let told = own.iter().any(|word| shown.contains(word));
+                assert!(told, "{shown} {more:?} {room}");
+            }
+        }
+    }
+    // The same model twice starts and ends as it does alone.
+    let alone = cut(&names[0], &[], 160.);
+    assert!(
+        alone.starts_with("samp") && alone.ends_with("view"),
+        "{alone}"
+    );
+    assert_eq!(cut(&names[0], &[&names[0]], 160.), alone);
+}
+
+#[test]
 fn models_that_end_soon_are_still_told_apart() {
     let w = Workspace::new("ending-models");
     let mut app = w.app();

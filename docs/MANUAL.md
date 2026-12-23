@@ -1743,9 +1743,9 @@ In a comparison of two complete runs you also see:
 - a sign: an arrow down for lower, an arrow up for higher, an equals sign for no change
 - the earlier score, such as **Was 100.0%**, and a bar from 0 to 100% with a mark at that score. The part that was lost is tinted red, and a gained part is green.
 
-If one of the two runs has gaps, the change itself stands in large type. Below it you read the score before and after, and on how many questions both rest, such as **on the 5 questions graded in both runs**. If each question was asked several times, the line counts attempts instead. Every answer that only one run has graded is left out. If each run alone has another score, **Every graded answer:** shows it. For the comparison, trust the first pair.
+If one of the two runs has gaps, the change itself stands in large type. Below it you read the score before and after, and on how many questions both rest, such as **on the 5 questions graded the same way in both runs**. If each question was asked several times, the line counts attempts instead. Every answer that only one run has graded is left out. If each run alone has another score, **Every graded answer:** shows it. For the comparison, trust the first pair.
 
-An answer that was graded by another method than before, for example by a person instead of the automatic check, is left out in the same way. If nothing else is missing, the line then ends with **graded the same way in both runs**.
+An answer that was graded by another method than before, for example by a person instead of the automatic check, is left out in the same way.
 
 A small benchmark moves in big steps. With six Replay questions, one lost question is about 17 points. Read [Interpreting score changes](#interpreting-score-changes) before you trust a difference.
 
@@ -1759,7 +1759,7 @@ Fresh questions follow the same patterns as the repeated ones, with other number
 
 Read the two scores together. If both fall, the drop is not limited to the repeated questions. If only one falls, the cause may lie in a few particular questions, so read those answers first.
 
-The Fresh questions of two runs are normally different, so no answer has a partner to compare with. A comparison works with groups of the same category, skill and level instead, and gives larger groups more weight. It leaves out a group that has no graded answer on one side, or that was graded by different methods. If groups are left out, you read **on the skills graded in both runs**. If none is left, a dash stands there with **No skill is graded in both runs**.
+The Fresh questions of two runs are normally different, so no answer has a partner to compare with. A comparison works with groups of the same category, skill and level instead, and gives larger groups more weight. It leaves out a group that has no graded answer on one side, or that was graded by different methods. If groups are left out, you read **on the skills graded the same way in both runs**. If none is left, a dash stands there with **No skill is graded the same way in both runs**.
 
 What to expect:
 
@@ -2120,7 +2120,7 @@ Regrading does not:
 
 To get a grade for an answer that has none, see [Response statuses](#response-statuses) and [Review an answer](#review-an-answer). Regrading cannot supply it.
 
-The command `modelshot regrade` does the same, but always writes a new file. See [Grading and review commands](#grading-and-review-commands).
+The command `modelshot regrade` does the same. It saves a new file if a grade changed, or always with `--out`. See [Grading and review commands](#grading-and-review-commands).
 
 In the terminal, use `modelshot regrade SNAPSHOT`.
 
@@ -4651,7 +4651,7 @@ If not one answer arrived in full, the message starts with **No answer could be 
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
 | **The answers were cut off at the output token cap.** | Raise the [output token cap](#output-token-cap). A model that thinks before it answers needs more room. |
 | **The provider reported a refusal instead of an answer.** | The model or a filter declined. Another model may answer. |
-| **The reply could not be read as an answer.** | Check that you chose the right provider for this server. |
+| **The reply could not be read as an answer, or it was longer than 32 KiB.** | Check that you chose the right provider for this server. If the answer was too long, set a lower [output token cap](#output-token-cap). |
 | **The provider did not confirm that its answer was complete.** | Read the replies in **Answers**. The server ends them in an unusual way. |
 | **The reply repeated a credential, so it was discarded.** | The answer contained your key. Create a new key and revoke the old one. |
 

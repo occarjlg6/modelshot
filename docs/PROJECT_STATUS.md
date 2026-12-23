@@ -253,6 +253,14 @@ Two testers and two readers then checked these corrections. Of 17 findings that 
 - *The keyboard.* An **Enter** that is held down opens a form and does not send it. **Tab** enters the manual at the section that was asked for, and a dialog that opens again at its first control. The form of a saved model has the cursor in its alias, and **Enter** saves it.
 - *What was typed.* A form comes back after **Keep it open**. A report without words does not pass its choices on to the next person who signs in.
 
+**The joined state.** After the join with the corrections of the two outside reviews and with the new marketplace, five testers used the window and the terminal once more with a release build. Their 39 points were the earlier findings, long names, forms, the keyboard, every command, full disks, comparisons with gaps, the marketplace with accounts and download counts, and the first half hour of a new person in English and Spanish. 28 worked, 11 worked in part, and none failed or crashed. With a reader of the corrections they gave 19 findings, 1 medium and 18 low, some of them the same. All are corrected.
+
+- *Names.* A long model name keeps the part that tells it from its neighbor also when an unrelated model is in the list. That was the medium one.
+- *Results.* A comparison with gaps says on how many questions **graded the same way in both runs** it rests, in the window and in the report. An answer over 32 KiB is named as one possible reason for an unreadable reply.
+- *The keyboard.* A form that comes back after **Keep it open** has its cursor, also when a schedule that failed ended the question. **Tab** goes on near a button that its own press has replaced. After a question of the editor was removed, the cursor is on **Undo**. In a newly opened form, Undo no longer brings the words of another entry.
+- *The marketplace.* The dots for the days before a publication are always drawn. A report without a name is called that, because the marketplace does not know whether its author has an account.
+- *The terminal.* Every number can be written as the manual says, such as `0,30` or `1,000`, and `0,200` is never read as 200. An example that cannot be saved on a full disk leaves no empty folder. Sorting by ratings says so when the marketplace has none.
+
 The tests added for these corrections fail without them.
 
 Left as they are: **Week** writes `7d` in every language, although Italian and French also teach their own letter. A tooltip can stay over the manual until the pointer moves. Below the smallest size of the window, which window managers respect, a step of the tour is cut off.
