@@ -311,6 +311,11 @@ impl Show {
                 out,
                 "This file has no checksum of its own. Check the author and the license."
             )?;
+            fact(
+                out,
+                "SHA-256",
+                &format!("{} (calculated)", pack.fingerprint()?),
+            )?;
         }
         match library::same(&saved, pack) {
             Some(kept) => fact(out, "Library", &format!("Saved as {}", shown(&kept.path)))?,

@@ -2117,7 +2117,7 @@ Métadonnées de l’instantané : modèle, date, nombre de requêtes et coût 
 
 **Type** prend l’une de ces valeurs :
 
-- **Référence** : un premier instantané. Ce n’est pas forcément celui que vous avez épinglé.
+- **Première exécution** : un premier instantané, qui n’en répète aucun autre.
 - **Nouveau test** : la répétition d’un instantané précédent.
 - **Évaluation** : au moins une réponse a été jugée, par une personne ou par un juge IA.
 - **Nouvelle notation** : les réponses enregistrées ont été renotées.
@@ -3761,7 +3761,7 @@ Modelshot recherche aussi les clés qu’il connaît dans vos textes et vos fich
 - Un rapport qui contient une clé n’est pas enregistré, que vous ayez saisi cette clé, que Modelshot la conserve ou qu’elle se trouve dans une [variable d’environnement](#api-key).
 - Un instantané qui contient la clé d’une variable d’environnement n’est pas ouvert. Une clé que vous avez saisie ou que Modelshot conserve n’y est pas recherchée.
 
-Cette recherche ne trouve qu’une clé complète d’au moins 8 caractères, pas une partie de clé ni une forme modifiée. Ne saisissez donc jamais une clé dans une question, un identifiant de modèle, un prompt système ou une commande. Si d’autres personnes ont pu voir une clé, révoquez-la sur le site web du fournisseur.
+Cette recherche ne trouve qu’une clé complète d’au moins 8 caractères, pas une partie de clé ni une forme modifiée. Une clé conservée n’est pas détectée tant que le trousseau de mots de passe est verrouillé. Ne saisissez donc jamais une clé dans une question, un identifiant de modèle, un prompt système ou une commande. Si d’autres personnes ont pu voir une clé, révoquez-la sur le site web du fournisseur.
 
 Avant de supprimer Modelshot d’un ordinateur, décochez **Enregistrer cette clé de manière sécurisée dans …** pour chaque fournisseur. Sinon, les [clés enregistrées](#remember-a-key) restent dans le trousseau de mots de passe.
 
@@ -3840,7 +3840,7 @@ Les mots en majuscules représentent des valeurs à remplacer. Écrivez les déc
 
 **Application et terminal**
 
-Le terminal permet de faire tout ce que permet la fenêtre. La plupart des sections de ce guide contiennent une ligne qui commence par « Dans le terminal » et nomme la commande. Les instantanés, les benchmarks, les valeurs par défaut, les modèles enregistrés, les profils de paramètres, les clés conservées et la référence épinglée sont communs : un changement fait d’un côté apparaît de l’autre.
+Le terminal permet de faire tout ce que permet la fenêtre. La plupart des sections de ce guide contiennent une ligne qui commence par « Dans le terminal » et nomme la commande. Les instantanés, les benchmarks, les valeurs par défaut, les modèles enregistrés, les profils de paramètres, les clés conservées et la référence épinglée sont communs : un changement fait d’un côté apparaît de l’autre. Une fenêtre déjà ouverte ne reprend les valeurs par défaut et les clés conservées qu’au démarrage suivant.
 
 **Autorisation et clés**
 
@@ -4580,7 +4580,7 @@ Si l’application provient d’un paquet, ouvrez le terminal dans son dossier. 
 | **Missing Linux keyboard libraries.** | Installez les paquets ci-dessous. |
 | **MODELSHOT_HOME must be an absolute path** | La variable contient un chemin court comme `work`. Écrivez-le en entier, comme `/home/ana/work`, ou supprimez la variable. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | Le système n’indique pas de dossier personnel. Définissez la variable. Voir [Dossier de données](#data-folder). |
-| **local storage error** | Le dossier de données ne peut pas être créé ou lu. Le reste de la ligne en donne la raison, comme une autorisation manquante ou un disque plein. |
+| **cannot save a file in the folder** | Le dossier de données ne peut pas être créé ou lu. Le reste de la ligne en donne la raison, comme une autorisation manquante ou un disque plein. |
 | **Failed to open connection to X server** | La variable `DISPLAY` désigne un écran qui ne répond pas. Démarrez l’application depuis un terminal de votre bureau. |
 | Un autre texte avec **winit** ou **glutin** | Le pilote graphique ou la session de bureau a un problème. Mettez le pilote à jour. Sous Linux, installez aussi les paquets ci-dessous. |
 

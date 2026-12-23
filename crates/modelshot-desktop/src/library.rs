@@ -679,6 +679,10 @@ impl App {
                     Tone::Warn,
                     t!("This file has no checksum of its own. Check the author and the license."),
                 );
+                selectable(ui, |ui| {
+                    let checksum = format!("{} · {fingerprint}", t!("Calculated SHA-256"));
+                    ui.label(mono(checksum, c.ink));
+                });
             }
             let copy = (t!("Share a copy"), Topic::ExportPack);
             disclosure(ui, "pack-share", copy, |ui| {

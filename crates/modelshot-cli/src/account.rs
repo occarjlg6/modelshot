@@ -9,6 +9,7 @@ use modelshot_engine::{
     account::{DEVICE_PAGE, Decision, Given, Opinions, Profile, REASONS, Service, Session, State},
     catalog,
     display::{counted, typed},
+    keys,
     storage::{Home, utc},
 };
 use std::convert::Infallible;
@@ -537,6 +538,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
         } => {
             let (listing, _) = catalog::open(&file)?;
             modelshot_engine::ensure_private(&listing)?;
+            keys::none_saved_in(&listing)?;
             let remarks = listing.remarks();
             if let Some(remark) = remarks.iter().find(|r| r.secret) {
                 return Err(format!("{remark}. Remove it before you publish").into());

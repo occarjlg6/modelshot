@@ -176,6 +176,7 @@
   "By chance alone, a split at least this uneven appears all of the time ({p_value}).": "Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta sempre ({p_value}).",
   "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).": "Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta meno dello {share} delle volte ({p_value}).",
   "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).": "Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta con questa frequenza: {share} ({p_value}).",
+  "Calculated SHA-256": "SHA-256 calcolato",
   "Calendar|topic": "Calendario",
   "Cancel": "Annulla",
   "Cancelled": "Annullata",

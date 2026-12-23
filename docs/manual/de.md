@@ -2117,7 +2117,7 @@ Unter **Kosten** steht **Genaue Kosten nicht verfügbar**, wenn ein Cloud-Anbiet
 
 **Art** ist eine der folgenden:
 
-- **Vergleichsbasis**: ein erster Snapshot. Er muss nicht der sein, den Sie als Vergleichsbasis festgelegt haben.
+- **Erster Durchlauf**: ein erster Snapshot, keine Wiederholung eines früheren.
 - **Erneuter Test**: eine Wiederholung eines früheren Snapshots.
 - **Beurteilung**: Mindestens eine Antwort wurde beurteilt, von einer Person oder einem Judge-Modell.
 - **Neubewertung**: Die gespeicherten Antworten wurden noch einmal bewertet.
@@ -3761,7 +3761,7 @@ Modelshot sucht auch in Ihren Texten und Dateien nach den Schlüsseln, die es ke
 - Ein Bericht, der einen Schlüssel enthält, wird nicht gespeichert, egal ob Sie den Schlüssel eingegeben haben, ob er gespeichert ist oder ob eine [Umgebungsvariable](#api-key) ihn enthält.
 - Ein Snapshot, der den Schlüssel einer Umgebungsvariablen enthält, wird nicht geöffnet. Nach einem eingegebenen oder gespeicherten Schlüssel wird dort nicht gesucht.
 
-Gefunden wird nur ein vollständiger Schlüssel mit mindestens 8 Zeichen, nicht ein Teil davon oder eine veränderte Form. Geben Sie einen Schlüssel also nie in eine Frage, eine Modell-ID, einen System-Prompt oder einen Befehl ein. Wenn andere einen Schlüssel gesehen haben könnten, widerrufen Sie ihn auf der Website des Anbieters.
+Gefunden wird nur ein vollständiger Schlüssel mit mindestens 8 Zeichen, nicht ein Teil davon oder eine veränderte Form. Ein gespeicherter Schlüssel wird nicht gefunden, solange der Passwortspeicher gesperrt ist. Geben Sie einen Schlüssel also nie in eine Frage, eine Modell-ID, einen System-Prompt oder einen Befehl ein. Wenn andere einen Schlüssel gesehen haben könnten, widerrufen Sie ihn auf der Website des Anbieters.
 
 Bevor Sie Modelshot von einem Computer entfernen, entfernen Sie bei jedem Anbieter das Häkchen bei **Diesen Schlüssel sicher in … speichern**. Sonst bleiben die [gespeicherten Schlüssel](#remember-a-key) im Passwortspeicher.
 
@@ -3840,7 +3840,7 @@ Wörter in Großbuchstaben sind Platzhalter für Werte. Schreiben Sie Dezimalzah
 
 **Die App und das Terminal**
 
-Alles, was im Fenster geht, geht auch hier. Die meisten Abschnitte dieses Handbuchs haben eine Zeile, die mit „Im Terminal“ beginnt und den Befehl nennt. Snapshots, Benchmarks, Standardwerte, gespeicherte Modelle, Einstellungsprofile, gespeicherte Schlüssel und die festgelegte Vergleichsbasis werden gemeinsam verwendet. Eine Änderung an einer Stelle erscheint also auch an der anderen.
+Alles, was im Fenster geht, geht auch hier. Die meisten Abschnitte dieses Handbuchs haben eine Zeile, die mit „Im Terminal“ beginnt und den Befehl nennt. Snapshots, Benchmarks, Standardwerte, gespeicherte Modelle, Einstellungsprofile, gespeicherte Schlüssel und die festgelegte Vergleichsbasis werden gemeinsam verwendet. Eine Änderung an einer Stelle erscheint also auch an der anderen. Ein offenes Fenster übernimmt Standardwerte und gespeicherte Schlüssel erst beim nächsten Start.
 
 **Erlaubnis und Schlüssel**
 
@@ -4580,7 +4580,7 @@ Haben Sie die App als Paket erhalten, öffnen Sie das Terminal in ihrem Ordner. 
 | **Missing Linux keyboard libraries.** | Installieren Sie die Pakete unten. |
 | **MODELSHOT_HOME must be an absolute path** | Die Variable enthält einen kurzen Pfad wie `work`. Schreiben Sie ihn vollständig, etwa `/home/ana/work`, oder entfernen Sie die Variable. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | Das System meldet keinen persönlichen Ordner. Setzen Sie die Variable. Siehe [Datenordner](#data-folder). |
-| **local storage error** | Der Datenordner kann nicht erstellt oder gelesen werden. Der Rest der Zeile nennt den Grund, etwa eine fehlende Berechtigung oder einen vollen Datenträger. |
+| **cannot save a file in the folder** | Der Datenordner kann nicht erstellt oder gelesen werden. Der Rest der Zeile nennt den Grund, etwa eine fehlende Berechtigung oder einen vollen Datenträger. |
 | **Failed to open connection to X server** | Die Variable `DISPLAY` nennt einen Bildschirm, der nicht antwortet. Starten Sie die App in einem Terminal auf Ihrem Desktop. |
 | Einen anderen Text mit **winit** oder **glutin** | Der Grafiktreiber oder die Desktop-Sitzung hat ein Problem. Aktualisieren Sie den Treiber. Unter Linux installieren Sie auch die Pakete unten. |
 

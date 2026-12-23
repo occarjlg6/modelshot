@@ -683,6 +683,33 @@ mod tests {
         (text, error)
     }
 
+    #[test]
+    fn a_saved_key_is_found_in_what_a_run_or_a_file_would_hold() {
+        let folder = Folder::new("inside");
+        let (home, mut store) = (&folder.0, Fake::default());
+        let text = format!("Is {KEY} a key?");
+        let found = |store: &Fake| match keys::none_kept_in(home, store, &[&text]) {
+            Err(e) => {
+                let told = e.to_string();
+                assert!(told.contains("your password store") && !told.contains(KEY));
+                true
+            }
+            Ok(()) => false,
+        };
+        // Nobody asks a store that keeps no key of Modelshot.
+        store.keep(PROVIDER, KEY).unwrap();
+        assert!(!found(&store));
+        home.note_key(PROVIDER, true).unwrap();
+        assert!(found(&store));
+        assert!(keys::none_kept_in(home, &store, &"another text").is_ok());
+        // Nor is anybody asked for a password.
+        *store.locked.lock().unwrap() = true;
+        assert!(!found(&store) && *store.locked.lock().unwrap());
+        store.refuses = Some(Refusal::Missing);
+        assert!(!found(&store));
+        assert_eq!(home.kept_keys(), [PROVIDER]);
+    }
+
     const PROVIDER: Provider = Provider::Openrouter;
     const KEY: &str = "sk-or-synthetic-for-tests";
 

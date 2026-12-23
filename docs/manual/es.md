@@ -2117,7 +2117,7 @@ Metadatos de la instantánea: modelo, fecha, número de solicitudes y coste cono
 
 **Tipo** es uno de estos:
 
-- **Referencia**: una primera instantánea. No tiene por qué ser la que has fijado.
+- **Primera ejecución**: una primera instantánea, que no repite ninguna anterior.
 - **Comprobación**: una repetición de una instantánea anterior.
 - **Evaluación**: una persona o un modelo juez ha evaluado al menos una respuesta.
 - **Nueva calificación**: las respuestas guardadas se han vuelto a calificar.
@@ -3162,7 +3162,7 @@ Nadie comprueba el nivel. Una pregunta de nivel 3 vale lo mismo que una de nivel
 
 No suele hacer falta cambiar un ID. Una pregunta conserva su ID cuando editas el benchmark. Si quitas una pregunta, una versión posterior puede asignar su ID a otra. La lista de respuestas muestra la primera línea de una pregunta, no su ID.
 
-El tema, la habilidad y el ID pueden tener hasta 64 caracteres: letras de la A a la Z, cifras, guiones, guiones bajos y puntos. Puedes escribir cualquier texto. Si hay que adaptar una etiqueta, debajo del campo se muestra cómo quedará, por ejemplo **Guardado como Historia-de-Espana.**
+El tema, la habilidad y el ID pueden tener hasta 64 caracteres: letras de la A a la Z, cifras, guiones, guiones bajos y puntos. Puedes escribir cualquier texto. Si hay que adaptar una etiqueta, debajo del campo se muestra cómo quedará, por ejemplo **Se guarda como Historia-de-Espana.**
 
 En la terminal, la hoja tiene los campos `topic`, `skill`, `level` e `id`.
 
@@ -3761,7 +3761,7 @@ Modelshot también busca en tus textos y archivos las claves que tiene disponibl
 - Un informe que contiene una clave no se guarda, tanto si la has escrito tú como si la ha guardado Modelshot o está en una [variable de entorno](#api-key).
 - Una instantánea que contiene la clave de una variable de entorno no se abre. En las instantáneas no se busca una clave que hayas escrito ni una que haya guardado Modelshot.
 
-Solo se detecta una clave completa de al menos 8 caracteres, no una parte de ella ni una forma modificada. Por eso, nunca escribas una clave en una pregunta, un identificador de modelo, un prompt del sistema ni un comando. Si otras personas pueden haber visto una clave, revócala en el sitio web del proveedor.
+Solo se detecta una clave completa de al menos 8 caracteres, no una parte de ella ni una forma modificada. Una clave guardada no se detecta mientras el almacén de contraseñas está bloqueado. Por eso, nunca escribas una clave en una pregunta, un identificador de modelo, un prompt del sistema ni un comando. Si otras personas pueden haber visto una clave, revócala en el sitio web del proveedor.
 
 Antes de quitar Modelshot de un ordenador, desmarca **Guardar esta clave de forma segura en …** en cada proveedor. De lo contrario, el almacén de contraseñas conserva las [claves guardadas](#remember-a-key).
 
@@ -3840,7 +3840,7 @@ Las palabras en mayúsculas representan valores. Escribe los decimales como `0.7
 
 **La aplicación y la terminal**
 
-Todo lo que puedes hacer en la ventana también puedes hacerlo aquí. La mayoría de las secciones de este manual tienen una línea que empieza por «En la terminal» e indica el comando. Las instantáneas, los benchmarks, los valores predeterminados, los modelos guardados, los perfiles de ajustes, las claves guardadas y la referencia fijada son compartidos, así que un cambio en un lado aparece en el otro.
+Todo lo que puedes hacer en la ventana también puedes hacerlo aquí. La mayoría de las secciones de este manual tienen una línea que empieza por «En la terminal» e indica el comando. Las instantáneas, los benchmarks, los valores predeterminados, los modelos guardados, los perfiles de ajustes, las claves guardadas y la referencia fijada son compartidos, así que un cambio en un lado aparece en el otro. Una ventana abierta no recoge los valores predeterminados ni las claves guardadas hasta que la vuelves a abrir.
 
 **Permisos y claves**
 
@@ -4580,7 +4580,7 @@ Si tienes la aplicación como paquete, abre la terminal en su carpeta. En Linux 
 | **Missing Linux keyboard libraries.** | Instala los paquetes indicados más abajo. |
 | **MODELSHOT_HOME must be an absolute path** | La variable contiene una ruta corta como `work`. Escríbela completa, como `/home/ana/work`, o elimina la variable. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | El sistema no indica ninguna carpeta personal. Define la variable. Consulta [Carpeta de datos](#data-folder). |
-| **local storage error** | No se puede crear o leer la carpeta de datos. El resto de la línea indica el motivo, como un permiso que falta o un disco lleno. |
+| **cannot save a file in the folder** | No se puede crear o leer la carpeta de datos. El resto de la línea indica el motivo, como un permiso que falta o un disco lleno. |
 | **Failed to open connection to X server** | La variable `DISPLAY` indica una pantalla que no responde. Inicia la aplicación desde una terminal de tu escritorio. |
 | Otro texto con **winit** o **glutin** | Hay un problema con el controlador gráfico o con la sesión de escritorio. Actualiza el controlador. En Linux, instala también los paquetes indicados más abajo. |
 

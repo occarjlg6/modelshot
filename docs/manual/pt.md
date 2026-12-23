@@ -1393,7 +1393,7 @@ Cada [reenvio](#retries) conta como uma solicitação, por isso uma execução t
 
 Um novo teste e um agendamento começam com o número do snapshot que repetem. Por isso, esvazie o campo depois de um teste. Um [perfil de configurações](#settings-profiles) também pode conter o número. Uma mudança na página de revisão retira sua autorização.
 
-Um valor inválido mostra **O máximo de solicitações precisa ser um número inteiro positivo.** ou **O máximo de solicitações precisa ser pelo menos 1.**
+Um valor inválido mostra **O máximo de solicitações precisa ser um número inteiro positivo.** ou **O limite de solicitações precisa ser pelo menos 1.**
 
 | Padrão | Permitido | Salvo por Salvar como padrão | Registrado no snapshot |
 | --- | --- | --- | --- |
@@ -2117,7 +2117,7 @@ Metadados do snapshot: modelo, data, número de solicitações e custo conhecido
 
 **Tipo** é uma destas opções:
 
-- **Referência**: um primeiro snapshot. Não precisa ser o que você fixou.
+- **Primeira execução**: um primeiro snapshot, que não repete nenhum anterior.
 - **Novo teste**: a repetição de um snapshot anterior.
 - **Revisão humana**: pelo menos uma resposta foi revisada, por uma pessoa ou por um modelo juiz.
 - **Recálculo de notas**: as respostas salvas receberam nota de novo.
@@ -3124,7 +3124,7 @@ O campo existe em toda pergunta que o próprio Modelshot verifica. Ele não apar
 | **Nenhum ponto. A resposta final é diferente.** | O Modelshot leu uma resposta que não é a sua. Procure uma palavra a mais ou um acento que falta. |
 | **Nenhum ponto. Só a unidade é diferente.** e o que fazer | O número é o seu, mas só uma das duas respostas tem unidade. Indique a unidade na sua pergunta. |
 | **Nenhum ponto. O modelo dá mais de uma resposta final.** | O modelo se corrige, como em `42. Actually, 41.`, e o Modelshot não consegue saber qual resposta conta. |
-| **Nenhum ponto. A mensagem precisa conter só a resposta ou terminar com “The answer is: …”.** | A resposta é uma frase, e o Modelshot não consegue saber qual parte é a solução. |
+| **Nenhum ponto. A resposta do modelo precisa conter só a solução ou terminar com “The answer is: …”.** | A resposta é uma frase, e o Modelshot não consegue saber qual parte é a solução. |
 | **Nenhum ponto. O texto é diferente, considerando também espaços e sinais.** | Com **Texto exato**, cada caractere conta. |
 | **Nenhum ponto. A resposta precisa ser um único objeto JSON com exatamente estes campos.** | Com **Campos JSON**, há outro texto, ou um campo falta ou sobra. |
 | **Pontos: 2 de 3. total deveria ser 135.** | Com **Campos JSON**, este valor é diferente. Os outros ganham os pontos deles. |
@@ -3162,7 +3162,7 @@ Ninguém verifica o nível. Uma pergunta do nível 3 vale o mesmo que uma do ní
 
 Você raramente precisa mudar um ID. Uma pergunta mantém o ID quando você edita o benchmark. Se você remover uma pergunta, uma versão posterior pode dar o ID dela a outra. A lista de respostas mostra a primeira linha de uma pergunta, e não o ID.
 
-O assunto, a habilidade e o ID podem ter até 64 letras de A a Z, dígitos, hifens, sublinhados e pontos. Você pode digitar qualquer texto. Se um rótulo precisar ser escrito de outra forma, ela aparece abaixo do campo, por exemplo **Salvo como Historia-de-Espana.**
+O assunto, a habilidade e o ID podem ter até 64 letras de A a Z, dígitos, hifens, sublinhados e pontos. Você pode digitar qualquer texto. Se um rótulo precisar ser escrito de outra forma, ela aparece abaixo do campo, por exemplo **Nome salvo: Historia-de-Espana.**
 
 No terminal, a folha tem os campos `topic`, `skill`, `level` e `id`.
 
@@ -3761,7 +3761,7 @@ O Modelshot também procura nos seus textos e arquivos as chaves que conhece:
 - Um relatório que contém uma chave não é salvo, tanto se você digitou a chave quanto se o Modelshot a guarda ou se uma [variável de ambiente](#api-key) a contém.
 - Um snapshot que contém a chave de uma variável de ambiente não é aberto. Uma chave que você digitou ou que o Modelshot guarda não é procurada ali.
 
-Isso só encontra uma chave completa de pelo menos 8 caracteres, e não uma parte dela nem uma forma alterada. Por isso, nunca digite uma chave em uma pergunta, em um identificador de modelo, em um prompt do sistema ou em um comando. Se outras pessoas podem ter visto uma chave, revogue-a no site do provedor.
+Isso só encontra uma chave completa de pelo menos 8 caracteres, e não uma parte dela nem uma forma alterada. Uma chave salva não é encontrada enquanto o cofre de senhas está bloqueado. Por isso, nunca digite uma chave em uma pergunta, em um identificador de modelo, em um prompt do sistema ou em um comando. Se outras pessoas podem ter visto uma chave, revogue-a no site do provedor.
 
 Antes de remover o Modelshot de um computador, desmarque **Salvar esta chave com segurança no …** em cada provedor. Caso contrário, o cofre de senhas manteria as [chaves salvas](#remember-a-key).
 
@@ -3840,7 +3840,7 @@ Palavras em letras maiúsculas representam valores. Escreva os decimais como `0.
 
 **O aplicativo e o terminal**
 
-Tudo o que você pode fazer na janela também pode fazer aqui. A maioria das seções deste manual tem uma linha que começa com “No terminal” e indica o comando. Snapshots, benchmarks, padrões, modelos salvos, perfis de configurações, chaves salvas e a referência fixada são compartilhados, por isso uma mudança em um lugar aparece no outro.
+Tudo o que você pode fazer na janela também pode fazer aqui. A maioria das seções deste manual tem uma linha que começa com “No terminal” e indica o comando. Snapshots, benchmarks, padrões, modelos salvos, perfis de configurações, chaves salvas e a referência fixada são compartilhados, por isso uma mudança em um lugar aparece no outro. Uma janela já aberta só recebe os padrões e as chaves salvas na próxima vez que você a abrir.
 
 **Autorização e chaves**
 
@@ -4580,7 +4580,7 @@ Se o aplicativo veio como um pacote, abra o terminal na pasta dele. No Linux, di
 | **Missing Linux keyboard libraries.** | Instale os pacotes abaixo. |
 | **MODELSHOT_HOME must be an absolute path** | A variável contém um caminho curto, como `work`. Escreva-o por inteiro, como `/home/ana/work`, ou remova a variável. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | O sistema não informa uma pasta pessoal. Defina a variável. Veja [Pasta de dados](#data-folder). |
-| **local storage error** | A pasta de dados não pode ser criada ou lida. O resto da linha informa o motivo, como a falta de uma permissão ou um disco cheio. |
+| **cannot save a file in the folder** | A pasta de dados não pode ser criada ou lida. O resto da linha informa o motivo, como a falta de uma permissão ou um disco cheio. |
 | **Failed to open connection to X server** | A variável `DISPLAY` indica uma tela que não responde. Inicie o aplicativo em um terminal dentro da sua área de trabalho. |
 | Outro texto com **winit** ou **glutin** | O driver de vídeo ou a sessão da área de trabalho tem um problema. Atualize o driver. No Linux, instale também os pacotes abaixo. |
 

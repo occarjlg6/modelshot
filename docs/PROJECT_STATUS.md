@@ -349,6 +349,13 @@ Two readers then read this change, and two more tried to refute what they found.
 
 The owner made a snapshot with a model of 20 billion parameters in Ollama on Windows. **Thorough** was not run on a local model here.
 
+**The whole manual once more.** On 2026-12-23 five testers went through every section of the manual in the real window and in the terminal, in English, German, French, Portuguese and Italian, with a build of commit `7031dcf`. Of 150 options and states 137 worked, 12 did not match and one could not be tried. Two other testers repeated what did not match and rated all of it low. All of it is corrected except one point that is a known limit.
+
+- *Keys in the terminal.* A benchmark, a report or a run whose text repeats a key kept in the password store is refused, as in the window. The terminal compared only the keys of environment variables. It never asks for the password of the store for this.
+- *A check that compared nothing.* `compare --fail-on-regression` ends with 1 when both names stand for the same snapshot. A script passed before when no new snapshot had been made.
+- *The window.* **Enter** turns the tour also after a click beside its card. A baseline pinned in the terminal reaches **Schedule** when the person comes from **New snapshot**. The preview of a benchmark without a checksum shows the SHA-256 again, which a merge had dropped, and `modelshot benchmark show` prints it.
+- *The manual.* Seven quoted messages and names now have the words of the screen. A comparison of every quoted text of the five translations with the texts of the application found no other.
+
 **Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS by a person, a desktop with Wayland outside a nested session, a physical GPU, sleep of a real computer, screen readers, and direct connections to Anthropic, OpenAI and Google with a key of their own.
 
 **Left as they are.** These need a decision or belong to other work.

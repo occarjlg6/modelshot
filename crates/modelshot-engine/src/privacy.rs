@@ -35,7 +35,7 @@ pub fn key_in_environment(provider: Provider) -> bool {
 }
 
 /// Whether serialized data repeats a key word for word.
-fn repeats(data: &str, key: &str) -> Result<bool, Error> {
+pub(crate) fn repeats(data: &str, key: &str) -> Result<bool, Error> {
     let encoded = Zeroizing::new(serde_json::to_string(key)?);
     Ok(data.contains(&encoded[1..encoded.len() - 1]))
 }

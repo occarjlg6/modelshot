@@ -307,7 +307,8 @@ pub struct Compare {
     /// Show the Fresh answers of the later snapshot too, which have no earlier answer
     #[arg(long, conflicts_with = "skills")]
     fresh: bool,
-    /// End with exit code 1 if any Replay question scored lower, or if none can be compared
+    /// End with exit code 1 if any Replay question scored lower, if none can be compared, or if both
+    /// snapshots hold the same answers
     #[arg(long)]
     fail_on_regression: bool,
     /// Show only Replay answers below full credit, and those that lost their grade
@@ -414,6 +415,9 @@ impl Compare {
         }
         if !self.fail_on_regression {
             return Ok(());
+        }
+        if reading.same() {
+            return Err("both names stand for the same snapshot, so nothing can differ. Regression check is inconclusive.".into());
         }
         if cmp.regraded_copy {
             return Err("both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.".into());

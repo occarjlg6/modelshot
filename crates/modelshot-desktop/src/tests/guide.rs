@@ -64,6 +64,8 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
         if i % 2 == 0 {
             click(&mut app, &ctx, next);
         } else {
+            // Also after a click beside the card, which takes the keyboard away.
+            click(&mut app, &ctx, step.title);
             key(&mut app, &ctx, Key::Enter);
         }
         frame(&mut app, &ctx, vec![]);

@@ -18,7 +18,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error, asking, billing_note,
     display::{counted, path as shown, typed, typed_path, unfinished},
-    library, sendable,
+    keys, library, sendable,
     storage::{Document, Home},
     unanswered,
     view::{Row, View},
@@ -449,6 +449,7 @@ impl Judge {
         let reply = 8 * model.max_output_tokens.unwrap_or_default() as usize;
         let bytes = item.encode()?.len() + prompt.len() + reply.max(64 * 1024);
         home.writable(self.out.as_deref(), bytes)?;
+        keys::none_saved_in(&(&model, &prompt))?;
         // Last, because it can ask a person.
         let key = target.key(out, &model)?;
         out.flush()?;

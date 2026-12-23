@@ -820,8 +820,8 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
             .contains("Reversed lineage")
     );
     assert!(
-        dir.cli(&["compare", a, a, "--fail-on-regression"], true)
-            .contains("Self-comparison")
+        dir.cli(&["compare", a, a, "--fail-on-regression"], false)
+            .contains("Regression check is inconclusive")
     );
     dir.cli(&["demo", "--legacy", "--out", "legacy"], true);
     assert!(

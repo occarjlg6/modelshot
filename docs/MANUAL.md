@@ -1393,7 +1393,7 @@ Every [retry](#retries) counts as a request, so a run can also reach the limit w
 
 A recheck and a schedule start with the number of the snapshot they repeat. So empty the field after a test. A [settings profile](#settings-profiles) can hold the number too. A change on the review page clears your consent.
 
-A wrong entry shows **Maximum requests must be a positive whole number.** or **Max requests must be at least 1.**
+A wrong entry shows **Maximum requests must be a positive whole number.** or **The request limit must be at least 1.**
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -2117,7 +2117,7 @@ Metadata of the snapshot: model, date, number of requests and known cost.
 
 **Kind** is one of these:
 
-- **Baseline**: a first snapshot. It does not have to be the one you pinned.
+- **First run**: a first snapshot, not a repeat of an earlier one.
 - **Recheck**: a repeat of an earlier snapshot.
 - **Review**: at least one answer was judged, by a person or by a judge model.
 - **Regrade**: the saved answers were graded again.
@@ -2868,7 +2868,7 @@ In the terminal: `modelshot marketplace prepare` writes the file and `modelshot 
 
 Give a benchmark one to five stars, and say in a few words what was good or wrong. Your rating helps others to choose, and it is public with your GitHub name.
 
-Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change it at any time. **Delete…** asks once more before it deletes it.
+Open a benchmark on the **Marketplace** page and scroll to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change it at any time. **Delete…** asks once more before it deletes it.
 
 - Rate only benchmarks that you have used. The stars are about the questions, not about the model that answered them.
 - You cannot rate your own benchmark.
@@ -3761,7 +3761,7 @@ Modelshot also looks for the keys it knows in your texts and files:
 - A report that contains a key is not saved, whether you typed the key, Modelshot remembers it, or an [environment variable](#api-key) holds it.
 - A snapshot that contains the key of an environment variable is not opened. A key that you typed or that Modelshot remembers is not looked for there.
 
-This finds only a complete key of at least 8 characters, not a part of it or a changed form. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
+This finds only a complete key of at least 8 characters, not a part of it or a changed form. A remembered key is not found while the password store is locked. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
 
 Before you remove Modelshot from a computer, untick **Save this key securely in …** for each provider. The password store would keep the [saved keys](#remember-a-key) otherwise.
 
@@ -3840,7 +3840,7 @@ Words in capital letters are placeholders for values. Write decimals as `0.7` or
 
 **The app and the terminal**
 
-What you can do in the window, you can do here. Most sections of this manual have a line that begins with "In the terminal" and names the command. Snapshots, benchmarks, defaults, saved models, settings profiles, remembered keys and the pinned baseline are shared, so a change in one place shows up in the other.
+What you can do in the window, you can do here. Most sections of this manual have a line that begins with "In the terminal" and names the command. Snapshots, benchmarks, defaults, saved models, settings profiles, remembered keys and the pinned baseline are shared, so a change in one place shows up in the other. An open window takes over defaults and remembered keys at its next start.
 
 **Permission and keys**
 
@@ -4580,7 +4580,7 @@ If the app came as a package, open the terminal in its folder. On Linux type `./
 | **Missing Linux keyboard libraries.** | Install the packages below. |
 | **MODELSHOT_HOME must be an absolute path** | The variable holds a short path such as `work`. Write it in full, such as `/home/ana/work`, or remove the variable. |
 | **could not find a user data folder. Set MODELSHOT_HOME** | The system does not report a home folder. Set the variable. See [Data folder](#data-folder). |
-| **local storage error** | The data folder cannot be created or read. The rest of the line gives the reason, such as a missing permission or a full disk. |
+| **cannot save a file in the folder** | The data folder cannot be created or read. The rest of the line gives the reason, such as a missing permission or a full disk. |
 | **Failed to open connection to X server** | The variable `DISPLAY` names a screen that does not answer. Start the app from a terminal inside your desktop. |
 | Another text with **winit** or **glutin** | The graphics driver or the desktop session has a problem. Update the driver. On Linux, also install the packages below. |
 
