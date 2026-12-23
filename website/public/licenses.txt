@@ -1,8 +1,9 @@
 Licenses of modelshot.dev
 
 The code of this website is part of Modelshot.
-Copyright 2026 Jose Lopez Garcia. Apache License 2.0, copied below.
-https://github.com/occarjlg6/modelshot
+Copyright 2026 Jose Lopez Garcia. GNU Affero General Public License, version 3:
+https://github.com/occarjlg6/modelshot/blob/main/LICENSE
+The source code: https://github.com/occarjlg6/modelshot
 
 The application and the terminal program carry their own notices: see
 THIRD_PARTY_NOTICES.txt in each package. A benchmark in the marketplace is under
@@ -82,7 +83,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Apache License 2.0: Modelshot, bit-set, bit-vec, wasm-bindgen, write-json, Rust
+Apache License 2.0: bit-set, bit-vec, wasm-bindgen, write-json, Rust
 ==============================================================================
 
                                  Apache License

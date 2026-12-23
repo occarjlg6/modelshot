@@ -2,7 +2,7 @@
 name = "modelshot-guide"
 version.workspace = true
 edition.workspace = true
-license = "Apache-2.0 AND APAFML"
+license = "AGPL-3.0-only AND APAFML"
 repository.workspace = true
 publish.workspace = true
 

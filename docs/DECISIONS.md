@@ -469,7 +469,7 @@ The repository was public without a license, so nobody had permission to use, ch
 3. **A package carries its licenses.** `scripts/package.py` stops without `LICENSE` or `NOTICE`. The notices of the dependencies include the material that no crate names, and the terms that a crate keeps inside a source file.
 4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
 
-Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as its section 6 says. This decision replaces the sentence of ADR 019 that a package implies no license grant.
+[ADR 068](#adr-068--license-the-repository-under-agpl-30) changed the license later on the same day. Points 2 to 4 still apply, with the new license in place of the old one. `NOTICE` now also holds additional permissions and the term about trademarks. Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as section 6 of Apache 2.0 says and `NOTICE` says now. This decision replaces the sentence of ADR 019 that a package implies no license grant.
 
 ## ADR 065 — Keep an unsaved benchmark when macOS ends the application
 
@@ -508,3 +508,15 @@ The owner asked for a local history like the one of a web page: back to the prev
 **Input.** Alt with an arrow on Linux and Windows and Command with an arrow on a Mac, as in browsers. Arrow keys are the same on every layout. In a text field these keys belong to the cursor, so they do nothing else there. The keys that some keyboards have for this move no cursor and work there too. Over the manual beside a page, the mouse turns the manual first. The file dialog has a history of its own for the same buttons and keeps it.
 
 **What is on the screen.** Two arrows beside the name, dimmed when there is nowhere to go. The strip of icons has no room for them, and the keys and the mouse work there too.
+
+## ADR 068 — License the repository under AGPL 3.0
+
+Apache 2.0 lets anyone take the code, close it and sell it. The owner asked about that on the day of [ADR 064](#adr-064--license-the-repository-under-apache-20) and chose the GNU AGPL 3.0 instead. It is an open source license too. Selling a copy stays allowed, but whoever receives it, or uses a changed version over a network, can get its source under the same license. The price is that some companies do not accept it.
+
+1. **Version 3 only.** The files say `AGPL-3.0-only`. A later version can be allowed at any time, and a permission cannot be taken back.
+2. **Files made with Modelshot are free of it.** Most of a small HTML report is the page, style and script of Modelshot, and a snapshot holds its built-in questions. Section 2 of the license covers such output when its content is part of the program, and a report could then only be shared under the AGPL. An additional permission under section 7 lets people use their files on any terms. `NOTICE` has its exact words, and the README and each package point there.
+3. **Contributions come in under Apache 2.0.** The terms of GitHub license a contribution like its repository unless there is a separate agreement. Under the AGPL, code of other authors could only be compiled into the marketplace server, which contains `modelshot-core`, if that server were opened too, and a later change of license would need each of them. Apache 2.0 allows both, and its code can go into an AGPL 3.0 program. The contributing guide states the terms, and each author accepts them with a box in the pull request form. The owner's own pull requests leave the box out, because it would put that code under Apache 2.0 too. ZITADEL, also under AGPL 3.0, asks for the same in its [licensing policy](https://github.com/zitadel/zitadel/blob/main/LICENSING.md). A contributor agreement was considered and left out for now: it needs a text to maintain and a service that keeps signatures, and fewer people contribute.
+4. **The programs say it.** **About Modelshot** and `modelshot --version` show the copyright, the license, the missing warranty and the way to the source.
+5. **Dependencies.** No license of a crate, a typeface or the data stops the change. Typefaces must stay entirely under their own licenses, and the Microsoft C runtime has terms of its own. A second permission in `NOTICE` lets others pass on the programs with both. The script of the `webbrowser` crate under CC BY-SA 4.0 is no longer built in. The packager stops when a crate brings a typeface that no notice names.
+
+The commits from `f6da244` until this change were published under Apache 2.0 and stay available under it. The benchmarks of the owner stay under CC BY 4.0. No lawyer has reviewed these terms.

@@ -5,7 +5,8 @@ later. The text of that license is below, and the source is in the crate linked
 from the inventory. The programs can be rebuilt with a changed version from the
 public source of Modelshot.
 
-webbrowser, only in the desktop program, contains a PowerShell script adapted by
-its authors from https://stackoverflow.com/a/60972216, under the Creative
-Commons Attribution-ShareAlike 4.0 International license
-(https://creativecommons.org/licenses/by-sa/4.0/). That page names its author.
+sctk-adwaita, only in the desktop program, draws the title bar on GNOME. It
+brings the Cantarell typeface, under the SIL Open Font License 1.1. The text of
+that license is below.
+  Copyright (c) 2009-2011, Understanding Limited (dave@understandinglimited.com),
+  Copyright (c) 2010-2011, Jakub Steiner (jimmac@gmail.com).

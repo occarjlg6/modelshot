@@ -16,7 +16,7 @@ Modelshot helps a person answer “What changed in the responses I get from this
 ## Design commitments
 
 1. **Local ownership.** Default to personal storage with no mandatory service, centralized account, telemetry or paid dependency. Keep the candidate provider replaceable. Sharing is a deliberate action.
-2. **Inspectability.** Keep benchmarks, reference generation, grading and inference available in source. Preserve prompts and raw responses. A reviewer can follow each point down to a criterion. The source is under the [Apache License 2.0](../LICENSE).
+2. **Inspectability.** Keep benchmarks, reference generation, grading and inference available in source. Preserve prompts and raw responses. A reviewer can follow each point down to a criterion. The source is under the [GNU AGPL 3.0](../LICENSE).
 3. **Reproducibility.** Freeze task content, generator, track, rubric and grading contracts. A deterministic evaluation can be repeated offline. A future stochastic response may differ even when the prompt and requested settings match.
 4. **Spending accuracy.** Never guess money from tokens. Count attempted requests and report the exact charges the selected provider supplies. Treat missing amounts and separately billed accounts explicitly. Reject unsupported hard guarantees.
 5. **Safety.** Treat model text, packs and imported records as untrusted. Never execute submitted code on the host. A missing safe backend leaves a visible gap. Never use provider credentials as part of a benchmark definition.
@@ -28,7 +28,7 @@ Modelshot helps a person answer “What changed in the responses I get from this
 - Private generators and independently auditable history can coexist when snapshots retain the generated data. The runner consumes data, never third-party generator binaries.
 - A public API model ID may identify a moving alias. Preserve the observed identity fields and unknowns. A request to pin a model can succeed only when the provider supports it.
 - Repeating tests of one answer improves diagnosis. It does not create more model responses. Statistical inference uses tasks as the main sampling unit.
-- An open source license lets anyone sell or host a copy. The owner accepted that for the application and the command line, in exchange for easy adoption, and keeps the marketplace server private. See [ADR 064](DECISIONS.md#adr-064--license-the-repository-under-apache-20).
+- An open source license lets anyone sell or host a copy. Under the AGPL such a copy has to stay open: whoever receives it, or uses a changed version over a network, can get its source. The marketplace server stays private. See [ADR 068](DECISIONS.md#adr-068--license-the-repository-under-agpl-30).
 - Desktop convenience and autonomy must preserve explicit permission for remote charges, sandbox execution and exporting private material. Automatic snapshots stop when the app or foreground command stops.
 
 See [current scope](../ROADMAP.md) and [implementation status](PROJECT_STATUS.md). Broader language coverage, tool-using agents, empirical difficulty calibration and long-term statistical surveillance require additional evidence and separate safety decisions.

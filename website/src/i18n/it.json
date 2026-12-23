@@ -98,7 +98,7 @@
       "account": "Nessuna telemetria",
       "accountText": "Modelshot non raccoglie dati di utilizzo e non richiede un account. Le domande vengono inviate solo al provider selezionato.",
       "code": "Open source",
-      "codeText": "Il codice sorgente e le regole di valutazione sono su GitHub, con licenza Apache 2.0.",
+      "codeText": "Il codice sorgente e le regole di valutazione sono su GitHub, con licenza GNU AGPL 3.0.",
       "link": "Dati salvati e accesso alla rete"
     },
     "end": {

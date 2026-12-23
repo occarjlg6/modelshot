@@ -2,7 +2,8 @@
 name = "modelshot-core"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# study/bbeh.rs is a port of a file of Google under Apache 2.0.
+license = "AGPL-3.0-only AND Apache-2.0"
 repository.workspace = true
 publish.workspace = true
 

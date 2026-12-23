@@ -13,7 +13,8 @@
 // limitations under the License.
 //
 // Changed for Modelshot in 2026: translated from bbeh/evaluate.py to Rust, with
-// the number parser of Rust. See examples/BBEH.md.
+// the number parser of Rust. The changes are under the same license. See
+// examples/BBEH.md.
 //! Deterministic Modelshot BBEH v1 adapter. See examples/BBEH.md for provenance.
 //! The forgiving rules are specific to this benchmark, never to exact answers.
 fn extract(raw: &str) -> String {

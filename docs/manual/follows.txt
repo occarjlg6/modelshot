@@ -129,7 +129,7 @@ reduce-motion 5cf597ce5bd543f3
 startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
 restore-defaults 8dd4c5085659c197
-tools-menu dc34e310f060884b
+tools-menu 1c5d03018a656259
 keyboard-shortcuts 0988e82a295f742d
 rebuild-index 2faf5dd4d52cad15
 files-and-privacy 78c271fce4a35311
