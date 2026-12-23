@@ -348,7 +348,7 @@
     "terms": "Condiciones del marketplace",
     "privacy": "Privacidad",
     "website": "En este sitio web",
-    "websiteText": "Este sitio web no instala cookies ni carga nada de otras empresas. Cloudflare, Inc. lo sirve por cuenta nuestra y recibe tu dirección IP para enviarte las páginas y protegerlas de ataques. Tenemos un interés legítimo en que el sitio web funcione (artículo 6.1, letra f, del RGPD). No guardamos ningún registro de quién visita cada página. Tu navegador recuerda si has elegido el tema claro o el oscuro y si has elegido un idioma o cerrado el aviso sobre los idiomas. Las dos cosas se quedan en tu ordenador."
+    "websiteText": "Este sitio web no instala cookies ni carga nada de otras empresas. Cloudflare, Inc. lo sirve por cuenta nuestra y recibe tu dirección IP para enviarte las páginas y protegerlas de ataques. Si bloquea una solicitud, guarda un registro de ella con tu dirección IP durante un máximo de 31 días. Tenemos un interés legítimo en que el sitio web funcione (artículo 6.1, letra f, del RGPD). No guardamos ningún registro de quién visita cada página. Tu navegador recuerda si has elegido el tema claro o el oscuro y si has elegido un idioma o cerrado el aviso sobre los idiomas. Las dos cosas se quedan en tu ordenador."
   },
   "missing": {
     "title": "Página no encontrada",
