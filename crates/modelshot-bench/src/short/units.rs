@@ -184,7 +184,7 @@ const UNITS: [(&str, &str); 40] = [
 
 /// Units that are less usual. A question that has one beside a usual one, as in
 /// "A 12 V battery lasts 5 hours", seldom asks for it.
-const RARE: [(&str, &str); 37] = [
+const RARE: [(&str, &str); 43] = [
     ("yen", "¥, jpy, yenes, yens, iene, ienes"),
     ("yuan", "¥, cny, rmb, renminbi, yuans, yuanes"),
     (
@@ -269,6 +269,14 @@ const RARE: [(&str, &str); 37] = [
     ),
     ("microgram", "mcg"),
     (
+        "dm",
+        "decimetre, decimetres, decimeter, decimeters, decimetro, decimetros, \
+         dezimeter, dezimetern, decimetri",
+    ),
+    ("bar", "bars, bares"),
+    ("kiloohm", "kilohm, kilohms, kilohmio, kilohmios"),
+    ("megaohm", "megohm, megohms, megohmio, megohmios"),
+    (
         "kilocalorie",
         "calorie, calories, caloria, calorias, kalorie, kalorien",
     ),
@@ -281,6 +289,13 @@ const RARE: [(&str, &str); 37] = [
     ("kibibyte", "kibibytes, kib"),
     ("mebibyte", "mebibytes, mib"),
     ("gibibyte", "gibibytes, gib"),
+    ("tebibyte", "tebibytes, tib"),
+    // A figure without a scale has square units.
+    (
+        "unit",
+        "units, unidad, unidades, unite, unites, einheit, einheiten, unidade, \
+         unita",
+    ),
 ];
 
 /// Units that take prefixes: their symbol, the prefixes and their names. The
@@ -290,9 +305,9 @@ const SCALED: [(&str, &str, &str); 19] = [
     ("V", "Mkmμ", "volt, volts, voltio, voltios"),
     ("A", "kmμ", "ampere, amperes, amp, amps, amperio, amperios"),
     ("Ω", "GMkm", "ohm, ohms, ohmio, ohmios"),
-    ("Hz", "TGMk", "hertz, hercio, hercios"),
+    ("Hz", "TGMkm", "hertz, hercio, hercios"),
     ("N", "km", "newton, newtons"),
-    ("Pa", "GMkh", "pascal, pascals, pascales, pascais"),
+    ("Pa", "GMkhm", "pascal, pascals, pascales, pascais"),
     ("J", "GMkm", "joule, joules, julios"),
     (
         "Wh",
@@ -312,7 +327,7 @@ const SCALED: [(&str, &str, &str); 19] = [
     ),
     (
         "eV",
-        "TGMk",
+        "TGMkm",
         "electronvolt, electronvolts, electron volt, electron volts, \
          elektronenvolt",
     ),
@@ -362,7 +377,7 @@ const ONE: i128 = 1_000_000_000;
 /// Units of one kind, and how many of the same small part each of them has.
 /// Those with a prefix come from the tables above. A megabyte has 1000 or 1024
 /// kilobytes, so data have no sizes.
-const KINDS: [&[(&str, i128)]; 10] = [
+const KINDS: [&[(&str, i128)]; 11] = [
     &[
         ("s", ONE),
         ("min", 60 * ONE),
@@ -374,6 +389,7 @@ const KINDS: [&[(&str, i128)]; 10] = [
     &[
         ("mm", ONE / 1_000),
         ("cm", ONE / 100),
+        ("dm", ONE / 10),
         ("m", ONE),
         ("km", ONE * 1_000),
     ],
@@ -381,6 +397,7 @@ const KINDS: [&[(&str, i128)]; 10] = [
     &[
         ("mm^2", 1),
         ("cm^2", 100),
+        ("dm^2", 10_000),
         ("m^2", 1_000_000),
         ("hectare", 10_000_000_000),
         ("km^2", 1_000_000_000_000),
@@ -391,6 +408,7 @@ const KINDS: [&[(&str, i128)]; 10] = [
         ("cl", 10),
         ("dl", 100),
         ("l", 1_000),
+        ("dm^3", 1_000),
         ("m^3", 1_000_000),
     ],
     &[
@@ -402,11 +420,17 @@ const KINDS: [&[(&str, i128)]; 10] = [
     &[("oz", 1), ("lb", 16)],
     &[("joule", ONE), ("watt hour", 3_600 * ONE)],
     &[("calorie", ONE)],
+    &[
+        ("pascal", ONE),
+        ("millibar", 100 * ONE),
+        ("bar", 100_000 * ONE),
+    ],
 ];
 
 /// Symbols beside those of `SCALED` whose capital letters count.
-const EXACT: [(&str, &str); 3] = [
+const EXACT: [(&str, &str); 4] = [
     ("KB", "kilobyte"),
+    ("Kb", "kilobit"),
     ("MBps", "megabyte/s"),
     ("Nm", "newton metre"),
 ];
@@ -427,14 +451,16 @@ const LETTERS: [(&str, &str, &[&str]); 15] = [
     ("Mo", "megabyte", &[]),
     ("Go", "gigabyte", &[]),
     ("To", "terabyte", &[]),
-    ("B", "byte", &["size"]),
+    ("B", "byte", &["size", "byte"]),
     (
         "A",
         "ampere",
-        &["current", "corrient", "courant", "corrent"],
+        &[
+            "current", "corrient", "courant", "corrent", "strom", "ampere", "volt", "ohm",
+        ],
     ),
-    ("C", "°c", &["temperat", "°"]),
-    ("F", "°f", &["temperat", "°"]),
+    ("C", "°c", &["temperat", "°", "celsius", "fahrenheit"]),
+    ("F", "°f", &["temperat", "°", "celsius", "fahrenheit"]),
 ];
 
 /// Short names that are also other words, as "in" and the Spanish "ha", or that
@@ -466,35 +492,43 @@ const SHORT: [(&str, &str); 23] = [
 ];
 
 /// Units of length. Their squares and cubes are units, too.
-const LENGTHS: [&str; 8] = ["mm", "cm", "m", "km", "mile", "ft", "inch", "yd"];
+const LENGTHS: [&str; 10] = [
+    "mm", "cm", "dm", "m", "km", "mile", "ft", "inch", "yd", "unit",
+];
 
 /// What makes a square or a cube of the name of a length before it, as in
 /// "metros cuadrados". A second has a square, too.
-const POWERS: [(&str, &str); 26] = [
+const POWERS: [(&str, &str); 32] = [
     ("^2", "^2"),
     ("2", "^2"),
     (" squared", "^2"),
     (" cuadrado", "^2"),
     (" cuadrados", "^2"),
+    (" cuadradas", "^2"),
     (" al cuadrado", "^2"),
     (" carre", "^2"),
     (" carres", "^2"),
     (" carree", "^2"),
+    (" carrees", "^2"),
     (" au carre", "^2"),
     (" zum quadrat", "^2"),
     (" quadrado", "^2"),
     (" quadrados", "^2"),
+    (" quadradas", "^2"),
     (" ao quadrado", "^2"),
     (" quadrato", "^2"),
     (" quadrati", "^2"),
+    (" quadrate", "^2"),
     (" al quadrato", "^2"),
     ("^3", "^3"),
     ("3", "^3"),
     (" cubed", "^3"),
     (" cubico", "^3"),
     (" cubicos", "^3"),
+    (" cubicas", "^3"),
     (" cube", "^3"),
     (" cubes", "^3"),
+    (" cubiques", "^3"),
     (" cubo", "^3"),
     (" cubi", "^3"),
 ];
@@ -529,6 +563,10 @@ impl Names {
             }
             for (at, unit) in SCALED.iter().enumerate() {
                 all.scale(KINDS.len() + at, *unit);
+            }
+            // C and F are symbols of these, too.
+            for (sign, unit) in [("°c", "coulomb"), ("°f", "farad")] {
+                all.kinds.insert(sign.to_owned(), all.kinds[unit]);
             }
             let exact = EXACT
                 .iter()
@@ -760,6 +798,32 @@ pub(super) fn currency(sign: &str) -> bool {
     sign.split('|').any(|sign| ALL.contains(&sign))
 }
 
+/// Units of two systems that measure the same.
+const SYSTEMS: [[&str; 2]; 4] = [
+    ["mm cm dm m km", "inch ft yd mile"],
+    ["mg g kg t", "oz lb"],
+    ["ml cl dl l", "gallon"],
+    ["°c", "°f"],
+];
+
+/// Whether a unit contradicts one that the question uses, because it measures
+/// the same: miles and metres after kilometres, and $ after €.
+pub(super) fn rivals(used: &str, sign: &str) -> bool {
+    // Areas and volumes have the units of their lengths.
+    let length = |sign| str::split(sign, '^').next().unwrap_or_default();
+    let (first, last) = (length(used), length(sign));
+    let has = |units: &str, sign: &str| units.split(' ').any(|unit| unit == sign);
+    let systems =
+        |[a, b]: &[&str; 2]| has(a, first) && has(b, last) || has(a, last) && has(b, first);
+    // Prices in cents have totals in dollars.
+    let money = currency(used) && currency(sign) && !["¢", "penny"].contains(&used);
+    let data = |unit: &str| used.ends_with(unit) && sign.ends_with(unit);
+    let sizes = kind(first).zip(kind(last));
+    let sizes = sizes.is_some_and(|(one, other)| one.0 == other.0 && one.1 != other.1);
+    let same = SYSTEMS.iter().any(systems) || sizes || money || data("byte") || data("bit");
+    first != last && same
+}
+
 /// Whether a unit is one that questions often ask for without its name.
 pub(super) fn usual(sign: &str) -> bool {
     let first = sign.split(['|', '/', '^']).next();
@@ -785,25 +849,46 @@ fn numbered(before: &str) -> bool {
     own && text.ends_with(digit)
 }
 
+/// Whether a word is one of these symbols.
+pub(super) fn symbol(word: &str) -> bool {
+    LETTERS.iter().any(|(symbol, ..)| *symbol == word)
+}
+
 /// Whether a question asks for the letter after this text as a unit. After "in"
 /// it can also be a place, so some letters need a word that says what they
-/// measure. "Convert 5 kW to W" says enough.
-fn asked(before: &str, measures: impl Fn() -> bool) -> bool {
+/// measure. "Convert 5 kW to W." says enough, unlike "40 minutes to B and".
+fn asked(before: &str, letter: &str, ends: bool, measures: impl Fn() -> bool) -> bool {
     // Enough for "Convert 5 kW to", also in a text without spaces.
     const NEAR: usize = 40;
-    let near = before.ceil_char_boundary(before.len().saturating_sub(NEAR));
-    let mut words = before[near..]
-        .trim_end_matches(' ')
-        .rsplit([' ', '(', '\n']);
+    let from = before.ceil_char_boundary(before.len().saturating_sub(NEAR));
+    let near = before[from..].trim_end_matches(' ').to_lowercase();
+    let mut words = near.rsplit([' ', '(', '\n', '¿']);
     match words.next() {
-        _ if before.ends_with('(') => measures(),
+        _ if before.ends_with(['(', '/']) => measures(),
         Some("in" | "en" | "em") => measures(),
-        Some("to" | "a" | "para") => words.take(2).any(|word| {
+        Some("many" | "cuántos" | "cuantos" | "quantos" | "quanti" | "viele") => measures(),
+        Some("of" | "de") => {
+            let counts = ["number", "combien", "nombre", "número"];
+            words.next().is_some_and(|word| counts.contains(&word)) && measures()
+        }
+        Some("to" | "a" | "para") if ends => {
             let digit = |c: char| c.is_ascii_digit();
-            word.contains(digit)
-        }),
+            words.take(2).any(|word| word.contains(digit))
+                || ["C", "F"].contains(&letter) && measures()
+        }
         _ => false,
     }
+}
+
+/// The units whose letter can be anything else, because the question in small
+/// letters has none of its words. The answer "4 A" can be a room.
+pub(super) fn unsure(question: &str) -> Vec<&'static str> {
+    let text = plain(question);
+    let units = LETTERS.iter().filter(|(.., words)| {
+        let said = words.iter().any(|word| text.contains(word));
+        !words.is_empty() && !said
+    });
+    units.map(|(_, sign, _)| *sign).collect()
 }
 
 /// A text with names in place of the symbols of units whose capital letters
@@ -835,12 +920,15 @@ pub(super) fn spelled(text: &str) -> String {
         let (word, after) = word.split_at(end.unwrap_or(word.len()));
         let letter = || {
             let at = LETTERS.iter().position(|(letter, ..)| *letter == word)?;
+            // "in W?" and "in W of a heater", and not "in N America" or "in C++"
             let next = after.trim_start_matches(' ');
-            let ends = next.is_empty() || next.starts_with(|c| "?.,;:!)\n".contains(c));
-            // "(A)" and the B in "5 B) 6" are options.
+            let small = after.len() > next.len() && next.starts_with(char::is_lowercase);
+            let ends = next.is_empty() || next.starts_with(|c| "?.,;:!)(=/\n".contains(c));
+            // "(A)" and the B in "5 B) 6" are options, and "3 A's" are letters.
             let option = after.starts_with(')') && (open == 0 || *options);
-            let unit = numbered(before) || ends && asked(before, || measures[at]);
-            (unit && !option).then(|| LETTERS[at].1)
+            let other = option || after.starts_with('\'');
+            let asked = || (ends || small) && asked(before, word, ends, || measures[at]);
+            (!other && (numbered(before) || asked())).then(|| LETTERS[at].1)
         };
         let exact = Names::all().exact.get(word).map(String::as_str);
         out.push_str(&before[start..]);

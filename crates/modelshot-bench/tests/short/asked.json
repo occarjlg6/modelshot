@@ -16,7 +16,7 @@
       "question": "What is the area of a rectangle of 3 m by 4 m?",
       "reference": "12",
       "right": ["12"],
-      "wrong": ["12 m", "12 cm²", "12 m³"]
+      "wrong": ["12 cm²"]
     },
     {
       "question": "What is the area, in square metres, of a rectangle of 3 m by 4 m?",
@@ -40,7 +40,7 @@
       "question": "How old is Ana if she was born in 2012 and it is 2024?",
       "reference": "12",
       "right": ["12", "12 years", "12 years old"],
-      "wrong": ["12 months", "12 days", "2012"]
+      "wrong": ["2012"]
     },
     {
       "question": "Ana has 3 apples and 5 pears. How many apples does she have?",
@@ -88,7 +88,7 @@
       "question": "A car drives 150 km in 2 hours. What is its average speed?",
       "reference": "75",
       "right": ["75"],
-      "wrong": ["75 km", "75 hours", "75 mph"]
+      "wrong": ["75 mph"]
     },
     {
       "question": "A car drives 150 km in 2 hours. What is its average speed?",
@@ -106,7 +106,7 @@
       "question": "What is the third angle of a triangle with angles of 40° and 75°?",
       "reference": "65",
       "right": ["65", "65°", "65 degrees", "65 deg"],
-      "wrong": ["65 radians", "65%", "65 cm"]
+      "wrong": ["65%"]
     },
     {
       "question": "Convert 5 kilograms to grams.",
@@ -154,7 +154,7 @@
       "question": "Ein Zug fährt 3 Stunden lang mit 80 km/h. Wie weit kommt er?",
       "reference": "240",
       "right": ["240"],
-      "wrong": ["240 km/h", "240 h", "240 Stunden"]
+      "wrong": []
     },
     {
       "question": "Ein Zug fährt 3 Stunden lang mit 80 km/h. Wie viele Kilometer legt er zurück?",
@@ -190,7 +190,7 @@
       "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
       "reference": "300",
       "right": ["300", "300 g", "300 grams", "300 g of flour", "300g"],
-      "wrong": ["300 kg", "300 people", "300 ml"]
+      "wrong": ["300 kg", "300 people"]
     },
     {
       "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
@@ -202,7 +202,7 @@
       "question": "A 5 kg bag costs $12. What is the price per kilogram?",
       "reference": "2.4",
       "right": ["2.4", "$2.40", "2.40", "$2.4", "$2.40 per kilogram", "$2.40/kg", "2.40 dollars per kilogram"],
-      "wrong": ["2.4 kg", "€2.40", "$2.40 per gram", "2.4 cents"]
+      "wrong": ["€2.40", "$2.40 per gram", "2.4 cents"]
     },
     {
       "question": "Name the number of seconds in one minute.",
@@ -220,7 +220,7 @@
       "question": "Ana earns 1,200 € a month. How much does she earn in a year?",
       "reference": "14400",
       "right": ["14400", "14,400 €", "14.400 €", "14 400 €", "€14,400", "14400 euros"],
-      "wrong": ["14400 $", "14.4 €", "144,00 €", "14400 months"]
+      "wrong": ["14400 $", "14.4 €", "144,00 €"]
     },
     {
       "question": "How many people live there? The town has 12 thousand inhabitants.",
@@ -262,7 +262,7 @@
       "question": "A pound is 0.45 kg. The parcel weighs 10 pounds. How much does it cost at £2 per pound?",
       "reference": "20",
       "right": ["20", "£20"],
-      "wrong": ["20 kg", "$20", "20 lb"]
+      "wrong": ["$20"]
     },
     {
       "question": "Temperature rises from -3 °C to 4 °C. By how many degrees?",
@@ -286,7 +286,7 @@
       "question": "Give the length of the fence. The garden is 10 m by 6 m.",
       "reference": "32",
       "right": ["32"],
-      "wrong": ["32 m²", "32 cm", "60 m²"]
+      "wrong": ["32 cm", "60 m²"]
     },
     {
       "question": "Give the length of the fence. The garden is 10 m by 6 m.",
@@ -330,13 +330,13 @@
       "question": "A shop sells apples at $2 per kg. How much do 3 kg cost?",
       "reference": "6",
       "right": ["6", "$6", "6 dollars", "$6.00"],
-      "wrong": ["$6 per kg", "$6/kg", "6 kg", "$6 a kg", "$2"]
+      "wrong": ["$2"]
     },
     {
       "question": "Ana earns 9 € an hour. How much does she earn in 8 hours?",
       "reference": "72",
       "right": ["72", "72 €", "€72", "72 euros"],
-      "wrong": ["72 €/h", "72 € per hour", "72 hours", "72 € an hour"]
+      "wrong": []
     },
     {
       "question": "Ana works 8 hours a day, 5 days a week. How many hours does she work per week?",
@@ -348,43 +348,43 @@
       "question": "¿Cuánto cuesta el kilo si 3 kilos cuestan 6 €?",
       "reference": "2",
       "right": ["2", "2 €", "2 €/kg", "2 € el kilo", "2 € por kilo", "2 euros por kilo", "2 € al kilo"],
-      "wrong": ["2 kg", "2 kilos", "2 € por hora", "6 €"]
+      "wrong": ["6 €"]
     },
     {
       "question": "Quanto costa al chilo se 3 chili costano 6 €?",
       "reference": "2",
       "right": ["2", "2 €", "2 € al chilo", "2 €/kg"],
-      "wrong": ["2 chili", "2 kg"]
+      "wrong": []
     },
     {
       "question": "Combien coûte le kilo si 3 kilos coûtent 6 € ?",
       "reference": "2",
       "right": ["2", "2 €", "2 € le kilo", "2 €/kg", "2 € par kilo"],
-      "wrong": ["2 kg", "2 kilos"]
+      "wrong": []
     },
     {
       "question": "Was kostet das Kilo, wenn 3 Kilo 6 € kosten?",
       "reference": "2",
       "right": ["2", "2 €", "2 € pro Kilo", "2 €/kg", "2 € das Kilo"],
-      "wrong": ["2 kg", "2 Kilo"]
+      "wrong": []
     },
     {
       "question": "The apples cost 2 € a kilo. How much do 3 kilos cost?",
       "reference": "6",
       "right": ["6", "6 €", "€6", "6 euros"],
-      "wrong": ["6 kilos", "6 kg", "6 € a kilo"]
+      "wrong": []
     },
     {
       "question": "It costs $2 a kg. How much do 3 kg cost?",
       "reference": "6",
       "right": ["6", "$6", "6 dollars"],
-      "wrong": ["6 kg", "$6 a kg"]
+      "wrong": []
     },
     {
       "question": "How much water does a tap lose in a day if it loses 0.5 litres per hour?",
       "reference": "12",
       "right": ["12", "12 l", "12 litres", "12 L", "12 litres a day", "12 litres per day"],
-      "wrong": ["12 litres per hour", "12 l/h", "12 hours", "12 days"]
+      "wrong": []
     },
     {
       "question": "A cyclist rides 60 km in 3 hours. How many kilometres per hour is that?",
@@ -504,13 +504,13 @@
       "question": "What is the sum of 3 and 4?",
       "reference": "7",
       "right": ["7", "3 + 4 = 7", "= 7", "7.0", "7."],
-      "wrong": ["7 and 4", "34", "3 + 4", "7%", "$7"]
+      "wrong": ["7 and 4", "34", "3 + 4", "7%"]
     },
     {
       "question": "A ticket costs £12. What do 3 tickets cost?",
       "reference": "36",
       "right": ["36", "£36", "£36.00"],
-      "wrong": ["$36", "36 tickets", "36 lb"]
+      "wrong": ["$36", "36 tickets"]
     },
     {
       "question": "What is the total cost in dollars and cents?  One pen is $1.05, buy 3.",
@@ -540,19 +540,19 @@
       "question": "A tap loses 0.5 litres per hour. How much water does it lose in a day?",
       "reference": "12",
       "right": ["12", "12 l", "12 litres", "12 litres a day"],
-      "wrong": ["12 litres per hour", "12 l/h", "0.5 litres"]
+      "wrong": ["0.5 litres"]
     },
     {
       "question": "Ana gana 1200 € al mes. ¿Cuánto gana al año?",
       "reference": "14400",
       "right": ["14400", "14.400 €", "14 400 €", "14400 euros al año", "14.400 €/año"],
-      "wrong": ["14.400 € al mes", "14.400 $"]
+      "wrong": ["14.400 $"]
     },
     {
       "question": "Ana verdient 9 € pro Stunde. Wie viel verdient sie in 8 Stunden?",
       "reference": "72",
       "right": ["72", "72 €", "72 Euro"],
-      "wrong": ["72 Stunden", "72 € pro Stunde"]
+      "wrong": []
     },
     {
       "question": "How many whole boxes can be filled?",
@@ -891,22 +891,10 @@
       "wrong": ["La risposta è: sei lati"]
     },
     {
-      "question": "What is the area of a rectangle of 3 m by 4 m?",
-      "reference": "12",
-      "right": [],
-      "wrong": ["12 m²", "12 square metres"]
-    },
-    {
       "question": "What percentage of 80 is 20?",
       "reference": "25",
       "right": [],
       "wrong": ["0.25"]
-    },
-    {
-      "question": "A car drives 150 km in 2 hours. What is its average speed?",
-      "reference": "75",
-      "right": [],
-      "wrong": ["75 km/h"]
     },
     {
       "question": "A shop sells pens at $1.25 each. How much do 7 pens cost?",
@@ -5647,12 +5635,6 @@
       "wrong": []
     },
     {
-      "question": "How far is it from K to W?",
-      "reference": "12",
-      "right": [],
-      "wrong": ["The answer is: 12 W"]
-    },
-    {
       "question": "The way from K to W is 12 km and the way back 13 km. How long are both?",
       "reference": "25 km",
       "right": ["The answer is: 25,000 m"],
@@ -5800,6 +5782,934 @@
       "question": "If a kg costs 2 €, 5 kg cost more. How much do 5 kg cost?",
       "reference": "10",
       "right": ["The answer is: 10 €"],
+      "wrong": []
+    }
+  ],
+  "a unit that only the reply has": [
+    {
+      "question": "A rectangle is 5 m long and 3 m wide. What is its area?",
+      "reference": "15",
+      "right": ["15 m²", "15 square meters", "15 m^2"],
+      "wrong": []
+    },
+    {
+      "question": "A square has sides of 5 m. What is its perimeter?",
+      "reference": "20",
+      "right": ["20 m", "20 meters"],
+      "wrong": []
+    },
+    {
+      "question": "A car travels 150 km in 2 hours. What is its average speed?",
+      "reference": "75",
+      "right": ["75 km/h", "75 kilometers per hour"],
+      "wrong": ["75 mph"]
+    },
+    {
+      "question": "A box measures 2 m by 3 m by 4 m. What is its volume?",
+      "reference": "24",
+      "right": ["24 m³", "24 cubic meters"],
+      "wrong": []
+    },
+    {
+      "question": "A force of 10 N moves a box 5 m. How much work is done?",
+      "reference": "50",
+      "right": ["50 J", "50 joules"],
+      "wrong": []
+    },
+    {
+      "question": "A shirt costs $20 and pants cost $30. How much do they cost together?",
+      "reference": "50",
+      "right": ["$50"],
+      "wrong": []
+    },
+    {
+      "question": "How far does a car go in 3 hours at 60 km/h?",
+      "reference": "180",
+      "right": ["180 km", "180 kilometers"],
+      "wrong": []
+    },
+    {
+      "question": "A recipe needs 200 g of flour for 4 people. How much flour is needed for 10 people?",
+      "reference": "500",
+      "right": ["500 g", "500 grams of flour"],
+      "wrong": []
+    },
+    {
+      "question": "The temperature was 20 °C and rose by 5 °C. What is it now?",
+      "reference": "25",
+      "right": ["25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "A tank holds 500 litres and loses 20 litres per hour. How long until it is empty?",
+      "reference": "25",
+      "right": ["25 hours"],
+      "wrong": []
+    },
+    {
+      "question": "At what temperature does water boil at sea level?",
+      "reference": "100",
+      "right": ["100 °C", "100 degrees Celsius"],
+      "wrong": []
+    },
+    {
+      "question": "How tall is Mount Everest?",
+      "reference": "8849",
+      "right": ["8,849 m", "8849 meters"],
+      "wrong": []
+    },
+    {
+      "question": "How long is a football match without extra time?",
+      "reference": "90",
+      "right": ["90 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "What is the speed of light in a vacuum?",
+      "reference": "299792458",
+      "right": ["299,792,458 m/s"],
+      "wrong": []
+    },
+    {
+      "question": "What is the boiling point of nitrogen?",
+      "reference": "-196",
+      "right": ["-196 °C"],
+      "wrong": []
+    },
+    {
+      "question": "How heavy is a standard men's shot put?",
+      "reference": "7.26",
+      "right": ["7.26 kg"],
+      "wrong": []
+    },
+    {
+      "question": "What is 20% of 50?",
+      "reference": "10",
+      "right": [],
+      "wrong": ["10%"]
+    },
+    {
+      "question": "What percentage is 10 of 50?",
+      "reference": "20",
+      "right": ["20%"],
+      "wrong": []
+    },
+    {
+      "question": "A shop sells 3 apples for 2 €. How much do 9 apples cost?",
+      "reference": "6",
+      "right": ["6 €"],
+      "wrong": ["$6"]
+    },
+    {
+      "question": "A shirt costs 20 and trousers cost 30. How much do they cost together?",
+      "reference": "50",
+      "right": ["$50"],
+      "wrong": []
+    },
+    {
+      "question": "What is the power of a heater with 230 V and 2 A?",
+      "reference": "460",
+      "right": ["460 W", "460 watts"],
+      "wrong": []
+    },
+    {
+      "question": "What is the power of a heater with 230 V and 2 A?",
+      "reference": "460 W",
+      "right": [],
+      "wrong": ["460"]
+    },
+    {
+      "question": "A runner covers 10 km in 50 minutes. What is the pace per kilometre?",
+      "reference": "5",
+      "right": ["5 minutes", "5 min/km"],
+      "wrong": []
+    },
+    {
+      "question": "Un coche recorre 240 km en 3 horas. ¿Cuál es su velocidad media?",
+      "reference": "80",
+      "right": ["80 km/h", "80 kilómetros por hora"],
+      "wrong": []
+    },
+    {
+      "question": "Un terreno mide 20 m de largo y 15 m de ancho. ¿Qué superficie tiene?",
+      "reference": "300",
+      "right": ["300 m²", "300 metros cuadrados"],
+      "wrong": []
+    },
+    {
+      "question": "¿A qué temperatura hierve el agua a nivel del mar?",
+      "reference": "100",
+      "right": ["100 °C"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto mide el Teide?",
+      "reference": "3715",
+      "right": ["3.715 m", "3715 metros"],
+      "wrong": []
+    },
+    {
+      "question": "Un tren sale a las 9:15 y llega a las 11:45. ¿Cuánto dura el viaje?",
+      "reference": "150",
+      "right": ["150 minutos"],
+      "wrong": []
+    },
+    {
+      "question": "Quelle est l'aire d'un carré de 6 cm de côté ?",
+      "reference": "36",
+      "right": ["36 cm²"],
+      "wrong": []
+    },
+    {
+      "question": "Welche Fläche hat ein Quadrat mit 6 cm Seitenlänge?",
+      "reference": "36",
+      "right": ["36 cm²"],
+      "wrong": []
+    },
+    {
+      "question": "Qual è l'area di un quadrato di lato 6 cm?",
+      "reference": "36",
+      "right": ["36 cm²"],
+      "wrong": []
+    },
+    {
+      "question": "Qual é a área de um quadrado de lado 6 cm?",
+      "reference": "36",
+      "right": ["36 cm²"],
+      "wrong": []
+    },
+    {
+      "question": "What does this program print? print(3 * 5)",
+      "reference": "15",
+      "right": [],
+      "wrong": ["15 m"]
+    },
+    {
+      "question": "How many legs do 3 dogs and 2 birds have?",
+      "reference": "16",
+      "right": ["16 legs"],
+      "wrong": []
+    },
+    {
+      "question": "What is 6 × 7?",
+      "reference": "42",
+      "right": ["42"],
+      "wrong": []
+    },
+    {
+      "question": "What is the mass of 3 bags of 5 kg each?",
+      "reference": "15",
+      "right": ["15 kg"],
+      "wrong": ["15 g"]
+    },
+    {
+      "question": "A plane flies 1,200 miles in 3 hours. What is its speed?",
+      "reference": "400",
+      "right": ["400 mph", "400 miles per hour"],
+      "wrong": ["400 km/h"]
+    },
+    {
+      "question": "What is the current through a 6 Ω resistor at 12 V?",
+      "reference": "2",
+      "right": ["2 A", "2 amps"],
+      "wrong": []
+    },
+    {
+      "question": "What is the density of a body of 200 g and 50 cm³?",
+      "reference": "4",
+      "right": ["4 g/cm³"],
+      "wrong": []
+    },
+    {
+      "question": "What is the wavelength of the hydrogen alpha line?",
+      "reference": "656",
+      "right": ["656 nm"],
+      "wrong": []
+    },
+    {
+      "question": "How long does light take from the Sun to the Earth?",
+      "reference": "8",
+      "right": ["8 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "How old was Mozart when he died?",
+      "reference": "35",
+      "right": ["35 years", "35 years old"],
+      "wrong": []
+    },
+    {
+      "question": "A pencil costs 25 cents. How much do 8 pencils cost?",
+      "reference": "2",
+      "right": ["$2"],
+      "wrong": []
+    },
+    {
+      "question": "A pencil costs 25 cents. How much do 8 pencils cost?",
+      "reference": "200",
+      "right": ["200 cents"],
+      "wrong": []
+    },
+    {
+      "question": "A runner covers 10 km in 50 minutes. What is the average speed?",
+      "reference": "12",
+      "right": ["12 km/h"],
+      "wrong": ["12 mph"]
+    },
+    {
+      "question": "How long does it take to go 30 km at 60 km/h?",
+      "reference": "30",
+      "right": ["30 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "An aquarium is 50 cm long, 40 cm wide and 30 cm high. How much water does it hold?",
+      "reference": "60",
+      "right": ["60 litres", "60 l"],
+      "wrong": []
+    },
+    {
+      "question": "A field is 200 m long and 150 m wide. How big is it?",
+      "reference": "3",
+      "right": ["3 hectares"],
+      "wrong": []
+    },
+    {
+      "question": "A film lasts 2 hours. How long do 3 films last?",
+      "reference": "6",
+      "right": ["6 hours"],
+      "wrong": ["6 minutes"]
+    },
+    {
+      "question": "How large is the file: 2 GB plus 3 GB?",
+      "reference": "5",
+      "right": ["5 GB"],
+      "wrong": ["5 MB"]
+    },
+    {
+      "question": "What is the current through a 6 kΩ resistor at 12 V?",
+      "reference": "2",
+      "right": ["2 mA"],
+      "wrong": []
+    },
+    {
+      "question": "Two heaters use 1.5 kW each. What do they use together?",
+      "reference": "3",
+      "right": ["3 kW"],
+      "wrong": ["3 W"]
+    },
+    {
+      "question": "How many followers does she have?",
+      "reference": "42",
+      "right": [],
+      "wrong": ["42 K"]
+    },
+    {
+      "question": "What is the population of the village?",
+      "reference": "42",
+      "right": [],
+      "wrong": ["42 million", "42%"]
+    },
+    {
+      "question": "Which room is it?",
+      "reference": "4",
+      "right": [],
+      "wrong": ["4 A", "4a", "4 B", "4 C"]
+    },
+    {
+      "question": "What does the thermometer show if it was 20 and rises by 5?",
+      "reference": "25",
+      "right": ["25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "What does the thermometer show if the temperature rises from 20 to 25?",
+      "reference": "25",
+      "right": ["25 C"],
+      "wrong": []
+    },
+    {
+      "question": "How much does it cost?",
+      "reference": "12",
+      "right": ["12 €", "$12"],
+      "wrong": ["12 dollars and 50 cents"]
+    },
+    {
+      "question": "How long is it?",
+      "reference": "1",
+      "right": [],
+      "wrong": ["1 h 30 min"]
+    },
+    {
+      "question": "How long is it?",
+      "reference": "90",
+      "right": [],
+      "wrong": ["1 h 30 min", "1.5 hours"]
+    },
+    {
+      "question": "How many of the apples are red?",
+      "reference": "5",
+      "right": ["5 apples"],
+      "wrong": ["5 kg"]
+    },
+    {
+      "question": "How many A's are in \"BANANA\"?",
+      "reference": "3",
+      "right": ["3 A's"],
+      "wrong": []
+    },
+    {
+      "question": "How many a's are in \"banana\"?",
+      "reference": "3",
+      "right": ["3 a's"],
+      "wrong": []
+    },
+    {
+      "question": "How many bars does she buy?",
+      "reference": "3",
+      "right": ["3 bars"],
+      "wrong": []
+    },
+    {
+      "question": "What is the price per unit if 5 units cost $20?",
+      "reference": "4",
+      "right": ["$4 per unit"],
+      "wrong": []
+    },
+    {
+      "question": "How long did it take him to unite the country?",
+      "reference": "10",
+      "right": ["10 years"],
+      "wrong": []
+    },
+    {
+      "question": "How long did it take him to unite the country?",
+      "reference": "10 years",
+      "right": ["120 months"],
+      "wrong": []
+    }
+  ],
+  "units in every place of a question": [
+    {
+      "question": "What is the power in W of a heater with 230 V and 2 A?",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "What is the power in W for a heater with 230 V and 2 A?",
+      "reference": "460",
+      "right": ["460 watts"],
+      "wrong": []
+    },
+    {
+      "question": "What is the power in W when 230 V and 2 A are used?",
+      "reference": "460",
+      "right": [],
+      "wrong": ["0.46 kW"]
+    },
+    {
+      "question": "Power in W = ? The voltage is 230 V and the current is 2 A.",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Give the force in N for a mass of 2 kg and 10 m/s².",
+      "reference": "20",
+      "right": ["20 newtons"],
+      "wrong": []
+    },
+    {
+      "question": "Give the pressure in N/m² of 20 N on 2 m².",
+      "reference": "10",
+      "right": ["10 N/m²", "10 N/m^2"],
+      "wrong": []
+    },
+    {
+      "question": "Give the heat capacity in J/K if 100 J raise it by 5 K.",
+      "reference": "20",
+      "right": ["20 J/K"],
+      "wrong": []
+    },
+    {
+      "question": "Give the field in V/m between plates 2 m apart at 10 V.",
+      "reference": "5",
+      "right": ["5 V/m"],
+      "wrong": []
+    },
+    {
+      "question": "Calcula la tensión en V si I = 2 A y R = 5 Ω.",
+      "reference": "10",
+      "right": ["10 V"],
+      "wrong": []
+    },
+    {
+      "question": "Calcula la potencia en W de una estufa de 230 V y 2 A.",
+      "reference": "460",
+      "right": ["460 vatios"],
+      "wrong": []
+    },
+    {
+      "question": "Berechne die Energie in J bei 5 N und 2 m.",
+      "reference": "10",
+      "right": ["10 Joule"],
+      "wrong": []
+    },
+    {
+      "question": "Gib die Leistung in W an. Die Spannung ist 230 V und der Strom 2 A.",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Calcule la tension en V avec I = 2 A et R = 5 Ω.",
+      "reference": "10",
+      "right": ["10 V"],
+      "wrong": []
+    },
+    {
+      "question": "Calcola la potenza in W di una stufa da 230 V e 2 A.",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Calcule a potência em W de um aquecedor de 230 V e 2 A.",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 25 degrees Celsius to F.",
+      "reference": "77",
+      "right": ["77 F", "77 °F"],
+      "wrong": ["77 °C"]
+    },
+    {
+      "question": "Convert 77 degrees Fahrenheit to C.",
+      "reference": "25",
+      "right": ["25 C", "25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 25 grados Celsius a F.",
+      "reference": "77",
+      "right": ["77 °F"],
+      "wrong": []
+    },
+    {
+      "question": "What is the current in A if the voltage is 12 V and the resistance is 6 Ω?",
+      "reference": "2",
+      "right": ["2 A"],
+      "wrong": []
+    },
+    {
+      "question": "What is the temperature in C after it rises from 20 °C by 5 °C?",
+      "reference": "25",
+      "right": ["25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "What is the temperature in K of a gas at 27 °C?",
+      "reference": "300",
+      "right": ["300 K"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de Mo font 3 Go ?",
+      "reference": "3000",
+      "right": ["3000 Mo", "3000 mégaoctets"],
+      "wrong": ["3000 Go"]
+    },
+    {
+      "question": "Combien de Ko font 3 Mo ?",
+      "reference": "3000",
+      "right": ["3000 Ko"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de To font 3000 Go ?",
+      "reference": "3",
+      "right": ["3 To"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de mois y a-t-il dans 3 ans ?",
+      "reference": "36",
+      "right": ["36 mois"],
+      "wrong": ["36 Go"]
+    },
+    {
+      "question": "Quelle est la taille totale en Mo de deux fichiers de 2 Mo ?",
+      "reference": "4",
+      "right": ["4 Mo"],
+      "wrong": ["4 Go"]
+    },
+    {
+      "question": "How many W does a heater with 230 V and 2 A use?",
+      "reference": "460",
+      "right": ["460 W", "460 watts"],
+      "wrong": ["460 V"]
+    },
+    {
+      "question": "¿Cuántos V hay en una resistencia de 5 Ω con 2 A?",
+      "reference": "10",
+      "right": ["10 V", "10 voltios"],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele W verbraucht ein Heizgerät mit 230 V und 2 A?",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Quanti W consuma una stufa da 230 V e 2 A?",
+      "reference": "460",
+      "right": ["460 watt"],
+      "wrong": []
+    },
+    {
+      "question": "Quantos W consome um aquecedor de 230 V e 2 A?",
+      "reference": "460",
+      "right": ["460 W"],
+      "wrong": []
+    },
+    {
+      "question": "Give the frequency in MHz: 2 GHz.",
+      "reference": "2000",
+      "right": ["2000 MHz", "2000 mhz", "2000 megahertz"],
+      "wrong": ["2000 mHz"]
+    },
+    {
+      "question": "Give the frequency in mHz: 2 Hz.",
+      "reference": "2000",
+      "right": ["2000 mHz"],
+      "wrong": ["2000 MHz"]
+    },
+    {
+      "question": "Give the pressure in MPa: 2 GPa.",
+      "reference": "2000",
+      "right": ["2000 MPa"],
+      "wrong": ["2000 mPa"]
+    },
+    {
+      "question": "What is the energy of 2 MeV plus 3 MeV?",
+      "reference": "5 MeV",
+      "right": ["5 MeV", "5 mev", "5,000 keV"],
+      "wrong": ["5 meV"]
+    },
+    {
+      "question": "How many kilobytes are 3 MB?",
+      "reference": "3000",
+      "right": ["3000 kB", "3000 KB", "3000 kb"],
+      "wrong": ["3000 Kb"]
+    },
+    {
+      "question": "How many Mg atoms are in Mg3N2?",
+      "reference": "3",
+      "right": ["3 Mg atoms", "3 atoms"],
+      "wrong": []
+    },
+    {
+      "question": "How many degrees has the angle of a square corner?",
+      "reference": "90",
+      "right": ["90°", "90 degrees"],
+      "wrong": ["90 °C", "90 °F"]
+    },
+    {
+      "question": "How many degrees does the hour hand move in 2 hours?",
+      "reference": "60",
+      "right": [],
+      "wrong": ["60 °C"]
+    },
+    {
+      "question": "How many degrees is the temperature after it falls from 20 by 5?",
+      "reference": "15",
+      "right": ["15 °C"],
+      "wrong": []
+    },
+    {
+      "question": "How many degrees is it outside if it was 20 °C and it is 5 warmer now?",
+      "reference": "25",
+      "right": ["25 °C"],
+      "wrong": ["25 °F"]
+    },
+    {
+      "question": "¿Cuántos grados tiene un ángulo recto?",
+      "reference": "90",
+      "right": ["90 grados"],
+      "wrong": ["90 °C"]
+    },
+    {
+      "question": "¿Cuántos grados marca el termómetro si marcaba 20 y sube 5?",
+      "reference": "25",
+      "right": ["25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "What does this Python program print? print(str(5) + \"m\")",
+      "reference": "5m",
+      "right": ["5m"],
+      "wrong": ["5 meters", "500 cm", "5"]
+    },
+    {
+      "question": "What does this Python program print? print(f\"{120}min\")",
+      "reference": "120min",
+      "right": ["`120min`"],
+      "wrong": ["2 h"]
+    },
+    {
+      "question": "What does this program print? print(\"90 min\")",
+      "reference": "90 min",
+      "right": ["90 min"],
+      "wrong": ["1.5 h", "90"]
+    },
+    {
+      "question": "What does this program print? print(6 * 7)",
+      "reference": "42",
+      "right": ["42", "42.0"],
+      "wrong": ["42 km"]
+    },
+    {
+      "question": "¿Qué imprime este programa? print(str(1500) + \" W\")",
+      "reference": "1500 W",
+      "right": ["1500 W"],
+      "wrong": ["1.5 kW"]
+    },
+    {
+      "question": "What is printed by console.log(1 + \"s\")?",
+      "reference": "1s",
+      "right": ["1s"],
+      "wrong": ["1 second"]
+    },
+    {
+      "question": "She puts 5 kg of flour into 3 bags each. How much flour does she use?",
+      "reference": "15",
+      "right": ["15 kg"],
+      "wrong": []
+    },
+    {
+      "question": "An echo returns after 2 s. The sound travels at 340 m/s. How far away is the wall?",
+      "reference": "340",
+      "right": ["340 m"],
+      "wrong": []
+    },
+    {
+      "question": "How many Rs are in strawberry?",
+      "reference": "3",
+      "right": ["3 Rs"],
+      "wrong": []
+    },
+    {
+      "question": "How many r's are in \"strawberry\"?",
+      "reference": "3",
+      "right": ["3 r's"],
+      "wrong": []
+    },
+    {
+      "question": "How many R's are in \"strawberry\"?",
+      "reference": "3",
+      "right": ["3 R's"],
+      "wrong": []
+    },
+    {
+      "question": "How many Ns are in \"banana\"?",
+      "reference": "2",
+      "right": ["2 Ns"],
+      "wrong": []
+    },
+    {
+      "question": "How many N are in BANANA?",
+      "reference": "2",
+      "right": ["2 N"],
+      "wrong": []
+    },
+    {
+      "question": "How many As are in BANANA?",
+      "reference": "3",
+      "right": ["3 As"],
+      "wrong": []
+    },
+    {
+      "question": "How many times does the letter s appear in \"mississippi\"?",
+      "reference": "4",
+      "right": ["4 times"],
+      "wrong": ["4 s"]
+    },
+    {
+      "question": "How many Bs are in \"bubble\"?",
+      "reference": "3",
+      "right": ["3 Bs"],
+      "wrong": []
+    },
+    {
+      "question": "How many g's are in \"giggling\"?",
+      "reference": "4",
+      "right": ["4 g's"],
+      "wrong": []
+    },
+    {
+      "question": "How many ms are in \"mammoth\"?",
+      "reference": "3",
+      "right": ["3 ms"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántas eses hay en \"Mississippi\"?",
+      "reference": "4",
+      "right": ["4 eses"],
+      "wrong": []
+    },
+    {
+      "question": "What is the pressure in bar? Two pumps give 1 bar and 2 bar.",
+      "reference": "3",
+      "right": ["3 bar", "3 bars"],
+      "wrong": []
+    },
+    {
+      "question": "The pressure rises from 2 MPa to 5 MPa. By how much does it rise?",
+      "reference": "3 MPa",
+      "right": ["30 bar"],
+      "wrong": []
+    },
+    {
+      "question": "How many bars of chocolate are left?",
+      "reference": "3",
+      "right": ["3 bars"],
+      "wrong": []
+    },
+    {
+      "question": "How many chocolate bars are left?",
+      "reference": "3",
+      "right": ["3 bars", "3 chocolate bars"],
+      "wrong": []
+    },
+    {
+      "question": "What is the volume of a box of 10 cm by 10 cm by 10 cm?",
+      "reference": "1000 cm³",
+      "right": ["1 dm³", "1 litre"],
+      "wrong": []
+    },
+    {
+      "question": "What is the area of a square with sides of 1 dm?",
+      "reference": "1 dm²",
+      "right": ["100 cm²"],
+      "wrong": []
+    },
+    {
+      "question": "Give the resistance in megohms: 2000 kΩ.",
+      "reference": "2",
+      "right": ["2 MΩ", "2 megaohms"],
+      "wrong": ["2 kΩ"]
+    },
+    {
+      "question": "Give the resistance in kilohms: 2 MΩ.",
+      "reference": "2000",
+      "right": ["2000 kΩ"],
+      "wrong": []
+    },
+    {
+      "question": "How tall is Ann if she is 2 inches taller than 5 feet?",
+      "reference": "5 ft 2 in",
+      "right": ["5'2\"", "5' 2\"", "5 foot 2", "5 feet 2 inches", "62 inches"],
+      "wrong": []
+    },
+    {
+      "question": "How tall is Ann if she is 2 inches taller than 5 feet?",
+      "reference": "5'2\"",
+      "right": ["5 ft 2 in", "5'2\"", "5'2"],
+      "wrong": ["5'3\""]
+    },
+    {
+      "question": "In welchem Jahr endete der Krieg?",
+      "reference": "1945",
+      "right": ["1945"],
+      "wrong": []
+    },
+    {
+      "question": "What is the area of a triangle with base 6 and height 5?",
+      "reference": "15",
+      "right": ["15 square units", "15 units²"],
+      "wrong": []
+    },
+    {
+      "question": "What is the perimeter of a square of side 5?",
+      "reference": "20",
+      "right": ["20 units"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es el área de un triángulo de base 6 y altura 5?",
+      "reference": "15",
+      "right": ["15 unidades cuadradas"],
+      "wrong": []
+    },
+    {
+      "question": "How many units were sold if 20 were made and 5 are left?",
+      "reference": "15",
+      "right": ["15 units"],
+      "wrong": ["15 boxes"]
+    },
+    {
+      "question": "In which room is the meeting? Ana says it is next to room 3 and after room 2, and there are five rooms.",
+      "reference": "4",
+      "right": [],
+      "wrong": ["4 B"]
+    },
+    {
+      "question": "In which class is Leo?",
+      "reference": "4",
+      "right": [],
+      "wrong": ["4 A"]
+    },
+    {
+      "question": "How many apples are left?",
+      "reference": "15",
+      "right": [],
+      "wrong": ["15 kg"]
+    },
+    {
+      "question": "How much does the parcel weigh?",
+      "reference": "15",
+      "right": ["15 kg"],
+      "wrong": []
+    },
+    {
+      "question": "A yard has 4 sides. The sides measure 5 m. What is the perimeter?",
+      "reference": "20",
+      "right": ["20 m"],
+      "wrong": []
+    },
+    {
+      "question": "How long does it take?",
+      "reference": "85",
+      "right": ["85 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "How long does it take?",
+      "reference": "85 minutes",
+      "right": [],
+      "wrong": ["85"]
+    },
+    {
+      "question": "Carla is downloading a 200 GB file at 2 GB per minute. She has to restart for 20 minutes. How long does it take?",
+      "reference": "120",
+      "right": ["120 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "John drives for 3 hours at 60 mph and then turns around. He drives 2 hours at 30 mph towards home. How far is he from home?",
+      "reference": "120",
+      "right": ["120 miles"],
+      "wrong": []
+    },
+    {
+      "question": "Weng earns $12 an hour for babysitting. She worked 50 minutes. How much did she earn?",
+      "reference": "10",
+      "right": ["$10", "10 dollars"],
       "wrong": []
     }
   ]

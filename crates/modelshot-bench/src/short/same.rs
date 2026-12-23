@@ -740,6 +740,9 @@ struct Form {
     scale: Option<char>,
     /// Whether the brackets around it were left out.
     bare: bool,
+    /// Whether its number has no unit, or one that the question lets it add.
+    plain: bool,
+    adds: bool,
 }
 
 impl Form {
@@ -759,6 +762,8 @@ impl Form {
                 unit: number.as_ref().and_then(|amount| sign(&amount.unit)),
                 // "5 M" is not 5 metres.
                 scale: scale(text).or(metres.then_some('m')),
+                plain: number.as_ref().is_some_and(|number| number.unit.is_empty()),
+                adds: false,
                 number,
                 bare,
             }
@@ -776,12 +781,19 @@ impl Form {
             && units.is_none_or(|(one, other)| alike(one, other));
         let numbers = self.number.as_ref().zip(reference.number.as_ref());
         let spans = self.span.as_ref().zip(reference.span.as_ref());
-        let equal = numbers.is_some_and(|(one, other)| one.is(other))
+        let added = self.adds && reference.plain;
+        let equal = numbers.is_some_and(|(one, other)| one.is(other) || added && one.counts(other))
             || spans.is_some_and(|(one, other)| one.is(other));
         let scales = self.scale.zip(reference.scale);
         let scaled = scales.is_none_or(|(one, other)| one == other);
         (same || equal) && scaled && !(self.bare && reference.bare)
     }
+}
+
+/// Whether a text to compare is a number with one letter, as in 4a and "4 a".
+fn lettered(text: &str) -> bool {
+    let rest = text.strip_suffix(char::is_alphabetic).map(str::trim_end);
+    rest.is_some_and(|rest| rest.ends_with(|c: char| c.is_ascii_digit()))
 }
 
 /// An answer or a reference in every form that counts, from the whole text to
@@ -893,13 +905,18 @@ impl Forms {
     pub(super) fn measured(mut self, measure: &Measure) -> Self {
         let options = self.option.iter_mut().flatten().flatten();
         for form in self.all.iter_mut().chain(options) {
+            if measure.exact {
+                form.span = None;
+                form.number.take_if(|number| !number.unit.is_empty());
+            }
             if let Some(span) = form.span.as_mut() {
                 span.strict = measure.strict;
             }
             if let Some(number) = form.number.as_mut()
                 && !(form.scale == Some('M') && number.unit == "m")
             {
-                number.unit = measure.rest(&number.unit);
+                number.unit = measure.rest(number);
+                form.adds = measure.adds(&number.unit, lettered(&form.text));
             }
         }
         self

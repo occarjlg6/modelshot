@@ -1,6 +1,12 @@
 //! What a question asks to count or to measure, as minutes in "How many minutes
 //! does it take?". The answer to it is right with this unit and without it.
-use super::units::{EACH, alike, begins, behind, currency, letter, sign, spatial, spelled, usual};
+use super::{
+    amount::Amount,
+    units::{
+        EACH, alike, begins, behind, currency, letter, rivals, sign, spatial, spelled, unsure,
+        usual,
+    },
+};
 
 /// Words after which a question names what it counts.
 const COUNTS: [&str; 22] = [
@@ -147,9 +153,9 @@ const MULTIPLES: [&str; 28] = [
 
 /// Names of units that are also other words, as in "mi hermana", "the second
 /// number" and "real numbers".
-const WORDS: [&str; 20] = [
+const WORDS: [&str; 22] = [
     "mi", "mes", "real", "ton", "second", "tag", "cent", "ore", "pie", "pied", "piedi", "fuß",
-    "yard", "bit", "s", "m", "l", "h", "g", "t",
+    "yard", "bit", "unit", "unite", "s", "m", "l", "h", "g", "t",
 ];
 
 /// Units of time. Only their plural names the unit of an answer, because "in
@@ -171,6 +177,41 @@ const NAME: usize = 5;
 
 /// Words that ask for an age.
 const AGES: [&str; 7] = ["how old", "edad", "âge", "wie alt", "idade", "età", "age"];
+
+/// Words of a question about an angle, whose degrees have no scale, unless it
+/// has one of the last ones, too.
+const ANGLES: [&str; 17] = [
+    "angle",
+    "ngul",
+    "angol",
+    "winkel",
+    "dreieck",
+    "circle",
+    "circul",
+    "cercle",
+    "cerchio",
+    "kreis",
+    "rotat",
+    "hour hand",
+    "minute hand",
+    "aguja",
+    "aiguille",
+    "zeiger",
+    "lancett",
+];
+const HEAT: [&str; 5] = ["temperat", "thermo", "termo", "termó", "termô"];
+
+/// Calls that print something in usual languages.
+const PRINTS: [&str; 8] = [
+    "print(",
+    "println",
+    "printf",
+    "console.log",
+    "system.out",
+    "cout <<",
+    "puts(",
+    "puts \"",
+];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Token<'a> {
@@ -312,23 +353,41 @@ struct Wanted {
     things: Vec<String>,
     /// The words of the unit that it counts, as in "how many frames per second".
     named: Vec<String>,
+    /// The word after this unit, as in "how many Mg atoms".
+    next: Option<String>,
 }
 
 /// What a sentence counts from some place on, as in "how many whole apples are
 /// left".
 fn counted(tokens: &[Token], at: usize) -> Wanted {
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    // "how many a's" and "how many As"
+    let letter = match tokens.get(at..at + 3) {
+        Some([Token::Word(letter), Token::Sign('\''), Token::Word("s")]) => Some(*letter),
+        _ => word(at).filter(|word| *word == "as").map(|_| "a"),
+    };
+    if let Some(letter) = letter {
+        return Wanted {
+            things: vec![format!("{letter}s")],
+            ..Wanted::default()
+        };
+    }
+    // "how many of the apples"
+    let small = |at: &usize| word(*at).is_some_and(|word| SMALL.contains(&word));
+    let mut at = at + (at..tokens.len()).take_while(small).count();
     let mut wanted = Wanted::default();
-    let mut at = at;
     let mut sizes = true;
     while let Some(token) = tokens.get(at) {
         match (token, unit(tokens, at)) {
             (Token::Sign('\''), _) => {}
             (_, Some(unit)) if sizes && !unit.numbered => {
                 let words = tokens[at..unit.end].iter().filter_map(|token| token.word());
+                let next = word(unit.end).filter(|word| !STOPS.contains(word));
                 return Wanted {
                     units: vec![unit.sign],
                     things: Vec::new(),
                     named: words.map(str::to_owned).collect(),
+                    next: next.map(str::to_owned),
                 };
             }
             (Token::Word(word), _) if !STOPS.contains(word) && wanted.things.len() < 4 => {
@@ -433,17 +492,19 @@ fn degrees(tokens: &[Token]) -> Option<String> {
     scales.all(|sign| sign == first).then_some(first)
 }
 
-/// The only unit of the numbers in a question, if none is asked for. A
-/// percentage is of something else, and an area has another unit than its sides.
-fn only(tokens: &[Token]) -> Option<String> {
+/// The units of the amounts in a question.
+fn used(tokens: &[Token]) -> Vec<String> {
     let units = (0..tokens.len()).filter_map(|at| unit(tokens, at));
     let units = units.filter(|unit| unit.numbered).map(Unit::above);
-    let signs: Vec<String> = units
-        .map(|unit| unit.sign)
-        .filter(|sign| sign != "%")
-        .collect();
+    units.map(|unit| unit.sign).collect()
+}
+
+/// The only one of these units, if a question asks for none. A percentage is of
+/// something else, and an area has another unit than its sides.
+fn only(used: &[String]) -> Option<String> {
+    let signs = || used.iter().filter(|sign| *sign != "%");
     let one = |fits: &dyn Fn(&str) -> bool| {
-        let signs = || signs.iter().filter(|sign| fits(sign));
+        let signs = || signs().filter(|sign| fits(sign));
         // "£64" and "20 pounds" have the same unit.
         let first = signs().min_by_key(|sign| sign.len())?;
         signs().all(|sign| same(sign, first)).then(|| first.clone())
@@ -451,7 +512,7 @@ fn only(tokens: &[Token]) -> Option<String> {
     // A pound can also be a weight.
     let price = one(&|sign| sign.split('|').all(currency));
     price.or_else(|| {
-        let any = signs.iter().any(|sign| usual(sign));
+        let any = signs().any(|sign| usual(sign));
         one(&|sign| !any || usual(sign)).filter(|sign| !spatial(sign))
     })
 }
@@ -491,9 +552,22 @@ pub(super) struct Measure {
     things: Vec<String>,
     /// The words that can stand after them.
     words: Vec<String>,
+    /// The names of the unit that it counts.
+    named: Vec<String>,
     /// The units for each of which it asks, as kg in "What is the price per
     /// kilogram?".
     rates: Vec<String>,
+    /// The units of its amounts.
+    used: Vec<String>,
+    /// Whether it asks for no unit and counts nothing. Then only the answer says
+    /// which unit it has.
+    open: bool,
+    /// Whether it asks for an angle in degrees.
+    angle: bool,
+    /// Whether it asks for the output of a program, which has one form only.
+    pub(super) exact: bool,
+    /// Units whose letter means nothing here.
+    unsure: Vec<&'static str>,
 }
 
 impl Measure {
@@ -509,10 +583,14 @@ impl Measure {
         let strict = asks
             .as_ref()
             .is_some_and(|(_, wanted)| !wanted.units.is_empty());
+        let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
+        let exact = asks.is_none() && has(&PRINTS);
+        let open = asks.is_none() && !exact && !text.trim().is_empty();
+        let used = used(&tokens);
         let (part, wanted) = asks.unwrap_or_else(|| {
             let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
             let age = (0..tokens.len()).any(old).then(|| "year".to_owned());
-            let units = age.or_else(|| only(&tokens)).into_iter().collect();
+            let units = age.or_else(|| only(&used)).into_iter().collect();
             (
                 &tokens,
                 Wanted {
@@ -562,20 +640,30 @@ impl Measure {
         };
         let rates = (0..asked.len()).filter_map(each);
         let mut things = wanted.things;
-        things.extend(wanted.named);
+        things.extend(wanted.next);
         Self {
             unit: units.pop().filter(|_| units.is_empty()),
             strict,
             things,
             words,
+            named: wanted.named,
             rates: rates.map(|unit| unit.sign).collect(),
+            used,
+            open,
+            angle: has(&ANGLES) && !has(&HEAT),
+            exact,
+            unsure: unsure(&text),
         }
     }
 
     /// Whether a unit is the one of the question. In the answer to "What is the
     /// price per kilogram?" $/kg is the $ that the question uses.
     fn asked(&self, sign: &str) -> bool {
-        let unit = |sign: &str| self.unit.as_ref().is_some_and(|unit| same(unit, sign));
+        let unit = |sign: &str| {
+            let scale = self.angle && ["°c", "°f"].contains(&sign);
+            let unit = self.unit.as_ref();
+            unit.is_some_and(|unit| same(unit, sign) && !(scale && unit == "°"))
+        };
         let rate = |sign: &str| {
             let two = sign.split_once('/');
             two.is_some_and(|(above, below)| {
@@ -585,11 +673,38 @@ impl Measure {
         unit(sign) || sign.split('|').any(rate)
     }
 
+    /// Whether a word beside the unit of an answer changes nothing, as the last ones
+    /// in "42 boxes of red apples".
+    fn known(&self, word: &str) -> bool {
+        let named = self.words.iter().any(|name| like(name, word));
+        !MULTIPLES.contains(&word) && (named || SMALL.contains(&word))
+    }
+
+    /// The words after a number without a size, as in "4 whole weeks".
+    fn plain<'a, 'b>(&self, words: &'a [&'b str]) -> &'a [&'b str] {
+        let size = |word: &&&str| SIZES.contains(*word) && self.known(word);
+        &words[words.iter().take_while(size).count()..]
+    }
+
+    /// Whether an answer has the very word that the question counts. "3 Rs" in
+    /// the answer to "How many Rs are in strawberry?" has no rupees.
+    fn counts(&self, amount: &Amount) -> bool {
+        let words: Vec<&str> = unended(&amount.name).split_whitespace().collect();
+        let words = self.plain(&words);
+        words.split_first().is_some_and(|(thing, rest)| {
+            words.len() <= UNIT
+                && !amount.unit.contains('/')
+                && self.things.iter().any(|counted| counted == thing)
+                && rest.iter().all(|word| self.known(word))
+        })
+    }
+
     /// What is left of the unit of an answer without what the question says
     /// already. Nothing is left of "minutes in total" in the answer to "How many
     /// minutes does it take?".
-    pub(super) fn rest(&self, unit: &str) -> String {
-        if self.asked(letter(unit).unwrap_or(unit)) {
+    pub(super) fn rest(&self, amount: &Amount) -> String {
+        let unit = &*amount.unit;
+        if self.asked(letter(unit).unwrap_or(unit)) || self.counts(amount) {
             return String::new();
         }
         // The spaces around the € of "2 € per kilo" are gone.
@@ -605,28 +720,43 @@ impl Measure {
         if words.len() > UNIT {
             return unit.to_owned();
         }
-        let known = |word: &&str| {
-            let named = self.words.iter().any(|name| like(name, word));
-            !MULTIPLES.contains(word) && (named || SMALL.contains(word))
-        };
-        // "4 whole weeks"
-        let size = |word: &&&str| SIZES.contains(*word) && known(word);
-        let words = &words[words.iter().take_while(size).count()..];
+        let words = self.plain(&words);
+        let known = |words: &[&str]| words.iter().all(|word| self.known(word));
         let sizes = (1..=words.len().min(NAME)).rev();
         let mut signs = sizes.filter_map(|size| Some((behind(&words[..size].join(" "))?, size)));
         match signs.next() {
-            Some((sign, size)) if words[size..].iter().all(known) => match self.asked(&sign) {
+            Some((sign, size)) if known(&words[size..]) => match self.asked(&sign) {
                 true => String::new(),
                 false => sign,
             },
-            None if words
-                .first()
-                .is_some_and(|word| self.things.iter().any(|thing| like(thing, word)))
-                && words[1..].iter().all(known) =>
+            None if words.first().is_some_and(|word| {
+                let mut things = self.things.iter().chain(&self.named);
+                things.any(|thing| like(thing, word))
+            }) && known(&words[1..]) =>
             {
                 String::new()
             }
             _ => unit.to_owned(),
         }
+    }
+
+    /// Whether an answer can add a unit to a number that has none in the
+    /// reference, as in "8849 m" to "How tall is Mount Everest?". It must not
+    /// contradict the question: after kilometres, 75 mph is another speed.
+    /// `letter` tells whether the unit is only a letter.
+    pub(super) fn adds(&self, unit: &str, letter: bool) -> bool {
+        let used = |part: &str, is: fn(&str, &str) -> bool| {
+            let mut units = self.used.iter().flat_map(|used| used.split('|'));
+            units.any(|used| is(used, part))
+        };
+        let fits = |part: &str| part != "%" && (used(part, alike) || !used(part, rivals));
+        let known = |sign: &str| {
+            let mut parts = sign.split('/');
+            let above = parts.next().is_some_and(fits);
+            // A walk of 50 minutes has a speed in km/h.
+            let below = parts.all(|part| TIMES.contains(&part) || fits(part));
+            above && below && !(letter && self.unsure.contains(&sign))
+        };
+        self.open && sign(unit).is_some_and(|sign| sign.split('|').any(known))
     }
 }

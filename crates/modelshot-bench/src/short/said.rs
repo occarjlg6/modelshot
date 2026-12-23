@@ -3,6 +3,7 @@ use super::{
     find::solved,
     kind::{Kind, MARKS, alone, kind, supposes, worded, words},
     same::{DENY, fold, items},
+    units::symbol,
     words::{
         ABOUT, AMENDS, AROUND, BAD, CLAIMS, CONCLUDES, DOUBTS, FITS, GIVES, GOOD, INSTEAD,
         LANGUAGES, List, MUST, NO, OPENERS, RUNS, SURE, TRUTHS, TURNS, VAGUE, YES,
@@ -177,7 +178,13 @@ pub(super) fn said(text: &str) -> Option<Said<'_>> {
     let lists = [
         &AROUND, &AMENDS, &MUST, &INSTEAD, &CONCLUDES, &BAD, &GOOD, &RUNS,
     ];
-    let known = |at: usize| known(text, &words, at, &lists);
+    // The Go of "36 Go" is a unit.
+    let unit = |at: usize| {
+        let (before, word) = text.split_at(words[at].0.start);
+        let number = before.trim_end().ends_with(|c: char| c.is_ascii_digit());
+        number && symbol(&word[..words[at].0.len()])
+    };
+    let known = |at: usize| !unit(at) && known(text, &words, at, &lists);
     let gap = |at: usize| {
         let from = at.checked_sub(1).map_or(0, |at| words[at].0.end);
         let to = words.get(at).map_or(text.len(), |(place, _)| place.start);

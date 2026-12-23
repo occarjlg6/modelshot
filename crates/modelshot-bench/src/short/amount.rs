@@ -27,6 +27,8 @@ pub(super) struct Amount {
     /// The number if its only sign separates the thousands, as in 1.234.
     thousands: Option<Number>,
     pub(super) unit: String,
+    /// The words after the number, or the unit before it.
+    pub(super) name: String,
 }
 
 impl Amount {
@@ -35,6 +37,7 @@ impl Amount {
             number: Number::read(number)?,
             thousands: Number::thousands(number),
             unit: unit.to_owned(),
+            name: unit.to_owned(),
         })
     }
 
@@ -43,10 +46,15 @@ impl Amount {
     /// as 1,234, because models write what their language writes. 2,000 is
     /// never 2.
     pub(super) fn is(&self, reference: &Self) -> bool {
+        self.counts(reference) && alike(&self.unit, &reference.unit)
+    }
+
+    /// The same without their units.
+    pub(super) fn counts(&self, reference: &Self) -> bool {
         let thousands = self.thousands.as_ref().is_some_and(|number| {
             *number == reference.number || Some(number) == reference.thousands.as_ref()
         });
-        (self.number == reference.number || thousands) && alike(&self.unit, &reference.unit)
+        self.number == reference.number || thousands
     }
 }
 
@@ -106,7 +114,13 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
     let begins = |c: char| c.is_alphabetic() || "$€£¥₹%°¢".contains(c);
     let measures = name.starts_with(begins) && named(name);
     let unit = match (sign(before), behind(name)) {
-        (None, Some(unit)) => unit,
+        (None, Some(unit)) => {
+            let amount = Amount::new(&format!("{minus}{number}"), &unit)?;
+            return Some(Amount {
+                name: name.to_owned(),
+                ..amount
+            });
+        }
         // A program that prints "3 a" does not print "3a".
         (None, None) if measures => String::from(if name.len() == 1 { after } else { name }),
         (Some(price), _) if after.is_empty() => price,
@@ -150,6 +164,8 @@ fn parts(text: &str) -> Option<Vec<(&str, String)>> {
         let several = !found.is_empty() || !next.is_empty();
         let unit = match found.last() {
             Some((_, last)) if name.is_empty() && last == "h" && number.len() == 2 => "min".into(),
+            // "5 foot 2"
+            Some((_, last)) if name.is_empty() && last == "ft" => "inch".into(),
             _ => behind(name).or_else(|| letter(name).filter(|_| several).map(str::to_owned))?,
         };
         found.push((number, unit));
@@ -162,6 +178,16 @@ fn parts(text: &str) -> Option<Vec<(&str, String)>> {
         short.for_each(|(_, unit)| *unit = "min".into());
     }
     (!found.is_empty()).then_some(found)
+}
+
+/// A height such as 5'2" and 5' 2" with the names of its units.
+fn feet(text: &str) -> Option<String> {
+    let (feet, inches) = text.split_once('\'')?;
+    let inches = inches.trim_start();
+    let inches = inches.strip_suffix(['"', '\'']).unwrap_or(inches);
+    let short =
+        |number: &str| (1..3).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_digit());
+    (short(feet) && short(inches)).then(|| format!("{feet} ft {inches} inch"))
 }
 
 /// An amount in the smallest unit of its kind. 135 minutes, 2 h 15 min and 2.25
@@ -180,7 +206,7 @@ impl Span {
         // Enough for every decimal that somebody writes.
         const DECIMALS: i64 = 9;
         let text = Some(text).filter(|text| !several(text)).map(spelled)?;
-        let text = fold(&text);
+        let text = fold(&feet(&text).unwrap_or(text));
         let parts = parts(&text)?;
         let (kind, first) = self::kind(&parts[0].1)?;
         let size = |number: Number| number.times_ten(DECIMALS)?.checked_mul(first);
