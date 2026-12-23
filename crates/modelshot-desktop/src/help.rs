@@ -107,6 +107,7 @@ topics! {
     ReplayScore "replay-score",
     FreshScore "fresh-score",
     Coverage "graded-coverage",
+    WrongFormat "right-answers-in-the-wrong-format",
     Certainty "interpreting-score-changes",
     AnswerMap "answer-map",
     Conclude "caveats",

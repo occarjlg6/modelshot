@@ -403,3 +403,15 @@ The owner found the marketplace condensed and asked for the author, the date and
 **Grey and not green.** Green means a good result in the scores of Modelshot. Downloads only say that somebody took a benchmark, so the bars and the average are grey, and no order is called the best. The tiles of the questions use the green of the brand, because their fill shows the difficulty and not a result, and the stars of a single rating keep the accent color. An average needs at least 5 ratings. Below that a single five would stand above everything else, so those benchmarks come last in the order by rating.
 
 **Only sums.** The server counts downloads by benchmark and day. It keeps no address, account or time for them, and the first count was written from the totals that it already had.
+
+## ADR 062 — Count right answers in the wrong format beside the strict score
+
+In a run with a real model, all five final answers that lost points were right. They stood in bold type or at the end of an explanation. The score said that they were wrong, and only somebody who opened each answer could see why.
+
+The owner chose to keep the score strict and to show the format beside it. A tolerant score was considered. It would hide that a model ignores part of the question, and it would make older snapshots score higher than before. Asking providers for structured output was considered as well. It guarantees the wrapper and not the value, and each provider applies it differently.
+
+1. **One reader finds the final answer.** The diagnostic uses the reader of short answers (`modelshot_bench::short`), so an answer is found in the same way everywhere. The reader does not see the reference. What it finds is then compared by the form that the built-in question asks for: an exact number, a vector, an ordering of letters or an object with the requested keys.
+2. **What is not certain never counts as right.** "42 or 43", "not 42", "42 milliseconds", an answer that is taken back and a reply without an answer are **unclear**. They have a count of their own, so nobody has to guess how far the first number can be wrong. A benchmark from a file does not say which form an exact text has. A mismatch there stays unverified and is not counted.
+3. **Nothing is stored.** Both counts are derived when a snapshot is read. Grades, checksums and older files stay as they were, and a better reader improves older snapshots too. The rows of the history index hold the counts, so their stamp has a new version.
+
+The count stands below the score of each track, in the comparison for both runs, and in the terminal, the report and the table by skill for each category.

@@ -1,7 +1,10 @@
 //! An incomplete run never reads like a complete one, and a comparison says
 //! which questions its scores rest on.
 use super::*;
-use modelshot_core::bench::Plan;
+use modelshot_core::{
+    bench::{Plan, Track},
+    study::{Observation, Response},
+};
 
 /// The offline example, and a run of the same questions that lost the grade
 /// of two answers in each group.
@@ -54,6 +57,50 @@ fn an_incomplete_run_leads_with_its_count_and_not_with_a_perfect_score() {
     assert_eq!(list.matches("100.0% of those").count(), 2, "{list}");
     let whole = list.lines().filter(|line| *line == "100.0%").count();
     assert_eq!(whole, 2, "only the complete run shows a bare 100%: {list}");
+}
+
+#[test]
+fn right_answers_in_the_wrong_format_stand_beside_the_strict_score() {
+    let w = Workspace::new("wrong-format");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (first, _) = modelshot_engine::example(13).unwrap();
+    let plan: Plan = first.run().plan.recheck(14).unwrap();
+    let answers = plan.tasks.iter().enumerate().map(|(i, task)| {
+        let text = match (task.track, i) {
+            (Track::Replay, 0..3) => format!("I worked it out.\n\n{}", task.reference),
+            (Track::Replay, 3) => format!("{} or something else", task.reference),
+            _ => task.reference.clone(),
+        };
+        Observation::new(task, 1, Response::answer(text), None).unwrap()
+    });
+    let answers = answers.collect();
+    let model = first.run().model.clone();
+    let later = Record::new(model, plan, Some(first.id().into()), answers).unwrap();
+    let [before, after] = [&first, &later].map(|record| app.home.save(record, None).unwrap());
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(after.clone())).unwrap();
+    let page = visible(&mut app, &ctx);
+    for text in [
+        // Two of six.
+        "33.3%",
+        "6/6 graded",
+        "Right answers in the wrong format: 3",
+        "Unclear answers: 1",
+    ] {
+        assert!(page.lines().any(|line| line == text), "{text}\n{page}");
+    }
+    // The Fresh answers are all right, so nothing is said of them.
+    assert_eq!(page.matches("in the wrong format").count(), 1, "{page}");
+    app.perform(Action::Pin(before)).unwrap();
+    app.perform(Action::CompareWith(after)).unwrap();
+    let page = visible(&mut app, &ctx);
+    for text in [
+        "Right answers in the wrong format: 0 → 3",
+        "Unclear answers: 0 → 1",
+    ] {
+        assert!(page.lines().any(|line| line == text), "{text}\n{page}");
+    }
 }
 
 #[test]

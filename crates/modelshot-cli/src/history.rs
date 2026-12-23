@@ -603,10 +603,10 @@ fn table(out: &mut impl Write, runs: &[&Entry]) -> Result<()> {
                 line += &format!(" · {name} {now} {moved:>9}");
             }
         }
-        match run.replay_coverage.format_only + run.fresh_coverage.format_only {
-            0 => {}
-            1 => line += " · 1 format-only miss",
-            n => line += &format!(" · {n} format-only misses"),
+        let mut both = run.replay_coverage;
+        both.include(run.fresh_coverage);
+        for part in both.missed() {
+            line += &format!(" · {part}");
         }
         writeln!(out, "{}", line.trim_end())?;
         before = Some(run);

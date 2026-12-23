@@ -250,10 +250,8 @@
   "Comment (optional)": "Avis écrit (facultatif)",
   "Compare snapshots": "Comparer des instantanés",
   "Compare with the baseline": "Comparer à la référence",
-  "Compared a standalone integer and its required representation.": "Comparaison d’un entier isolé et de la forme exigée.",
-  "Compared order and required letters.": "Comparaison de l’ordre et des lettres exigées.",
   "Compared required field values separately from the top-level keys and wrapper.": "Comparaison des valeurs des champs exigés, séparément des clés de premier niveau et de ce qui entoure l’objet.",
-  "Compared the single final u8 vector. The strict answer must contain only the canonical vector.": "Comparaison du seul vecteur u8 final. La réponse stricte doit contenir uniquement le vecteur canonique.",
+  "Compared the final answer without the text and the marks around it.": "Comparaison de la réponse finale, sans le texte ni les signes qui l’entourent.",
   "Compared with|run": "Comparée à",
   "Compare|action": "Comparer",
   "Comparison report": "Rapport de comparaison",
@@ -268,6 +266,7 @@
   "Consumer application": "Application grand public",
   "Content match": "Contenu juste",
   "Content mismatch": "Contenu différent",
+  "Content unclear": "Contenu peu clair",
   "Content unverified": "Contenu non vérifié",
   "Contents": "Sommaire",
   "Context": "Contexte",
@@ -748,6 +747,7 @@
   "No 95% interval": "Pas d’intervalle à 95 %",
   "No 95% interval: {reason}": "Pas d’intervalle à 95 % : {reason}",
   "No 95% interval: {reason}.": "Pas d’intervalle à 95 % : {reason}.",
+  "No JSON object with the requested keys was found.": "Aucun objet JSON avec les clés demandées n’a été trouvé.",
   "No answer could be graded. {detail}": "Aucune réponse n’a pu être notée. {detail}",
   "No answer has a score yet": "Aucune réponse n’a encore de score",
   "No answer moved between full credit and less.": "Aucune réponse n’est passée de tous les points à un score inférieur, ni l’inverse.",
@@ -758,6 +758,7 @@
   "No comparable Replay scores": "Aucun score comparable pour les questions répétées",
   "No credit. {reason}": "Aucun point. {reason}",
   "No exact test": "Pas de test exact",
+  "No final answer was found.": "Aucune réponse finale n’a été trouvée.",
   "No grade": "Pas de note",
   "No key yet.": "Pas encore de clé.",
   "No longer public|benchmark": "N’est plus public",
@@ -781,7 +782,6 @@
   "No score": "Pas de score",
   "No score without a graded answer": "Pas de score sans réponse notée",
   "No server responded at {address}. Start it, or change the address in {advanced_settings}.": "Aucun serveur ne répond à l’adresse {address}. Démarrez le serveur, ou modifiez son adresse dans « {advanced_settings} ».",
-  "No single valid JSON object.": "Pas d’objet JSON unique et valide.",
   "No skill is graded in both runs": "Aucune compétence n’est notée dans les deux exécutions",
   "No skill is graded the same way in both runs": "Aucune compétence n’est notée de la même façon dans les deux exécutions",
   "No snapshot is open": "Aucun instantané n’est ouvert",
@@ -875,10 +875,6 @@
   "Paris": "Paris",
   "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.": "Notation partielle. Les scores et les écarts n’utilisent que ce qui est noté dans les deux exécutions. Les réponses manquantes peuvent les fausser.",
   "Partial, {graded}/{total} graded": "Partiel, {graded}/{total} notées",
-  "Partial, {graded}/{total} graded, {n} format-only misses": {
-    "one": "Partiel, {graded}/{total} notées, {n} erreur de forme",
-    "other": "Partiel, {graded}/{total} notées, {n} erreurs de forme"
-  },
   "Partial: asks at most {requests} of the {planned} planned questions and attempts.": "Partiel : pose au maximum {requests} des {planned} questions et essais prévus.",
   "Partial|snapshot": "Partiel",
   "Passed|criterion": "Rempli",
@@ -968,6 +964,7 @@
   "Ratings": "Notes",
   "Re-read snapshot files and rebuilt history.": "Les fichiers d’instantané ont été relus et l’historique a été reconstruit.",
   "Re-read snapshot files. The index could not be written, so they are read every time.": "Les fichiers d’instantané ont été relus. L’index n’a pas pu être écrit : ils sont donc relus à chaque fois.",
+  "Read as {answer}": "Lue comme {answer}",
   "Read beside the page": "Afficher à côté de la page",
   "Read every snapshot file again and rebuild the history list.": "Relit tous les fichiers d’instantané et reconstruit l’historique.",
   "Read the library folder again.": "Relit le dossier de la bibliothèque.",
@@ -1084,6 +1081,7 @@
   "Review snapshot": "Vérifier l’instantané",
   "Reviewer name": "Évaluation faite par",
   "Review|kind": "Évaluation",
+  "Right answers in the wrong format: {count}": "Réponses justes au mauvais format : {count}",
   "Run Rust submissions only with verified Docker limits": "N’exécuter les programmes Rust qu’avec des limites Docker vérifiées",
   "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.": "Lancez un benchmark aujourd’hui et répétez-le plus tard. Comparez les réponses côte à côte et voyez où votre modèle a gagné ou perdu des points.",
   "Run by|marketplace": "Exploitant",
@@ -1445,6 +1443,8 @@
   "The reply repeated a credential, so it was discarded.": "La réponse a été supprimée, car elle répétait une clé.",
   "The request failed before an answer arrived.": "La requête a échoué avant l’arrivée d’une réponse.",
   "The request in progress ends first, so its answer is saved. Then the window closes by itself.": "La fenêtre se fermera automatiquement une fois la requête en cours terminée et sa réponse enregistrée.",
+  "The response gives several answers that differ.": "La réponse donne plusieurs résultats différents.",
+  "The response has the requested format and another value.": "La réponse a le format demandé et une autre valeur.",
   "The response must be a single JSON object with the specified keys exactly once.": "La réponse doit être un seul objet JSON, avec les clés indiquées, chacune exactement une fois.",
   "The run before, {date}": "L’exécution précédente, {date}",
   "The run ended unexpectedly.": "L’exécution s’est arrêtée de façon inattendue.",
@@ -1599,6 +1599,8 @@
   "USD {amount} via {source}": "{amount} USD via {source}",
   "Ukrainian": "Ukrainien",
   "Unchanged score": "Score inchangé",
+  "Unclear answers: {count}": "Réponses peu claires : {count}",
+  "Unclear|answer": "Peu claire",
   "Unconfirmed": "Non confirmée",
   "Undo": "Annuler la suppression",
   "Ungraded|answer": "Non notée",
@@ -2223,10 +2225,6 @@
   "{graded_before}/{total_before} graded before, {graded_after}/{total_after} after": "{graded_before}/{total_before} notées avant, {graded_after}/{total_after} après",
   "{graded}/{total} graded": "{graded}/{total} notées",
   "{graded}/{total} graded in each run": "{graded}/{total} notées dans chaque exécution",
-  "{graded}/{total} graded, {n} format-only misses": {
-    "one": "{graded}/{total} notées, {n} erreur de forme",
-    "other": "{graded}/{total} notées, {n} erreurs de forme"
-  },
   "{hours} h ago": "il y a {hours} h",
   "{hours} h {minutes} min": "{hours} h {minutes} min",
   "{hours}h": "{hours} h",
@@ -2475,6 +2473,10 @@
     "one": "{n} question",
     "other": "{n} questions"
   },
+  "{n} unclear": {
+    "one": "{n} peu claire",
+    "other": "{n} peu claires"
+  },
   "{n} ungraded": {
     "one": "{n} non notée",
     "other": "{n} non notées"
@@ -2513,10 +2515,6 @@
   },
   "{score} of those": "{score} sur celles-ci",
   "{score} on the graded answers": "{score} sur les réponses notées",
-  "{score} on the graded answers, {n} format-only misses": {
-    "one": "{score} sur les réponses notées, {n} erreur de forme",
-    "other": "{score} sur les réponses notées, {n} erreurs de forme"
-  },
   "{seconds} s timeout": "{seconds} s de délai d’attente",
   "{setting} from {before} to {after}": "{setting} : {before} → {after}",
   "{setting} is not a number that can be used": "{setting} : nombre non valide",

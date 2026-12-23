@@ -285,7 +285,7 @@ Definitionen der Begriffe in der App und in diesem Handbuch. Verlinkte Begriffe 
 | [Marketplace](#marketplace-page) | Ein Ort im Web für geteilte Benchmarks. |
 | [Neu bewerten](#regrade-offline) | Gespeicherte Antworten noch einmal bewerten. |
 | [Neue Fragen](#fresh-score) | Andere Fragen derselben Art, in Dateien und Befehlen „Fresh“ genannt. |
-| Nur Formatfehler | Richtiger Inhalt im falschen Format. |
+| [Nur Formatfehler](#right-answers-in-the-wrong-format) | Richtiger Inhalt im falschen Format. |
 | Punkt | Eine Längeneinheit, die mit der Textgröße wächst. |
 | [Reasoning-Aufwand](#reasoning-effort) | Wie lange manche Modelle nachdenken, bevor sie antworten. |
 | Score | Der durchschnittliche Anteil der erreichten Punkte. |
@@ -1780,7 +1780,6 @@ Der Text neben jedem Score lautet so:
 | Text | Bedeutung |
 | --- | --- |
 | **25/25 bewertet** | Jede geplante Antwort hat eine Bewertung. |
-| **25/25 bewertet, 1 reiner Formatfehler** | Eine davon hat den richtigen Inhalt im falschen Format. |
 | **4/6 bewertet** in großer Schrift | Zwei von sechs haben keine Bewertung. Der Score der anderen vier steht darunter. |
 | **6/6 in jedem Durchlauf bewertet** | In einem Vergleich: Beide Durchläufe sind vollständig. |
 | **Vorher 6/6 bewertet, nachher 4/6** | In einem Vergleich: Im aktuellen Snapshot fehlen zwei Bewertungen. |
@@ -1798,6 +1797,25 @@ Eine fehlende Bewertung hat einen von drei Gründen:
 Fehlende Antworten werden später nicht noch einmal angefordert. Beheben Sie die Ursache und erstellen Sie einen neuen Snapshot. Unvollständige Snapshots erscheinen nicht im [Score-Verlauf](#score-history).
 
 Im Terminal steht neben jedem Score die Zahl der bewerteten und der geplanten Antworten. `modelshot inspect SNAPSHOT --only ungraded --list` nennt die Antworten ohne Bewertung.
+
+### Richtige Antworten im falschen Format
+
+Die Zahl der Antworten mit richtigem Inhalt, die nur wegen ihres Formats Punkte verloren haben, zum Beispiel eine Zahl in Fettschrift, wenn die Frage nur die Zahl verlangt. Der Score ändert sich nicht.
+
+Modelshot prüft jede Antwort, die bei **Exakter Text** oder **JSON-Felder** Punkte verloren hat, ein zweites Mal. Es findet die endgültige Antwort in Fettschrift, in einem Codeblock, nach **The answer is** oder in der letzten Zeile einer Erklärung, ohne die erwartete Antwort zu verwenden. Erst danach vergleicht es beide.
+
+| Zeile unter dem Score | Bedeutung |
+| --- | --- |
+| **Richtige Antworten im falschen Format: 3** | In drei Fällen ist die endgültige Antwort die erwartete. In der Karte und in der Liste sind sie mit **Nur Formatfehler** gekennzeichnet. |
+| **Unklare Antworten: 1** | In einem Fall lässt sich die endgültige Antwort nicht sicher bestimmen, etwa bei **42 or 43**, **not 42**, **42 milliseconds** oder **I do not know**. Sie zählt nie als richtig. In der Liste steht **Unklar**. |
+
+Eine Zeile erscheint nur, wenn es etwas zu zählen gibt. Alle anderen Antworten ohne volle Punktzahl nennen ein anderes Ergebnis.
+
+In einem Vergleich zeigt jede Zeile die Zahlen beider Durchläufe. Sinkt der Score, während die erste Zahl steigt, kann der Punktverlust am Format und nicht am Inhalt liegen. Lesen Sie diese Antworten, bevor Sie Schlüsse ziehen.
+
+Unklare Antworten werden nur im mitgelieferten Benchmark und bei **JSON-Felder** gezählt. In einem Benchmark aus einer Datei weiß Modelshot nicht, welches Format ein exakter Text hat.
+
+Im Terminal zeigt `modelshot inspect SNAPSHOT` beide Zahlen neben den Scores, zum Beispiel **25/25 graded, 3 format-only misses, 1 unclear**, für den ganzen Durchlauf und für jede Kategorie. `--skills` zeigt sie für jede Fähigkeit und `modelshot compare BASELINE LATEST` für beide Durchläufe.
 
 ### Aussagekraft des Vergleichs
 
@@ -1907,7 +1925,7 @@ Ein Vergleich listet nur Antworten auf wiederholte Fragen auf, weil sich die neu
 
 **Antworten durchsuchen** berücksichtigt IDs, Kategorien und Fähigkeiten der Fragen, nicht den Text einer Antwort. Bei Ihrem eigenen Benchmark findet die Suche auch die ersten Wörter einer Frage, die in der Liste als Name dienen. Ihre Eingabe bleibt, bis Sie sie löschen, einen anderen Snapshot öffnen oder auf der **Übersicht** eine Antwort wählen. Fehlt eine erwartete Antwort in der Liste, prüfen Sie zuerst dieses Feld. Passt nichts, erscheint **Keine passenden Antworten**, und Sie können **Suche löschen** wählen. Verbirgt nur der Filter passende Antworten, erscheint **Keine passenden Antworten in diesem Filter**, und Sie können **In allen Antworten suchen** wählen.
 
-Jede Zeile zeigt das Symbol, die Fähigkeit, den Score oder **Unbewertet** und die ID der Frage. Wurden Fragen mehrmals gestellt, folgt auf die ID der Versuch, etwa **Versuch 2** oder in einer schmalen Liste **2/3**. Ein kleiner Hinweis nennt Besonderheiten: den alten Score, etwa **vorher 100,0 %**, **Nicht mehr bewertet**, **Jetzt bewertet**, **Bewertungsart geändert**, **Nur Formatfehler**, **Zu beurteilen**, **Nicht bewertet** oder einen [Status](#response-statuses). **Zu beurteilen** kennzeichnet eine Freitextantwort, die auf Ihre [Beurteilung](#review-an-answer) wartet.
+Jede Zeile zeigt das Symbol, die Fähigkeit, den Score oder **Unbewertet** und die ID der Frage. Wurden Fragen mehrmals gestellt, folgt auf die ID der Versuch, etwa **Versuch 2** oder in einer schmalen Liste **2/3**. Ein kleiner Hinweis nennt Besonderheiten: den alten Score, etwa **vorher 100,0 %**, **Nicht mehr bewertet**, **Jetzt bewertet**, **Bewertungsart geändert**, **Nur Formatfehler**, **Unklar**, **Zu beurteilen**, **Nicht bewertet** oder einen [Status](#response-statuses). **Zu beurteilen** kennzeichnet eine Freitextantwort, die auf Ihre [Beurteilung](#review-an-answer) wartet.
 
 So bewegen Sie sich durch die Liste:
 
@@ -2014,9 +2032,10 @@ Eine Antwort kann den richtigen Inhalt haben und trotzdem Punkte für ihr Format
 
 - **stimmt** oder **stimmt nicht** nach **Inhalt** gibt an, ob der Inhalt richtig war.
 - Nach **Format** geben dieselben Wörter an, ob das Format richtig war.
+- **unklar** heißt, dass die Antwort kein eindeutiges Ergebnis nennt.
 - **nicht prüfbar** heißt, dass diese Prüfung es nicht feststellen konnte.
 
-Modelshot kennzeichnet eine Antwort als **Nur Formatfehler**, wenn es feststellen kann, dass der Inhalt richtig ist. Es erkennt nur einfache Fälle. Hat das Modell eine richtige Antwort in ganze Sätze verpackt, kann in der Zeile **nicht prüfbar** stehen, und nur Sie können es erkennen.
+**Gelesen als** zitiert die endgültige Antwort, die gefunden wurde, wenn der Text noch mehr enthält. Ist der Inhalt richtig, wird die Antwort mit **Nur Formatfehler** gekennzeichnet und [neben dem Score gezählt](#right-answers-in-the-wrong-format).
 
 Eine [Beurteilung](#review-an-answer) ersetzt die automatische Bewertung. Das Original bleibt in der Datei.
 
@@ -2147,7 +2166,7 @@ Die Tabelle gehört zum Tab **Details**. Ein Vergleich zeigt an ihrer Stelle [Ä
 | **Bewertet** | Bewertete und geplante Antworten. Gelb, wenn einige fehlen. |
 | **Spannweite pro Frage** | Nur bei mehreren Versuchen: wie weit die Scores einer Frage auseinanderliegen. |
 
-Nach der Anzahl kann **1 reiner Formatfehler** stehen: richtiger Inhalt im falschen Format.
+Nach der Anzahl kann **1 reiner Formatfehler** oder **1 unklar** stehen. Siehe [Richtige Antworten im falschen Format](#right-answers-in-the-wrong-format).
 
 Für die Spannweite nimmt Modelshot bei jeder Frage den höchsten Score minus den niedrigsten und bildet den Durchschnitt dieser Differenzen. Bei 0,0 % erhielt jede mehrmals gestellte Frage jedes Mal denselben Score. Bei einer großen Spannweite sagen einzelne Antworten dieses Modells wenig aus. Ein Strich heißt, dass keine Frage zwei bewertete Antworten hat.
 
@@ -2265,7 +2284,7 @@ Die letzte Zeile verwendet das Wort Kontamination. Es heißt, dass ein Modell di
 
 Wurden Gruppen nicht berücksichtigt, können Sie mit `modelshot compare` und der Option `--method` nach einer einzigen Bewertungsart vergleichen. In der App gibt es diese Auswahl nicht.
 
-Eine weitere Zeile zählt niedrigere Scores, bei denen nur das Format falsch war, zum Beispiel **Bei 3/9 Versuchen zu wiederholten Fragen mit niedrigerem Score stimmt der Inhalt, aber nicht das Format. Die strengen Scores sind unverändert.** Lesen Sie diese Antworten, bevor Sie sie als falsch zählen.
+Eine weitere Zeile zählt niedrigere Scores, bei denen nur das Format falsch war, zum Beispiel **Bei 3/9 Versuchen zu wiederholten Fragen mit niedrigerem Score stimmt der Inhalt, aber nicht das Format. Die strengen Scores sind unverändert.** Siehe [Richtige Antworten im falschen Format](#right-answers-in-the-wrong-format).
 
 **Abweichende Einstellungen** listet jede Einstellung mit ihrem Wert in beiden Durchläufen auf, zum Beispiel eine Temperatur, die vorher nicht festgelegt war und jetzt 0,2 beträgt. Eine geänderte Einstellung kann einen geänderten Score erklären. In der Liste fehlt nur [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd). Jeder Snapshot zeigt den Betrag unter **Kostenstopp**, wenn einer festgelegt war. Ein anderer System-Prompt, eine andere Version der App oder ein anderer gemeldeter Modellname wird nur erwähnt, ohne die Werte. Meldet der Anbieter nichts, kann Modelshot eine Änderung auf dessen Seite nicht erkennen.
 

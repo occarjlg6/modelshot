@@ -644,10 +644,10 @@ impl Home {
 /// A file that was edited and a row that was damaged both miss, and the row is
 /// made again from the file. This keeps the 0.2.0 schema usable: the column
 /// used to hold the time of the last change. The number rises with every new
-/// field of a summary.
+/// field of a summary and when a count is found in another way.
 fn stamp(source: &[u8], summary: &str) -> String {
     let both = Sha256::new().chain_update(source).chain_update(summary);
-    format!("sha256-v4:{:x}", both.finalize())
+    format!("sha256-v5:{:x}", both.finalize())
 }
 
 #[derive(Default)]
@@ -762,7 +762,7 @@ impl Entry {
             && (!self.partial() || self.series.is_none())
             && [self.replay_coverage, self.fresh_coverage]
                 .iter()
-                .all(|c| c.format_only <= c.graded && c.graded <= c.total)
+                .all(|c| c.format_only + c.unclear <= c.graded && c.graded <= c.total)
             && [&self.provider, &self.model, &self.kind]
                 .iter()
                 .all(|v| !v.is_empty() && v.len() <= 256 && !v.chars().any(char::is_control))
