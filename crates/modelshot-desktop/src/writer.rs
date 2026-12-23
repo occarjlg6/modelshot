@@ -658,6 +658,12 @@ impl Writing {
                 )
             };
             ui.label(words(text, Weight::Regular, size::SMALL, ink));
+            if self.draft.regraded {
+                let text = t!(
+                    "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1."
+                );
+                ui.label(words(text, Weight::Regular, size::SMALL, c.secondary));
+            }
         }
         let mut remove = None;
         let mut up = None;

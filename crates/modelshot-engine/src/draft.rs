@@ -92,6 +92,9 @@ pub struct Draft {
     pub existing: bool,
     /// The fingerprint of that benchmark.
     pub parent: Option<String>,
+    /// That benchmark has short answers under BBEH v1. The present rule grades
+    /// them from now on.
+    pub regraded: bool,
     /// Its sheet has a question without an ID, which then gets one for its
     /// place in the list.
     pub placed: bool,
@@ -508,6 +511,7 @@ impl Draft {
             content,
             existing,
             parent: None,
+            regraded: false,
             placed: false,
             seed,
             saved: Vec::new(),
@@ -626,6 +630,7 @@ impl Draft {
     /// A copy of a finished benchmark, under the version that follows.
     pub fn edit(mut pack: Pack) -> Self {
         let n = pack.families.len();
+        let regraded = pack.families.iter().any(|f| f.rubric == Rubric::BbehV1);
         let fingerprint = pack.fingerprint().unwrap_or_default();
         let m = pack.manifest.take().unwrap_or_else(|| Manifest {
             schema: 1,
@@ -652,6 +657,7 @@ impl Draft {
         };
         Self {
             parent: Some(fingerprint),
+            regraded,
             ..Self::from(content, true, m.seed)
         }
     }

@@ -1399,6 +1399,7 @@
   "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1.": "Le nom vous appartient une fois qu’il est publié. Publiez une correction sous le même nom, avec un numéro de version supérieur, par exemple 1.1 après 1.",
   "The name {name} is taken. Choose another one.": "Le nom {name} est déjà pris. Choisissez-en un autre.",
   "The native clipboard is not accessible due to being held by another party.": "Un autre programme utilise le presse-papiers.",
+  "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1.": "La nouvelle version note les réponses courtes avec la règle actuelle. La version précédente conserve BBEH v1.",
   "The new version keeps the questions with a mark.": "La nouvelle version conserve les questions cochées.",
   "The new version leaves out {n} questions. The earlier version keeps every one.": {
     "one": "La nouvelle version exclut {n} question. La version précédente les conserve toutes.",

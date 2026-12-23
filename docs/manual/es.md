@@ -3267,7 +3267,7 @@ Encima de la página pueden aparecer en rojo otros dos mensajes. **el archivo de
 
 Al guardar se crea un archivo en la carpeta `benchmarks`, dentro de tu [carpeta de datos](#data-folder). Contiene las preguntas, las respuestas, las notas, los criterios de evaluación, las etiquetas y los créditos como texto legible. No incluye lo que has escrito en [Probar una respuesta](#test-an-answer) ni las preguntas sin marcar.
 
-Una versión guardada nunca cambia. **Guardar como versión nueva** crea un segundo archivo junto al primero, aunque no hayas cambiado nada. Si la versión anterior usaba [Respuesta corta (BBEH v1)](#grading), la nueva usa la regla actual de respuesta corta. Si el formulario de una nueva instantánea estaba usando la versión anterior, pasa a usar la nueva, y el mensaje es **Guardado en tu biblioteca. «Nueva instantánea» usa ahora esta versión.** Tus instantáneas conservan las preguntas con las que se crearon.
+Una versión guardada nunca cambia. **Guardar como versión nueva** crea un segundo archivo junto al primero, aunque no hayas cambiado nada. Si la versión anterior usaba [Respuesta corta (BBEH v1)](#grading), la nueva usa la regla actual de respuesta corta, y una línea encima de las preguntas lo dice. Si el formulario de una nueva instantánea estaba usando la versión anterior, pasa a usar la nueva, y el mensaje es **Guardado en tu biblioteca. «Nueva instantánea» usa ahora esta versión.** Tus instantáneas conservan las preguntas con las que se crearon.
 
 Las instantáneas creadas con dos versiones no se pueden comparar, por pequeño que sea el cambio, aunque sea un solo crédito. Por eso, corrige tus preguntas antes de empezar una serie larga. Consulta [Las instantáneas no se pueden comparar](#two-snapshots-cannot-be-compared).
 

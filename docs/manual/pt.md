@@ -3267,7 +3267,7 @@ Mais duas mensagens podem aparecer em vermelho acima da página. **o arquivo de 
 
 Salvar grava um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). Ele contém as perguntas, as respostas, as explicações, os critérios de avaliação, os rótulos e os créditos como texto legível. O que você digitou em [Testar uma resposta](#test-an-answer) não está nele, nem as perguntas desmarcadas.
 
-Uma versão salva nunca muda. **Salvar nova versão** grava um segundo arquivo ao lado do primeiro, mesmo que você não tenha mudado nada. Se a versão anterior usava [Resposta curta (BBEH v1)](#grading), a nova usa a regra atual de resposta curta. Se o formulário de um novo snapshot estava usando a versão anterior, ele passa para a nova, e a mensagem é **Salvo na sua biblioteca. A página Novo snapshot usa esta versão agora.** Seus snapshots mantêm as perguntas com que foram feitos.
+Uma versão salva nunca muda. **Salvar nova versão** grava um segundo arquivo ao lado do primeiro, mesmo que você não tenha mudado nada. Se a versão anterior usava [Resposta curta (BBEH v1)](#grading), a nova usa a regra atual de resposta curta, e uma linha acima das perguntas avisa disso. Se o formulário de um novo snapshot estava usando a versão anterior, ele passa para a nova, e a mensagem é **Salvo na sua biblioteca. A página Novo snapshot usa esta versão agora.** Seus snapshots mantêm as perguntas com que foram feitos.
 
 Snapshots feitos com duas versões não podem ser comparados, por menor que seja a mudança, mesmo que seja só um crédito. Por isso, corrija suas perguntas antes de começar uma série longa. Veja [Não é possível comparar dois snapshots](#two-snapshots-cannot-be-compared).
 

@@ -783,6 +783,26 @@ fn the_page_stays_in_its_place_when_nothing_is_missing_any_more() {
 }
 
 #[test]
+fn a_new_version_of_an_old_benchmark_says_that_its_rule_changes() {
+    let w = Workspace::new("newer-rule");
+    let mut app = w.app();
+    let ctx = test_context();
+    let note = "The new version grades its short answers by the present rule.";
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
+    click(&mut app, &ctx, "Edit");
+    assert!(visible(&mut app, &ctx).contains(note));
+    // The next version has nothing to change.
+    click(&mut app, &ctx, "Save new version");
+    click(&mut app, &ctx, "Edit");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The new version keeps the questions with a mark.") && !page.contains(note),
+        "{page}"
+    );
+}
+
+#[test]
 fn an_answer_that_can_mean_thousands_is_explained() {
     let w = Workspace::new("thousands");
     let mut app = w.app();

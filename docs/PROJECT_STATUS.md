@@ -109,11 +109,13 @@ The owner had two other AI models review the code and the program, without seein
 
 Both reviews found right answers that got no credit because of the way they were written. [ADR 061](DECISIONS.md#adr-061--read-the-final-answer-of-a-reply-and-do-not-guess) holds the decisions and [the manual](MANUAL.md#grading-method) the use.
 
-- New benchmarks, and new versions of old ones, are graded by the final answer of a reply, whatever form it has. `**Answer:** 42`, `$\boxed{42}$` and the answer on the line below `The answer is:` count, and so does `1,000` for `1000`. Two answers in one reply, another unit or another word get no credit.
-- Older benchmarks, their snapshots and the BBEH selection keep BBEH v1 and their scores. The program names that rule **Short answer (BBEH v1)**.
+- New benchmarks, and new versions of old ones, are graded by the final answer of a reply, whatever form it has. `**Answer:** 42`, `$\boxed{42}$` and the answer on the line below `The answer is:` count, and so do `1,000` and `1.000` for `1000`. Two answers in one reply, another unit or another word get no credit.
+- Older benchmarks, their snapshots and the BBEH selection keep BBEH v1 and their scores. The program names that rule **Short answer (BBEH v1)** and says when a new version changes it.
 - A benchmark from the editor, a sheet or a file is refused when no reply could match one of its short answers, and for `1,234`, which can mean two numbers. The editor and a sheet also refuse a JSON number that would lose digits in the comparison.
 
-@@CHECKS@@
+**Local verification.** On Linux x86-64 the workspace passed @@TESTS@@ Rust tests, strict Clippy with Rust 1.97 and 1.100.1, formatting, the API documentation and the offline demo. Three more tests are ignored, because they use the password store or the clipboard of the system or only paint pictures. Two tables hold 863 replies written by hand, 505 that count and 358 that do not. Every reference of the shared benchmarks and of the BBEH selection was written in 46 ways. Both rules accept 2,840 of these 6,532 replies and only the new one accepts the rest. More than 100,000 random replies found no failure of the reader. A benchmark was written, tried, saved and answered by hand in the terminal and in the real window under X11, in Spanish and in German.
+
+**Not verified.** Replies of real models were read only for [the count of right answers in the wrong format](#right-answers-in-the-wrong-format), which uses the same reader. Nothing was run by hand on Windows or macOS. No native speaker has read the new texts in the five translations.
 
 **Next steps for the owner.** The marketplace server refuses the new rule until its copy of the checks is updated and deployed. After that, the six shared benchmarks with BBEH v1 need a new version. Both are publishing.
 

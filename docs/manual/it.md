@@ -3267,7 +3267,7 @@ Sopra la pagina possono comparire in rosso altri due messaggi. **il file di benc
 
 Il salvataggio scrive un file nella sottocartella `benchmarks` della [cartella dei dati](#data-folder). Contiene in testo leggibile le domande, le risposte, le note, i criteri di giudizio, le etichette e i riconoscimenti. Non contiene il testo scritto in [Prova una risposta](#test-an-answer), né le domande senza spunta.
 
-Una versione salvata non cambia mai. **Salva nuova versione** scrive un secondo file accanto al primo, anche se non hai cambiato nulla. Se la versione precedente usava [Risposta breve (BBEH v1)](#grading), quella nuova usa la regola attuale per le risposte brevi. Se il modulo di un nuovo snapshot usava la versione precedente, passa a quella nuova, e il messaggio è **Salvato nella tua libreria. “Nuovo snapshot” ora usa questa versione.** Gli snapshot già creati mantengono le proprie domande.
+Una versione salvata non cambia mai. **Salva nuova versione** scrive un secondo file accanto al primo, anche se non hai cambiato nulla. Se la versione precedente usava [Risposta breve (BBEH v1)](#grading), quella nuova usa la regola attuale per le risposte brevi, e una riga sopra le domande lo dice. Se il modulo di un nuovo snapshot usava la versione precedente, passa a quella nuova, e il messaggio è **Salvato nella tua libreria. “Nuovo snapshot” ora usa questa versione.** Gli snapshot già creati mantengono le proprie domande.
 
 Gli snapshot di due versioni diverse non si possono confrontare, per quanto piccola sia la modifica, anche solo in un riconoscimento. Perciò correggi le domande prima di cominciare una serie lunga. Vedi [Snapshot non confrontabili](#two-snapshots-cannot-be-compared).
 

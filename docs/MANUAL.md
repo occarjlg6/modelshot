@@ -3267,7 +3267,7 @@ Two more messages can stand in red above the page. **pack exceeds 4 MiB** means 
 
 Saving writes one file into the folder `benchmarks` of your [data folder](#data-folder). It holds the questions, the answers, the notes, the points of judgment, the labels and the credits as readable text. What you typed in [Test an answer](#test-an-answer) is not in it, and neither are questions without a mark.
 
-A saved version never changes. **Save new version** writes a second file beside the first, even if you changed nothing. If the earlier version used [Short answer (BBEH v1)](#grading), the new one uses the present rule for short answers. If the form of a new snapshot was using the earlier version, it takes the new one, and the message is **Saved to your library. New snapshot uses this version now.** Your snapshots keep the questions they were made with.
+A saved version never changes. **Save new version** writes a second file beside the first, even if you changed nothing. If the earlier version used [Short answer (BBEH v1)](#grading), the new one uses the present rule for short answers, and a line above the questions says so. If the form of a new snapshot was using the earlier version, it takes the new one, and the message is **Saved to your library. New snapshot uses this version now.** Your snapshots keep the questions they were made with.
 
 Snapshots made with two versions cannot be compared, however small the change is, even a credit. So correct your questions before you begin a long series. See [Two snapshots cannot be compared](#two-snapshots-cannot-be-compared).
 

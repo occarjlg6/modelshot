@@ -945,6 +945,7 @@ mod tests {
         assert!(remarks(&kept).iter().any(|line| line.starts_with(note)));
         let mut new = Draft::edit(old);
         assert_eq!(rubrics(new.pack().unwrap()), vec![Rubric::ShortV1; 30]);
+        assert!(new.regraded && !Draft::edit(new.pack().unwrap()).regraded);
         assert!(!remarks(&new).iter().any(|line| line.contains("BBEH v1")));
         for (draft, right) in [(&mut kept, false), (&mut new, true)] {
             let question = &mut draft.content.questions[0];
