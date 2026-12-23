@@ -3522,7 +3522,7 @@ Um die Liste in der App zu sehen, wählen Sie **Extras** und **Tastenkombination
 | Vorheriges Bedienelement | Umschalttaste und Tabulatortaste |
 | Das markierte Bedienelement verwenden | Leertaste |
 | Seite scrollen | Bild auf, Bild ab, Pos1 oder Ende |
-| Text größer, kleiner oder Standardgröße | Strg und `+`, `-` oder `0` |
+| Text größer, kleiner oder in Standardgröße | Strg und `+`, `-` oder `0` |
 | Text größer oder kleiner | Strg und das Mausrad |
 | Seitenleiste ein- oder ausklappen | Strg+B |
 | Einstellungen | Strg+`,` |

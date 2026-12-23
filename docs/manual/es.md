@@ -4546,7 +4546,7 @@ En Windows, la aplicación necesita Direct3D 12. Si no aparece ninguna ventana, 
 
 Si el sistema indica que el programa no se puede ejecutar, es posible que el paquete sea para otro procesador u otro sistema. Descarga el que corresponde al tuyo. Los paquetes no están firmados por un editor verificado, así que tu sistema puede mostrar una advertencia. Mantén activada su protección, y nunca ignores una advertencia de que la aplicación está dañada o es dañina. Compara el paquete con su suma de verificación en la [página de versiones publicadas](https://github.com/occarjlg6/modelshot/releases), o compila la aplicación desde el código fuente.
 
-Si el texto es demasiado grande o demasiado pequeño, mantén pulsada la tecla Ctrl y pulsa `-` o `+`. Ctrl y `0` devuelve el tamaño predeterminado. Consulta [Tamaño del texto](#text-size). Para devolver toda la interfaz a su aspecto inicial, usa [Restablecer ajustes](#restore-defaults).
+Si el texto es demasiado grande o demasiado pequeño, mantén pulsada la tecla Ctrl y pulsa `-` o `+`. Ctrl y `0` restablece el tamaño predeterminado. Consulta [Tamaño del texto](#text-size). Para devolver toda la interfaz a su aspecto inicial, usa [Restablecer ajustes](#restore-defaults).
 
 Si la ventana se abre con un mensaje, la aplicación funciona:
 

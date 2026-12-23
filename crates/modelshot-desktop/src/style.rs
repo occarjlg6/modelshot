@@ -348,8 +348,8 @@ pub fn install(ctx: &egui::Context) {
     // Follow the system. Desktops that do not report a theme get the light one.
     ctx.options_mut(|options| {
         options.fallback_theme = egui::Theme::Light;
-        // The application zooms by itself, see `window`, and returns to the
-        // size that suits the display instead of the smallest text it has.
+        // The application zooms by itself, see `window`, and returns to its
+        // usual size instead of the smallest text it has.
         options.zoom_with_keyboard = false;
     });
     for theme in [egui::Theme::Light, egui::Theme::Dark] {

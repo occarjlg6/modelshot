@@ -1323,7 +1323,7 @@
   "Tests and diagnostics": "Tests und Diagnose",
   "Text copied. It says the same as the image.": "Text kopiert. Er sagt dasselbe wie das Bild.",
   "Text larger or smaller": "Text größer oder kleiner",
-  "Text larger, smaller or default": "Text größer, kleiner oder Standardgröße",
+  "Text larger, smaller or default": "Text größer, kleiner oder in Standardgröße",
   "Text size": "Textgröße",
   "Text size {percent}": "Textgröße {percent}",
   "The AI judge or its settings are not the same in both runs. The score can change because of that alone.": "Das Judge-Modell oder seine Einstellungen sind nicht in beiden Durchläufen gleich. Schon dadurch kann sich der Score ändern.",
