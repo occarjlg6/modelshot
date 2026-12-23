@@ -4,6 +4,7 @@ use super::{
     kind::{Kind, MARKS, alone, kind, supposes, worded, words},
     same::{DENY, fold, items},
     units::symbol,
+    when::dated,
     words::{
         ABOUT, AMENDS, AROUND, BAD, CLAIMS, CONCLUDES, DOUBTS, FITS, GIVES, GOOD, INSTEAD,
         LANGUAGES, List, MUST, NO, OPENERS, RUNS, SURE, TRUTHS, TURNS, VAGUE, YES,
@@ -18,7 +19,9 @@ pub(super) fn sentences(text: &str, part: Range<usize>) -> Vec<Range<usize>> {
     let inside = &text[part.clone()];
     for (at, c) in inside.char_indices() {
         let next = &inside[at + c.len_utf8()..];
-        let ends = ".!?;".contains(c) && !next.starts_with(|c: char| !c.is_whitespace());
+        let ends = ".!?;".contains(c)
+            && !next.starts_with(|c: char| !c.is_whitespace())
+            && !(c == '.' && dated(&inside[..at], next));
         if ends || next.is_empty() {
             let end = part.start + at + c.len_utf8();
             if text[from..end].contains(char::is_alphanumeric) {

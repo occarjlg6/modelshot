@@ -128,7 +128,11 @@
     ["9007199254740993", "9007199254740993"],
     ["9,007,199,254,740,993", "9007199254740993"],
     ["1e400", "1e400"],
-    ["10e399", "1e400"]
+    ["10e399", "1e400"],
+    ["The answer is: 1.25 million", "1250000"],
+    ["The answer is: 1,5 Millionen", "1500000"],
+    ["La respuesta es: 1.500 millones", "1500000000"],
+    ["The answer is: $1.5M", "$1,500,000"]
   ],
   "units, signs and texts": [
     ["42%", "42 %"],
@@ -515,7 +519,26 @@
     ["The answer is: 2028-2-9", "2028-02-09"],
     ["The answer is: 2028-02-09", "2028-2-9"],
     ["The answer is: 5/6/2024", "05/06/2024"],
-    ["The answer is: 2026-12-30 7:35", "2026-12-30 07:35"]
+    ["The answer is: 2026-12-30 7:35", "2026-12-30 07:35"],
+    ["The answer is: March 15, 2024", "2024-03-15"],
+    ["The answer is: March 15, 2024", "15 March 2024"],
+    ["The answer is: 15th March 2024", "15 March 2024"],
+    ["The answer is: Friday, 15 March 2024", "15 March 2024"],
+    ["The train leaves at 08:15 and needs 15 minutes.\n\nThe answer is: 8:30 AM", "08:30"],
+    ["**Respuesta:** 08:30 h", "08:30"],
+    ["La réponse est : 8h30", "08:30"],
+    ["Die Antwort lautet: 08:30 Uhr", "08:30"],
+    ["Die Antwort ist 8.30 Uhr.", "08:30"],
+    ["The answer is: 2:05 PM", "14:05"],
+    ["The answer is: 08:30 AM", "08:30"],
+    ["The answer is: 8:30 a.m.", "08:30"],
+    ["La respuesta es: 8:30 a. m.", "08:30"],
+    ["The answer is: 08:30:00", "08:30"],
+    ["The answer is: 9 PM", "21:00"],
+    ["La respuesta es: 9:40 de la noche", "21:40"],
+    ["Die Antwort lautet: 15. März 2024", "2024-03-15"],
+    ["La réponse est : le 15 mars 2024", "15/03/2024"],
+    ["La risposta è: 15 marzo 2024", "15.3.2024"]
   ],
   "lists with a word before the last item": [
     ["The answer is: Ana, Berta and Carla", "Ana, Berta, Carla"],

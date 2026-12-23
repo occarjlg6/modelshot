@@ -2,6 +2,7 @@
 use super::{
     clean::{BOX, MATH},
     same::{JOINS, chosen, option, repeats, short, unmarked, verdict},
+    when::dated,
     words::{HAVE, LANGUAGES, NO},
 };
 use crate::number::Number;
@@ -145,7 +146,10 @@ pub(super) fn alone(text: &str) -> bool {
     let open = [":", "!", "?", ",", ".."];
     let brief = |part: &str| part.trim().split(' ').count() <= 3;
     let whole = match option(core, true) {
-        Some((label, _)) => !label.starts_with(|c: char| c.is_ascii_digit()),
+        // "15. April" is no step.
+        Some((label, name)) => {
+            !label.starts_with(|c: char| c.is_ascii_digit()) || dated(label, name)
+        }
         None => core.split(',').all(brief) || stressed(text),
     };
     whole && !open.iter().any(|sign| core.ends_with(sign))

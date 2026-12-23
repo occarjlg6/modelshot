@@ -2,11 +2,13 @@
 //! choose one by its label and by its text.
 use super::{
     after::Note,
+    asked::Asked,
     clean::clean,
     kind::{Kind, bare, kind, words},
     measure::Measure,
     said::Says,
     same::{DENY, Forms, Texts, chosen, option, reasoned, repeats, unmarked},
+    trim::ARTICLES,
     words::{BAD, EXCEPT, FITS, GOOD, List, TRUTHS},
 };
 use std::{cell::OnceCell, ops::Range};
@@ -89,6 +91,8 @@ const LONG: usize = 600;
 
 /// The options of one list.
 pub(super) struct Options {
+    /// Where they stand in the question.
+    at: Range<usize>,
     /// The first label: A, a or 1.
     first: char,
     texts: Vec<Texts>,
@@ -184,6 +188,7 @@ pub(super) struct Question {
     /// Only read for a reply that needs it.
     options: OnceCell<Vec<Options>>,
     measure: OnceCell<Measure>,
+    asked: OnceCell<Asked>,
 }
 
 impl Question {
@@ -192,6 +197,7 @@ impl Question {
             text: clean(tail(question)),
             options: OnceCell::new(),
             measure: OnceCell::new(),
+            asked: OnceCell::new(),
         }
     }
 
@@ -203,6 +209,24 @@ impl Question {
     /// What its answer can have beside a number.
     pub(super) fn measure(&self) -> &Measure {
         self.measure.get_or_init(|| Measure::new(&self.text))
+    }
+
+    /// Which of its words an answer can repeat. The output of a program has
+    /// none, and an option is an answer.
+    pub(super) fn asked(&self) -> &Asked {
+        self.asked.get_or_init(|| {
+            if self.measure().exact {
+                return Asked::default();
+            }
+            let text = unmarked(&self.text);
+            let mut rest = String::with_capacity(text.len());
+            let mut from = 0;
+            for options in self.options().iter().rev() {
+                rest.push_str(&text[from..options.at.start.max(from)]);
+                from = from.max(options.at.end);
+            }
+            Asked::new(&(rest + &text[from..]), !self.options().is_empty())
+        })
     }
 
     /// Whether a line is one of the options with its text and no more. Without
@@ -283,6 +307,8 @@ impl Question {
 impl Options {
     fn new(text: &str, labels: &[Label]) -> Self {
         let inline = labels.iter().skip(1).any(|label| !label.begins);
+        let last = labels[labels.len() - 1].at.end;
+        let end = text[last..].find('\n').map_or(text.len(), |at| last + at);
         let part = |(at, label): (usize, &Label)| {
             let next = labels.get(at + 1).map(|next| next.at.start);
             let part = &text[label.at.end..next.unwrap_or(text.len())];
@@ -306,6 +332,7 @@ impl Options {
             texts
         };
         Self {
+            at: labels[0].at.start..end,
             first: labels[0].style.first,
             texts: labels.iter().enumerate().map(part).collect(),
         }
@@ -342,8 +369,8 @@ impl Options {
                 }
             }
         }
-        let answer = Forms::new(texts).measured(measure);
-        let is = |option: &Texts| answer.is(&Forms::new(option).measured(measure));
+        let answer = Forms::new(texts, Some(measure));
+        let is = |option: &Texts| answer.is(&Forms::new(option, Some(measure)), &measure.moment);
         let mut same = (0..self.texts.len()).filter(|&at| is(&self.texts[at]));
         let one = same.next();
         one.filter(|_| same.next().is_none())
@@ -401,11 +428,6 @@ impl Options {
 
 /// A text without the article before it, as in "the dolphin".
 fn without_article(text: &str) -> &str {
-    const ARTICLES: [&str; 32] = [
-        "the", "a", "an", "el", "la", "los", "las", "un", "una", "le", "les", "une", "des", "der",
-        "die", "das", "den", "dem", "ein", "eine", "einen", "einem", "o", "os", "as", "um", "uma",
-        "il", "lo", "i", "gli", "uno",
-    ];
     let after = text
         .split_once(' ')
         .filter(|(word, _)| ARTICLES.contains(word));

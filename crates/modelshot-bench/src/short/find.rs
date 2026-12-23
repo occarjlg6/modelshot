@@ -1,6 +1,7 @@
 //! Where a reply gives its final answer.
 use super::{
     after::{Note, after, restates, settles},
+    asked::Asked,
     clean::BOX,
     kind::{
         Kind, MARKS, alone, bare, contradicts, figure, kind, numbers, shape, stressed, supposes,
@@ -10,11 +11,11 @@ use super::{
     options::Question,
     said::{self, Says, concluding, judged, listing, negates},
     same::{
-        self, DENY, chosen, option, picture, raised, reasoned, reasons, repeats, short, unmarked,
-        value,
+        self, DENY, Known, chosen, option, picture, raised, reasoned, reasons, repeats, short,
+        unmarked, value,
     },
     words::{
-        BAD, BETWEEN, ELSE, GOOD, GUESSES, JOINS, LANGUAGES, List, NO, PARTINGS, PLURALS,
+        BAD, BE, BETWEEN, ELSE, GOOD, GUESSES, JOINS, LANGUAGES, List, NO, PARTINGS, PLURALS,
         QUALITIES, STOPS, TITLES, TRUTHS, VAGUE, WRONG, Words, YES,
     },
 };
@@ -33,6 +34,29 @@ const WORDS: usize = 8;
 
 /// How many words of a sentence can stand between a condition and the answer.
 const SENTENCE: usize = 40;
+
+/// What names the order of several things, as in "Final order: Ana, Ben, Carla".
+const ORDERS: [&str; 6] = ["order", "orden", "ordre", "reihenfolge", "ordem", "ordine"];
+
+/// Verbs for what a program does, as in "The program prints:".
+const PRINTS: [&str; 16] = [
+    "print",
+    "prints",
+    "printed",
+    "output",
+    "outputs",
+    "returns",
+    "imprime",
+    "imprimirá",
+    "muestra",
+    "affiche",
+    "affichera",
+    "druckt",
+    "gibt",
+    "stampa",
+    "exibe",
+    "mostra",
+];
 
 /// The words of a line, in small letters and with their places.
 type Line = [(Range<usize>, String)];
@@ -887,6 +911,14 @@ fn heading(line: &str) -> bool {
     noun && !digits || title && (words.len() == 1 || stressed(line) || line.ends_with(':'))
 }
 
+/// Whether a line is a title such as "**Why other answers are wrong:**".
+fn refutes(line: &str) -> bool {
+    let title = line.ends_with([':', '?']) || line.starts_with('#') || stressed(line);
+    let words = if title { words(line) } else { Vec::new() };
+    let has = |list: &List| words.iter().any(|(_, word)| list.has(word));
+    has(&PLURALS) && (has(&ELSE) || has(&BAD))
+}
+
 /// Whether a line tells what holds of an option, as "C: wrong, it has gills" and
 /// "(C) is a fish" do.
 fn explains(line: &str) -> bool {
@@ -977,6 +1009,34 @@ pub(super) fn parting(line: &str) -> bool {
     PARTINGS.after(&line.to_lowercase()).is_some()
 }
 
+/// The value that a sentence stresses at its end, as in "The distance is **3
+/// km**." and `The missing word is "the".`
+fn pointed<'a>(sentence: &'a str, asked: &Asked) -> Option<&'a str> {
+    const PAIRS: [(&str, &str); 7] = [
+        ("**", "**"),
+        ("`", "`"),
+        ("\"", "\""),
+        ("“", "”"),
+        ("„", "“"),
+        ("«", "»"),
+        ("\u{e002}", "\u{e002}"),
+    ];
+    let end = |text: &str| text.trim_end_matches(['.', '!', ' ']).len();
+    let core = &sentence[..end(sentence)];
+    let (before, value) = PAIRS.iter().find_map(|(open, close)| {
+        let inside = core.strip_suffix(close)?;
+        let (before, value) = inside.rsplit_once(open)?;
+        let one = !before.contains(open) && !before.contains(close);
+        one.then(|| (before, value[..end(value)].trim()))
+    })?;
+    let words = words(before);
+    let (_, verb) = words.last()?;
+    let sure = BE.has(verb) && !(0..words.len()).any(|at| negates(&words, at));
+    let supposed = || words.iter().any(|(_, word)| supposes(word));
+    let fits = sure && !value.is_empty() && !supposed();
+    (fits && asked.allows(before)).then_some(value)
+}
+
 /// Whether a line is a sentence such as "Let me think."
 fn sentence(line: &str) -> bool {
     let line = line.trim_matches(|c| MARKS.contains(&c));
@@ -1054,20 +1114,49 @@ pub(super) fn find<'a>(text: &'a str, question: &Question) -> Option<Found<'a>> 
         false => Force::Said,
     };
     let result = result(&texts).filter(|_| begins);
+    let asked = question.asked();
+    // "The trip takes 85 minutes. It leaves at 9:40." A first step, as "They
+    // have 8 apples in total." can be, gives way to the result in the last line.
+    let told = || {
+        let (first, end) = (same::sentence(line(0)), line(last));
+        let value = asked.complete(first).filter(|value| !asked.tells(value))?;
+        let results = [
+            asked.concluded(end).and_then(|end| asked.given(end)),
+            loose(text, &lines[last]).map(|cue| &text[cue.answer]),
+            step(end).map(|step| step.value),
+            Some(end).filter(|end| alone(end) && !end.contains(", ")),
+        ];
+        let mut results = results.into_iter().flatten();
+        let step = results.any(|result| contradicts(result, value));
+        (!step).then(|| Cue {
+            answer: part(text, place(text, first)),
+            ..whole(0, Force::Given)
+        })
+    };
     let mut best = match result {
         Some((at, rival)) => Some(Cue {
             rival: rival.map(|at| lines[at].clone()),
             ..whole(at, Force::Said)
         }),
         None if !begins || listed => None,
-        None if alone(line(0)) => Some(whole(0, force)),
-        None => said::opening(line(0), last == 0).map(|value| Cue {
-            answer: part(text, place(text, value)),
-            ..whole(0, Force::Said)
+        None => told().or_else(|| match alone(line(0)) {
+            true => Some(whole(0, force)),
+            false => said::opening(line(0), last == 0).map(|value| Cue {
+                answer: part(text, place(text, value)),
+                ..whole(0, Force::Said)
+            }),
         }),
     };
+    let refuted = (0..=last).find(|&i| refutes(line(i))).unwrap_or(last);
     for i in 0..lines.len() {
+        // "* Answer: 43" below "Why other answers are wrong:"
+        let other = i > refuted && item(line(i)) != line(i);
         for cue in cues(text, &lines[i..], i == 0 || i == last) {
+            let cue = Cue {
+                gives: cue.gives && !other,
+                aside: cue.aside || other,
+                ..cue
+            };
             let Some(old) = &mut best else {
                 best = Some(cue);
                 continue;
@@ -1077,7 +1166,17 @@ pub(super) fn find<'a>(text: &'a str, question: &Question) -> Option<Found<'a>> 
             if cue.aside && !old.aside && firm {
                 continue;
             }
-            if cue.gives {
+            // "The answer is: Carla. … Final order: Ana, Ben, Carla"
+            let order = || {
+                let start = lines[i].start.min(cue.answer.start);
+                let title = words(&text[start..cue.answer.start]);
+                let names = title.iter().any(|(_, word)| ORDERS.contains(&&**word));
+                let one = same::items(given).len() == 1 && same::items(new).len() > 1;
+                names && one && Known::new(given).stands_in(new)
+            };
+            if cue.gives && old.gives && order() {
+                old.also = Some(cue.answer);
+            } else if cue.gives {
                 let also = cue.also.clone().or_else(|| old.restated(text, new));
                 best = Some(Cue { also, ..cue });
             } else if repeats(new, given) {
@@ -1184,18 +1283,56 @@ pub(super) fn find<'a>(text: &'a str, question: &Question) -> Option<Found<'a>> 
         && (settled(first) || stressed(first.trim_end_matches('.')));
     let best = match sure || opens {
         true => best,
-        false => result_of(text, &lines[last], best.as_ref()).or(best),
+        false => {
+            let stated = || {
+                let clause = asked.concluded(line(last))?;
+                Some(Cue::new(place(text, clause), Force::Said))
+            };
+            // "The program prints:" stands above the output.
+            let printed = || {
+                let words = words(line(0));
+                let prints = words.iter().any(|(_, word)| PRINTS.contains(&&**word));
+                let program = question.measure().exact && prints && line(0).ends_with(':');
+                let below = content(text, lines[0].end, &lines[0], false, &lines[1..]);
+                let below = below.filter(|below| program && below.rival.is_none());
+                below.map(|below| Cue::new(below.answer, Force::Said))
+            };
+            // "Ben came second. … The winner is **Ana**."
+            let weak = best
+                .as_ref()
+                .is_none_or(|best| best.force == Force::Remark && !best.announced);
+            let called = || {
+                let end = line(last);
+                let sentence = said::sentences(end, 0..end.len()).pop()?;
+                let value = pointed(&end[sentence], asked).or_else(|| asked.measured(end))?;
+                Some(Cue::new(place(text, value), Force::Said))
+            };
+            let result = result_of(text, &lines[last], best.as_ref());
+            let result = result.or_else(stated).or_else(printed);
+            result.or_else(|| called().filter(|_| weak)).or(best)
+        }
     };
     let Some(best) = best.or_else(|| (!listed).then(|| whole(0, Force::Said))) else {
         return Some(Found::Two([lines[0].clone(), lines[1].clone()]));
     };
     let after = |answer: &Range<usize>| after(text, &lines, answer, false);
     let later = after(&best.answer);
-    let rival = best.rival.clone().or(later.rival);
+    // "10 days. … So the snail needs 8 days."
+    let overtaken = || match best.announced {
+        true => None,
+        false => asked.overtaken(text, &lines, &best.answer),
+    };
+    let rival = best.rival.clone().or(later.rival).or_else(overtaken);
     Some(match rival {
         Some(rival) => Found::Two([best.answer, part(text, rival)]),
         None => Found::One {
-            also: best.also.filter(|also| after(also).rival.is_none()),
+            also: best
+                .also
+                .or_else(|| {
+                    let sentence = short(&text[best.answer.clone()]);
+                    Some(place(text, pointed(sentence, asked)?))
+                })
+                .filter(|also| after(also).rival.is_none()),
             notes: later.notes.into_iter().chain(spelled).collect(),
             answer: best.answer,
             announced: best.announced,

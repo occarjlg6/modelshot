@@ -135,6 +135,13 @@ impl Number {
         })
     }
 
+    /// The number times a power of ten, as in 1.5 million.
+    pub(crate) fn scaled(mut self, power: i64) -> Self {
+        // Zero has only one form.
+        self.power += if self.digits.is_empty() { 0 } else { power };
+        self
+    }
+
     /// The number times a power of ten, if that is a whole number of a usual
     /// length.
     pub(crate) fn times_ten(&self, power: i64) -> Option<i128> {

@@ -3,7 +3,7 @@
 use super::{
     measure::unended,
     same::fold,
-    units::{alike, behind, currency, kind, letter, sign, spelled},
+    units::{alike, behind, currency, kind, letter, plain, sign, spelled},
 };
 use crate::number::Number;
 
@@ -11,6 +11,65 @@ use crate::number::Number;
 const BEFORE: [&str; 14] = [
     "$", "€", "£", "¥", "₹", "us$", "r$", "usd", "eur", "gbp", "jpy", "cny", "inr", "chf",
 ];
+
+/// Words that multiply the number before them, and the power of ten of each.
+const SCALES: [(&str, i64); 4] = [
+    ("thousand thousands mil mille tausend mila", 3),
+    (
+        "million millions millon millones millionen mio milhao milhoes milione \
+         milioni",
+        6,
+    ),
+    (
+        "billion billions milliard milliards milliarde milliarden mrd bilhao \
+         bilhoes miliardo miliardi",
+        9,
+    ),
+    (
+        "trillion trillions billon billones billionen trilhao trilhoes",
+        12,
+    ),
+];
+
+/// The power of ten of such a word.
+pub(super) fn power(word: &str) -> Option<i64> {
+    let word = plain(word);
+    let has = |names: &str| names.split(' ').any(|name| name == word);
+    let found = SCALES.iter().find(|(names, _)| has(names));
+    found.map(|(_, power)| *power)
+}
+
+/// The words after a number without those that multiply it, as in "mil millones
+/// de euros", and the power of ten of these. A letter does this only beside a
+/// price, as in $1.5M.
+fn scaled(name: &str, priced: bool) -> (i64, &str) {
+    let mut powers = 0;
+    let mut rest = name;
+    loop {
+        let end = rest.find(|c: char| !c.is_alphabetic());
+        let (word, after) = rest.split_at(end.unwrap_or(rest.len()));
+        let price = priced || after.starts_with(['€', '$', '£']);
+        let short = match word {
+            "k" => Some(3),
+            "m" | "mn" => Some(6),
+            "b" | "bn" => Some(9),
+            _ => None,
+        };
+        let Some(power) = power(word).or(short.filter(|_| price && powers == 0)) else {
+            break;
+        };
+        powers += power;
+        rest = after.trim_start_matches(['.', ' ']);
+    }
+    let mut links = ["of ", "de ", "di "].iter();
+    let joined = links.find_map(|word| rest.strip_prefix(word));
+    // "millions d'euros" has lost its sign.
+    let elided = || rest.strip_prefix('d').filter(|rest| behind(rest).is_some());
+    match powers {
+        0 => (0, name),
+        _ => (powers, joined.or_else(elided).unwrap_or(rest)),
+    }
+}
 
 /// The currency before a number, as in $42 and "EUR 42", and the rest.
 fn priced(text: &str) -> Option<(&str, &str)> {
@@ -29,6 +88,10 @@ pub(super) struct Amount {
     pub(super) unit: String,
     /// The words after the number, or the unit before it.
     pub(super) name: String,
+    /// The power of ten that its words name, as 6 in "1.5 million".
+    power: i64,
+    /// Its number without this power, if the question names it.
+    short: Option<Number>,
 }
 
 impl Amount {
@@ -38,7 +101,36 @@ impl Amount {
             thousands: Number::thousands(number),
             unit: unit.to_owned(),
             name: unit.to_owned(),
+            power: 0,
+            short: None,
         })
+    }
+
+    /// The same with a number that some words multiply.
+    fn scaled(self, power: i64) -> Self {
+        Self {
+            number: self.number.scaled(power),
+            thousands: self.thousands.map(|number| number.scaled(power)),
+            power: self.power + power,
+            ..self
+        }
+    }
+
+    /// The same for a question that names a power of ten, as "What is the
+    /// population in millions?" does. "68 million" and 68 are one answer then.
+    pub(super) fn count(&mut self, power: i64) {
+        let named = self.power == power;
+        self.short = named.then(|| self.number.clone().scaled(-power));
+    }
+
+    /// Whether some words multiply its number, as in "1.5 million".
+    pub(super) fn multiplied(&self) -> bool {
+        self.power > 0
+    }
+
+    /// Whether it has nothing but digits.
+    pub(super) fn plain(&self) -> bool {
+        self.unit.is_empty() && self.power == 0
     }
 
     /// Whether a reply means the amount of the reference, where a point always
@@ -54,7 +146,9 @@ impl Amount {
         let thousands = self.thousands.as_ref().is_some_and(|number| {
             *number == reference.number || Some(number) == reference.thousands.as_ref()
         });
-        self.number == reference.number || thousands
+        let named = self.short.is_some() || reference.short.is_some();
+        let short = |amount: &'_ Self| amount.short.clone().unwrap_or(amount.number.clone());
+        self.number == reference.number || thousands || named && short(self) == short(reference)
     }
 }
 
@@ -109,13 +203,14 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
     let end = end.map_or(rest.len(), |(at, _)| at);
     let end = end + exponent(&rest[..end], &rest[end..]);
     let (number, after) = rest.split_at(end);
-    let name = after.trim_start();
+    let (power, name) = scaled(after.trim_start(), !before.is_empty());
+    let after = if power == 0 { after } else { name };
     // "1.0-beta" is a version, and "5 km 300" has two numbers.
     let begins = |c: char| c.is_alphabetic() || "$€£¥₹%°¢".contains(c);
     let measures = name.starts_with(begins) && named(name);
     let unit = match (sign(before), behind(name)) {
         (None, Some(unit)) => {
-            let amount = Amount::new(&format!("{minus}{number}"), &unit)?;
+            let amount = Amount::new(&format!("{minus}{number}"), &unit)?.scaled(power);
             return Some(Amount {
                 name: name.to_owned(),
                 ..amount
@@ -123,6 +218,7 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
         }
         // A program that prints "3 a" does not print "3a".
         (None, None) if measures => String::from(if name.len() == 1 { after } else { name }),
+        (None, None) if name.is_empty() && power > 0 => String::new(),
         (Some(price), _) if after.is_empty() => price,
         // $42 USD, and in Mexico also $42 pesos.
         (Some(price), Some(unit)) if alike(&price, &unit) => price,
@@ -133,7 +229,7 @@ pub(super) fn amount(text: &str) -> Option<Amount> {
         _ if minus.is_empty() => return coins(text),
         _ => return None,
     };
-    Amount::new(&format!("{minus}{number}"), &unit)
+    Some(Amount::new(&format!("{minus}{number}"), &unit)?.scaled(power))
 }
 
 /// Words between two parts of an amount, as in "2 hours and 15 minutes".

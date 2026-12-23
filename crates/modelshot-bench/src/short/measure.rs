@@ -1,11 +1,14 @@
 //! What a question asks to count or to measure, as minutes in "How many minutes
 //! does it take?". The answer to it is right with this unit and without it.
 use super::{
-    amount::Amount,
+    amount::{Amount, power},
+    trim::{ARTICLES, Around, Core},
     units::{
         EACH, alike, begins, behind, currency, letter, rivals, sign, spatial, spelled, unsure,
         usual,
     },
+    when::Moment,
+    words::{BE, FILLERS, HAVE, REMAINS},
 };
 
 /// Words after which a question names what it counts.
@@ -74,7 +77,7 @@ const SIZES: [&str; 26] = [
 ];
 
 /// Words that end the name of what is counted, as in "how many cents per euro".
-const STOPS: [&str; 74] = [
+pub(super) const STOPS: [&str; 74] = [
     "in", "of", "per", "to", "from", "for", "with", "on", "at", "by", "a", "an", "the", "and",
     "or", "than", "if", "when", "that", "which", "who", "en", "de", "por", "al", "para", "con",
     "y", "o", "que", "si", "el", "la", "los", "las", "un", "una", "d", "par", "à", "au", "pour",
@@ -118,37 +121,11 @@ const ENDS: [&str; 24] = [
     "esattamente",
 ];
 
-/// Words that make another number of the one before them. "42 million euros" is
-/// not 42 euros.
-const MULTIPLES: [&str; 28] = [
-    "hundred",
-    "thousand",
-    "million",
-    "millions",
-    "billion",
-    "billions",
-    "dozen",
-    "dozens",
-    "k",
-    "mil",
-    "millón",
-    "millones",
-    "docena",
-    "docenas",
-    "mille",
-    "milliard",
-    "milliards",
-    "douzaine",
-    "hundert",
-    "tausend",
-    "millionen",
-    "milliarden",
-    "dutzend",
-    "milhão",
-    "milhões",
-    "mila",
-    "milioni",
-    "miliardi",
+/// Words that make another number of the one before them, beside those of
+/// `power`. "4 dozen eggs" are not 4 eggs.
+const MULTIPLES: [&str; 14] = [
+    "hundred", "hundreds", "dozen", "dozens", "k", "cientos", "docena", "docenas", "cents",
+    "douzaine", "hundert", "dutzend", "dúzia", "dúzias",
 ];
 
 /// Names of units that are also other words, as in "mi hermana", "the second
@@ -200,6 +177,21 @@ const ANGLES: [&str; 17] = [
     "lancett",
 ];
 const HEAT: [&str; 5] = ["temperat", "thermo", "termo", "termó", "termô"];
+
+/// Words that ask for one of several things. The Portuguese "que" and the
+/// Italian "che" do so only at the start or after the words below.
+const WHICH: [&str; 21] = [
+    "which", "what", "qué", "cuál", "cuáles", "quel", "quelle", "quels", "quelles", "welche",
+    "welcher", "welches", "welchen", "welchem", "qual", "quais", "quale", "quali", "que", "che",
+    "cual",
+];
+const THAT: [&str; 10] = [
+    "a", "em", "de", "in", "da", "di", "com", "con", "por", "per",
+];
+
+/// How many words after them can name the thing, as in "What is the second
+/// longest river?".
+const NAMES: usize = 8;
 
 /// Calls that print something in usual languages.
 const PRINTS: [&str; 8] = [
@@ -318,6 +310,33 @@ impl Unit<'_> {
     }
 }
 
+/// How many words multiply what stands at a place, as in "millions of people",
+/// with the ones that join them to it, and their power of ten.
+fn multiplied(tokens: &[Token], at: usize) -> (usize, i64) {
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    let powers = (at..tokens.len()).map_while(|at| power(word(at)?));
+    let (words, sum) = powers.fold((0, 0), |(words, sum), power| (words + 1, sum + power));
+    let links = |token: &Token| {
+        matches!(
+            token,
+            Token::Sign('\'') | Token::Word("d" | "de" | "di" | "of")
+        )
+    };
+    let after = tokens.iter().skip(at + words).take(2);
+    let links = after.take_while(|token| links(token)).count();
+    (if words == 0 { 0 } else { words + links }, sum)
+}
+
+/// The place of the number of a unit, as in "5 km" and "3 millones de euros".
+fn numbered(tokens: &[Token], at: usize) -> Option<usize> {
+    let before = (1..5).filter_map(|back| at.checked_sub(back));
+    let mut fits = before.filter(|&from| {
+        let words = at - from - 1;
+        tokens[from] == Token::Number && (words == 0 || multiplied(tokens, from + 1).0 == words)
+    });
+    fits.next()
+}
+
 fn unit<'a>(tokens: &[Token<'a>], at: usize) -> Option<Unit<'a>> {
     let name = tokens.get(at)?.word().filter(|word| begins(word))?;
     let (sign, end) = (1..=NAME).rev().find_map(|size| {
@@ -339,7 +358,7 @@ fn unit<'a>(tokens: &[Token<'a>], at: usize) -> Option<Unit<'a>> {
     let joined = before(1) == Some(&Token::Sign('-')) && number(before(2));
     let after = currency(&sign) && number(tokens.get(end));
     Some(Unit {
-        numbered: number(before(1)) || joined || after,
+        numbered: numbered(tokens, at).is_some() || joined || after,
         sign,
         name,
         end,
@@ -374,7 +393,9 @@ fn counted(tokens: &[Token], at: usize) -> Wanted {
     }
     // "how many of the apples"
     let small = |at: &usize| word(*at).is_some_and(|word| SMALL.contains(&word));
-    let mut at = at + (at..tokens.len()).take_while(small).count();
+    let at = at + (at..tokens.len()).take_while(small).count();
+    // "how many millions of people"
+    let mut at = at + multiplied(tokens, at).0;
     let mut wanted = Wanted::default();
     let mut sizes = true;
     while let Some(token) = tokens.get(at) {
@@ -393,6 +414,10 @@ fn counted(tokens: &[Token], at: usize) -> Wanted {
             (Token::Word(word), _) if !STOPS.contains(word) && wanted.things.len() < 4 => {
                 sizes &= SIZES.contains(word);
                 wanted.things.push((*word).to_owned());
+                // "4 eggs" is no answer to "How many dozen eggs".
+                if MULTIPLES.contains(word) {
+                    break;
+                }
             }
             _ => break,
         }
@@ -445,6 +470,8 @@ fn named(tokens: &[Token]) -> Vec<String> {
         while before && tokens.get(next).is_some_and(size) {
             next += 1;
         }
+        // "in millions of euros"
+        next += multiplied(tokens, next).0;
         let number = |at: usize| tokens.get(at) == Some(&Token::Number);
         let named = unit(tokens, next).filter(|unit| {
             let closed = tokens.get(unit.end) == Some(&Token::Sign(')'));
@@ -481,6 +508,50 @@ fn wanted(tokens: &[Token]) -> Option<Wanted> {
     asks.then_some(Wanted { units, ..count })
 }
 
+/// The power of ten that a question names for its answer, as in "in millions of
+/// euros" and "how many thousand steps".
+fn powers(tokens: &[Token]) -> Option<i64> {
+    const BEFORE: [&str; 14] = [
+        "in", "into", "to", "en", "em", "many", "cuántos", "cuántas", "viele", "wieviele",
+        "quantos", "quantas", "quanti", "quante",
+    ];
+    const COUNTS: [&str; 5] = ["number", "combien", "nombre", "número", "numero"];
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    let asks = |at: &usize| {
+        let back = |back: usize| at.checked_sub(back).and_then(word);
+        let of = || back(1).is_some_and(|word| ["of", "de", "di"].contains(&word));
+        let counts = || of() && back(2).is_some_and(|word| COUNTS.contains(&word));
+        back(1).is_some_and(|word| BEFORE.contains(&word)) || counts()
+    };
+    let named = (0..tokens.len()).rev().filter(asks);
+    named
+        .map(|at| multiplied(tokens, at).1)
+        .find(|power| *power > 0)
+}
+
+/// The words of a question that can name what it asks for, as box in "Which box
+/// has the coin?" and ocean in "What is the largest ocean on Earth?".
+fn nouns(asked: &[Token]) -> Vec<String> {
+    let word = |at: usize| asked.get(at).and_then(|token| token.word());
+    let which = |at: &usize| {
+        let before = at.checked_sub(1).and_then(word);
+        let that = || before.is_none_or(|before| THAT.contains(&before));
+        word(*at).is_some_and(|word| match word {
+            "que" | "che" => that(),
+            _ => WHICH.contains(&word),
+        })
+    };
+    let Some(at) = (0..asked.len()).find(which) else {
+        return Vec::new();
+    };
+    let words = asked[at + 1..].iter().map_while(|token| token.word());
+    // "Which of the boxes"
+    let words = words.skip_while(|word| SMALL.contains(word));
+    let words = words.take_while(|word| !STOPS.contains(word) || ARTICLES.contains(word));
+    let words = words.filter(|word| !ARTICLES.contains(word));
+    words.take(NAMES).map(str::to_owned).collect()
+}
+
 /// The scale of a question that has only one, as in "It was 70 °F. How many
 /// degrees is it now?".
 fn degrees(tokens: &[Token]) -> Option<String> {
@@ -490,6 +561,26 @@ fn degrees(tokens: &[Token]) -> Option<String> {
         .filter(|sign| ["°c", "°f"].contains(&&**sign));
     let first = scales.next()?;
     scales.all(|sign| sign == first).then_some(first)
+}
+
+/// The words after the numbers of a question, as apples in "There are 50 apples
+/// and 8 are eaten."
+fn numbers(tokens: &[Token]) -> Vec<String> {
+    let after = (0..tokens.len()).filter(|&at| tokens[at] == Token::Number);
+    let words = after.flat_map(|at| {
+        let words = tokens[at + 1..].iter().map_while(|token| token.word());
+        words
+            .take_while(|word| !STOPS.contains(word) && !states(word))
+            .take(3)
+    });
+    words.map(str::to_owned).collect()
+}
+
+/// Whether a word is a verb or stands for a noun, as in "How many are left?"
+/// and "How many does she have?".
+fn states(word: &str) -> bool {
+    let lists = [&FILLERS, &HAVE, &BE, &REMAINS];
+    lists.iter().any(|list| list.has(word))
 }
 
 /// The units of the amounts in a question.
@@ -524,7 +615,7 @@ fn same(one: &str, other: &str) -> bool {
 }
 
 /// Whether two words are the same one, also in the plural.
-fn like(one: &str, other: &str) -> bool {
+pub(super) fn like(one: &str, other: &str) -> bool {
     let same = one.chars().zip(other.chars()).take_while(|(a, b)| a == b);
     let (same, long) = (same.count(), one.chars().count().max(other.chars().count()));
     one == other || same >= 3 && same + 2 >= long
@@ -540,7 +631,8 @@ pub(super) fn unended(text: &str) -> &str {
     end.unwrap_or(text)
 }
 
-/// What the answer to a question can have beside its number.
+/// What a question says of its answer: which unit a number can have, and which
+/// words can stand around any answer.
 #[derive(Default)]
 pub(super) struct Measure {
     /// The unit that it can have and leave out.
@@ -550,6 +642,8 @@ pub(super) struct Measure {
     pub(super) strict: bool,
     /// What it counts, as apples in "How many apples are left?".
     things: Vec<String>,
+    /// The words after its numbers, unless it measures something.
+    numbers: Option<Vec<String>>,
     /// The words that can stand after them.
     words: Vec<String>,
     /// The names of the unit that it counts.
@@ -568,6 +662,10 @@ pub(super) struct Measure {
     pub(super) exact: bool,
     /// Units whose letter means nothing here.
     unsure: Vec<&'static str>,
+    /// The power of ten that it names, as 6 in "in millions".
+    pub(super) power: Option<i64>,
+    pub(super) moment: Moment,
+    around: Around,
 }
 
 impl Measure {
@@ -587,7 +685,11 @@ impl Measure {
         let exact = asks.is_none() && has(&PRINTS);
         let open = asks.is_none() && !exact && !text.trim().is_empty();
         let used = used(&tokens);
-        let (part, wanted) = asks.unwrap_or_else(|| {
+        // "How much flour is needed for 6 people?" counts no people.
+        let much = |at: usize| AMOUNTS.iter().any(|words| stands(&tokens, at, words));
+        let counts = used.iter().all(|unit| unit == "person") && !(0..tokens.len()).any(much);
+        let numbers = counts.then(|| numbers(&tokens));
+        let (part, mut wanted) = asks.unwrap_or_else(|| {
             let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
             let age = (0..tokens.len()).any(old).then(|| "year".to_owned());
             let units = age.or_else(|| only(&used)).into_iter().collect();
@@ -599,11 +701,14 @@ impl Measure {
                 },
             )
         });
-        let part = if wanted.things.is_empty() {
-            &tokens
-        } else {
-            part
-        };
+        // "How many are left?" does not say what it counts.
+        let mut names = wanted.things.iter();
+        let first = names.find(|word| !SIZES.contains(&&***word));
+        let unnamed = first.is_none_or(|word| states(word));
+        if first.is_some() && unnamed {
+            wanted.things.extend(numbers.iter().flatten().cloned());
+        }
+        let part = if unnamed { &tokens } else { part };
         let mut words: Vec<String> = part
             .iter()
             .filter_map(|token| token.word().map(str::to_owned))
@@ -641,10 +746,12 @@ impl Measure {
         let rates = (0..asked.len()).filter_map(each);
         let mut things = wanted.things;
         things.extend(wanted.next);
+        let small = question.to_lowercase();
         Self {
             unit: units.pop().filter(|_| units.is_empty()),
             strict,
             things,
+            numbers,
             words,
             named: wanted.named,
             rates: rates.map(|unit| unit.sign).collect(),
@@ -653,6 +760,17 @@ impl Measure {
             angle: has(&ANGLES) && !has(&HEAT),
             exact,
             unsure: unsure(&text),
+            power: powers(&tokens),
+            moment: Moment::new(&small),
+            around: Around::new(&small, nouns(asked)),
+        }
+    }
+
+    /// An answer without the words that change nothing around it.
+    pub(super) fn cores(&self, text: &str) -> Vec<Core> {
+        match self.exact {
+            true => Vec::new(),
+            false => self.around.cores(text),
         }
     }
 
@@ -720,8 +838,12 @@ impl Measure {
         if words.len() > UNIT {
             return unit.to_owned();
         }
-        let words = self.plain(&words);
+        let (all, words) = (words.len(), self.plain(&words));
         let known = |words: &[&str]| words.iter().all(|word| self.known(word));
+        // "5 more than Ben"
+        if words.len() < all && known(words) {
+            return String::new();
+        }
         let sizes = (1..=words.len().min(NAME)).rev();
         let mut signs = sizes.filter_map(|size| Some((behind(&words[..size].join(" "))?, size)));
         match signs.next() {
@@ -749,7 +871,11 @@ impl Measure {
             let mut units = self.used.iter().flat_map(|used| used.split('|'));
             units.any(|used| is(used, part))
         };
-        let fits = |part: &str| part != "%" && (used(part, alike) || !used(part, rivals));
+        let fits = |part: &str| match part {
+            "%" => false,
+            "person" => self.numbers.is_some(),
+            _ => used(part, alike) || !used(part, rivals),
+        };
         let known = |sign: &str| {
             let mut parts = sign.split('/');
             let above = parts.next().is_some_and(fits);
@@ -757,6 +883,16 @@ impl Measure {
             let below = parts.all(|part| TIMES.contains(&part) || fits(part));
             above && below && !(letter && self.unsure.contains(&sign))
         };
-        self.open && sign(unit).is_some_and(|sign| sign.split('|').any(known))
+        // "42 apples", if the question has apples.
+        let words: Vec<&str> = unit.split_whitespace().collect();
+        let counted = |word: &&str| {
+            let mut numbers = self.numbers.iter().flatten();
+            numbers.any(|noun| like(noun, word))
+        };
+        let nouns = || {
+            let known = words.iter().all(|word| self.known(word));
+            (1..NAME).contains(&words.len()) && words.iter().any(counted) && known
+        };
+        self.open && (nouns() || sign(unit).is_some_and(|sign| sign.split('|').any(known)))
     }
 }

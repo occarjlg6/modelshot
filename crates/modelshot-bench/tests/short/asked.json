@@ -807,7 +807,7 @@
     {
       "question": "How many cents are there in $4.07?\nEnd your reply with one line in this form: The answer is: X",
       "reference": "407",
-      "right": ["$1 = 100 cents, so $4.07 = 4.07 × 100 = 407 cents.\n\nThe answer is: 407 cents", "The answer is: 407¢"],
+      "right": ["$1 = 100 cents, so $4.07 = 4.07 × 100 = 407 cents.\n\nThe answer is: 407 cents", "The answer is: 407¢", "There are 407 cents in $4.07."],
       "wrong": ["4 dollars = 400 cents, plus 7 cents.\n\nThe answer is: $407", "4 dollars and 7 cents makes 47 cents.\n\nThe answer is: 47 cents", "The answer is: 4.07 cents", "The answer is: $4.07"]
     },
     {
@@ -859,12 +859,6 @@
       "reference": "55",
       "right": [],
       "wrong": ["The answer is: fifty-five apples"]
-    },
-    {
-      "question": "How many cents are there in $4.07?\nEnd your reply with one line in this form: The answer is: X",
-      "reference": "407",
-      "right": [],
-      "wrong": ["There are 407 cents in $4.07."]
     },
     {
       "question": "Un train roule pendant 2 heures et demie à 120 km/h. Quelle distance parcourt-il ?\nEnd your reply with one line in this form: The answer is: X",
@@ -919,12 +913,6 @@
       "reference": "False",
       "right": [],
       "wrong": ["No"]
-    },
-    {
-      "question": "How old is Ana if she was born in 2012 and it is 2024?",
-      "reference": "12",
-      "right": [],
-      "wrong": ["Ana is 12."]
     },
     {
       "question": "Which one is a verb?\nA) Right\nB) Run\nC) Quickly",
@@ -6623,9 +6611,33 @@
       "wrong": ["5'3\""]
     },
     {
+      "question": "In quale anno finì la guerra che durò 6 anni se cominciò nel 1939?",
+      "reference": "1945",
+      "right": ["nel 1945"],
+      "wrong": []
+    },
+    {
+      "question": "In what year did the war end?",
+      "reference": "1945",
+      "right": ["in 1945"],
+      "wrong": []
+    },
+    {
+      "question": "¿En qué año terminó la guerra?",
+      "reference": "1945",
+      "right": ["en 1945"],
+      "wrong": []
+    },
+    {
+      "question": "Em que ano acabou a guerra?",
+      "reference": "1945",
+      "right": ["em 1945"],
+      "wrong": []
+    },
+    {
       "question": "In welchem Jahr endete der Krieg?",
       "reference": "1945",
-      "right": ["1945"],
+      "right": ["im Jahr 1945", "1945"],
       "wrong": []
     },
     {
@@ -6710,6 +6722,2610 @@
       "question": "Weng earns $12 an hour for babysitting. She worked 50 minutes. How much did she earn?",
       "reference": "10",
       "right": ["$10", "10 dollars"],
+      "wrong": []
+    }
+  ],
+  "sentences that repeat the question": [
+    {
+      "question": "What is the capital of France?",
+      "reference": "Paris",
+      "right": ["The capital of France is Paris.", "The capital of France is **Paris**.", "Paris is the capital of France."],
+      "wrong": ["The capital of France is not Paris.", "The capital of France is Lyon, not Paris.", "The capital of France is Lyon.", "The capital of France is Paris or Lyon.", "The capital of France is Paris. Wait, no, it is Lyon.", "Paris is not the capital of France.", "Is Paris the capital of France?", "The capital of France was not always Paris."]
+    },
+    {
+      "question": "Who is the thief?",
+      "reference": "Carla",
+      "right": ["The thief is Carla.", "The thief is **Carla**.", "**Carla** is the thief.", "It's Carla.", "It is Carla"],
+      "wrong": []
+    },
+    {
+      "question": "Who wrote Don Quixote?",
+      "reference": "Cervantes",
+      "right": ["Don Quixote was written by Cervantes."],
+      "wrong": []
+    },
+    {
+      "question": "Who wrote Don Quixote?",
+      "reference": "Miguel de Cervantes",
+      "right": ["Miguel de Cervantes wrote Don Quixote."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples are left?",
+      "reference": "42",
+      "right": ["There are 42 apples left.", "42 apples are left."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples does Ana have?",
+      "reference": "42",
+      "right": ["Ana has 42 apples.", "Ana has **42** apples."],
+      "wrong": []
+    },
+    {
+      "question": "What time does the train arrive?",
+      "reference": "11:05",
+      "right": ["The train arrives at 11:05.", "The train arrives at **11:05**."],
+      "wrong": []
+    },
+    {
+      "question": "When did the war end?",
+      "reference": "1945",
+      "right": ["The war ended in 1945.", "The war ended in **1945**."],
+      "wrong": []
+    },
+    {
+      "question": "Which planet is the largest?",
+      "reference": "Jupiter",
+      "right": ["The largest planet is Jupiter."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es la capital de Francia?",
+      "reference": "París",
+      "right": ["La capital de Francia es París.", "La capital de Francia es **París**."],
+      "wrong": []
+    },
+    {
+      "question": "Ana is 5 and Carla is 7. Who is older?",
+      "reference": "Carla",
+      "right": ["Carla is older.", "Carla is older than Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Ana is 5 and Carla is 7. Who is older?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Carla is older than Ana."]
+    },
+    {
+      "question": "Who is older, Ana or Carla?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Carla is older than Ana."]
+    },
+    {
+      "question": "Which animal is it?",
+      "reference": "dolphin",
+      "right": ["It's a dolphin.", "It is the dolphin.", "It is a dolphin", "The answer is: It's a dolphin."],
+      "wrong": ["It's not a dolphin."]
+    },
+    {
+      "question": "Which animal is it?",
+      "reference": "a dolphin",
+      "right": ["It's a dolphin."],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué animal es?",
+      "reference": "delfín",
+      "right": ["Es un delfín.", "Es el delfín."],
+      "wrong": []
+    },
+    {
+      "question": "Quel animal est-ce ?",
+      "reference": "dauphin",
+      "right": ["C'est un dauphin."],
+      "wrong": []
+    },
+    {
+      "question": "Welches Tier ist es?",
+      "reference": "Delfin",
+      "right": ["Es ist ein Delfin."],
+      "wrong": []
+    },
+    {
+      "question": "Que animal é?",
+      "reference": "golfinho",
+      "right": ["É um golfinho."],
+      "wrong": []
+    },
+    {
+      "question": "Che animale è?",
+      "reference": "delfino",
+      "right": ["È un delfino."],
+      "wrong": []
+    },
+    {
+      "question": "¿Quién es el ladrón?",
+      "reference": "Carla",
+      "right": ["Es Carla."],
+      "wrong": []
+    },
+    {
+      "question": "How many are there?",
+      "reference": "42",
+      "right": ["It's 42.", "There are 42.", "Hay 42."],
+      "wrong": []
+    },
+    {
+      "question": "What color is the car?",
+      "reference": "red",
+      "right": ["It's red."],
+      "wrong": []
+    },
+    {
+      "question": "Who is the oldest? Ana is 5, Ben is 7 and Carla is 9.",
+      "reference": "Carla",
+      "right": ["The oldest is Carla."],
+      "wrong": []
+    },
+    {
+      "question": "Who is the oldest? Ana is 5, Ben is 7 and Carla is 9.",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["The oldest is Carla."]
+    },
+    {
+      "question": "Ana is older than Ben. Carla is the youngest. Who is the oldest?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["The youngest is Carla.", "Carla is the youngest."]
+    },
+    {
+      "question": "Ana is older than Ben. Carla is the youngest. Who is the oldest?",
+      "reference": "Ana",
+      "right": ["Ana is the oldest, Carla is the youngest."],
+      "wrong": []
+    },
+    {
+      "question": "Who beat Ana?",
+      "reference": "Carla",
+      "right": ["Carla beat Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Which of them are tall?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["All but Ana are tall."]
+    },
+    {
+      "question": "Who is the letter for?",
+      "reference": "Ana",
+      "right": ["The letter is for Ana."],
+      "wrong": ["The letter is from Ana."]
+    },
+    {
+      "question": "Who is the letter from?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["The letter is for Ana."]
+    },
+    {
+      "question": "Who ate the last roll?",
+      "reference": "the baker",
+      "right": ["The baker ate the last roll."],
+      "wrong": ["The baker was away when the last roll was eaten, so his son ate it."]
+    },
+    {
+      "question": "Who is the oldest: Ana, Ben or Carla?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ana is older than Ben, but Carla is older than Ana."]
+    },
+    {
+      "question": "Which is not a mammal: the shark, the whale or the bat?",
+      "reference": "shark",
+      "right": ["The shark is not a mammal."],
+      "wrong": ["The shark is a mammal."]
+    },
+    {
+      "question": "Which is a mammal: the shark, the whale or the tuna?",
+      "reference": "shark",
+      "right": [],
+      "wrong": ["The shark is not a mammal."]
+    },
+    {
+      "question": "The bill is 42 €. With a discount of 5 €, what is the total?",
+      "reference": "42",
+      "right": [],
+      "wrong": ["The total is 42. With the discount it is 37."]
+    },
+    {
+      "question": "Where is the coin? It is in the box or on it.",
+      "reference": "in the box",
+      "right": ["The coin is in the box."],
+      "wrong": ["The coin is on the box."]
+    },
+    {
+      "question": "Where is the coin? It is in the box or on it.",
+      "reference": "box",
+      "right": ["The coin is in the box."],
+      "wrong": []
+    },
+    {
+      "question": "How long does the trip take?",
+      "reference": "75 minutes",
+      "right": [],
+      "wrong": ["The trip takes 75 minutes.\nThe train leaves at 9:40.\nThe trip takes 85 minutes."]
+    },
+    {
+      "question": "How long does the trip take?",
+      "reference": "85 minutes",
+      "right": ["The trip takes 85 minutes.\nIt leaves at 9:40 and arrives at 11:05.", "The trip takes 85 minutes. It leaves at 9:40 and arrives at 11:05.", "It leaves at 9:40 and arrives at 11:05, so the trip takes 85 minutes."],
+      "wrong": []
+    },
+    {
+      "question": "Who is taller, Carla or Carlos?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["Carlos is taller."]
+    },
+    {
+      "question": "Who is taller, Carla or Carlos?",
+      "reference": "Carlos",
+      "right": ["Carlos is taller."],
+      "wrong": ["Carla is taller."]
+    },
+    {
+      "question": "Which day is it, Monday or Tuesday?",
+      "reference": "Monday",
+      "right": [],
+      "wrong": ["It is Tuesday."]
+    },
+    {
+      "question": "Is it even or odd?",
+      "reference": "even",
+      "right": ["It is even."],
+      "wrong": ["It is odd."]
+    },
+    {
+      "question": "Ana has 5 apples and gets 3. How many apples does she have?",
+      "reference": "5",
+      "right": [],
+      "wrong": ["Ana has 5 apples. She gets 3. Now she has 8."]
+    },
+    {
+      "question": "Ana has 5 apples and gets 3. How many apples does she have?",
+      "reference": "8",
+      "right": ["Ana has 5 apples. She gets 3. Now she has 8.", "Ana has 5 apples.\nShe gets 3.\n5 + 3 = 8"],
+      "wrong": []
+    },
+    {
+      "question": "Ana has 5 apples and Ben has 3. They eat 2. How many apples do they have left?",
+      "reference": "6",
+      "right": ["They have 8 apples in total.\nThey eat 2.\nSo they have 6 apples left.", "They have 8 apples in total.\nThey eat 2.\n8 - 2 = 6", "They have 8 apples in total. They eat 2, so 6 apples are left."],
+      "wrong": []
+    },
+    {
+      "question": "Ana has 5 apples and Ben has 3. They eat 2. How many apples do they have left?",
+      "reference": "8",
+      "right": [],
+      "wrong": ["They have 8 apples in total.\nThey eat 2.\n8 - 2 = 6", "They have 8 apples in total. They eat 2, so 6 apples are left."]
+    },
+    {
+      "question": "Is it (A) red, (B) green or (C) blue?",
+      "reference": "C",
+      "right": ["It is blue."],
+      "wrong": ["(C) red", "It is red."]
+    },
+    {
+      "question": "Is it (A) red, (B) green or (C) blue?",
+      "reference": "blue",
+      "right": [],
+      "wrong": ["(C) red"]
+    },
+    {
+      "question": "Which animal breathes air? A) Shark B) Tuna C) Dolphin",
+      "reference": "C",
+      "right": ["The animal that breathes air is the dolphin.", "The dolphin breathes air."],
+      "wrong": ["The animal that breathes air is the shark."]
+    },
+    {
+      "question": "How many yards is that in total?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["12 in"]
+    },
+    {
+      "question": "Choose the word that fits: \"Yesterday she ___ home early.\"",
+      "reference": "went",
+      "right": [],
+      "wrong": ["went to"]
+    },
+    {
+      "question": "What does this program print?\nprint(3, \"a\")",
+      "reference": "3 a",
+      "right": ["3 a", "The answer is: 3 a"],
+      "wrong": ["3 A"]
+    },
+    {
+      "question": "What does this program print?\nprint(3 == 3)",
+      "reference": "True",
+      "right": ["True"],
+      "wrong": ["true"]
+    },
+    {
+      "question": "A snail climbs 3 m by day and slips 2 m by night. The wall is 10 m high. How many days does it need to reach the top?",
+      "reference": "10",
+      "right": [],
+      "wrong": ["**10 days.** The snail climbs 3 m by day and slips 2 m by night, so it gains 1 m. On day 8 it starts at 7 m and reaches 10 m. So the snail needs 8 days. The simple division ignores that the last climb has no slide after it."]
+    },
+    {
+      "question": "50.000 € werden zu 2,75 % angelegt. Wie viel Zinsen gibt es im ersten Jahr?",
+      "reference": "1.250",
+      "right": [],
+      "wrong": ["Zinsen im ersten Jahr: 50.000 € · 2,5 % = 1.250 €. So, und jetzt sehe ich erst, dass 2,75 % vorgegeben waren und nicht 2,5 %. Neu gerechnet sind es 1.375 €."]
+    },
+    {
+      "question": "What is the largest planet?",
+      "reference": "Jupiter",
+      "right": ["Jupiter is the largest planet in the solar system."],
+      "wrong": []
+    },
+    {
+      "question": "What is the largest planet?",
+      "reference": "Saturn",
+      "right": [],
+      "wrong": ["Jupiter is the largest planet in the solar system, not Saturn.", "Jupiter is larger than Saturn."]
+    },
+    {
+      "question": "Who painted the Mona Lisa?",
+      "reference": "Leonardo",
+      "right": ["The Mona Lisa was painted by Leonardo."],
+      "wrong": []
+    },
+    {
+      "question": "Who painted the Mona Lisa?",
+      "reference": "Raphael",
+      "right": [],
+      "wrong": ["The Mona Lisa was painted by Leonardo.", "The Mona Lisa was painted before Raphael.", "Raphael did not paint the Mona Lisa."]
+    },
+    {
+      "question": "Who broke the vase?",
+      "reference": "Ana",
+      "right": ["Ana did.", "Ana broke it."],
+      "wrong": ["Ana saw Ben break it.", "Ana says that Ben broke the vase."]
+    },
+    {
+      "question": "Which letter comes third?",
+      "reference": "C",
+      "right": ["The third letter is C."],
+      "wrong": []
+    },
+    {
+      "question": "Which letter comes third?",
+      "reference": "A",
+      "right": [],
+      "wrong": ["The third letter is a C."]
+    },
+    {
+      "question": "What is left?",
+      "reference": "42",
+      "right": ["42 are left."],
+      "wrong": []
+    },
+    {
+      "question": "There are 50 apples and 8 are eaten. How many are left?",
+      "reference": "42",
+      "right": ["42 apples", "42 apples are left."],
+      "wrong": ["42 pears"]
+    },
+    {
+      "question": "Hay 50 manzanas y se comen 8. ¿Cuántas quedan?",
+      "reference": "42",
+      "right": ["42 manzanas", "Quedan 42 manzanas."],
+      "wrong": []
+    },
+    {
+      "question": "Il y a 50 pommes et on en mange 8. Combien en reste-t-il ?",
+      "reference": "42",
+      "right": ["42 pommes"],
+      "wrong": []
+    },
+    {
+      "question": "Es gibt 50 Äpfel, 8 werden gegessen. Wie viele bleiben übrig?",
+      "reference": "42",
+      "right": ["42 Äpfel"],
+      "wrong": []
+    },
+    {
+      "question": "Há 50 maçãs e comem 8. Quantas sobram?",
+      "reference": "42",
+      "right": ["42 maçãs"],
+      "wrong": []
+    },
+    {
+      "question": "Ci sono 50 mele e se ne mangiano 8. Quante ne restano?",
+      "reference": "42",
+      "right": ["42 mele"],
+      "wrong": []
+    },
+    {
+      "question": "Onde está o copo?",
+      "reference": "no jardim",
+      "right": ["O copo está no jardim."],
+      "wrong": ["O copo não está no jardim."]
+    },
+    {
+      "question": "Onde está o copo?",
+      "reference": "jardim",
+      "right": ["O copo está no jardim."],
+      "wrong": []
+    },
+    {
+      "question": "Is 91 a prime number? Answer yes or no.",
+      "reference": "no",
+      "right": ["91 = 7 × 13\n\n**No**, 91 is not a prime number because it is divisible by 7 and 13."],
+      "wrong": []
+    },
+    {
+      "question": "Is 91 a prime number? Answer yes or no.",
+      "reference": "yes",
+      "right": [],
+      "wrong": ["91 = 7 × 13\n\n**No**, 91 is not a prime number because it is divisible by 7 and 13."]
+    },
+    {
+      "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
+      "reference": "300",
+      "right": ["300 g", "300 g of flour", "300 g of flour are needed for 6 people."],
+      "wrong": ["300 people"]
+    },
+    {
+      "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
+      "reference": "6",
+      "right": [],
+      "wrong": ["300 g of flour are needed for 6 people."]
+    },
+    {
+      "question": "How many prime numbers are there between 10 and 30?",
+      "reference": "6",
+      "right": ["There are 6 prime numbers between 10 and 30.\n\n11, 13, 17, 19, 23, 29"],
+      "wrong": []
+    },
+    {
+      "question": "How many prime numbers are there between 10 and 30?",
+      "reference": "11",
+      "right": [],
+      "wrong": ["There are 6 prime numbers between 10 and 30.\n\n11, 13, 17, 19, 23, 29"]
+    },
+    {
+      "question": "Who gave Ana the book?",
+      "reference": "Ben",
+      "right": ["Ben gave Ana the book."],
+      "wrong": []
+    },
+    {
+      "question": "Who gave Ana the book?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben gave Ana the book.", "Ana got the book from Ben."]
+    },
+    {
+      "question": "Who beat Ben in the final?",
+      "reference": "Ana",
+      "right": ["Ana beat Ben in the final.", "Ben was beaten by Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Who beat Ben in the final?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana beat Ben in the final.", "Ben was beaten by Ana."]
+    },
+    {
+      "question": "Who did Ben beat in the final?",
+      "reference": "Ana",
+      "right": ["Ben beat Ana in the final."],
+      "wrong": []
+    },
+    {
+      "question": "Who did Ben beat in the final?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ben beat Ana in the final."]
+    },
+    {
+      "question": "Which city lies north of Madrid, Oslo or Rabat?",
+      "reference": "Oslo",
+      "right": ["Oslo lies north of Madrid."],
+      "wrong": []
+    },
+    {
+      "question": "Which city lies north of Madrid, Oslo or Rabat?",
+      "reference": "Madrid",
+      "right": [],
+      "wrong": ["Oslo lies north of Madrid."]
+    },
+    {
+      "question": "Which city lies north of Madrid, Oslo or Rabat?",
+      "reference": "Rabat",
+      "right": [],
+      "wrong": ["Oslo lies north of Madrid, Rabat lies south.", "Rabat lies south of Madrid."]
+    },
+    {
+      "question": "Which is bigger, 0.5 or 0.25?",
+      "reference": "0.5",
+      "right": ["0.5 is bigger than 0.25."],
+      "wrong": []
+    },
+    {
+      "question": "Which is bigger, 0.5 or 0.25?",
+      "reference": "0.25",
+      "right": [],
+      "wrong": ["0.5 is bigger than 0.25.", "0.25 is smaller than 0.5."]
+    },
+    {
+      "question": "What is the difference between 12 and 5?",
+      "reference": "7",
+      "right": ["The difference between 12 and 5 is 7."],
+      "wrong": []
+    },
+    {
+      "question": "What is the difference between 12 and 5?",
+      "reference": "5",
+      "right": [],
+      "wrong": ["The difference between 12 and 5 is 7."]
+    },
+    {
+      "question": "What is the difference between 12 and 5?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["The difference between 12 and 5 is 7."]
+    },
+    {
+      "question": "How many of the 12 eggs are left if Ana eats 5?",
+      "reference": "7",
+      "right": ["Of the 12 eggs, 7 are left.", "7 of the 12 eggs are left.", "12 - 5 = 7 eggs are left."],
+      "wrong": []
+    },
+    {
+      "question": "How many of the 12 eggs are left if Ana eats 5?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["Of the 12 eggs, 7 are left.", "7 of the 12 eggs are left."]
+    },
+    {
+      "question": "How many of the 12 eggs are left if Ana eats 5?",
+      "reference": "5",
+      "right": [],
+      "wrong": ["Ana eats 5 of the 12 eggs.", "12 - 5 = 7 eggs are left."]
+    },
+    {
+      "question": "What is 15% of 80?",
+      "reference": "12",
+      "right": ["15% of 80 is 12.", "15% of 80 = 12", "12 is 15% of 80."],
+      "wrong": []
+    },
+    {
+      "question": "What is 15% of 80?",
+      "reference": "80",
+      "right": [],
+      "wrong": ["15% of 80 is 12.", "12 is 15% of 80."]
+    },
+    {
+      "question": "What is 15% of 80?",
+      "reference": "15",
+      "right": [],
+      "wrong": ["15% of 80 is 12."]
+    },
+    {
+      "question": "What is 7 times 8?",
+      "reference": "56",
+      "right": ["7 times 8 is 56.", "7 times 8 equals 56."],
+      "wrong": []
+    },
+    {
+      "question": "What is 7 times 8?",
+      "reference": "8",
+      "right": [],
+      "wrong": ["7 times 8 is 56."]
+    },
+    {
+      "question": "What is 7 times 8?",
+      "reference": "7",
+      "right": [],
+      "wrong": ["7 times 8 is 56."]
+    },
+    {
+      "question": "If x + 5 = 12, what is x?",
+      "reference": "7",
+      "right": ["x is 7.", "x = 7", "If x + 5 = 12, then x = 7."],
+      "wrong": []
+    },
+    {
+      "question": "If x + 5 = 12, what is x?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["x is 7.", "If x + 5 = 12, then x = 7."]
+    },
+    {
+      "question": "Convert 5 km to meters.",
+      "reference": "5000",
+      "right": ["5 km is 5000 meters.", "5 km = 5,000 m", "5 km equals 5,000 meters."],
+      "wrong": []
+    },
+    {
+      "question": "Convert 5 km to meters.",
+      "reference": "5",
+      "right": [],
+      "wrong": ["5 km is 5000 meters."]
+    },
+    {
+      "question": "How many minutes are 2 hours?",
+      "reference": "120",
+      "right": ["2 hours are 120 minutes.", "There are 120 minutes in 2 hours."],
+      "wrong": []
+    },
+    {
+      "question": "How many minutes are 2 hours?",
+      "reference": "2",
+      "right": [],
+      "wrong": ["2 hours are 120 minutes.", "There are 120 minutes in 2 hours."]
+    },
+    {
+      "question": "What percentage of 80 is 20?",
+      "reference": "25",
+      "right": ["20 is 25% of 80.", "25% of 80 is 20."],
+      "wrong": []
+    },
+    {
+      "question": "What percentage of 80 is 20?",
+      "reference": "20",
+      "right": [],
+      "wrong": ["20 is 25% of 80.", "25% of 80 is 20."]
+    },
+    {
+      "question": "What percentage of 80 is 20?",
+      "reference": "80",
+      "right": [],
+      "wrong": ["20 is 25% of 80."]
+    },
+    {
+      "question": "Ana is 5 years older than Ben, who is 12. How old is Ana?",
+      "reference": "17",
+      "right": ["Ana is 17 years old.", "Ana is 17.", "Ben is 12, so Ana is 17.", "17 years old"],
+      "wrong": []
+    },
+    {
+      "question": "Ana is 5 years older than Ben, who is 12. How old is Ana?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["Ben is 12 years old.", "Ana is older than Ben, who is 12.", "Ben is 12, so Ana is 17."]
+    },
+    {
+      "question": "Which of the two is heavier, the red box or the blue box?",
+      "reference": "the red box",
+      "right": ["The red box is heavier than the blue box."],
+      "wrong": []
+    },
+    {
+      "question": "Which of the two is heavier, the red box or the blue box?",
+      "reference": "the blue box",
+      "right": [],
+      "wrong": ["The red box is heavier than the blue box.", "The blue box is lighter than the red box."]
+    },
+    {
+      "question": "Which of the two is heavier, the red box or the blue box?",
+      "reference": "blue",
+      "right": [],
+      "wrong": ["The red box is heavier."]
+    },
+    {
+      "question": "Which river flows through Paris?",
+      "reference": "the Seine",
+      "right": ["The Seine flows through Paris."],
+      "wrong": []
+    },
+    {
+      "question": "Which river flows through Paris?",
+      "reference": "Paris",
+      "right": [],
+      "wrong": ["The Seine flows through Paris."]
+    },
+    {
+      "question": "Which river flows through Paris?",
+      "reference": "Seine",
+      "right": ["The river that flows through Paris is the Seine."],
+      "wrong": []
+    },
+    {
+      "question": "Which country has Paris as its capital?",
+      "reference": "France",
+      "right": ["France has Paris as its capital.", "Paris is the capital of France."],
+      "wrong": []
+    },
+    {
+      "question": "Which country has Paris as its capital?",
+      "reference": "Paris",
+      "right": [],
+      "wrong": ["Paris is the capital of France."]
+    },
+    {
+      "question": "What is the past tense of \"go\"?",
+      "reference": "went",
+      "right": ["The past tense of \"go\" is \"went\".", "The past tense of go is went."],
+      "wrong": []
+    },
+    {
+      "question": "What is the past tense of \"go\"?",
+      "reference": "go",
+      "right": [],
+      "wrong": ["The past tense of \"go\" is \"went\"."]
+    },
+    {
+      "question": "What is the opposite of hot?",
+      "reference": "cold",
+      "right": ["The opposite of hot is cold.", "Cold is the opposite of hot."],
+      "wrong": []
+    },
+    {
+      "question": "What is the opposite of hot?",
+      "reference": "hot",
+      "right": [],
+      "wrong": ["The opposite of hot is cold."]
+    },
+    {
+      "question": "Who sits between Ana and Ben?",
+      "reference": "Carla",
+      "right": ["Carla sits between Ana and Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Who sits between Ana and Ben?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Carla sits between Ana and Ben.", "Ana sits next to Carla."]
+    },
+    {
+      "question": "Who sits between Ana and Ben?",
+      "reference": "Ana and Ben",
+      "right": [],
+      "wrong": ["Carla sits between Ana and Ben."]
+    },
+    {
+      "question": "Who arrived first? Ben arrived after Ana.",
+      "reference": "Ana",
+      "right": ["Ana arrived first."],
+      "wrong": []
+    },
+    {
+      "question": "Who arrived first? Ben arrived after Ana.",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana arrived before Ben.", "Ben arrived after Ana."]
+    },
+    {
+      "question": "How far is it from Ana's house to school?",
+      "reference": "3 km",
+      "right": ["It is 3 km from Ana's house to school.", "From Ana's house to school it is 3 km."],
+      "wrong": []
+    },
+    {
+      "question": "How much does the pen cost? The set costs 12 € and the pencil 5 €.",
+      "reference": "7",
+      "right": ["The pen costs 7 €.", "The set costs 12 € and the pencil 5 €, so the pen costs 7 €."],
+      "wrong": []
+    },
+    {
+      "question": "How much does the pen cost? The set costs 12 € and the pencil 5 €.",
+      "reference": "5",
+      "right": [],
+      "wrong": ["The pencil costs 5 €.", "The pencil costs 5 € and the pen costs 7 €."]
+    },
+    {
+      "question": "How much does the pen cost? The set costs 12 € and the pencil 5 €.",
+      "reference": "12",
+      "right": [],
+      "wrong": ["The set costs 12 €.", "The set costs 12 € and the pencil 5 €, so the pen costs 7 €."]
+    },
+    {
+      "question": "¿Quién regaló el libro a Ana?",
+      "reference": "Ben",
+      "right": ["Ben regaló el libro a Ana."],
+      "wrong": []
+    },
+    {
+      "question": "¿Quién regaló el libro a Ana?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben regaló el libro a Ana.", "A Ana le regaló el libro Ben."]
+    },
+    {
+      "question": "¿Quién es mayor, Ana o Ben?",
+      "reference": "Ana",
+      "right": ["Ana es mayor que Ben.", "La mayor es Ana."],
+      "wrong": []
+    },
+    {
+      "question": "¿Quién es mayor, Ana o Ben?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana es mayor que Ben.", "Ben es menor que Ana."]
+    },
+    {
+      "question": "¿Cuántos minutos son 2 horas?",
+      "reference": "120",
+      "right": ["2 horas son 120 minutos."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos minutos son 2 horas?",
+      "reference": "2",
+      "right": [],
+      "wrong": ["2 horas son 120 minutos."]
+    },
+    {
+      "question": "¿Cuál es el 15 % de 80?",
+      "reference": "12",
+      "right": ["El 15 % de 80 es 12."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es el 15 % de 80?",
+      "reference": "80",
+      "right": [],
+      "wrong": ["El 15 % de 80 es 12."]
+    },
+    {
+      "question": "Wer hat Ana das Buch geschenkt?",
+      "reference": "Ben",
+      "right": ["Ben hat Ana das Buch geschenkt."],
+      "wrong": []
+    },
+    {
+      "question": "Wer hat Ana das Buch geschenkt?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben hat Ana das Buch geschenkt."]
+    },
+    {
+      "question": "Wer ist älter, Ana oder Ben?",
+      "reference": "Ana",
+      "right": ["Ana ist älter als Ben.", "Älter ist Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Wer ist älter, Ana oder Ben?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana ist älter als Ben."]
+    },
+    {
+      "question": "Wie viele Minuten sind 2 Stunden?",
+      "reference": "120",
+      "right": ["2 Stunden sind 120 Minuten."],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Minuten sind 2 Stunden?",
+      "reference": "2",
+      "right": [],
+      "wrong": ["2 Stunden sind 120 Minuten."]
+    },
+    {
+      "question": "Qui a offert le livre à Ana ?",
+      "reference": "Ben",
+      "right": ["Ben a offert le livre à Ana.", "C'est Ben qui a offert le livre à Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Qui a offert le livre à Ana ?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben a offert le livre à Ana.", "C'est Ben qui a offert le livre à Ana."]
+    },
+    {
+      "question": "Qui est le plus âgé, Ana ou Ben ?",
+      "reference": "Ana",
+      "right": ["Ana est plus âgée que Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Qui est le plus âgé, Ana ou Ben ?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana est plus âgée que Ben."]
+    },
+    {
+      "question": "Quem deu o livro à Ana?",
+      "reference": "Ben",
+      "right": ["O Ben deu o livro à Ana.", "Foi o Ben que deu o livro à Ana.", "Quem deu o livro à Ana foi o Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Quem deu o livro à Ana?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["O Ben deu o livro à Ana."]
+    },
+    {
+      "question": "Chi ha dato il libro ad Ana?",
+      "reference": "Ben",
+      "right": ["Ben ha dato il libro ad Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Chi ha dato il libro ad Ana?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben ha dato il libro ad Ana."]
+    },
+    {
+      "question": "Chi è più grande, Ana o Ben?",
+      "reference": "Ana",
+      "right": ["Ana è più grande di Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Chi è più grande, Ana o Ben?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ana è più grande di Ben."]
+    },
+    {
+      "question": "What does this program print?\nprint(3)",
+      "reference": "3",
+      "right": ["The program prints:\n\n```\n3\n```\n\n**Explanation:** `print(3)` writes the number 3 and a new line."],
+      "wrong": []
+    },
+    {
+      "question": "What does this program print?\nprint(3)",
+      "reference": "4",
+      "right": [],
+      "wrong": ["The program prints:\n\n```\n3\n```\n\n**Explanation:** `print(3)` writes the number 3 and not 4."]
+    },
+    {
+      "question": "Was gibt dieses Programm aus?\nprint(3)",
+      "reference": "3",
+      "right": ["Das Programm gibt aus:\n\n```\n3\n```\n\nDie Funktion schreibt die Zahl."],
+      "wrong": []
+    },
+    {
+      "question": "Who came last?",
+      "reference": "Carla",
+      "right": ["The answer is: Carla.\n\nBen came before Ana.\n\nFinal order: Ben, Ana, Carla\n\nSo nobody came after her."],
+      "wrong": []
+    },
+    {
+      "question": "Who came last?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["The answer is: Carla.\n\nBen came before Ana.\n\nFinal order: Ben, Ana, Carla\n\nSo nobody came after her."]
+    },
+    {
+      "question": "What is 6 × 7?",
+      "reference": "42",
+      "right": ["The answer is: 42\n\n**Why other answers are wrong:**\n\n* **Answer: 43**\n    * It adds one.\n* **Answer: 48**\n    * It is 6 × 8."],
+      "wrong": []
+    },
+    {
+      "question": "What is 6 × 7?",
+      "reference": "48",
+      "right": [],
+      "wrong": ["The answer is: 42\n\n**Why other answers are wrong:**\n\n* **Answer: 43**\n    * It adds one.\n* **Answer: 48**\n    * It is 6 × 8."]
+    },
+    {
+      "question": "Qui a le chat ?",
+      "reference": "Zoé",
+      "right": ["Zoé possède le chat.", "**Zoé** possède le chat."],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Primzahlen gibt es zwischen 10 und 40?",
+      "reference": "8",
+      "right": ["Zwischen 10 und 40 gibt es **8 Primzahlen**:\n\n11, 13, 17, 19, 23, 29, 31, 37"],
+      "wrong": []
+    },
+    {
+      "question": "Um semáforo muda de verde para amarelo. Está amarelo. Qual é a cor depois de duas mudanças?",
+      "reference": "verde",
+      "right": ["Depois de duas mudanças, o semáforo estará **verde**."],
+      "wrong": []
+    },
+    {
+      "question": "What is the color of the car after two changes?",
+      "reference": "green",
+      "right": ["After two changes, the car is green."],
+      "wrong": []
+    },
+    {
+      "question": "The car is red. Ben paints it green. What is the color of the car after the change?",
+      "reference": "green",
+      "right": [],
+      "wrong": ["The car is red."]
+    },
+    {
+      "question": "Welches Datum liegt 45 Tage nach dem 1. März 2024?",
+      "reference": "2024-04-15",
+      "right": ["Es ist der 15. April 2024.", "Das Datum ist der **15. April 2024**.", "Die Antwort lautet: 15. April 2024", "März hat 31 Tage. 45 Tage nach dem 1. März ist der 15. April 2024."],
+      "wrong": ["Es ist der 16. April 2024."]
+    },
+    {
+      "question": "Quel jour tombe 45 jours après le 1er mars 2024 ?",
+      "reference": "2024-04-15",
+      "right": ["C'est le 15 avril 2024."],
+      "wrong": []
+    },
+    {
+      "question": "What date is 45 days after 1 March 2024?",
+      "reference": "2024-04-15",
+      "right": ["It is April 15, 2024.", "The date is April 15, 2024.", "45 days after 1 March 2024 is April 15, 2024."],
+      "wrong": ["45 days after 1 March 2024 is April 14, 2024."]
+    },
+    {
+      "question": "¿Qué día es 45 días después del 1 de marzo de 2024?",
+      "reference": "2024-04-15",
+      "right": ["Es el 15 de abril de 2024."],
+      "wrong": []
+    },
+    {
+      "question": "¿A qué hora llega el tren?",
+      "reference": "21:40",
+      "right": ["El tren llega a las 21:40.", "El tren llega a las 9:40 de la noche."],
+      "wrong": []
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "21:40",
+      "right": ["The train arrives at 9:40 PM."],
+      "wrong": ["The train arrives at 9:40 AM."]
+    },
+    {
+      "question": "Um wie viel Uhr kommt der Zug an?",
+      "reference": "21:40",
+      "right": ["Der Zug kommt um 21:40 Uhr an."],
+      "wrong": []
+    },
+    {
+      "question": "À quelle heure arrive le train ?",
+      "reference": "21:40",
+      "right": ["Le train arrive à 21h40."],
+      "wrong": []
+    },
+    {
+      "question": "Um wie viel Uhr fährt der Zug ab?",
+      "reference": "21:40",
+      "right": ["Der Zug fährt um 21:40 Uhr ab."],
+      "wrong": []
+    },
+    {
+      "question": "Wann fängt der Film an?",
+      "reference": "21:40",
+      "right": ["Der Film fängt um 21:40 an."],
+      "wrong": []
+    },
+    {
+      "question": "How many yards is that in?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["12 in"]
+    },
+    {
+      "question": "What country has Paris as capital?",
+      "reference": "France",
+      "right": ["Paris is the capital of France."],
+      "wrong": []
+    },
+    {
+      "question": "Which company has Ana Ruiz as its director?",
+      "reference": "Acme",
+      "right": ["Ana Ruiz is the director of Acme."],
+      "wrong": []
+    },
+    {
+      "question": "Which company has Ana Ruiz as its director?",
+      "reference": "Ana Ruiz",
+      "right": [],
+      "wrong": ["Ana Ruiz is the director of Acme."]
+    },
+    {
+      "question": "Which team did Ben play for?",
+      "reference": "Ben",
+      "right": [],
+      "wrong": ["Ben is a player of the Lions."]
+    },
+    {
+      "question": "Ana is 5 years older than Ben, who is 12. How much older is Ana than Ben?",
+      "reference": "5",
+      "right": ["Ana is 5 years older than Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Ana es 5 años mayor que Ben, que tiene 12. ¿Cuántos años tiene Ana?",
+      "reference": "17",
+      "right": ["Ana tiene 17 años."],
+      "wrong": []
+    },
+    {
+      "question": "Which is the longest river in the world, the Nile or the Amazon?",
+      "reference": "the Nile",
+      "right": ["The Nile is the longest river in the world."],
+      "wrong": []
+    },
+    {
+      "question": "Which is the longest river in the world, the Nile or the Amazon?",
+      "reference": "the Amazon",
+      "right": [],
+      "wrong": ["The Nile is the longest river in the world."]
+    },
+    {
+      "question": "Who is Ana's father?",
+      "reference": "Ben",
+      "right": ["Ben is Ana's father."],
+      "wrong": []
+    },
+    {
+      "question": "Who is Ana's father?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ben is Ana's father.", "Ana is Ben's daughter."]
+    },
+    {
+      "question": "How many more apples does Ana have than Ben?",
+      "reference": "5",
+      "right": ["5 more than Ben", "Ana has 5 more apples than Ben."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples does Ana have? She has 5 more than Ben, who has 7.",
+      "reference": "5",
+      "right": [],
+      "wrong": ["She has 5 more than Ben."]
+    },
+    {
+      "question": "How many apples does Ana have? She has 5 more than Ben, who has 7.",
+      "reference": "12",
+      "right": ["She has 12."],
+      "wrong": []
+    },
+    {
+      "question": "¿De quién es el libro?",
+      "reference": "de Ana",
+      "right": ["El libro es de Ana."],
+      "wrong": []
+    },
+    {
+      "question": "¿De quién es el libro?",
+      "reference": "Ana",
+      "right": ["El libro es de Ana."],
+      "wrong": []
+    },
+    {
+      "question": "¿De quién es el coche?",
+      "reference": "del vecino",
+      "right": ["El coche es del vecino."],
+      "wrong": []
+    },
+    {
+      "question": "¿De quién es el coche?",
+      "reference": "vecino",
+      "right": ["El coche es del vecino."],
+      "wrong": []
+    },
+    {
+      "question": "De quién es el coche?",
+      "reference": "el vecino",
+      "right": ["El coche es del vecino."],
+      "wrong": []
+    },
+    {
+      "question": "À qui est la voiture ?",
+      "reference": "au voisin",
+      "right": ["La voiture est au voisin."],
+      "wrong": []
+    },
+    {
+      "question": "Wem gehört das Auto?",
+      "reference": "dem Nachbarn",
+      "right": ["Das Auto gehört dem Nachbarn."],
+      "wrong": []
+    },
+    {
+      "question": "Von wem ist der Brief?",
+      "reference": "Ana",
+      "right": ["Der Brief ist von Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Von wem ist der Brief?",
+      "reference": "von Ana",
+      "right": ["Der Brief ist von Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Which country is Amsterdam the capital of?",
+      "reference": "the Netherlands",
+      "right": ["Amsterdam is the capital of the Netherlands."],
+      "wrong": []
+    },
+    {
+      "question": "Which country is Amsterdam the capital of?",
+      "reference": "Netherlands",
+      "right": ["Amsterdam is the capital of the Netherlands."],
+      "wrong": []
+    },
+    {
+      "question": "¿De qué país es capital París?",
+      "reference": "Francia",
+      "right": ["París es la capital de Francia."],
+      "wrong": []
+    },
+    {
+      "question": "De quel pays Paris est-elle la capitale ?",
+      "reference": "la France",
+      "right": ["Paris est la capitale de la France."],
+      "wrong": []
+    },
+    {
+      "question": "Von welchem Land ist Paris die Hauptstadt?",
+      "reference": "Frankreich",
+      "right": ["Paris ist die Hauptstadt von Frankreich."],
+      "wrong": []
+    },
+    {
+      "question": "De que país Paris é a capital?",
+      "reference": "França",
+      "right": ["Paris é a capital da França."],
+      "wrong": []
+    },
+    {
+      "question": "Di quale paese è capitale Parigi?",
+      "reference": "Francia",
+      "right": ["Parigi è la capitale della Francia."],
+      "wrong": []
+    },
+    {
+      "question": "How long did the trip take?",
+      "reference": "85 minutes",
+      "right": ["The trip took 85 minutes.", "It took 85 minutes."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples did Ana eat?",
+      "reference": "12",
+      "right": ["Ana ate 12 apples."],
+      "wrong": []
+    },
+    {
+      "question": "How much did Ana pay?",
+      "reference": "12",
+      "right": ["Ana paid 12 €."],
+      "wrong": []
+    },
+    {
+      "question": "How much did Ana pay?",
+      "reference": "12 €",
+      "right": ["She paid 12 €."],
+      "wrong": []
+    },
+    {
+      "question": "What did Ana buy?",
+      "reference": "a hat",
+      "right": ["Ana bought a hat."],
+      "wrong": ["Ana bought a book."]
+    },
+    {
+      "question": "What did Ana buy?",
+      "reference": "a blue hat",
+      "right": ["Ana bought a blue hat."],
+      "wrong": []
+    },
+    {
+      "question": "When did the train leave?",
+      "reference": "9:40",
+      "right": ["The train left at 9:40.", "It left at 9:40."],
+      "wrong": []
+    },
+    {
+      "question": "Where did Ana go?",
+      "reference": "to the park",
+      "right": ["Ana went to the park."],
+      "wrong": []
+    },
+    {
+      "question": "Where did Ana go?",
+      "reference": "the park",
+      "right": ["She went to the park."],
+      "wrong": ["She went to the station."]
+    },
+    {
+      "question": "Who did Ana see?",
+      "reference": "Ben",
+      "right": ["Ana saw Ben."],
+      "wrong": []
+    },
+    {
+      "question": "Who did Ana see?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ana saw Ben."]
+    },
+    {
+      "question": "Who did Ana meet at the station?",
+      "reference": "Ben",
+      "right": ["Ana met Ben at the station."],
+      "wrong": []
+    },
+    {
+      "question": "Who won the race?",
+      "reference": "Ana",
+      "right": ["Ana won the race."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples did Ana sell?",
+      "reference": "12",
+      "right": ["Ana sold 12 apples.", "She sold 12."],
+      "wrong": ["She did not sell 12."]
+    },
+    {
+      "question": "What did the cat drink?",
+      "reference": "milk",
+      "right": ["The cat drank milk.", "The cat drank the milk."],
+      "wrong": []
+    },
+    {
+      "question": "How far did Ana run?",
+      "reference": "12 km",
+      "right": ["Ana ran 12 km."],
+      "wrong": []
+    },
+    {
+      "question": "What did Ana find?",
+      "reference": "a coin",
+      "right": ["Ana found a coin."],
+      "wrong": []
+    },
+    {
+      "question": "In which year did the war begin?",
+      "reference": "1939",
+      "right": ["The war began in 1939.", "It began in 1939."],
+      "wrong": []
+    },
+    {
+      "question": "In which year did the war begin?",
+      "reference": "1945",
+      "right": [],
+      "wrong": ["The war began in 1939 and ended in 1945."]
+    },
+    {
+      "question": "Which book did Cervantes write?",
+      "reference": "Don Quixote",
+      "right": ["Cervantes wrote Don Quixote."],
+      "wrong": []
+    },
+    {
+      "question": "What did Edison invent?",
+      "reference": "the light bulb",
+      "right": ["Edison invented the light bulb."],
+      "wrong": []
+    },
+    {
+      "question": "How many goals did they score?",
+      "reference": "3",
+      "right": ["They scored 3 goals."],
+      "wrong": []
+    },
+    {
+      "question": "What does the baker make?",
+      "reference": "bread",
+      "right": ["The baker makes bread."],
+      "wrong": []
+    },
+    {
+      "question": "What do bees make?",
+      "reference": "honey",
+      "right": ["Bees make honey."],
+      "wrong": []
+    },
+    {
+      "question": "How many legs does a spider have?",
+      "reference": "8",
+      "right": ["A spider has 8 legs."],
+      "wrong": []
+    },
+    {
+      "question": "How many legs do two spiders have?",
+      "reference": "16",
+      "right": ["Two spiders have 16 legs.", "Two spiders have 8 legs each, so 16 legs in total."],
+      "wrong": []
+    },
+    {
+      "question": "How many legs do two spiders have?",
+      "reference": "8",
+      "right": [],
+      "wrong": ["Two spiders have 8 legs each, so 16 legs in total."]
+    },
+    {
+      "question": "Who did Ana give the book to?",
+      "reference": "Ben",
+      "right": ["Ana gave the book to Ben.", "Ana gave Ben the book."],
+      "wrong": []
+    },
+    {
+      "question": "Who did Ana give the book to?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ana gave Ben the book."]
+    },
+    {
+      "question": "What time did the shop close?",
+      "reference": "18:00",
+      "right": ["The shop closed at 6 PM."],
+      "wrong": []
+    },
+    {
+      "question": "How many points did Ana win by?",
+      "reference": "12",
+      "right": ["Ana won by 12 points."],
+      "wrong": []
+    },
+    {
+      "question": "How many points did Ana lose?",
+      "reference": "12",
+      "right": ["Ana lost 12 points."],
+      "wrong": ["Ana won 12 points."]
+    },
+    {
+      "question": "What did Ana lose?",
+      "reference": "her key",
+      "right": ["Ana lost her key."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto costó el libro?",
+      "reference": "12 €",
+      "right": ["El libro costó 12 €."],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué compró Ana?",
+      "reference": "un sombrero",
+      "right": ["Ana compró un sombrero."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuándo salió el tren?",
+      "reference": "9:40",
+      "right": ["El tren salió a las 9:40."],
+      "wrong": []
+    },
+    {
+      "question": "Was hat Ana gekauft?",
+      "reference": "einen Hut",
+      "right": ["Ana hat einen Hut gekauft."],
+      "wrong": []
+    },
+    {
+      "question": "Qu'est-ce qu'Ana a acheté ?",
+      "reference": "un chapeau",
+      "right": ["Ana a acheté un chapeau."],
+      "wrong": []
+    },
+    {
+      "question": "O que a Ana comprou?",
+      "reference": "um chapéu",
+      "right": ["A Ana comprou um chapéu."],
+      "wrong": []
+    },
+    {
+      "question": "Che cosa ha comprato Ana?",
+      "reference": "un cappello",
+      "right": ["Ana ha comprato un cappello."],
+      "wrong": []
+    },
+    {
+      "question": "What is the past participle of take?",
+      "reference": "taken",
+      "right": ["The past participle of take is taken."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es el participio de escribir?",
+      "reference": "escrito",
+      "right": ["El participio de escribir es escrito."],
+      "wrong": []
+    },
+    {
+      "question": "What is the plural of \"box\"?",
+      "reference": "boxes",
+      "right": ["The plural of \"box\" is boxes."],
+      "wrong": []
+    },
+    {
+      "question": "What is the plural of box?",
+      "reference": "boxes",
+      "right": ["The plural of box is boxes."],
+      "wrong": []
+    },
+    {
+      "question": "What is the plural of child?",
+      "reference": "children",
+      "right": ["The plural of child is children."],
+      "wrong": []
+    },
+    {
+      "question": "What is the past tense of walk?",
+      "reference": "walked",
+      "right": ["The past tense of walk is walked."],
+      "wrong": []
+    },
+    {
+      "question": "What is the comparative of big?",
+      "reference": "bigger",
+      "right": ["The comparative of big is bigger."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es el plural de luz?",
+      "reference": "luces",
+      "right": ["El plural de luz es luces."],
+      "wrong": []
+    },
+    {
+      "question": "Wie lautet der Plural von Haus?",
+      "reference": "Häuser",
+      "right": ["Der Plural von Haus lautet Häuser."],
+      "wrong": []
+    },
+    {
+      "question": "Quel est le pluriel de cheval ?",
+      "reference": "chevaux",
+      "right": ["Le pluriel de cheval est chevaux."],
+      "wrong": []
+    },
+    {
+      "question": "What is the past tense of walk?",
+      "reference": "walk",
+      "right": [],
+      "wrong": ["The past tense of walk is walked."]
+    }
+  ],
+  "sentences with a noun or a verb of their own": [
+    {
+      "question": "How far is it from Ana's house to school?",
+      "reference": "3 km",
+      "right": ["The distance is 3 km.", "The distance is **3 km**.", "The distance from Ana's house to school is **3 km**.", "The distance from Ana's house to school is 3 km."],
+      "wrong": []
+    },
+    {
+      "question": "How far is it from Ana's house to school?",
+      "reference": "3",
+      "right": ["The distance is 3 km."],
+      "wrong": []
+    },
+    {
+      "question": "How long does the trip take?",
+      "reference": "85 minutes",
+      "right": ["The duration is 85 minutes.", "The travel time is 85 minutes.", "The trip lasts 85 minutes.", "The journey takes 85 minutes.", "The train ride takes 85 minutes.", "The duration is **85 minutes**.", "The journey takes **85 minutes**.", "11:05 - 9:40 = 1 h 25 min\n\nThe journey takes 85 minutes.", "11:05 - 9:40 = 1 h 25 min\n\nThe journey takes **85 minutes**.", "From 9:40 to 11:05 it is 1 hour and 25 minutes.\n\nSo the duration is 85 minutes.", "From 9:40 to 11:05 it is 1 hour and 25 minutes.\n\nThe duration is 85 minutes."],
+      "wrong": []
+    },
+    {
+      "question": "How old is Ana?",
+      "reference": "17",
+      "right": ["Ana's age is 17.", "Her age is 17 years."],
+      "wrong": []
+    },
+    {
+      "question": "How tall is the tree?",
+      "reference": "12 m",
+      "right": ["The height is 12 m.", "The tree's height is 12 m.", "The height is **12 m**.", "Let h be the height.\nh = 12\n\nThe height of the tree is 12 m."],
+      "wrong": []
+    },
+    {
+      "question": "How heavy is the box?",
+      "reference": "12 kg",
+      "right": ["The weight is 12 kg.", "The box weighs 12 kg."],
+      "wrong": []
+    },
+    {
+      "question": "How fast is the car?",
+      "reference": "60 km/h",
+      "right": ["The speed is 60 km/h.", "The average speed is 60 km/h."],
+      "wrong": []
+    },
+    {
+      "question": "How much does it cost?",
+      "reference": "12",
+      "right": ["The price is 12 €.", "The total price is 12 €."],
+      "wrong": []
+    },
+    {
+      "question": "When does the train leave?",
+      "reference": "9:40",
+      "right": ["The departure time is 9:40.", "The train departs at 9:40."],
+      "wrong": []
+    },
+    {
+      "question": "Who won the race?",
+      "reference": "Ana",
+      "right": ["The winner is Ana.", "The winner of the race is Ana.", "Ana is the winner.", "The winner is **Ana**.", "Ben came second.\n\nThe winner is **Ana**.", "Ben came second.\n\nSo the winner is Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Who lost the race?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["The winner is Ana.", "Ana is the winner."]
+    },
+    {
+      "question": "Who wrote Don Quixote?",
+      "reference": "Cervantes",
+      "right": ["The author is Cervantes.", "The author of Don Quixote is Cervantes."],
+      "wrong": []
+    },
+    {
+      "question": "Who ate the cake?",
+      "reference": "Ana",
+      "right": ["It was Ana."],
+      "wrong": ["The baker is Ana."]
+    },
+    {
+      "question": "¿Quién ganó la carrera?",
+      "reference": "Ana",
+      "right": ["La ganadora es Ana.", "El ganador es Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Qui a gagné la course ?",
+      "reference": "Ana",
+      "right": ["La gagnante est Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Qui a gagné la course ?",
+      "reference": "Luc",
+      "right": ["Le vainqueur est Luc."],
+      "wrong": []
+    },
+    {
+      "question": "Wer hat das Rennen gewonnen?",
+      "reference": "Ana",
+      "right": ["Die Gewinnerin ist Ana.", "Der Sieger ist Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Wer gewann das Rennen?",
+      "reference": "Ana",
+      "right": ["Ana hat das Rennen gewonnen."],
+      "wrong": []
+    },
+    {
+      "question": "Quem ganhou a corrida?",
+      "reference": "Ana",
+      "right": ["A vencedora é Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Quem venceu a corrida?",
+      "reference": "Ana",
+      "right": ["A vencedora é a Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Chi ha vinto la gara?",
+      "reference": "Ana",
+      "right": ["La vincitrice è Ana."],
+      "wrong": []
+    },
+    {
+      "question": "¿Quién escribió Don Quijote?",
+      "reference": "Cervantes",
+      "right": ["El autor es Cervantes."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto mide el árbol?",
+      "reference": "12 m",
+      "right": ["La altura es de 12 m.", "La altura del árbol es 12 m."],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto dura el viaje?",
+      "reference": "85 minutos",
+      "right": ["La duración es de 85 minutos.", "El viaje dura 85 minutos."],
+      "wrong": []
+    },
+    {
+      "question": "Wie lange dauert die Fahrt?",
+      "reference": "85 Minuten",
+      "right": ["Die Fahrzeit beträgt 85 Minuten.", "Die Fahrt dauert 85 Minuten."],
+      "wrong": []
+    },
+    {
+      "question": "Combien de temps dure le trajet ?",
+      "reference": "85 minutes",
+      "right": ["La durée est de 85 minutes.", "Le trajet dure 85 minutes."],
+      "wrong": []
+    },
+    {
+      "question": "Quanto tempo dura a viagem?",
+      "reference": "85 minutos",
+      "right": ["A duração é de 85 minutos."],
+      "wrong": []
+    },
+    {
+      "question": "Quanto dura il viaggio?",
+      "reference": "85 minuti",
+      "right": ["La durata è di 85 minuti."],
+      "wrong": []
+    },
+    {
+      "question": "What did Ana buy?",
+      "reference": "a hat",
+      "right": ["Ana bought a hat."],
+      "wrong": []
+    },
+    {
+      "question": "What does Ana wear?",
+      "reference": "a hat",
+      "right": ["Ana wears a hat.", "Ana wears **a hat**.", "Ana wears a **hat**."],
+      "wrong": []
+    },
+    {
+      "question": "What does Ana wear?",
+      "reference": "hat",
+      "right": ["She wears a hat."],
+      "wrong": []
+    },
+    {
+      "question": "Who is Ben to Ana?",
+      "reference": "her son",
+      "right": ["Ben is her son."],
+      "wrong": []
+    },
+    {
+      "question": "Who is Ben to Ana?",
+      "reference": "son",
+      "right": ["Ben is Ana's son."],
+      "wrong": []
+    },
+    {
+      "question": "What did he roll?",
+      "reference": "a die",
+      "right": ["He rolled a die."],
+      "wrong": []
+    },
+    {
+      "question": "Where did Ana go?",
+      "reference": "the park",
+      "right": ["She went to the park."],
+      "wrong": []
+    },
+    {
+      "question": "Where did Ana go?",
+      "reference": "to the park",
+      "right": ["The park."],
+      "wrong": []
+    },
+    {
+      "question": "Where does the bus come from?",
+      "reference": "from Lyon",
+      "right": [],
+      "wrong": ["to Lyon"]
+    },
+    {
+      "question": "What is the smallest prime?",
+      "reference": "2",
+      "right": ["The smallest prime is 2."],
+      "wrong": []
+    },
+    {
+      "question": "Which number is missing?",
+      "reference": "7",
+      "right": ["The missing number is 7."],
+      "wrong": []
+    },
+    {
+      "question": "Which word is missing?",
+      "reference": "cat",
+      "right": ["The missing word is \"cat\"."],
+      "wrong": []
+    },
+    {
+      "question": "Which word is missing?",
+      "reference": "one",
+      "right": ["The missing word is \"one\"."],
+      "wrong": []
+    },
+    {
+      "question": "Which word is missing?",
+      "reference": "the",
+      "right": ["The missing word is \"the\"."],
+      "wrong": []
+    },
+    {
+      "question": "Which word is missing?",
+      "reference": "is",
+      "right": ["The missing word is \"is\"."],
+      "wrong": []
+    },
+    {
+      "question": "Which word is missing?",
+      "reference": "in",
+      "right": [],
+      "wrong": ["The missing word is \"on\"."]
+    },
+    {
+      "question": "Anna is older than Ben and Ben is older than Carla. Who is the youngest?",
+      "reference": "Carla",
+      "right": ["Let's order them:\n\n1. Anna > Ben\n2. Ben > Carla\n\nSo: Anna > Ben > Carla.\n\nThe youngest is **Carla**."],
+      "wrong": []
+    },
+    {
+      "question": "Anna is older than Ben and Ben is older than Carla. Who is the oldest?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["Let's order them:\n\n1. Anna > Ben\n2. Ben > Carla\n\nSo: Anna > Ben > Carla.\n\nThe youngest is **Carla**."]
+    },
+    {
+      "question": "Who came first: Ana, Ben or Carla?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["Ana came first.\n\nThe last one is **Carla**."]
+    },
+    {
+      "question": "Who came first: Ana, Ben or Carla?",
+      "reference": "Ana",
+      "right": ["Ana came first.\n\nThe last one is **Carla**.", "**Ana** came first.\n\nThe last one is **Carla**."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples are left?",
+      "reference": "12",
+      "right": ["There are 12 apples left.\n\nThe number of eaten apples is **5**."],
+      "wrong": []
+    },
+    {
+      "question": "How many apples are left?",
+      "reference": "5",
+      "right": [],
+      "wrong": ["There are 12 apples left.\n\nThe number of eaten apples is **5**."]
+    },
+    {
+      "question": "Is the statement true or false?",
+      "reference": "false",
+      "right": ["The statement is **false**."],
+      "wrong": []
+    },
+    {
+      "question": "Is the statement true or false?",
+      "reference": "true",
+      "right": [],
+      "wrong": ["The statement is **false**.", "The statement is not **true**."]
+    },
+    {
+      "question": "What is the capital of France?",
+      "reference": "Paris",
+      "right": ["The French capital is **Paris**.", "People often say Lyon.\n\nThe French capital is **Paris**."],
+      "wrong": ["The French capital isn't **Paris**.", "The French capital was never **Paris**.", "The French capital is **Paris** or **Lyon**."]
+    },
+    {
+      "question": "What is the capital of France?",
+      "reference": "Lyon",
+      "right": [],
+      "wrong": ["People often say Lyon.\n\nThe French capital is **Paris**."]
+    },
+    {
+      "question": "How long is the longest side? The sides are 3 cm, 4 cm and x.",
+      "reference": "5 cm",
+      "right": ["The longest side is 5 cm.", "The hypotenuse is **5 cm**."],
+      "wrong": ["The shortest side is 5 cm."]
+    },
+    {
+      "question": "Wer ist am ältesten?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["Die Jüngste ist **Carla**."]
+    },
+    {
+      "question": "¿Quién es el mayor?",
+      "reference": "Carla",
+      "right": [],
+      "wrong": ["La menor es **Carla**."]
+    }
+  ],
+  "how many more or fewer": [
+    {
+      "question": "How many more apples does Ana have than Ben?",
+      "reference": "5",
+      "right": ["5 more apples than ben", "5 more apples than Ben", "5 apples", "5 more apples", "5 more", "5 more than Ben", "Ana has 5 more apples than Ben.", "Ana has 5 more than Ben."],
+      "wrong": ["Ana has 5 more pears than Ben."]
+    },
+    {
+      "question": "How many fewer points did Ben score than Ana?",
+      "reference": "12",
+      "right": ["Ben scored 12 fewer points than Ana.", "12 fewer points than Ana"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántas manzanas más tiene Ana que Ben?",
+      "reference": "5",
+      "right": ["Ana tiene 5 manzanas más que Ben.", "5 más que Ben", "5 manzanas más"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos puntos menos tiene Ben que Ana?",
+      "reference": "12",
+      "right": ["Ben tiene 12 puntos menos que Ana."],
+      "wrong": []
+    },
+    {
+      "question": "Combien de pommes Ana a-t-elle de plus que Ben ?",
+      "reference": "5",
+      "right": ["Ana a 5 pommes de plus que Ben.", "5 de plus que Ben"],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Äpfel hat Ana mehr als Ben?",
+      "reference": "5",
+      "right": ["Ana hat 5 Äpfel mehr als Ben.", "5 mehr als Ben"],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Äpfel mehr hat Ana als Ben?",
+      "reference": "5",
+      "right": ["5 Äpfel mehr als Ben"],
+      "wrong": []
+    },
+    {
+      "question": "Quantas maçãs a Ana tem a mais do que o Ben?",
+      "reference": "5",
+      "right": ["A Ana tem 5 maçãs a mais do que o Ben.", "5 maçãs a mais"],
+      "wrong": []
+    },
+    {
+      "question": "Quante mele ha Ana in più di Ben?",
+      "reference": "5",
+      "right": ["Ana ha 5 mele in più di Ben.", "5 in più"],
+      "wrong": []
+    },
+    {
+      "question": "How many times older is Ana than Ben?",
+      "reference": "3",
+      "right": ["Ana is 3 times older than Ben.", "3 times older"],
+      "wrong": []
+    },
+    {
+      "question": "How many times bigger is it?",
+      "reference": "3",
+      "right": ["3 times"],
+      "wrong": []
+    },
+    {
+      "question": "How many centimeters taller is Ana than Ben?",
+      "reference": "12",
+      "right": ["Ana is 12 cm taller than Ben.", "12 centimeters taller than Ben"],
+      "wrong": []
+    },
+    {
+      "question": "How much taller is Ana than Ben, in cm?",
+      "reference": "12",
+      "right": ["Ana is 12 cm taller than Ben."],
+      "wrong": []
+    },
+    {
+      "question": "How much taller is Ana than Ben? Ana is 172 cm tall and Ben 160 cm.",
+      "reference": "12",
+      "right": ["Ana is 12 cm taller than Ben."],
+      "wrong": []
+    },
+    {
+      "question": "How much taller is Ana than Ben? Ana is 172 cm tall and Ben 160 cm.",
+      "reference": "12 cm",
+      "right": ["Ana is 12 cm taller than Ben.", "12 cm taller"],
+      "wrong": []
+    },
+    {
+      "question": "How much more does the pen cost than the pencil?",
+      "reference": "2",
+      "right": ["The pen costs 2 € more than the pencil.", "2 € more"],
+      "wrong": []
+    },
+    {
+      "question": "How much more does the pen cost than the pencil? The pen costs 7 € and the pencil 5 €.",
+      "reference": "2",
+      "right": ["The pen costs 2 € more than the pencil."],
+      "wrong": []
+    },
+    {
+      "question": "How much more does the pen cost than the pencil? The pen costs 7 € and the pencil 5 €.",
+      "reference": "2 €",
+      "right": ["The pen costs 2 € more than the pencil.", "2 € more than the pencil"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto más cuesta el bolígrafo que el lápiz?",
+      "reference": "2",
+      "right": ["El bolígrafo cuesta 2 € más que el lápiz.", "2 € más"],
+      "wrong": []
+    },
+    {
+      "question": "Um wie viele Zentimeter ist Ana größer als Ben?",
+      "reference": "12",
+      "right": ["Ana ist 12 cm größer als Ben.", "um 12 cm"],
+      "wrong": []
+    },
+    {
+      "question": "By how many points did Ana win?",
+      "reference": "12",
+      "right": ["by 12 points", "Ana won by 12 points."],
+      "wrong": []
+    },
+    {
+      "question": "By how much did the price rise?",
+      "reference": "12",
+      "right": ["by 12 €"],
+      "wrong": []
+    },
+    {
+      "question": "By how much did the price rise?",
+      "reference": "12 €",
+      "right": ["by 12 €", "The price rose by 12 €."],
+      "wrong": []
+    }
+  ],
+  "dates and times of day": [
+    {
+      "question": "What date is 45 days after 1 March 2024?",
+      "reference": "2024-04-15",
+      "right": ["April 15, 2024", "15 April 2024", "April 15th, 2024", "April 15", "Monday, April 15, 2024", "the 15th of April", "15/4/2024", "4/15/2024", "15.04.2024", "The answer is: April 15, 2024"],
+      "wrong": ["Tuesday, April 15, 2024", "April 16, 2024", "April 15, 2023", "May 15, 2024", "April 2024", "15"]
+    },
+    {
+      "question": "What date is 45 days after 1 March 2024?",
+      "reference": "April 15, 2024",
+      "right": ["2024-04-15"],
+      "wrong": []
+    },
+    {
+      "question": "What date is 45 days after 1 March 2024? Use the form YYYY-MM-DD.",
+      "reference": "2024-04-15",
+      "right": ["2024-4-15", "2024-04-15"],
+      "wrong": ["April 15, 2024"]
+    },
+    {
+      "question": "When did the war begin and when did it end? It began in 1939. Give the date of its end.",
+      "reference": "2 September 1945",
+      "right": ["September 2, 1945"],
+      "wrong": ["September 2"]
+    },
+    {
+      "question": "The meeting is on 3 May. On what date is the next one, two weeks later?",
+      "reference": "17 May",
+      "right": ["May 17", "May 17th", "on 17 May", "on the 17th of May", "May 17, 2024"],
+      "wrong": ["17 June", "May"]
+    },
+    {
+      "question": "¿En qué fecha caen los 45 días después del 1 de marzo de 2024?",
+      "reference": "2024-04-15",
+      "right": ["15 de abril de 2024", "el 15 de abril", "lunes, 15 de abril de 2024", "La respuesta es: 15 de abril de 2024"],
+      "wrong": ["martes, 15 de abril de 2024"]
+    },
+    {
+      "question": "Quelle date tombe 45 jours après le 1er mars 2024 ?",
+      "reference": "2024-04-15",
+      "right": ["le 15 avril 2024", "lundi 15 avril 2024"],
+      "wrong": []
+    },
+    {
+      "question": "Welches Datum liegt 45 Tage nach dem 1. März 2024?",
+      "reference": "2024-04-15",
+      "right": ["15. April 2024", "der 15. April 2024", "15.4.2024", "Montag, 15. April 2024"],
+      "wrong": []
+    },
+    {
+      "question": "Que data cai 45 dias depois de 1 de março de 2024?",
+      "reference": "2024-04-15",
+      "right": ["15 de abril de 2024"],
+      "wrong": []
+    },
+    {
+      "question": "Quale data cade 45 giorni dopo il 1° marzo 2024?",
+      "reference": "2024-04-15",
+      "right": ["15 aprile 2024", "il 15 aprile 2024"],
+      "wrong": []
+    },
+    {
+      "question": "Today is Wednesday, 4 March 2026. Which day of the week is 15 March 2026?",
+      "reference": "Sunday",
+      "right": ["on Sunday"],
+      "wrong": ["Saturday"]
+    },
+    {
+      "question": "In which month does it open?",
+      "reference": "March",
+      "right": ["in March"],
+      "wrong": []
+    },
+    {
+      "question": "In which year did it open?",
+      "reference": "1998",
+      "right": ["in 1998"],
+      "wrong": ["1989"]
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "11:05",
+      "right": ["11:05 AM", "11:05 a.m.", "at 11:05"],
+      "wrong": ["11:05 PM", "11:50"]
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "21:40",
+      "right": ["9:40 PM", "9:40 p.m.", "9:40 in the evening"],
+      "wrong": ["9:40 AM", "9:40"]
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "21:00",
+      "right": ["9 PM", "9 o'clock in the evening"],
+      "wrong": ["9"]
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "00:15",
+      "right": ["12:15 AM"],
+      "wrong": []
+    },
+    {
+      "question": "At what time does the train arrive?",
+      "reference": "12:15",
+      "right": ["12:15 PM"],
+      "wrong": ["12:15 AM"]
+    },
+    {
+      "question": "The train leaves at 8:30 AM and needs 70 minutes. When does it arrive?",
+      "reference": "9:40 AM",
+      "right": ["9:40 AM", "9:40 a.m."],
+      "wrong": ["9:40 PM"]
+    },
+    {
+      "question": "The train leaves at 8:30 PM and needs 70 minutes. When does it arrive?",
+      "reference": "9:40 PM",
+      "right": ["21:40"],
+      "wrong": ["9:40", "9:40 AM"]
+    },
+    {
+      "question": "A film starts at 20:15 and lasts 105 minutes. When does it end? Use HH:MM.",
+      "reference": "22:00",
+      "right": ["22:00", "22:00 h"],
+      "wrong": ["10:00 PM", "22h00"]
+    },
+    {
+      "question": "A film lasts 2 h 5 min. Write it in the form H:MM.",
+      "reference": "2:05",
+      "right": [],
+      "wrong": ["2h05"]
+    },
+    {
+      "question": "¿A qué hora llega el tren?",
+      "reference": "21:40",
+      "right": ["a las 21:40", "21:40 h", "las 9:40 de la noche", "a las 9:40 p. m."],
+      "wrong": ["las 9:40 de la mañana"]
+    },
+    {
+      "question": "À quelle heure arrive le train ?",
+      "reference": "21:40",
+      "right": ["21h40", "à 21 h 40"],
+      "wrong": ["20h40"]
+    },
+    {
+      "question": "À quelle heure arrive le train ?",
+      "reference": "21h40",
+      "right": ["21:40", "21 h 40"],
+      "wrong": []
+    },
+    {
+      "question": "Um wie viel Uhr kommt der Zug an?",
+      "reference": "21:40",
+      "right": ["21:40 Uhr", "um 21:40 Uhr", "21.40 Uhr", "21 Uhr 40", "um 9:40 Uhr abends"],
+      "wrong": ["20:40 Uhr"]
+    },
+    {
+      "question": "A que horas chega o trem?",
+      "reference": "21:40",
+      "right": ["às 21:40", "21h40", "às 9:40 da noite"],
+      "wrong": []
+    },
+    {
+      "question": "A che ora arriva il treno?",
+      "reference": "21:40",
+      "right": ["alle 21:40", "alle ore 21:40"],
+      "wrong": []
+    },
+    {
+      "question": "How long does the trip take?",
+      "reference": "2 h 40 min",
+      "right": ["2h40"],
+      "wrong": []
+    },
+    {
+      "question": "What is the ratio?",
+      "reference": "3:4",
+      "right": [],
+      "wrong": ["3:04"]
+    },
+    {
+      "question": "What is the score?",
+      "reference": "2:1",
+      "right": [],
+      "wrong": ["2:01"]
+    }
+  ],
+  "small words and the noun of the question": [
+    {
+      "question": "On which day does the shop close?",
+      "reference": "Monday",
+      "right": ["on Monday", "The answer is: on Monday"],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué día cierra la tienda?",
+      "reference": "lunes",
+      "right": ["el lunes", "La respuesta es: el lunes"],
+      "wrong": []
+    },
+    {
+      "question": "Quel jour le magasin ferme-t-il ?",
+      "reference": "lundi",
+      "right": ["le lundi"],
+      "wrong": []
+    },
+    {
+      "question": "An welchem Tag schließt der Laden?",
+      "reference": "Montag",
+      "right": ["am Montag"],
+      "wrong": []
+    },
+    {
+      "question": "Em que dia fecha a loja?",
+      "reference": "segunda-feira",
+      "right": ["na segunda-feira"],
+      "wrong": []
+    },
+    {
+      "question": "In che giorno chiude il negozio?",
+      "reference": "lunedì",
+      "right": ["il lunedì"],
+      "wrong": []
+    },
+    {
+      "question": "Which animal is a mammal: the tuna, the dolphin or the shark?",
+      "reference": "dolphin",
+      "right": ["the dolphin", "The answer is: The dolphin"],
+      "wrong": []
+    },
+    {
+      "question": "Which animal is a mammal: the tuna, the dolphin or the shark?",
+      "reference": "the dolphin",
+      "right": ["dolphin"],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué animal es un mamífero: el atún, el delfín o el tiburón?",
+      "reference": "delfín",
+      "right": ["el delfín"],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué animal es un mamífero: el atún, el delfín o el tiburón?",
+      "reference": "el delfín",
+      "right": ["delfín"],
+      "wrong": []
+    },
+    {
+      "question": "Quel animal est un mammifère ?",
+      "reference": "dauphin",
+      "right": ["le dauphin"],
+      "wrong": []
+    },
+    {
+      "question": "Welches Tier ist ein Säugetier?",
+      "reference": "Delfin",
+      "right": ["der Delfin"],
+      "wrong": []
+    },
+    {
+      "question": "Which animal is it?",
+      "reference": "dolphin",
+      "right": ["a dolphin", "It's a dolphin.", "It is the dolphin."],
+      "wrong": []
+    },
+    {
+      "question": "Where was she born?",
+      "reference": "Paris",
+      "right": ["in Paris", "The answer is: In Paris"],
+      "wrong": []
+    },
+    {
+      "question": "¿Dónde nació?",
+      "reference": "París",
+      "right": ["en París"],
+      "wrong": []
+    },
+    {
+      "question": "Où est-elle née ?",
+      "reference": "Paris",
+      "right": ["à Paris"],
+      "wrong": []
+    },
+    {
+      "question": "Wo wurde sie geboren?",
+      "reference": "Paris",
+      "right": ["in Paris"],
+      "wrong": []
+    },
+    {
+      "question": "When does the train leave?",
+      "reference": "9:40",
+      "right": ["at 9:40"],
+      "wrong": []
+    },
+    {
+      "question": "¿A qué hora sale el tren?",
+      "reference": "9:40",
+      "right": ["a las 9:40"],
+      "wrong": []
+    },
+    {
+      "question": "À quelle heure part le train ?",
+      "reference": "9:40",
+      "right": ["à 9:40"],
+      "wrong": []
+    },
+    {
+      "question": "Um wie viel Uhr fährt der Zug?",
+      "reference": "9:40",
+      "right": ["um 9:40 Uhr", "9:40 Uhr"],
+      "wrong": []
+    },
+    {
+      "question": "When did the war end?",
+      "reference": "1945",
+      "right": ["in 1945", "In 1945.", "The war ended in 1945.", "The answer is: 1945"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuándo terminó la guerra?",
+      "reference": "1945",
+      "right": ["En 1945", "La respuesta es: en 1945"],
+      "wrong": []
+    },
+    {
+      "question": "In which month is the party?",
+      "reference": "May",
+      "right": ["in May"],
+      "wrong": []
+    },
+    {
+      "question": "¿En qué mes es la fiesta?",
+      "reference": "mayo",
+      "right": ["en mayo"],
+      "wrong": []
+    },
+    {
+      "question": "Who is the thief?",
+      "reference": "Carla",
+      "right": ["the thief is Carla", "Carla is the thief", "It was Carla", "The answer is: Carla is the thief"],
+      "wrong": []
+    },
+    {
+      "question": "Which river is the longest?",
+      "reference": "Nile",
+      "right": ["the Nile", "The Nile"],
+      "wrong": []
+    },
+    {
+      "question": "Which country has the largest area?",
+      "reference": "Russia",
+      "right": ["Russia"],
+      "wrong": []
+    },
+    {
+      "question": "Which country won?",
+      "reference": "United States",
+      "right": ["the United States", "The United States"],
+      "wrong": []
+    },
+    {
+      "question": "Which country won?",
+      "reference": "Netherlands",
+      "right": ["The Netherlands"],
+      "wrong": []
+    },
+    {
+      "question": "Which band sang Yesterday?",
+      "reference": "The Beatles",
+      "right": ["Beatles"],
+      "wrong": []
+    },
+    {
+      "question": "Which band sang Yesterday?",
+      "reference": "Beatles",
+      "right": ["The Beatles"],
+      "wrong": []
+    }
+  ],
+  "thousands, millions and other multiples": [
+    {
+      "question": "What is the population of France in millions?",
+      "reference": "68",
+      "right": ["68 million", "68 millions", "68", "68 million people"],
+      "wrong": ["68 billion", "68 thousand"]
+    },
+    {
+      "question": "What is the population of France in millions?",
+      "reference": "68 million",
+      "right": ["68", "68 million people"],
+      "wrong": []
+    },
+    {
+      "question": "What was the revenue in billions of dollars?",
+      "reference": "12.5",
+      "right": ["$12.5 billion", "12.5 billion dollars", "12.5 billion"],
+      "wrong": ["$12.5 million"]
+    },
+    {
+      "question": "¿Cuál es la población de España en millones?",
+      "reference": "48",
+      "right": ["48 millones", "48 millones de habitantes"],
+      "wrong": ["48 mil"]
+    },
+    {
+      "question": "¿Cuántos millones de habitantes tiene España?",
+      "reference": "48",
+      "right": ["48 millones", "48 millones de habitantes", "48"],
+      "wrong": []
+    },
+    {
+      "question": "How many millions of people live in Spain?",
+      "reference": "48",
+      "right": ["48 million", "48 million people"],
+      "wrong": ["48 thousand"]
+    },
+    {
+      "question": "How many million people live in Spain?",
+      "reference": "48",
+      "right": ["48 million people"],
+      "wrong": []
+    },
+    {
+      "question": "How many thousand steps did she walk?",
+      "reference": "12",
+      "right": ["12 thousand", "12 thousand steps"],
+      "wrong": []
+    },
+    {
+      "question": "How many dozen eggs are there in 48 eggs?",
+      "reference": "4",
+      "right": ["4 dozen", "4 dozens", "4 dozen eggs"],
+      "wrong": ["4 eggs"]
+    },
+    {
+      "question": "Quelle est la population de la France en millions ?",
+      "reference": "68",
+      "right": ["68 millions", "68 millions d'habitants"],
+      "wrong": ["68 milliards"]
+    },
+    {
+      "question": "Wie viele Millionen Einwohner hat Deutschland?",
+      "reference": "84",
+      "right": ["84 Millionen", "84 Millionen Einwohner"],
+      "wrong": ["84 Milliarden"]
+    },
+    {
+      "question": "Qual é a população do Brasil em milhões?",
+      "reference": "203",
+      "right": ["203 milhões"],
+      "wrong": []
+    },
+    {
+      "question": "Qual è la popolazione dell'Italia in milioni?",
+      "reference": "59",
+      "right": ["59 milioni"],
+      "wrong": []
+    },
+    {
+      "question": "What is the population of France?",
+      "reference": "68 million",
+      "right": ["68 million people", "68,000,000"],
+      "wrong": []
+    },
+    {
+      "question": "What is the population of France?",
+      "reference": "68000000",
+      "right": ["68 million", "68 million people", "68 million inhabitants"],
+      "wrong": ["68"]
+    },
+    {
+      "question": "What is the population of France?",
+      "reference": "68",
+      "right": [],
+      "wrong": ["68 million"]
+    },
+    {
+      "question": "What is the budget?",
+      "reference": "$1.5 million",
+      "right": ["$1,500,000", "1.5 million dollars"],
+      "wrong": []
+    },
+    {
+      "question": "What is the budget?",
+      "reference": "1500000",
+      "right": ["$1.5 million"],
+      "wrong": []
+    },
+    {
+      "question": "What is the budget in dollars?",
+      "reference": "1500000",
+      "right": ["$1.5 million", "1.5 million dollars"],
+      "wrong": []
+    },
+    {
+      "question": "How many people live there?",
+      "reference": "1500000",
+      "right": ["1.5 million", "1.5 million people"],
+      "wrong": ["1.5 billion"]
+    },
+    {
+      "question": "¿Cuántas personas viven allí?",
+      "reference": "1500000",
+      "right": ["1,5 millones", "1,5 millones de personas"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántas personas viven allí?",
+      "reference": "3000",
+      "right": ["3 mil"],
+      "wrong": []
+    },
+    {
+      "question": "How many bytes does it use?",
+      "reference": "1500000",
+      "right": ["1.5 million", "1.5 million bytes"],
+      "wrong": []
+    },
+    {
+      "question": "There are 50 apples and 8 are eaten. What is left?",
+      "reference": "42",
+      "right": ["42 apples"],
+      "wrong": ["42 pears"]
+    },
+    {
+      "question": "Ana has 12 marbles and loses 5. What does she have now?",
+      "reference": "7",
+      "right": ["7 marbles"],
+      "wrong": []
+    },
+    {
+      "question": "A train has 8 coaches with 40 seats. What is its capacity?",
+      "reference": "320",
+      "right": ["320 seats"],
+      "wrong": []
+    },
+    {
+      "question": "Un tren tiene 8 vagones de 40 asientos. ¿Cuál es su capacidad?",
+      "reference": "320",
+      "right": ["320 asientos"],
+      "wrong": []
+    },
+    {
+      "question": "Ein Zug hat 8 Wagen mit 40 Plätzen. Wie groß ist seine Kapazität?",
+      "reference": "320",
+      "right": ["320 Plätze"],
       "wrong": []
     }
   ]

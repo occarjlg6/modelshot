@@ -5,7 +5,9 @@ use super::{
     kind::{self, Kind, figure},
     measure::Measure,
     said::opening,
+    trim::Around,
     units::{alike, sign},
+    when::{Moment, When, dated, when},
     words::HOLES,
 };
 use std::{collections::BTreeSet, ops::Range};
@@ -158,11 +160,12 @@ const SHORTENED: [&str; 10] = [
 ];
 
 /// Whether a point ends no sentence, because the text before it is a word such
-/// as "No" and a number follows.
+/// as "No" and a number follows, or because it belongs to a date.
 fn shortened(before: &str, after: &str) -> bool {
     let word = before.rsplit(|c: char| !c.is_alphabetic()).next();
-    after.starts_with(|c: char| c.is_ascii_digit())
-        && word.is_some_and(|word| SHORTENED.contains(&&*word.to_lowercase()))
+    let number = after.starts_with(|c: char| c.is_ascii_digit())
+        && word.is_some_and(|word| SHORTENED.contains(&&*word.to_lowercase()));
+    number || dated(before, after)
 }
 
 /// The first sentence of a text, without a remark after a dash. The point of
@@ -467,8 +470,13 @@ const TIGHT: &str = "=+-*/^×·÷<>≤≥≠≈:→⇒∪∩()[]{}";
 
 /// Text to compare, without what never makes an answer another one.
 pub(super) fn fold(text: &str) -> String {
+    cased(&text.to_lowercase())
+}
+
+/// The same with its capital letters, which count in the output of a program.
+fn cased(text: &str) -> String {
     let words: Vec<_> = text.split_whitespace().collect();
-    let text = words.join(" ").to_lowercase().replace("sqrt(", "√(");
+    let text = words.join(" ").replace("sqrt(", "√(");
     let within = |c: char| c.is_ascii_digit() || ":-/".contains(c);
     let runs = text.split_inclusive(|c| !within(c)).map(|run| {
         let digits = run.trim_end_matches(|c| !within(c));
@@ -735,45 +743,93 @@ struct Form {
     text: String,
     number: Option<Amount>,
     span: Option<Span>,
+    when: Option<When>,
     /// The unit, if it is a known one.
     unit: Option<String>,
     scale: Option<char>,
     /// Whether the brackets around it were left out.
     bare: bool,
+    /// Which word for a place was left out before it.
+    place: Option<usize>,
     /// Whether its number has no unit, or one that the question lets it add.
     plain: bool,
     adds: bool,
 }
 
 impl Form {
-    /// A text, and also the one between its brackets.
-    fn all(text: &str) -> impl Iterator<Item = Self> {
+    fn new(text: &str, bare: bool, place: Option<usize>) -> Self {
+        let number = amount(text);
+        let metres = number.as_ref().is_some_and(|amount| amount.unit == "m");
+        // "$1.5M" and "$1.5m" are one price.
+        let power = number.as_ref().is_some_and(Amount::multiplied);
+        Self {
+            text: fold(text),
+            span: Span::new(text),
+            when: when(text),
+            unit: number.as_ref().and_then(|amount| sign(&amount.unit)),
+            // "5 M" is not 5 metres.
+            scale: scale(text).or(metres.then_some('m')).filter(|_| !power),
+            plain: number.as_ref().is_some_and(|number| number.unit.is_empty()),
+            adds: false,
+            number,
+            bare,
+            place,
+        }
+    }
+
+    /// A text and the one between its brackets, each also without the words that
+    /// change nothing around it.
+    fn all(text: &str, question: Option<&Measure>) -> Vec<Self> {
         let inside = BRACKETS.iter().find_map(|&(open, close)| {
             let inside = text.strip_prefix(open)?.strip_suffix(close)?;
             Some((inside.trim(), true))
         });
-        let texts = [Some((text, false)), inside].into_iter().flatten();
-        texts.map(|(text, bare)| {
-            let number = amount(text);
-            let metres = number.as_ref().is_some_and(|amount| amount.unit == "m");
-            Self {
-                text: fold(text),
-                span: Span::new(text),
-                unit: number.as_ref().and_then(|amount| sign(&amount.unit)),
-                // "5 M" is not 5 metres.
-                scale: scale(text).or(metres.then_some('m')),
-                plain: number.as_ref().is_some_and(|number| number.unit.is_empty()),
-                adds: false,
-                number,
-                bare,
-            }
-        })
+        let mut forms = Vec::new();
+        for (text, bare) in [Some((text, false)), inside].into_iter().flatten() {
+            let form = Self::new(text, bare, None);
+            forms.push(match question {
+                Some(Measure { exact: true, .. }) => Self {
+                    text: cased(text),
+                    ..form
+                },
+                _ => form,
+            });
+            let cores = match question {
+                Some(question) => question.cores(text),
+                None => Around::default().cores(text),
+            };
+            let cores = cores.iter();
+            forms.extend(cores.map(|core| Self::new(&core.text, bare, core.place)));
+        }
+        if let Some(question) = question {
+            forms.iter_mut().for_each(|form| form.measure(question));
+        }
+        forms
+    }
+
+    /// Leave out what a question says already about the unit.
+    fn measure(&mut self, question: &Measure) {
+        if question.exact {
+            self.span = None;
+            self.when = None;
+            self.number.take_if(|number| !number.plain());
+        }
+        if let Some(span) = self.span.as_mut() {
+            span.strict = question.strict;
+        }
+        if let Some(number) = self.number.as_mut()
+            && !(self.scale == Some('M') && number.unit == "m")
+        {
+            question.power.iter().for_each(|power| number.count(*power));
+            number.unit = question.rest(number);
+            self.adds = question.adds(&number.unit, lettered(&self.text));
+        }
     }
 
     /// Whether a reply is the same as the reference, letter by letter or by
     /// its value. Only one of them can have brackets that the other one has
     /// not.
-    fn is(&self, reference: &Self) -> bool {
+    fn is(&self, reference: &Self, moment: &Moment) -> bool {
         // Without capital letters 12 Mb looks like 12 MB.
         let units = self.unit.as_ref().zip(reference.unit.as_ref());
         let same = !self.text.is_empty()
@@ -781,12 +837,17 @@ impl Form {
             && units.is_none_or(|(one, other)| alike(one, other));
         let numbers = self.number.as_ref().zip(reference.number.as_ref());
         let spans = self.span.as_ref().zip(reference.span.as_ref());
+        let whens = self.when.as_ref().zip(reference.when.as_ref());
         let added = self.adds && reference.plain;
         let equal = numbers.is_some_and(|(one, other)| one.is(other) || added && one.counts(other))
-            || spans.is_some_and(|(one, other)| one.is(other));
+            || spans.is_some_and(|(one, other)| one.is(other))
+            || whens.is_some_and(|(one, other)| one.is(other, moment));
         let scales = self.scale.zip(reference.scale);
         let scaled = scales.is_none_or(|(one, other)| one == other);
-        (same || equal) && scaled && !(self.bare && reference.bare)
+        // "in the box" is not "on the box".
+        let places = self.place.zip(reference.place);
+        let placed = places.is_none_or(|(one, other)| one == other);
+        !(self.bare && reference.bare) && placed && (same || equal) && scaled
     }
 }
 
@@ -878,17 +939,18 @@ pub(super) struct Forms {
 }
 
 impl Forms {
-    pub(super) fn new(texts: &Texts) -> Self {
-        let forms = |text: &String| Form::all(text).collect::<Vec<_>>();
+    /// For somebody who knows the question, or for a comparison inside a reply.
+    pub(super) fn new(texts: &Texts, question: Option<&Measure>) -> Self {
+        let forms = |text: &String| Form::all(text, question);
         let option = texts.option.as_ref();
         Self {
-            all: texts.all.iter().flat_map(|text| Form::all(text)).collect(),
+            all: texts.all.iter().flat_map(forms).collect(),
             option: option.map(|(label, name)| [label, name].map(forms)),
         }
     }
 
-    pub(super) fn reference(text: &str) -> Self {
-        let mut forms = Self::new(&Texts::reference(text));
+    pub(super) fn reference(text: &str, question: Option<&Measure>) -> Self {
+        let mut forms = Self::new(&Texts::reference(text), question);
         // The output "13 900" of a program is no number.
         let apart = |w: &[u8]| w[1] == b' ' && w[0].is_ascii_digit() && w[2].is_ascii_digit();
         if text.as_bytes().windows(3).any(apart) {
@@ -898,28 +960,7 @@ impl Forms {
     }
 
     pub(super) fn answer(text: &str, announced: bool) -> Self {
-        Self::new(&Texts::answer(text, announced))
-    }
-
-    /// The same without what a question says already about the unit.
-    pub(super) fn measured(mut self, measure: &Measure) -> Self {
-        let options = self.option.iter_mut().flatten().flatten();
-        for form in self.all.iter_mut().chain(options) {
-            if measure.exact {
-                form.span = None;
-                form.number.take_if(|number| !number.unit.is_empty());
-            }
-            if let Some(span) = form.span.as_mut() {
-                span.strict = measure.strict;
-            }
-            if let Some(number) = form.number.as_mut()
-                && !(form.scale == Some('M') && number.unit == "m")
-            {
-                number.unit = measure.rest(number);
-                form.adds = measure.adds(&number.unit, lettered(&form.text));
-            }
-        }
-        self
+        Self::new(&Texts::answer(text, announced), None)
     }
 
     /// The units of its numbers.
@@ -930,8 +971,9 @@ impl Forms {
     }
 
     /// Whether this answer is the one of the reference.
-    pub(super) fn is(&self, reference: &Self) -> bool {
-        let any = |others: &[Form]| self.all.iter().any(|one| others.iter().any(|o| one.is(o)));
+    pub(super) fn is(&self, reference: &Self, moment: &Moment) -> bool {
+        let same = |one: &Form, others: &[Form]| others.iter().any(|o| one.is(o, moment));
+        let any = |others: &[Form]| self.all.iter().any(|one| same(one, others));
         any(&reference.all)
             || reference.option.as_ref().is_some_and(|[label, name]| {
                 // "C) Dolphin" is not the option "B) Dolphin".
@@ -1009,7 +1051,7 @@ impl Known {
             text: apart(&unmarked(answer)),
             core: core(answer),
             answer: Forms::answer(answer, true),
-            reference: Forms::reference(answer),
+            reference: Forms::reference(answer, None),
         }
     }
 
@@ -1023,7 +1065,9 @@ impl Known {
 
     /// Whether a text is the same answer.
     pub(super) fn is(&self, text: &str) -> bool {
-        Forms::answer(text, true).is(&self.reference) || self.answer.is(&Forms::reference(text))
+        let any = Moment::default();
+        Forms::answer(text, true).is(&self.reference, &any)
+            || self.answer.is(&Forms::reference(text, None), &any)
     }
 
     /// Whether the answer stands in a text.

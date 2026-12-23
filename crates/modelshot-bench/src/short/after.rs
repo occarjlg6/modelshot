@@ -9,7 +9,7 @@ use super::{
         Says, claims, clauses, ending, follows, judged, known, listing, negates, noun, said,
         sentences, truth, vague, verdict,
     },
-    same::{CHANGES, DENY, Known, items, option, short},
+    same::{CHANGES, DENY, Known, items, option, short, value},
     words::{
         ABOUT, AMENDS, BAD, CHECKS, CONCLUDES, DOUBTS, GERMAN, GOOD, HAVE, INSTEAD, LABELS,
         LANGUAGES, List, MAYBE, NO, NONE, OPENERS, OTHERS, REGRETS, SHOULD, STEPS, SURE, TITLES,
@@ -754,7 +754,9 @@ pub(super) fn after<'a>(
     };
     let named = option(whole, false).is_some_and(|(_, name)| judges(name));
     let from = answer.start + if named { whole } else { given }.len();
-    let given = Given::new(given, blank);
+    // "50 × 2.5 = 125. …" gives 125.
+    let result = value(given).filter(|value| figure(value).is_some());
+    let given = Given::new(result.unwrap_or(given), blank);
     let first = lines.partition_point(|line| line.end < from);
     let end = text.floor_char_boundary(from + LONG);
     let lines = lines[first..].iter().take_while(|line| line.end <= end);

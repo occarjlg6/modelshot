@@ -315,26 +315,31 @@ pub(super) static DOUBTS: List = List::new(
      second look, looking again, on rereading, upon rereading, rereading, \
      recount, recounting, correcting, edit, update, i forgot, my apologies, \
      apologies, espera un momento, espera, un momento, perdón, pensándolo \
-     bien, al releer, releyendo, recontando, corrigiendo, olvidé, me olvidé, \
-     se me olvidó, à la réflexion, en relisant, en recomptant, en corrigeant, \
-     j'ai oublié, désolé, désolée, attends, attendez, un moment, pardon, \
-     moment mal, moment, warte mal, warte, halt, stopp, entschuldigung, tut \
-     mir leid, ich habe vergessen, beim erneuten lesen, beim nochmaligen \
-     lesen, espere, um momento, desculpe, desculpa, pensando bem, ao reler, \
-     relendo, corrigindo, esqueci, aspetta un attimo, aspetta, un attimo, \
-     scusa, scusate, ripensandoci, rileggendo, ricontando, correggendo, ho \
-     dimenticato, no wait, on closer inspection, on closer look, i'm sorry, i \
-     am sorry, hang on, let me correct, let me redo, i skipped, i missed, i \
-     overlooked, on second thoughts, come to think of it, thinking again, upon \
-     reflection, reconsidering, pensándolo mejor, bien pensado, ahora que lo \
-     pienso, mirándolo mejor, en y repensant, réflexion faite, tout bien \
-     réfléchi, bei näherer betrachtung, bei genauerem hinsehen, wenn ich es \
-     recht bedenke, pensando melhor, olhando melhor, repensando, a pensarci \
-     bene, pensandoci bene, pensandoci meglio, a ben pensare, a ben vedere, \
+     bien, al releer, releyendo, recontando, corrigiendo, olvidé, me \
+     olvidé, se me olvidó, à la réflexion, en relisant, en recomptant, en \
+     corrigeant, j'ai oublié, désolé, désolée, attends, attendez, un \
+     moment, pardon, moment mal, moment, warte mal, warte, halt, stopp, \
+     entschuldigung, tut mir leid, ich habe vergessen, beim erneuten lesen, \
+     beim nochmaligen lesen, espere, um momento, desculpe, desculpa, \
+     pensando bem, ao reler, relendo, corrigindo, esqueci, aspetta un \
+     attimo, aspetta, un attimo, scusa, scusate, ripensandoci, rileggendo, \
+     ricontando, correggendo, ho dimenticato, no wait, on closer \
+     inspection, on closer look, i'm sorry, i am sorry, hang on, let me \
+     correct, let me redo, i skipped, i missed, i overlooked, on second \
+     thoughts, come to think of it, thinking again, upon reflection, \
+     reconsidering, pensándolo mejor, bien pensado, ahora que lo pienso, \
+     mirándolo mejor, en y repensant, réflexion faite, tout bien réfléchi, \
+     bei näherer betrachtung, bei genauerem hinsehen, wenn ich es recht \
+     bedenke, pensando melhor, olhando melhor, repensando, a pensarci bene, \
+     pensandoci bene, pensandoci meglio, a ben pensare, a ben vedere, \
      riflettendoci, lo siento, disculpa, disculpe, disculpas, me salté, je \
-     m'excuse, mes excuses, toutes mes excuses, j'ai sauté, es tut mir leid, \
-     verzeihung, ich habe übersehen, sinto muito, pulei, mi dispiace, chiedo \
-     scusa, ho saltato",
+     m'excuse, mes excuses, toutes mes excuses, j'ai sauté, es tut mir \
+     leid, verzeihung, ich habe übersehen, sinto muito, pulei, mi dispiace, \
+     chiedo scusa, ho saltato, recalculating, recalculated, redoing the \
+     calculation, recalculando, rehaciendo el cálculo, en recalculant, en \
+     refaisant le calcul, neu gerechnet, neu berechnet, nochmal gerechnet, \
+     noch einmal gerechnet, nachgerechnet, refazendo a conta, refazendo o \
+     cálculo, ricalcolando, rifacendo il calcolo",
 );
 
 /// What corrects an answer only when its own sentence has another one, as in
@@ -652,4 +657,134 @@ pub(super) static HOLES: List = List::new(
     "at, for, except, but, when, where, near, until, en, para, excepto, salvo, \
      menos, cuando, pour, sauf, quand, bei, für, außer, wenn, em, exceto, \
      quando, per, tranne",
+);
+
+/// Words that say nothing of their own in a sentence that repeats the question,
+/// as in "It is the capital of France" and "Ana has 42 apples".
+pub(super) static FILLERS: List = List::new(
+    "the, a, an, this, that, these, those, it, he, she, they, we, there, \
+     here, is, are, was, were, be, been, will, would, has, have, had, do, \
+     does, did, s, d, ll, now, then, el, la, los, las, un, una, este, esta, \
+     esto, eso, ese, esa, él, ella, ellos, ellas, hay, había, es, son, era, \
+     eran, fue, fueron, será, serán, sería, ha, han, tiene, tienen, tenía, \
+     está, están, estaba, se, lo, le, les, ahora, l, une, ce, cet, cette, \
+     ces, c, il, elle, ils, elles, on, y, est, sont, était, étaient, fut, \
+     sera, seront, serait, ont, avait, maintenant, der, die, das, den, dem, \
+     ein, eine, einen, einem, einer, dieser, diese, dieses, er, sie, ist, \
+     sind, war, waren, wird, werden, wurde, wurden, wäre, hat, haben, \
+     hatte, gibt, jetzt, nun, o, os, as, um, uma, isto, isso, ele, ela, \
+     eles, elas, é, são, foi, foram, serão, seria, tem, têm, tinha, há, \
+     havia, estão, agora, i, gli, uno, questo, questa, ciò, lui, lei, loro, \
+     è, sono, erano, fu, sarà, saranno, sarebbe, hanno, aveva, ci, sta, si, \
+     ora, adesso, person, one, persona, personne, pessoa, exactly, \
+     exactamente, exactement, genau, exatamente, esattamente, total, cost, \
+     price, amount, result, sum, coste, costo, precio, importe, resultado, \
+     suma, coût, prix, montant, résultat, somme, kosten, preis, betrag, \
+     ergebnis, summe, custo, preço, valor, soma, prezzo, importo, \
+     risultato, somma, totale, estará, estarán, estarão",
+);
+
+/// What stands between a name and what holds of it.
+pub(super) static BE: List = List::new(
+    "is, are, was, were, es, son, era, eran, fue, fueron, est, sont, était, \
+     étaient, fut, ist, sind, war, waren, é, são, foi, foram, è, sono, \
+     erano, fu, be, será, serán, está, están, estará, estarán, sera, \
+     seront, serait, wird, werden, serão, estão, sarà, saranno",
+);
+
+/// Words with one meaning whose forms differ by more than their end. "It took
+/// 85 minutes" answers "How long did it take?", and "The winner is Ana" answers
+/// "Who won?".
+pub(super) static VERBS: List = List::new(
+    "become became, begin began begun, bite bit bitten, blow blew blown, \
+     break broke broken, bring brought, build built, buy bought, catch \
+     caught, choose chose chosen, come came, dig dug, draw drew drawn, \
+     drink drank drunk, drive drove driven, eat ate eaten, fall fell \
+     fallen, feed fed, feel felt, fight fought, find found, fly flew \
+     flown, forget forgot forgotten, freeze froze frozen, get got gotten, \
+     give gave given, go went gone, grow grew grown, hang hung, hear \
+     heard, hide hid hidden, hold held, keep kept, know knew known, lay \
+     laid, lead led, leave left, lend lent, lose lost, make made, mean \
+     meant, meet met, pay paid, ride rode ridden, ring rang rung, rise \
+     rose risen, run ran, say said, see saw seen, sell sold, send sent, \
+     shake shook shaken, shoot shot, sing sang sung, sink sank sunk, sit \
+     sat, sleep slept, speak spoke spoken, spend spent, spin spun, stand \
+     stood, steal stole stolen, stick stuck, strike struck, sweep swept, \
+     swim swam swum, swing swung, take took taken, teach taught, tear \
+     tore torn, tell told, think thought, throw threw thrown, understand \
+     understood, wake woke woken, wear wore worn, win won winner, write \
+     wrote written author, ganó ganado ganador ganadora, escribió escrito \
+     autor autora, gagné gagnant gagnante vainqueur, écrit écrivit auteur \
+     autrice, gewann gewonnen gewinner gewinnerin sieger siegerin, \
+     schrieb geschrieben autor autorin, ganhou ganhador ganhadora \
+     vencedor vencedora, venceu vencedor vencedora, escreveu escrito \
+     autor autora, vinto vinse vincitore vincitrice, scritto scrisse \
+     autore autrice",
+);
+
+/// Words that choose one of several things. "The youngest is Carla" does not
+/// answer "Who is the oldest?".
+static RANKS: List = List::new(
+    "first, second, third, last, next, other, most, least, more, less, fewer, \
+     better, worse, best, worst, primero, primera, segundo, segunda, tercero, \
+     tercera, último, última, mayor, menor, más, menos, mejor, peor, otro, \
+     otra, premier, première, seconde, deuxième, troisième, dernier, dernière, \
+     plus, moins, meilleur, meilleure, pire, aîné, aînée, cadet, cadette, \
+     autre, zweite, zweiter, dritte, dritter, mehr, weniger, andere, anderer, \
+     primeiro, primeira, terceiro, terceira, maior, mais, melhor, pior, outro, \
+     outra, primo, prima, secondo, seconda, terzo, terza, ultimo, ultima, \
+     maggiore, minore, più, meno, migliore, peggiore, altro, altra",
+);
+
+/// Whether a word does so, also as "oldest" and the German "älteste" do.
+pub(super) fn ranks(word: &str) -> bool {
+    let ends = ["est", "ste", "ster", "sten"];
+    RANKS.has(word) || word.len() > 4 && ends.iter().any(|end| word.ends_with(end))
+}
+
+/// Verbs before the amount that a question asks for, beside those of `BE`, as
+/// in "The journey takes 85 minutes."
+pub(super) static MEASURES: List = List::new(
+    "takes, took, lasts, lasted, weighs, weighed, measures, measured, \
+     costs, equals, departs, departed, leaves, left, arrives, arrived, \
+     starts, started, begins, began, ends, ended, needs, needed, covers, \
+     covered, contains, has, have, had, tarda, tardó, dura, duró, pesa, \
+     mide, cuesta, vale, sale, llega, empieza, termina, necesita, \
+     recorre, contiene, tiene, equivale, dure, prend, pèse, mesure, \
+     coûte, vaut, part, arrive, commence, finit, parcourt, contient, \
+     dauert, wiegt, misst, kostet, beträgt, fährt, kommt, beginnt, endet, \
+     braucht, enthält, hat, demora, mede, custa, sai, chega, começa, \
+     percorre, precisa, contém, tem, impiega, misura, costa, parte, \
+     arriva, inizia, finisce",
+);
+
+/// Nouns for the kind of an answer, which it seldom repeats, as in "What is the
+/// color of the car?"
+pub(super) static KINDS: List = List::new(
+    "color, colour, name, number, day, date, time, hour, year, month, letter, \
+     word, value, nombre, número, día, fecha, hora, año, mes, letra, palabra, \
+     valor, couleur, nom, numéro, jour, heure, année, mois, lettre, mot, \
+     valeur, farbe, zahl, nummer, tag, datum, uhrzeit, zeit, jahr, monat, \
+     buchstabe, wort, wert, cor, nome, dia, data, ano, mês, palavra, colore, \
+     numero, giorno, ora, anno, mese, lettera, parola, valore",
+);
+
+/// What a question about a rest has in place of a noun, as in "How many remain?"
+pub(super) static REMAINS: List = List::new(
+    "left, remain, remains, stay, them, quedan, queda, sobran, faltan, restan, \
+     restent, reste, manquent, bleiben, bleibt, übrig, davon, fehlen, sobram, \
+     restam, ficam, faltam, restano, rimangono, avanzano, mancano, ne",
+);
+
+/// The words of a question that its answer seldom has.
+pub(super) static QUESTIONS: List = List::new(
+    "how, what, which, who, whom, whose, when, where, why, many, much, \
+     long, old, far, tall, high, big, large, heavy, deep, wide, fast, qué, \
+     cuál, cuáles, cuánto, cuánta, cuántos, cuántas, quién, quiénes, \
+     cuándo, dónde, cómo, quel, quelle, quels, quelles, combien, qui, \
+     quand, où, comment, quoi, que, qu, wie, viel, viele, lange, wer, wen, \
+     wem, was, wann, wo, welche, welcher, welches, welchen, welchem, alt, \
+     weit, hoch, groß, schwer, quanto, quanta, quantos, quantas, qual, \
+     quais, quem, quando, onde, como, quale, quali, chi, dove, che, cosa, \
+     come, quanti, quante",
 );

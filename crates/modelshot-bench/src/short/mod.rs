@@ -13,6 +13,7 @@
 //! beside it.
 mod after;
 mod amount;
+mod asked;
 mod clean;
 mod find;
 mod kind;
@@ -21,7 +22,9 @@ mod measure;
 mod options;
 mod said;
 mod same;
+mod trim;
 mod units;
+mod when;
 mod words;
 
 use crate::number::Number;
@@ -38,8 +41,9 @@ pub enum Reading {
         /// Without the words that announce it and the marks for bold, and with
         /// plain signs for LaTeX.
         text: String,
-        /// Whether the reply says that this is the answer. Otherwise it is the
-        /// line where an answer that stands alone has to be.
+        /// Whether the reply says that this is the answer, also as "The trip
+        /// takes 85 minutes". Otherwise it is the line where an answer that
+        /// stands alone has to be.
         announced: bool,
         /// Another form in which the reply gives it: what a box holds when a
         /// unit stands beside it, as in \boxed{42} km, or the "42" of an
@@ -154,8 +158,8 @@ pub fn read_for(question: &str, reply: &str) -> Reading {
             match question.rival(&given, announced, &notes) {
                 Some(other) => several(&given, other),
                 None => Reading::Answer {
+                    announced: announced || question.asked().given(&given).is_some(),
                     text: given,
-                    announced,
                     also: also.map(text),
                 },
             }
@@ -167,6 +171,12 @@ pub fn read_for(question: &str, reply: &str) -> Reading {
 /// Whether an answer is the one of the reference, for somebody who knows the
 /// question. Both are clean texts.
 fn same(answer: &str, announced: bool, reference: &str, question: &Question) -> bool {
+    let is = |answer: &str| equal(answer, announced, reference, question);
+    is(answer) || question.asked().values(answer).into_iter().any(is)
+}
+
+/// The same for a text that repeats no part of the question.
+fn equal(answer: &str, announced: bool, reference: &str, question: &Question) -> bool {
     if answer.trim() == reference.trim() {
         return true;
     }
@@ -184,8 +194,8 @@ fn same(answer: &str, announced: bool, reference: &str, question: &Question) -> 
             }
         }
     }
-    let given = Forms::new(&given).measured(measure);
-    given.is(&Forms::reference(reference).measured(measure))
+    let given = Forms::new(&given, Some(measure));
+    given.is(&Forms::reference(reference, Some(measure)), &measure.moment)
 }
 
 impl Reading {
@@ -223,7 +233,7 @@ impl Reading {
             return false;
         };
         let answer = Forms::answer(text, *announced);
-        let expected = Forms::reference(&clean(reference));
+        let expected = Forms::reference(&clean(reference), None);
         let units = answer.units().chain(expected.units());
         // "£|lb" is a pound.
         let mut names = units.filter_map(|unit| unit.split('|').next());
