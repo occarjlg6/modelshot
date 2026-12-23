@@ -176,6 +176,7 @@
   "By chance alone, a split at least this uneven appears all of the time ({p_value}).": "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 100% das vezes ({p_value}).",
   "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).": "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em menos de {share} das vezes ({p_value}).",
   "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).": "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em {share} das vezes ({p_value}).",
+  "Calculated SHA-256": "SHA-256 calculado",
   "Calendar|topic": "Calendário",
   "Cancel": "Cancelar",
   "Cancelled": "Cancelada",

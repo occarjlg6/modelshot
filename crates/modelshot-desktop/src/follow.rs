@@ -25,6 +25,8 @@ pub(super) struct Follower {
     unopened: Option<String>,
     /// The window has another baseline, and nobody was told yet.
     untold: bool,
+    /// The form that was open at the last look.
+    form: Option<Page>,
 }
 
 impl Follower {
@@ -70,6 +72,7 @@ impl App {
         }
         let other = self.follower.elsewhere != self.follower.pinned || self.follower.untold;
         if self.follower.waiting.is_none() && self.follower.history.is_none() && !other {
+            self.follower.form = self.open_form();
             return;
         }
         // The search and the open lists count their rows, and Enter must take
@@ -126,13 +129,20 @@ impl App {
         }
     }
 
+    /// The form that can repeat the baseline, also while it is reviewed.
+    fn open_form(&self) -> Option<Page> {
+        Some(self.page.form()).filter(|page| matches!(page, Page::New | Page::Schedule))
+    }
+
     /// Compare with what the terminal or another window pinned. A form that
-    /// repeats the baseline keeps the one that it shows, and so do a run from
-    /// it, the tour and the report whose name is being chosen.
+    /// repeats the baseline keeps the one that it shows until another page
+    /// opens, and so do a run from it, the tour and the report whose name is
+    /// being chosen.
     fn follow_baseline(&mut self) {
-        let form = matches!(self.page, Page::New | Page::Schedule | Page::Confirm { .. });
+        let form = self.open_form();
+        let before = std::mem::replace(&mut self.follower.form, form);
         if self.follower.elsewhere == self.follower.pinned
-            || form
+            || form.is_some() && form == before
             || self.shell.tour.is_some()
             || self.picker.is_some()
             || self.job.as_ref().is_some_and(|job| !job.scheduled)

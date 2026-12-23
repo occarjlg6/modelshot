@@ -176,6 +176,7 @@
   "By chance alone, a split at least this uneven appears all of the time ({p_value}).": "Allein durch Zufall tritt eine mindestens so ungleiche Aufteilung in allen Fällen auf ({p_value}).",
   "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).": "Allein durch Zufall tritt eine mindestens so ungleiche Aufteilung in weniger als {share} der Fälle auf ({p_value}).",
   "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).": "Allein durch Zufall tritt eine mindestens so ungleiche Aufteilung in {share} der Fälle auf ({p_value}).",
+  "Calculated SHA-256": "SHA-256 berechnet",
   "Calendar|topic": "Kalender",
   "Cancel": "Abbrechen",
   "Cancelled": "Abgebrochen",

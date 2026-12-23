@@ -20,7 +20,7 @@ use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Recent, Shelf, Source, library_path, owned, tally},
     display::{counted, path as shown, typed, typed_path},
-    library, load_pack,
+    keys, library, load_pack,
     names::{self, grouped, sentence},
     storage::{Home, save_pack, utc},
 };
@@ -898,6 +898,7 @@ impl Prepare {
             let found = secrets.join(" ");
             return Err(format!("{found} Remove it first. Nothing was saved.").into());
         }
+        keys::none_saved_in(&listing)?;
         if let Some(path) = file {
             catalog::save(&listing, &path)?;
             writeln!(out, "Saved {}. It contains {PUBLIC}", shown(&path))?;

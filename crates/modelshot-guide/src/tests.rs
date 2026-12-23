@@ -257,6 +257,7 @@ fn a_question_finds_its_section() {
         ("claude", "Provider"),
         ("p-value", "Interpreting score changes"),
         ("exit code", "Command line basics"),
+        ("why did my score go down", "Replay score"),
     ];
     let mut missed = Vec::new();
     for (question, wanted) in asked {

@@ -278,6 +278,9 @@ impl App {
         };
         dim(ctx, window, spot, c);
 
+        // A click beside the card takes the cursor from its button.
+        let free = ctx.memory(|m| m.focused().is_none());
+
         let id = Id::unique("tour");
         let size = ctx
             .memory(|m| m.area_rect(id))
@@ -346,7 +349,7 @@ impl App {
         let pressed = |key| !covered && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let go = if pressed(Key::Escape) {
             Go::Leave
-        } else if pressed(Key::ArrowRight) {
+        } else if pressed(Key::ArrowRight) || free && pressed(Key::Enter) {
             Go::Next
         } else if pressed(Key::ArrowLeft) {
             Go::Previous

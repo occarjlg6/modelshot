@@ -13,7 +13,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Control, Error, Estimate, Permissions, SessionKey, asking, billing_note, checkpoint,
     display::{counted, path as shown, typed_option, typed_path},
-    estimate, gave_up, lookup, manual, names, pending_name, schedule,
+    estimate, gave_up, keys, lookup, manual, names, pending_name, schedule,
     storage::{Entry, Home, utc},
     view::{Moves, View},
 };
@@ -532,6 +532,7 @@ impl Prepare {
         };
         let what = heading(&plan, parent.is_some());
         idle_seed(out, &plan, "--seed", seeded)?;
+        keys::none_saved_in(&plan)?;
         manual::prepare(&self.out, plan, parent)?;
         writeln!(
             out,
@@ -1220,6 +1221,7 @@ fn send(
     allow_remote: bool,
     key: Option<&SessionKey>,
 ) -> Result<Saved> {
+    keys::none_saved_in(&(&job.model, &job.plan, &job.answers))?;
     let permissions = Permissions {
         execute_code: options.execute_code,
         allow_remote,

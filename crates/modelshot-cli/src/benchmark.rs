@@ -7,6 +7,7 @@ use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
     display::{counted, path as shown, typed, typed_path},
+    keys,
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -104,6 +105,7 @@ fn size(name: &str, version: &str, questions: usize, fixed: bool) -> String {
 
 /// Put a finished benchmark in the library and say how to use it.
 fn keep(out: &mut impl Write, home: &Home, pack: &Pack) -> Result<()> {
+    keys::none_saved_in(pack)?;
     let path = home.add_pack(pack)?;
     writeln!(out, "Saved to your library · {}", line(pack))?;
     writeln!(out, "{}", shown(&path))?;
@@ -209,6 +211,7 @@ fn export(out: &mut impl Write, home: &Home, benchmark: &Path, mut path: PathBuf
     }
     preflight_output(Some(&path))?;
     let pack = home.benchmark(benchmark)?;
+    keys::none_saved_in(&pack)?;
     save_pack(&path, &pack)?;
     writeln!(out, "Saved {} · {}", shown(&path), line(&pack))?;
     writeln!(
