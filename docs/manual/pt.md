@@ -3025,7 +3025,7 @@ Define como a resposta recebe nota: resposta curta, texto exato, campos JSON ou 
 
 Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas as perguntas têm o mesmo peso. Um novo benchmark começa com o método que você selecionou em [Novo benchmark](#new-benchmark), e uma nova pergunta, com o método da anterior. Teste sua opção com [Testar uma resposta](#test-an-answer).
 
-**Resposta curta** lê a resposta final do modelo. O modelo pode anunciá-la, como em `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. As mesmas palavras em espanhol, francês, alemão, português e italiano também valem, como `Respuesta: 42`. Se o modelo não anunciar nenhuma, a resposta precisa estar sozinha na primeira ou na última linha. Se anunciar várias, vale a última.
+**Resposta curta** lê a resposta final do modelo. O modelo pode anunciá-la, como em `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. As mesmas palavras em espanhol, francês, alemão, português e italiano também valem, como `Respuesta: 42`. Se o modelo não anunciar nenhuma, a resposta precisa estar sozinha na primeira ou na última linha. Se anunciar várias, vale a última. Uma resposta com uma condição, como em `If you count both days, the answer is 43`, só vale se não houver outra.
 
 | Resposta correta | Resposta do modelo | Resultado |
 | --- | --- | --- |

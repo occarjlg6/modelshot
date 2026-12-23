@@ -3025,7 +3025,7 @@ Sets how the answer is graded: short answer, exact text, JSON fields or written 
 
 The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the method you chose under [New benchmark](#new-benchmark), and a new question with the method of the one before it. Test your choice with [Test an answer](#test-an-answer).
 
-**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line. If it announces several, the last one counts.
+**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line. If it announces several, the last one counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
 
 | Correct answer | Reply | Result |
 | --- | --- | --- |

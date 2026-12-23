@@ -3025,7 +3025,7 @@ Legt fest, wie die Antwort bewertet wird: als kurze Antwort, exakter Text, JSON-
 
 Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie unter [Neuer Benchmark](#new-benchmark) gewählt haben, eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#test-an-answer).
 
-**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen. Kündigt es mehrere an, zählt die letzte.
+**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen. Kündigt es mehrere an, zählt die letzte. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
 
 | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- |

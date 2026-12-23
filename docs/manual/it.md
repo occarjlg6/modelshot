@@ -3025,7 +3025,7 @@ Imposta come viene valutata la risposta: risposta breve, testo identico, campi J
 
 I punti ottenuti in una domanda vengono divisi per quelli disponibili, quindi ogni domanda ha lo stesso peso. Un nuovo benchmark comincia con il metodo scelto in [Nuovo benchmark](#new-benchmark), e una nuova domanda con quello della domanda precedente. Verifica la scelta con [Prova una risposta](#test-an-answer).
 
-**Risposta breve** legge la risposta finale del modello. Il modello può annunciarla, come in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. Valgono anche le stesse parole in spagnolo, francese, tedesco, portoghese e italiano, per esempio `Respuesta: 42`. Se il modello non ne annuncia nessuna, la risposta deve essere da sola nella prima o nell’ultima riga. Se ne annuncia più di una, conta l’ultima.
+**Risposta breve** legge la risposta finale del modello. Il modello può annunciarla, come in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. Valgono anche le stesse parole in spagnolo, francese, tedesco, portoghese e italiano, per esempio `Respuesta: 42`. Se il modello non ne annuncia nessuna, la risposta deve essere da sola nella prima o nell’ultima riga. Se ne annuncia più di una, conta l’ultima. Una risposta con una condizione, come in `If you count both days, the answer is 43`, conta solo se non ce n’è un’altra.
 
 | Risposta corretta | Risposta del modello | Risultato |
 | --- | --- | --- |

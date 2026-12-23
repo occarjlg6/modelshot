@@ -3025,7 +3025,7 @@ Définit la façon de noter la réponse : réponse courte, texte exact, champs 
 
 Les points d’une question sont divisés par le nombre de points possibles : toutes les questions ont donc le même poids. Un nouveau benchmark commence avec la méthode choisie sous [Nouveau benchmark](#new-benchmark), et une nouvelle question avec celle de la question précédente. Vérifiez votre choix avec [Tester une réponse](#test-an-answer).
 
-**Réponse courte** lit la réponse finale du modèle. Le modèle peut l’annoncer, comme dans `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. Les mêmes mots en espagnol, en français, en allemand, en portugais et en italien conviennent aussi, par exemple `Respuesta: 42`. Si le modèle n’annonce aucune réponse, celle-ci doit être seule sur la première ou la dernière ligne. S’il en annonce plusieurs, la dernière compte.
+**Réponse courte** lit la réponse finale du modèle. Le modèle peut l’annoncer, comme dans `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. Les mêmes mots en espagnol, en français, en allemand, en portugais et en italien conviennent aussi, par exemple `Respuesta: 42`. Si le modèle n’annonce aucune réponse, celle-ci doit être seule sur la première ou la dernière ligne. S’il en annonce plusieurs, la dernière compte. Une réponse soumise à une condition, comme dans `If you count both days, the answer is 43`, ne compte que s’il n’y en a pas d’autre.
 
 | Bonne réponse | Réponse du modèle | Résultat |
 | --- | --- | --- |

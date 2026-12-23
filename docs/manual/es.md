@@ -3025,7 +3025,7 @@ Define cómo se califica la respuesta: respuesta corta, texto exacto, campos JSO
 
 Los puntos de una pregunta se dividen entre los que puede obtener, así que todas las preguntas tienen el mismo peso. Un benchmark nuevo empieza con el método que has elegido en [Nuevo benchmark](#new-benchmark), y una pregunta nueva con el de la anterior. Prueba tu elección con [Probar una respuesta](#test-an-answer).
 
-**Respuesta corta** lee la respuesta final del modelo. El modelo puede anunciarla, como en `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. También valen las mismas palabras en español, francés, alemán, portugués e italiano, como `Respuesta: 42`. Si el modelo no anuncia ninguna, la respuesta tiene que estar sola en la primera línea o en la última. Si anuncia varias, cuenta la última.
+**Respuesta corta** lee la respuesta final del modelo. El modelo puede anunciarla, como en `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. También valen las mismas palabras en español, francés, alemán, portugués e italiano, como `Respuesta: 42`. Si el modelo no anuncia ninguna, la respuesta tiene que estar sola en la primera línea o en la última. Si anuncia varias, cuenta la última. Una respuesta con una condición, como en `If you count both days, the answer is 43`, solo cuenta si no hay otra.
 
 | Respuesta correcta | Respuesta del modelo | Resultado |
 | --- | --- | --- |

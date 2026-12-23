@@ -59,6 +59,12 @@ const REASONS: [&str; 26] = [
     ", non ",
 ];
 
+/// Words that deny what stands after them.
+pub(super) const DENY: [&str; 13] = [
+    "not", "no", "cannot", "never", "nunca", "jamás", "pas", "jamais", "nicht", "nie", "niemals",
+    "non", "não",
+];
+
 /// Marks that stand around an answer. Those at the end can also belong to a
 /// name, such as __init__.
 const PAIRS: [(&str, &str); 8] = [
@@ -204,6 +210,26 @@ pub(super) fn unmarked(text: &str) -> String {
     text
 }
 
+/// The picture that some models put beside an answer, as in "42 🎉". The suits
+/// of cards and the signs of chess belong to an answer.
+pub(super) fn picture(c: char) -> bool {
+    matches!(c, '\u{1f1e6}'..='\u{1faff}' | '✨' | '⭐')
+}
+
+/// A line without the marks of a quotation and of a title, as in "> 42" and
+/// "#### 42".
+pub(super) fn raised(line: &str) -> &str {
+    let mut rest = line;
+    while let Some(quoted) = rest.strip_prefix("> ") {
+        rest = quoted.trim_start();
+    }
+    let title = rest.trim_start_matches('#');
+    if title.len() < rest.len() && title.starts_with(' ') {
+        rest = title.trim_start();
+    }
+    rest
+}
+
 /// The text without its outermost mark or its last sign.
 fn inner(text: &str, reply: bool) -> Option<&str> {
     let pairs = if reply { &PAIRS[..] } else { &PAIRS[..6] };
@@ -232,7 +258,13 @@ fn inner(text: &str, reply: bool) -> Option<&str> {
         let long = mark.map(|m| m.len()).or(bracket.map(|_| 1))?;
         Some(&text[..text.len() - long])
     };
-    let next = around.or_else(sign).or_else(|| reply.then(open).flatten());
+    let bare = || {
+        let bare = raised(text).trim_matches(|c| picture(c) || c == ' ');
+        (bare.len() < text.len()).then_some(bare)
+    };
+    let next = around
+        .or_else(sign)
+        .or_else(|| reply.then(|| open().or_else(bare)).flatten());
     next.map(str::trim).filter(|text| !text.is_empty())
 }
 
@@ -522,8 +554,7 @@ pub(super) fn mentions(text: &str, answer: &str) -> bool {
         && places.any(|(at, _)| {
             let before = text[..at].trim_end();
             let word = before.rsplit(' ').next().unwrap_or_default();
-            let denied = ["not", "no", "nicht", "pas", "non", "não"].contains(&word);
             let begins = !text[..at].ends_with(char::is_alphanumeric);
-            begins && !denied && ends(&text[at + core.len()..])
+            begins && !DENY.contains(&word) && ends(&text[at + core.len()..])
         })
 }
