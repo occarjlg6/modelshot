@@ -149,11 +149,12 @@ jobs:
 
   # The branch rule of main asks for "Ready to merge". A draft reports under
   # another name, so its quick checks never open the way. This job always runs,
-  # because GitHub counts a skipped check as passed.
+  # because GitHub counts a skipped check as passed. Only stopped quick checks
+  # leave no result, so that a pull request marked as ready shows no failure.
   result:
     name: ${{ github.event_name != 'pull_request' && 'Complete checks' || github.event.pull_request.draft && 'Quick checks' || 'Ready to merge' }}
     needs: [plan, rust, website]
-    if: always()
+    if: always() && !(cancelled() && github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
