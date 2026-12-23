@@ -91,7 +91,7 @@ benchmarks-page ab850c1829defed8
 built-in-benchmarks 7e4a8afa7f243072
 your-library f28963fad7ae9985
 import-a-benchmark 1c97314c04dae5b2
-public-example 4c8dc23dbe04a53e
+public-example 96a6cd0c6f2a24aa
 preview-a-benchmark fa68fd36ae61617c
 export-a-benchmark 964cb61dc3e6a893
 marketplace 648472a76a2f1800
@@ -128,7 +128,7 @@ reduce-motion 5cf597ce5bd543f3
 startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
 restore-defaults 8dd4c5085659c197
-tools-menu c897220b7ea2386c
+tools-menu dc34e310f060884b
 keyboard-shortcuts ad9c23ee5dc1be3f
 rebuild-index 6f21c3121997f847
 files-and-privacy 78c271fce4a35311
@@ -137,7 +137,7 @@ back-up-or-move-your-data 6ff692c0a3ef90e4
 private-information 2afa50b035148379
 damaged-preferences efc344315cc1bd07
 command-line b93f83adcd4f0b0c
-command-line-basics f01039e894d1a68f
+command-line-basics 99c5b9467696ddb2
 name-a-snapshot 209e08ce2a4782eb
 setup-commands 710935e51e9a48e7
 capture-and-repeat-commands 926df209c5285b06

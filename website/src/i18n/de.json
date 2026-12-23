@@ -97,8 +97,8 @@
       "filesText": "Snapshots und Benchmarks sind normale Dateien auf Ihrem Computer. Sie können sie kopieren, verschieben oder löschen.",
       "account": "Keine Telemetrie",
       "accountText": "Modelshot erhebt keine Nutzungsdaten und erfordert kein Konto. Ihre Fragen gehen nur an den ausgewählten Anbieter.",
-      "code": "Öffentlicher Quellcode",
-      "codeText": "Der Quellcode und die Bewertungsregeln sind auf GitHub verfügbar.",
+      "code": "Open Source",
+      "codeText": "Der Quellcode und die Bewertungsregeln stehen auf GitHub unter der Apache License 2.0.",
       "link": "Gespeicherte Daten und Netzwerkzugriff"
     },
     "end": {
@@ -364,6 +364,7 @@
     "first": "Schnellstart",
     "problems": "Fehlerbehebung",
     "releases": "Versionen",
+    "licenses": "Lizenzen",
     "issues": "Problem melden",
     "security": "Sicherheit",
     "contact": "Kontakt",

@@ -134,7 +134,7 @@ A benchmark contains questions, answers and grading rules. It cannot contain a p
 
 ## The starter benchmarks
 
-Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listings`](../catalog/listings). The scripts in [`catalog/authoring`](../catalog/authoring) write the original ones and compute or check their answers. A second solver answered every question without seeing the references and found no difference. The level of each question is the judgment of its author and has not been calibrated with models.
+Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listings`](../catalog/listings). The scripts in [`catalog/authoring`](../catalog/authoring) write the original ones and compute or check their answers. A second solver answered every question without seeing the references and found no difference. The level of each question is the judgment of its author and has not been calibrated with models. The original benchmarks are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited to Modelshot. The BBEH subset has [terms of its own](../examples/BBEH.md).
 
 | Name | Questions | Language |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listin
 
 ## Keep a marketplace folder
 
-A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and a license. The [`catalog`](../catalog) folder of the source repository is one, with the original benchmarks of this project.
+A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and a license. The [`catalog`](../catalog) folder of the source repository is one, with the original benchmarks of this project and the BBEH subset.
 
 ```sh
 mkdir my-marketplace

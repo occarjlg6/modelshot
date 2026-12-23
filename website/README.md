@@ -1,6 +1,6 @@
 # modelshot.dev
 
-The website of Modelshot: home, downloads, documentation and the list of shared benchmarks, in English, Spanish, French, German, Portuguese and Italian. It is made with [Astro](https://astro.build) and runs on Cloudflare Workers. It has no cookies, analytics or scripts of others.
+The website of Modelshot: home, downloads, documentation and the list of shared benchmarks, in English, Spanish, French, German, Portuguese and Italian. It is made with [Astro](https://astro.build) and runs on Cloudflare Workers. It has no cookies or analytics and loads nothing from other sites. Its search is [Pagefind](https://pagefind.app), served from the site itself.
 
 ```sh
 npm ci
@@ -33,7 +33,8 @@ Rules that a change has to keep:
 - **Follow [the writing style](../docs/WRITING.md)** in every language.
 - **An address that changes needs a redirect** in `public/_redirects`.
 - **A command goes in a block marked `sh` or `powershell`.** The site gives it its colors, prompt and copy buttons (`src/lib/commands.ts`). An `sh` block with a `powershell` block right after it is the same step on two systems and becomes tabs.
-- **No inline styles and no code of others.** The content security policy refuses both.
+- **No inline styles and nothing loaded from other sites.** The content security policy refuses both.
+- **`public/licenses.txt` names the code and typefaces of others that the site serves.** Read their licenses again when Pagefind or a typeface changes version. `npm run test:site` fails until the file names the version of Pagefind in use.
 - **Data of the marketplace is text by strangers.** Print it as text, never as HTML. Do not request `/v1/listings/…` to show a page, because that counts as a download.
 
 ## The installers

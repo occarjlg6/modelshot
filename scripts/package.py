@@ -20,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = (
-    "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
+    "LICENSE", "NOTICE", "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
     "docs/DECISIONS.md", "docs/MANUAL.md", "docs/TRANSLATION.md", "docs/glossary/README.md",
@@ -29,7 +29,8 @@ GUIDES = (
     "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md", "docs/MARKETPLACE.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
-    "examples/BBEH-APACHE-2.0.txt", "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
+    "examples/BBEH-APACHE-2.0.txt", "examples/SpatialEvalLLM-MIT.txt",
+    "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
     "docs/WRITING.md",
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
@@ -47,6 +48,67 @@ def host_target():
     return next(s.removeprefix("host: ") for s in info.splitlines() if s.startswith("host: "))
 
 
+def grants(comment):
+    """Whether a comment names a holder and gives a permission."""
+    return (re.search("copyright", comment, re.I)
+            and re.search("permission (is|to)|redistribut", comment, re.I))
+
+
+def written_terms(text):
+    """The comments near the top of a source file that are license terms."""
+    run, block = [], False
+    for line in [*text.splitlines()[:150], "end"]:
+        line = line.strip()
+        if block or line.startswith("/*"):
+            block = "*/" not in line
+        elif line and not re.match(r"//(?![/!])", line):
+            comment = "\n".join(run).strip()
+            if grants(comment):
+                yield comment
+            run = []
+            continue
+        run.append(re.sub(r"^(/\*+|\*+/?|//) ?|\s*\*+/$", "", line))
+
+
+def holders(text):
+    """The names in the copyright lines of a text, without years and signs."""
+    for line in re.findall(r"copyright\b(?! notice| holder| owner| and)(.*)", text, re.I):
+        name = re.sub(r"\(c\)|©|all rights reserved|\bby\b|[\d.,/-]+", " ", line, flags=re.I)
+        if name := " ".join(name.split()):
+            yield name.casefold()
+
+
+def terms_in_sources(root, known):
+    """Terms that stand only inside a source file, when no notice of the crate names their holder.
+    Interface descriptions in XML that become code always count. Files that repeat the same
+    holders and permission are listed once, with the first text."""
+    known, result = set(holders(known)), {}
+    for path in sorted(root.rglob("*")):
+        inside = path.relative_to(root)
+        if {"tests", "benches", "examples", "autotests"} & set(inside.parts) or path.is_symlink():
+            continue
+        if path.suffix == ".xml":
+            xml = path.read_text("utf-8")
+            found = [re.sub(r"<!\[CDATA\[|\]\]>", "", s) for s in
+                     re.findall(r"<copyright>(.*?)</copyright>", xml, re.S)]
+            found += filter(grants, re.findall(r"<!--(.*?)-->", xml, re.S))
+            found = ["\n".join(s.strip() for s in text.strip().splitlines()) for text in found]
+        elif path.suffix in (".rs", ".c", ".h", ".inl"):
+            with path.open(encoding="utf-8", errors="replace") as file:
+                found = written_terms(file.read(16384))
+        else:
+            continue
+        for text in found:
+            key = text
+            if path.suffix != ".xml":
+                names = sorted(set(holders(text)))
+                if known.issuperset(names):
+                    continue
+                key = *names, re.search("(?:permission|redistribut).{60}", " ".join(text.split()), re.I)[0]
+            result.setdefault(key, (text, []))[1].append(inside.as_posix())
+    return result.values()
+
+
 def dependency_notices(target):
     """Inventory the locked target graph, including build tools and transitive crates."""
     metadata = json.loads(subprocess.check_output(
@@ -56,11 +118,19 @@ def dependency_notices(target):
     lines = [
         f"Third-party dependency inventory for {target}",
         "License terms below apply to the listed dependencies only.",
+        "Modelshot itself is under the Apache License 2.0, in LICENSE and NOTICE.",
         "The target graph can include optional crates and build tools.",
-        "Review transitive notices and native components before distribution.", "",
+        "",
     ]
-    notices = {}
+    # What no crate brings or names.
     saved = ROOT / "scripts/notices"
+    inter = ROOT / "crates/modelshot-card/assets/fonts/OFL.txt"
+    lines.append((saved / "BUNDLED.txt").read_text("utf-8"))
+    if "linux" in target:
+        lines.append((saved / "BUNDLED-linux.txt").read_text("utf-8"))
+    lines.extend(["Inventory:", "",
+                  "Inter 4.0 typeface   OFL-1.1"])
+    notices = {inter.read_text("utf-8").strip(): ["Inter 4.0 typeface / OFL.txt"]}
     catalog = json.loads((saved / "sources.json").read_bytes())
     upstream = {rev: group for group in catalog for rev in group["revisions"]}
     pattern = re.compile(r"^(copying|licen[cs]e|notice|copyright|unlicense|ofl|ufl)($|[.-])", re.I)
@@ -73,7 +143,7 @@ def dependency_notices(target):
         lines.append(f"{name} {version}   {p['license'] or 'See accompanying terms'}")
         lines.append(f"  Unmodified crate source https://crates.io/api/v1/crates/{name}/{version}/download")
         root = Path(p["manifest_path"]).parent
-        found = False
+        found = []
         for path in sorted(root.rglob("*")):
             font = name == "epaint_default_fonts" and path.suffix == ".txt"
             if not (font or pattern.match(path.name)) or not path.is_file():
@@ -83,7 +153,7 @@ def dependency_notices(target):
                 raise SystemExit(f"Review unusual notice file for {name} {version}")
             text = path.read_text("utf-8").strip()
             if text:
-                found = True
+                found.append(text)
                 label = f"{name} {version} / {path.relative_to(root).as_posix()}"
                 notices.setdefault(text, []).append(label)
         # A workspace release may omit its root license from each individual crate.
@@ -95,15 +165,18 @@ def dependency_notices(target):
                 repo = group["repository"]
                 for filename in group["files"]:
                     text = (saved / repo / filename).read_text("utf-8").strip()
-                    source = f"https://github.com/{repo}/blob/{rev}/{filename}"
+                    # A port of another project names the revision that it follows.
+                    source = f"https://github.com/{repo}/blob/{group.get('origin', rev)}/{filename}"
                     notices.setdefault(text, []).append(f"{name} {version} / {source}")
-                    found = True
+                    found.append(text)
                 if group.get("mit_grant"):
                     text = (saved / "MIT-grant.txt").read_text("utf-8").strip()
                     authors = ", ".join(p["authors"]) or "unlisted"
                     label = f"{name} {version} / MIT terms per manifest. Listed authors: {authors}"
                     notices.setdefault(text, []).append(label)
-                    found = True
+                    found.append(text)
+        for text, files in terms_in_sources(root, "\n".join(found)):
+            notices.setdefault(text, []).extend(f"{name} {version} / {file}" for file in files)
         if not found:
             lines.append("  No separate notice found in the crate. Review upstream terms.")
     for body, labels in notices.items():
@@ -209,8 +282,13 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
             expected="Newly ungraded")
         run("demo", "--legacy", "--out", "legacy")
         run("verify", "legacy/latest.modelshot")
-        if "epaint_default_fonts" not in (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8"):
-            raise SystemExit("Missing desktop dependency notices")
+        for name in ("LICENSE", "NOTICE"):
+            if (app / name).read_bytes() != (ROOT / name).read_bytes():
+                raise SystemExit(f"The packaged {name} is not the one of the repository")
+        third_party = (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8")
+        for name in ("epaint_default_fonts", "The Inter Project Authors"):
+            if name not in third_party:
+                raise SystemExit(f"Missing desktop dependency notices for {name}")
         if "Rust Standard Library" not in (app / "RUST_STDLIB_NOTICES.html").read_text("utf-8"):
             raise SystemExit("Missing Rust standard library notices")
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--preset", "standard")
@@ -303,9 +381,6 @@ def main():
     entries = {name: (ROOT / name, False) for name in GUIDES}
     toolchain = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
     entries["RUST_STDLIB_NOTICES.html"] = toolchain / "share/doc/rust/COPYRIGHT-library.html", False
-    for license_name in ("LICENSE", "LICENSE-APACHE", "LICENSE-MIT", "NOTICE"):
-        if (ROOT / license_name).is_file():
-            entries[license_name] = (ROOT / license_name, False)
     entries[cli] = folder / cli, True
     entries[desktop] = folder / gui, True
     for path, _ in entries.values():

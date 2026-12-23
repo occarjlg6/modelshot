@@ -429,3 +429,14 @@ The owner chose to keep the score strict and to show the format beside it. A tol
 3. **Nothing is stored.** Both counts are derived when a snapshot is read. Grades, checksums and older files stay as they were, and a better reader improves older snapshots too. The rows of the history index hold the counts, so their stamp has a new version.
 
 The count stands below the score of each track, in the comparison for both runs, and in the terminal, the report and the table by skill for each category.
+
+## ADR 064 — License the repository under Apache 2.0
+
+The repository was public without a license, so nobody had permission to use, change or pass on the code. The owner chose the Apache License 2.0 on 2026-12-23. MIT, AGPL and the Functional Source License were considered. MIT is shorter and does not mention patents. AGPL would make a hosted copy publish its changes, and many companies do not accept it. The Functional Source License is not open source until two years after each version.
+
+1. **One license for the code.** It covers the application, the command line, the website and the documentation. Every crate declares it. A contribution is under the same terms, as section 5 of the license says, and there is no contributor agreement.
+2. **Third-party material and the shared benchmarks keep their terms.** The license section of the [README](../README.md#license) lists them, because it makes the grant. `NOTICE` only carries the attributions that a copy has to keep. The owner's benchmarks stay under CC BY 4.0. The questions in `examples/` and the built-in generators are under Apache 2.0 like the code.
+3. **A package carries its licenses.** `scripts/package.py` stops without `LICENSE` or `NOTICE`. The notices of the dependencies include the material that no crate names, and the terms that a crate keeps inside a source file.
+4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
+
+Published versions stay under Apache 2.0. Later ones can have other terms. The license grants no right to the name Modelshot or its logo.

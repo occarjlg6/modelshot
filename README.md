@@ -82,4 +82,18 @@ Open **Marketplace** in the desktop app to search shared benchmarks, read their 
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 
-**Development candidate 0.3.0.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). The project license is pending. The [bundled benchmark](examples/BBEH.md) has separate upstream terms. No public binary release has been issued.
+**Development candidate 0.3.0.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). No public binary release has been issued.
+
+## License
+
+Copyright 2026 Jose Lopez Garcia. Modelshot is licensed under the [Apache License 2.0](LICENSE), except for the following material:
+
+| Material | Copyright | License |
+| --- | --- | --- |
+| BIG-Bench Extra Hard questions in `examples/bbeh-30.modelshot-pack`, `catalog/listings/BBEH-Modelshot-30@1.json` and `catalog/index.json`, also included in both programs | 2025 Google LLC, and 2024 Yutaro Yamada for text of the spatial questions | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [MIT](examples/SpatialEvalLLM-MIT.txt). See [sources and terms](examples/BBEH.md) |
+| All other benchmarks in `catalog/listings`, their entries in `catalog/index.json` and the text of their questions in `catalog/authoring` | 2026 Jose Lopez Garcia, credited as Modelshot | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Inter typeface in `crates/modelshot-card/assets/fonts`, also included in both programs | 2016 The Inter Project Authors | SIL Open Font License 1.1, in `OFL.txt` beside the font |
+| Font metrics in `crates/modelshot-guide/src/pdf/metrics.rs`, also included in both programs | 1985 to 1997 Adobe Systems Incorporated | Terms in the file |
+| Texts in `scripts/notices` and `website/public/licenses.txt` | The projects that they name | The terms that they state |
+
+Every package lists the licenses of its dependencies in `THIRD_PARTY_NOTICES.txt`. The Apache License grants no right to the name Modelshot or its logo.

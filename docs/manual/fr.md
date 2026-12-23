@@ -2499,7 +2499,7 @@ Avant de le lancer avec un modèle réel :
 - Les questions sont publiques. Un modèle les a peut-être vues pendant son entraînement : un score élevé peut donc provenir de sa mémoire.
 - La sélection est petite et non officielle. Ne comparez pas son score à des résultats publiés, et ne l’interprétez pas comme une mesure des capacités générales.
 
-Les questions appartiennent à leurs auteurs et sont partagées sous la licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si vous modifiez ou transmettez une copie, conservez l’auteur, la licence et le texte sur la source. Ce texte demande de ne pas inclure les questions dans des données d’entraînement.
+Les questions appartiennent à leurs auteurs et sont partagées sous la licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si vous modifiez ou transmettez une copie, conservez l’auteur, la licence et le texte sur la source. Les questions spatiales contiennent du texte de [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM) (Copyright (c) 2024 Yutaro Yamada) sous licence MIT : conservez aussi cette mention. Le texte sur la source demande de ne pas inclure les questions dans des données d’entraînement.
 
 Dans le terminal, `modelshot benchmark show example` le décrit, et `modelshot snapshot --pack example` l’utilise.
 
@@ -3480,7 +3480,7 @@ Choisissez **Outils** en bas de la barre latérale.
 | **Reconstruire l’index** | Relit chaque instantané enregistré et crée une nouvelle liste. Voir [Reconstruire l’index](#rebuild-index). |
 | **Système**, **Clair**, **Sombre** | Choisissent les couleurs. Voir [Thème](#theme). |
 | **Raccourcis clavier** | Affiche la liste des touches. Voir [Raccourcis clavier](#keyboard-shortcuts). |
-| **À propos de Modelshot** | Affiche la version. **Licence de la police** ouvre la licence de la police de caractères utilisée à l’écran. |
+| **À propos de Modelshot** | Affiche la version, le copyright et la licence de Modelshot. **Licence de la police** ouvre la licence de la police de caractères utilisée à l’écran. |
 
 **Lancer l’exemple hors ligne** ne demande ni compte, ni clé API, ni connexion au réseau. Ses deux instantanés ont 12 questions chacun. Le premier ne contient que des réponses correctes, le second en contient quelques-unes de fausses, ce qui montre à quoi ressemble une perte. Les questions sont les mêmes à chaque fois.
 
@@ -3786,7 +3786,7 @@ modelshot history
 | `key`, `models`, `saved` | [Commandes de clés et de modèles](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Commandes de plan d’étude](#study-design-commands) |
 
-`modelshot help` et `modelshot --help` énumèrent toutes les commandes par groupes, ainsi que les variables et les codes de sortie ci-dessous. `modelshot snapshot --help` explique les options d’une commande, et `modelshot --version` affiche la version.
+`modelshot help` et `modelshot --help` énumèrent toutes les commandes par groupes, ainsi que les variables et les codes de sortie ci-dessous. `modelshot snapshot --help` explique les options d’une commande, et `modelshot --version` affiche la version et la licence.
 
 Les mots en majuscules représentent des valeurs à remplacer. Écrivez les décimaux sous la forme `0.7` ou `0,7`, et les entiers sous la forme `1000` ou `1,000`. Un `\` à la fin d’une ligne signifie que la commande continue sur la ligne suivante. Dans PowerShell, omettez-le et écrivez toute la commande sur une seule ligne.
 

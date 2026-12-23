@@ -3,6 +3,20 @@
 //! come from the metrics that Adobe published for the standard fonts, in
 //! thousandths of the type size. They cover the letters of the languages of
 //! western Europe, so a translation of the manual can be printed as well.
+//!
+//! Only the widths of Helvetica and Helvetica-Bold were taken, and arranged as
+//! Rust arrays. The terms of the files that they come from:
+//!
+//! Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated. All
+//! Rights Reserved.
+//!
+//! This file and the 14 PostScript(R) AFM files it accompanies may be used,
+//! copied, and distributed for any purpose and without charge, with or without
+//! modification, provided that all copyright notices are retained; that the AFM
+//! files are not distributed without this file; that all modifications to this
+//! file or any of the AFM files are prominently noted in the modified file(s);
+//! and that this paragraph is not modified. Adobe Systems has no responsibility
+//! or obligation to support the use of the AFM files.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Font {

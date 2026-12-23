@@ -97,8 +97,8 @@
       "filesText": "Snapshots and benchmarks are ordinary files on your computer. Copy, move or delete them at any time.",
       "account": "No telemetry",
       "accountText": "Modelshot collects no usage data and requires no account. Your questions are sent only to the provider you select.",
-      "code": "Public source code",
-      "codeText": "The source code and the grading rules are available on GitHub.",
+      "code": "Open source",
+      "codeText": "The source code and the grading rules are on GitHub, under the Apache License 2.0.",
       "link": "Stored data and network access"
     },
     "end": {
@@ -364,6 +364,7 @@
     "first": "Quickstart",
     "problems": "Troubleshooting",
     "releases": "Releases",
+    "licenses": "Licenses",
     "issues": "Report an issue",
     "security": "Security",
     "contact": "Contact",
