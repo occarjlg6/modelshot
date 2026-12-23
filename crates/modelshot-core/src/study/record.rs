@@ -69,8 +69,35 @@ pub fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
+/// Whether Windows takes this as the name of a file and shows the file under
+/// it. It refuses some signs, reads a colon as the start of a hidden part of
+/// the file, drops a period or a space at the end, and keeps a few names for
+/// devices.
+fn fits_windows(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default().trim_end();
+    let device = match stem.to_ascii_uppercase().as_str() {
+        "CON" | "PRN" | "AUX" | "NUL" => true,
+        port => ["COM", "LPT"].iter().any(|kind| {
+            let number = port.strip_prefix(kind).unwrap_or_default();
+            matches!(number.as_bytes(), [b'1'..=b'9'])
+        }),
+    };
+    let refused = |c: char| c < ' ' || ":?*<>|\"".contains(c);
+    !device && !name.contains(refused) && !name.ends_with(['.', ' '])
+}
+
+/// The name of a new file, checked before anything is written.
+pub fn fit_name(path: &Path) -> std::io::Result<()> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    if !cfg!(windows) || fits_windows(&name) {
+        return Ok(());
+    }
+    Err(std::io::ErrorKind::InvalidFilename.into())
+}
+
 /// Always create an exclusive, private file. Never replace historical artifacts.
 pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    fit_name(path)?;
     let mut options = File::options();
     options.create_new(true).write(true);
     #[cfg(unix)]
@@ -456,5 +483,53 @@ impl Record {
             .ok_or(Error::Task)?;
         obs.reviews.push(review);
         Self::seal(run)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_that_windows_changes_or_refuses_is_told_from_the_others() {
+        for name in [
+            "Report 12.30.html",
+            "¿Año.html",
+            "console.txt",
+            "COM10.txt",
+            "v1.0",
+            ".a",
+        ] {
+            assert!(fits_windows(name) == !name.contains('?'), "{name}");
+        }
+        for name in [
+            "Report 12:30.html",
+            "better?.html",
+            "a|b",
+            "a\"b",
+            "a<b",
+            "NUL",
+            "con.html",
+            "com1.modelshot",
+            "end.",
+            "end ",
+        ] {
+            assert!(!fits_windows(name), "{name}");
+        }
+    }
+
+    /// Windows would write the text into a part of the file that no program
+    /// shows, and say that all went well.
+    #[test]
+    fn a_colon_never_hides_a_report() {
+        let folder = std::env::temp_dir().join(format!("modelshot-colon-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("Report 12:30.html");
+        assert_eq!(write_new(&path, b"x").is_ok(), !cfg!(windows));
+        assert_eq!(
+            std::fs::read_dir(&folder).unwrap().count(),
+            usize::from(!cfg!(windows))
+        );
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

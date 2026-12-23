@@ -463,3 +463,25 @@ The repository was public without a license, so nobody had permission to use, ch
 4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
 
 Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as its section 6 says. This decision replaces the sentence of ADR 019 that a package implies no license grant.
+
+## ADR 065 — Keep an unsaved benchmark when macOS ends the application
+
+Closing the window asks before an unsaved benchmark is lost. That question cannot always be asked. On a Mac, Cmd+Q and **Quit** in the menu end the application at once, and so does signing out. The library that opens the window gives no chance to refuse. A person who had written questions for an hour lost them with one shortcut.
+
+So the application writes the benchmark to `unsaved-benchmark.json` in the data folder when it ends without an answer to the question. The file holds what was written, with the IDs, the questions that are not ticked and text that was pasted but not added. Questions that were taken out are not in it. The next start without a file opens it in the editor, says what happened and removes the file. A start with a file says that a benchmark waits. The benchmark still counts as unsaved. A file that cannot be read is renamed to `unreadable-benchmark.json` and never deleted, because a newer version may have written it. An entry that this version does not know counts as unreadable.
+
+Windows and Linux give a window no such moment when someone signs out or a program ends it, so there the benchmark is lost.
+
+An autosave while writing was considered. It would write to the data folder all the time, and it would need rules for two windows that edit at the same time. Written reviews and reports for the marketplace are not kept, because they are short and belong to an account or a snapshot that may be gone.
+
+## ADR 066 — Ask Ollama for the context that a question needs
+
+The built-in benchmarks have questions about long texts. Ollama gives a model a context of 4,096 tokens on most computers. With a real Ollama, both long questions of **Quick** failed with one model, and another model got only a part of a long text, without any sign of it. The score then said something about the setting of the server and nothing about the model.
+
+1. **A question is never shortened.** Each request says `truncate: false` and `shift: false`. A question that does not fit is refused and stays without a grade. Ollama 0.40.25 does so. A version that does not know these settings still shortens it.
+2. **Modelshot asks for enough context.** Ollama has no way to count tokens beforehand, so Modelshot estimates them on the safe side, adds the output cap, and sends `num_ctx` when the sum is above 2,048. The estimate is too low for some texts that are not made of words. Ollama refuses such a question before the model reads it, and Modelshot asks again with twice the context. An answer that Ollama cut off because the context was full is asked for again as well. The limit was the estimate of Modelshot, not the model, and with the same settings the same question would otherwise fail in every run.
+3. **The context changes as seldom as possible.** Every change loads the model again, which can take many seconds. So every question names the context that the model already has, also the short ones, and the value only grows during a run.
+4. **A long question costs no other.** More context takes more memory. A computer that has too little answers with a server error. A context that the server could not load is not kept, and such an error does not count toward the three failures that stop a run, once the model has answered another question.
+5. **The reason has a name.** A reply that says that the question is too long is recorded as `context_length_exceeded`, for every provider. Such a failure does not count toward the three either.
+
+The context of a compatible server is fixed when that server starts, so there Modelshot can only say what is wrong. The value is not recorded as a setting. It changes neither the questions nor the sampling settings, and a snapshot never said which context a server had chosen. A few models read a text differently once their context is longer than the one they were first made for, and there a longer context can change an answer. Snapshots of Ollama from earlier development builds may hold answers to shortened questions.

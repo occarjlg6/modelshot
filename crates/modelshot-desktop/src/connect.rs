@@ -38,6 +38,8 @@ pub(super) struct Connections {
     pub store: Option<Arc<dyn Store>>,
     /// The kept keys were asked for. Nothing asks when none is kept.
     opened: bool,
+    /// When the note of the kept keys was last read.
+    noted: Option<Instant>,
     /// Providers with a key in the environment, which cannot change while the
     /// application runs.
     pub environment: Vec<Provider>,
@@ -70,6 +72,8 @@ struct Connection {
     /// The button that asks for the list, to know whether it has the focus.
     button: Option<Id>,
     kept: Kept,
+    /// Of the key in the store, when it was last read or written there.
+    mark: Option<[u8; 32]>,
     work: Option<Work>,
     /// What the password store could not do.
     trouble: Option<Notice>,
@@ -92,6 +96,10 @@ enum Kept {
 struct Work {
     order: Order,
     done: mpsc::Receiver<Done>,
+    /// Of the key in the field at that moment.
+    mark: [u8; 32],
+    /// The store had a key of this provider before, as far as is written down.
+    noted: bool,
     /// The key was edited since.
     edited: bool,
     /// What the person asked for meanwhile. It follows as soon as this ends.
@@ -135,6 +143,8 @@ enum Done {
     Kept(std::result::Result<(), vault::Trouble>),
     Found(std::result::Result<Found, vault::Trouble>),
     Forgotten(std::result::Result<(), vault::Trouble>),
+    /// Another program saved another key since, and nobody asked to delete it.
+    Replaced,
 }
 
 #[derive(Default)]
@@ -218,6 +228,7 @@ impl Connections {
             home: home.clone(),
             store,
             opened: false,
+            noted: None,
             environment,
             unusable,
         }
@@ -316,6 +327,10 @@ impl Connections {
     #[cfg(test)]
     pub fn keep(&mut self, provider: Provider, state: tests::connect::State) {
         use tests::connect::State;
+        self.opened = true;
+        self.home
+            .note_key(provider, !matches!(state, State::Refused))
+            .unwrap();
         let connection = self.of(provider);
         let (sender, done) = mpsc::channel();
         match state {
@@ -325,6 +340,8 @@ impl Connections {
                 connection.work = Some(Work {
                     order: Order::Keep,
                     done,
+                    mark: Default::default(),
+                    noted: false,
                     edited: false,
                     next: None,
                 });
@@ -362,6 +379,7 @@ impl Connections {
                 }
             }
         }
+        self.follow_note();
         for (provider, connection) in &mut self.all {
             let List::Asking { answer, .. } = &connection.list else {
                 continue;
@@ -421,6 +439,24 @@ impl Connections {
         done.into_iter().map(|(provider, ..)| provider).collect()
     }
 
+    /// Another program can delete a saved key. The one in the field goes on
+    /// until the application closes, and nothing says that it is saved.
+    fn follow_note(&mut self) {
+        let saved = |c: &Connection| c.kept != Kept::Nothing && c.work.is_none();
+        let soon = |then: Instant| then.elapsed() < Duration::from_secs(1);
+        if !self.all.values().any(saved) || self.noted.is_some_and(soon) {
+            return;
+        }
+        self.noted = Some(Instant::now());
+        let noted = self.home.kept_keys();
+        for (provider, connection) in &mut self.all {
+            if saved(connection) && !noted.contains(provider) {
+                connection.kept = Kept::Nothing;
+                connection.trouble = None;
+            }
+        }
+    }
+
     /// Let a deletion that is under way end before the application does. That
     /// takes a moment, unless the system waits for a password.
     pub fn finish(&mut self) {
@@ -447,6 +483,9 @@ impl Connections {
         }
         connection.trouble = None;
         let key = Zeroizing::new(connection.key.trim().to_owned());
+        // A deletion is for the key that this window knows of.
+        let known = connection.mark;
+        let noted = self.home.kept_keys().contains(&provider);
         // Noted before it is kept, so that a key can never be left behind in
         // the store without Modelshot knowing.
         if order == Order::Keep && self.home.note_key(provider, true).is_err() {
@@ -457,6 +496,8 @@ impl Connections {
         self.of(provider).work = Some(Work {
             order,
             done,
+            mark: keys::mark(&key),
+            noted,
             edited: false,
             next: None,
         });
@@ -465,7 +506,13 @@ impl Connections {
             let result = match order {
                 Order::Keep => Done::Kept(store.keep(provider, &key)),
                 Order::Open { asked } => Done::Found(store.find(provider, asked)),
-                Order::Forget => Done::Forgotten(store.forget(provider)),
+                Order::Forget => match known.map(|_| store.find(provider, true)) {
+                    Some(Err(trouble)) => Done::Forgotten(Err(trouble)),
+                    Some(Ok(Found::Key { key, .. })) if known != Some(keys::mark(&key)) => {
+                        Done::Replaced
+                    }
+                    _ => Done::Forgotten(store.forget(provider)),
+                },
             };
             let _ = sender.send(result);
             ctx.request_repaint();
@@ -771,9 +818,21 @@ impl Connection {
     /// Take in what the password store did. Returns whether it gave a key.
     fn settle(&mut self, done: Done, work: &Work) -> bool {
         match done {
-            Done::Kept(Ok(())) if work.edited => self.kept = Kept::Earlier,
-            Done::Kept(Ok(())) => self.kept = Kept::This { readable: false },
+            Done::Kept(Ok(())) => {
+                self.mark = Some(work.mark);
+                self.kept = match work.edited {
+                    true => Kept::Earlier,
+                    false => Kept::This { readable: false },
+                };
+            }
+            Done::Replaced => {
+                // Asked once more, it is this one that has to go.
+                self.mark = None;
+                self.kept = Kept::Earlier;
+                self.trouble = Some(Notice::Replaced);
+            }
             Done::Found(Ok(Found::Key { key, readable })) => {
+                self.mark = Some(keys::mark(&key));
                 // Only the person can put it over what is in the field.
                 let asked = work.order == Order::Open { asked: true };
                 if work.edited || !asked && !self.key.is_empty() {
@@ -790,7 +849,13 @@ impl Connection {
             Done::Found(Ok(Found::Nothing)) | Done::Forgotten(Ok(())) => {
                 self.kept = Kept::Nothing;
             }
-            Done::Kept(Err(trouble)) => self.trouble = Some(keys::unkept(trouble)),
+            Done::Kept(Err(trouble)) => {
+                self.trouble = Some(keys::unkept(trouble));
+                // One that another program saved is still there.
+                if work.noted && self.kept == Kept::Nothing {
+                    self.kept = Kept::Earlier;
+                }
+            }
             Done::Found(Err(trouble)) => {
                 self.kept = Kept::Locked;
                 self.trouble = Some(keys::unread(trouble));
@@ -902,7 +967,11 @@ impl Connection {
                                 ui,
                                 if closed {
                                     t!("Your key is saved. The password store is locked.")
-                                } else if !typed {
+                                } else if self.trouble == Some(Notice::Replaced) && usable && offer
+                                {
+                                    // Not an earlier one: another program has just saved it.
+                                    t!("The newer key is not in use. Tick the box to replace it.")
+                                } else if !typed || self.trouble == Some(Notice::Replaced) {
                                     t!("Your saved key is not in use.")
                                 } else if usable && offer {
                                     t!("An earlier key is still saved. Tick the box to replace it.")

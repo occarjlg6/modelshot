@@ -21,7 +21,7 @@ Es schreibt folgende Dateien, alle in Ihrem Home-Verzeichnis:
 | `~/.local/bin/modelshot` und `modelshot-desktop` | Verknüpfungen zu beiden Programmen |
 | `~/.local/share/applications` | Menüeintrag |
 | `~/.local/share/icons` | Symbol |
-| Profil Ihrer Shell | Eine Zeile, die `~/.local/bin` zum `PATH` hinzufügt, sofern sie fehlt |
+| Profil Ihrer Shell | Eine Zeile, die `~/.local/bin` zum `PATH` hinzufügt, sofern sie fehlt. Bei Bash erhält auch ein Login-Profil, das `~/.bashrc` nicht lädt, die Zeile |
 
 Optionen stehen nach `sh -s --`:
 

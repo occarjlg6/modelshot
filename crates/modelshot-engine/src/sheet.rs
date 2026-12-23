@@ -8,14 +8,14 @@
 use crate::{
     Error,
     draft::{
-        CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Problem, Question, Unfit,
-        bbeh_matches, label,
+        CRITERIA, Content, Credits, Draft, Gap, Grading, Kept, Part, Pasted, Place, Problem,
+        Question, Unfit, bbeh_matches, label,
     },
     ensure_private,
     library::{self, KINDS, decode, kind},
     load_pack, read_file, read_input, require_new,
     rows::Rows,
-    storage::unwritable,
+    storage::{self, unwritable},
 };
 use modelshot_core::{
     bench::{Example, Manifest, Pack, Rubric, short},
@@ -26,7 +26,10 @@ use serde::{
     de::{Error as _, IgnoredAny, MapAccess, SeqAccess, Visitor},
 };
 use serde_json::{Map, Value};
-use std::{fmt, path::Path};
+use std::{
+    fmt,
+    path::{Path, PathBuf},
+};
 
 /// The same questions take more room here than in a finished file, which is
 /// held to its own limit when it is saved.
@@ -562,6 +565,65 @@ pub fn read(path: &Path) -> Result<Draft, Error> {
     sheet.draft().map_err(wrong)
 }
 
+/// How the files of `Home::leave_draft()` begin.
+const LEFT: &str = "unsaved-benchmark";
+
+impl storage::Home {
+    /// Keep a benchmark that is being written when the program has to end
+    /// without a question, as a Mac does with Cmd+Q and when someone signs out.
+    pub fn leave_draft(&self, draft: &Draft, pasted: Option<Pasted>) -> Result<(), Error> {
+        let kept = Kept::of(draft, pasted);
+        ensure_private(&kept)?;
+        // All windows end together when somebody signs out. Without the lock
+        // the draft is still worth writing.
+        let _hold = self.lock().ok();
+        let path = self.0.join(storage::free_name(&self.0, LEFT, "json"));
+        write_new(&path, &serde_json::to_vec(&kept)?).map_err(|e| unwritable(&path, e))
+    }
+
+    /// The file of the benchmark that was left first and still waits.
+    pub fn first_left(&self) -> Option<PathBuf> {
+        let names = std::fs::read_dir(&self.0).ok()?.flatten();
+        let left = |path: &PathBuf| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            name.starts_with(LEFT) && kind(path) == "json"
+        };
+        let since = |path: &PathBuf| path.metadata().and_then(|m| m.modified()).ok();
+        let left = names.map(|entry| entry.path()).filter(left);
+        left.min_by_key(|path| (since(path), path.clone()))
+    }
+
+    /// The benchmark that was left this way, which is back in a window from
+    /// now on. One that cannot be read is put aside, and the error names it.
+    pub fn left_draft(&self) -> Option<Result<(Draft, Option<Pasted>), Error>> {
+        self.first_left()?;
+        let _hold = self.lock().ok();
+        // Another window may have taken it up meanwhile.
+        let path = self.first_left()?;
+        let read = |path: &Path| -> Result<Kept, Error> {
+            let kept = serde_json::from_slice(&read_file(path, MOST)?)
+                .map_err(|e| Error::Input(path.into(), trouble(&e)))?;
+            ensure_private(&kept)?;
+            Ok(kept)
+        };
+        match read(&path) {
+            Ok(mut kept) => {
+                let _ = std::fs::remove_file(&path);
+                let pasted = kept.pasted.take();
+                Some(Ok((kept.draft(), pasted)))
+            }
+            Err(error) => {
+                let aside = storage::free_name(&self.0, "unreadable-benchmark", "json");
+                let aside = self.0.join(aside);
+                Some(Err(match std::fs::rename(&path, &aside) {
+                    Ok(()) => read(&aside).err().unwrap_or(error),
+                    Err(_) => error,
+                }))
+            }
+        }
+    }
+}
+
 /// What is wrong with the text of a sheet. It never repeats a value, which
 /// could be private.
 fn trouble(error: &serde_json::Error) -> String {
@@ -810,7 +872,6 @@ pub fn remarks(draft: &Draft) -> Vec<String> {
 mod tests {
     use super::*;
     use modelshot_core::bench::Family;
-    use std::path::PathBuf;
 
     /// A folder that goes away with the test.
     struct Folder(PathBuf);

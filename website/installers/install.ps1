@@ -18,33 +18,52 @@
 # Saved beside the program, so that Windows can remove it later. It has to
 # work alone.
 function Remove-Modelshot {
+    param([switch]$Quiet)
     $ErrorActionPreference = 'Stop'
-    $folder = Join-Path $env:LOCALAPPDATA 'Programs\Modelshot'
-    $running = Get-Process modelshot-desktop, modelshot -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase) }
-    if ($running) { throw 'Close Modelshot first, then try again.' }
+    $failed = $false
+    try {
+        $folder = Join-Path $env:LOCALAPPDATA 'Programs\Modelshot'
+        $running = Get-Process modelshot-desktop, modelshot -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase) }
+        if ($running) { throw 'Close Modelshot first, then try again.' }
+        # This script stays until the end, so that a removal that failed can be
+        # tried again.
+        if (Test-Path -LiteralPath $folder) {
+            Get-ChildItem -LiteralPath $folder -Force | Where-Object Name -ne 'uninstall.ps1' |
+                Remove-Item -Recurse -Force
+        }
 
-    $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Modelshot.lnk'
-    if (Test-Path -LiteralPath $menu) { Remove-Item -LiteralPath $menu }
-    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Modelshot'
-    if (Test-Path $key) { Remove-Item $key }
+        $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Modelshot.lnk'
+        if (Test-Path -LiteralPath $menu) { Remove-Item -LiteralPath $menu }
 
-    # Read and written without expanding variables such as %USERPROFILE%.
-    $environment = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
-    $path = [string]$environment.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-    $kept = @($path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $folder }) -join ';'
-    if ($kept -ne $path.TrimEnd(';')) { $environment.SetValue('Path', $kept, 'ExpandString') }
-    $environment.Close()
-    # Setting any variable this way tells open programs to read them again.
-    [Environment]::SetEnvironmentVariable('MODELSHOT_INSTALLER', $null, 'User')
+        # Read and written without expanding variables such as %USERPROFILE%.
+        $environment = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+        $path = [string]$environment.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+        $kept = @($path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $folder }) -join ';'
+        if ($kept -ne $path.TrimEnd(';')) { $environment.SetValue('Path', $kept, 'ExpandString') }
+        $environment.Close()
+        # Setting any variable this way tells open programs to read them again.
+        [Environment]::SetEnvironmentVariable('MODELSHOT_INSTALLER', $null, 'User')
 
-    if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
-    Write-Host 'Modelshot was removed.'
-    $data = Join-Path $env:LOCALAPPDATA 'Modelshot\data'
-    if (Test-Path -LiteralPath $data) {
-        Write-Host "Your snapshots and benchmarks are still in $data"
-        Write-Host 'Delete that folder yourself if you no longer want them.'
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Modelshot'
+        if (Test-Path $key) { Remove-Item $key }
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host 'Modelshot was removed.'
+        $data = Join-Path $env:LOCALAPPDATA 'Modelshot\data'
+        if (Test-Path -LiteralPath $data) {
+            Write-Host "Your snapshots and benchmarks are still in $data"
+            Write-Host 'Delete that folder yourself if you no longer want them.'
+        }
+    } catch {
+        Write-Host $_.Exception.Message
+        $failed = $true
     }
+    # Settings opens a window for this script, which closes when it ends.
+    if (-not $Quiet) {
+        Write-Host 'Press Enter to close this window'
+        [void](Read-Host)
+    }
+    if ($failed) { exit 1 }
 }
 
 function Install-Modelshot {
@@ -149,7 +168,7 @@ function Install-Modelshot {
     $command = "cmd.exe /c cd /d `"%SystemRoot%`" & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$remove`""
     foreach ($value in @{
         DisplayName = 'Modelshot'; DisplayVersion = $version; DisplayIcon = $window; Publisher = 'Modelshot'
-        InstallLocation = $folder; UninstallString = $command; URLInfoAbout = $site
+        InstallLocation = $folder; UninstallString = $command; QuietUninstallString = "$command -Quiet"; URLInfoAbout = $site
     }.GetEnumerator()) { Set-ItemProperty $key $value.Key $value.Value }
     foreach ($value in @{ EstimatedSize = $size; NoModify = 1; NoRepair = 1 }.GetEnumerator()) {
         Set-ItemProperty $key $value.Key $value.Value -Type DWord

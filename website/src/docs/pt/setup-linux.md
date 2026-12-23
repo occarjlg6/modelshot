@@ -21,7 +21,7 @@ Ele grava estes arquivos, todos na sua pasta pessoal:
 | `~/.local/bin/modelshot` e `modelshot-desktop` | Links para os dois programas |
 | `~/.local/share/applications` | Entrada do menu |
 | `~/.local/share/icons` | Ícone |
-| Perfil do seu shell | Uma linha que adiciona `~/.local/bin` ao `PATH`, só se estiver ausente |
+| Perfil do seu shell | Uma linha que adiciona `~/.local/bin` ao `PATH`, só se estiver ausente. Com o Bash, a linha também é adicionada a um perfil de login que não carrega `~/.bashrc` |
 
 As opções são passadas depois de `sh -s --`:
 

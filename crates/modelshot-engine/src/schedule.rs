@@ -15,6 +15,8 @@ pub const COMPLETE: &str = "Run limit reached.";
 const ASLEEP: Duration = Duration::from_secs(5);
 /// The network needs a moment after the computer woke up.
 const WAKING: Duration = Duration::from_secs(30);
+/// Both programs call `follow()` about once a second.
+const SILENT: Duration = Duration::from_secs(60);
 
 pub fn interval(text: &str) -> Result<Duration, Error> {
     let text = text.trim();
@@ -60,6 +62,8 @@ pub struct Schedule {
     seen: Option<(Instant, SystemTime)>,
     /// Nothing starts before this moment.
     waking: Option<Instant>,
+    /// When the last run ended.
+    ended: Option<Instant>,
 }
 
 impl Schedule {
@@ -95,6 +99,7 @@ impl Schedule {
             stop_reason: None,
             seen: None,
             waking: None,
+            ended: None,
         })
     }
 
@@ -102,7 +107,8 @@ impl Schedule {
     /// Linux and macOS sleep, but the calendar does not, and an interval of a
     /// day means a day. The time asleep brings the next run forward. One that
     /// was due in the meantime starts soon, and `finish()` skips the others.
-    /// Later runs keep their hour.
+    /// Later runs keep their hour. On Windows an `Instant` goes on while the
+    /// computer sleeps, so there only the long silence tells of it.
     pub fn follow(&mut self, now: Instant, calendar: SystemTime) {
         let Some((then, date)) = self.seen.replace((now, calendar)) else {
             return;
@@ -110,10 +116,14 @@ impl Schedule {
         let awake = now.saturating_duration_since(then);
         let passed = calendar.duration_since(date).unwrap_or_default();
         let asleep = passed.saturating_sub(awake);
+        // Nobody called for a long time, although no run was under way.
+        let silent = now.saturating_duration_since(self.ended.map_or(then, |t| t.max(then)));
+        if asleep >= ASLEEP || !self.running && silent >= SILENT {
+            self.waking = now.checked_add(WAKING);
+        }
         if asleep < ASLEEP {
             return;
         }
-        self.waking = now.checked_add(WAKING);
         self.next_due = self
             .next_due
             .map(|due| due.checked_sub(asleep).unwrap_or(due.min(now)));
@@ -153,6 +163,7 @@ impl Schedule {
             return;
         }
         self.running = false;
+        self.ended = Some(now);
         if let Some(balance) = self.remaining {
             if op.unreported != 0 || op.linked_billing || op.known_usd.is_none() {
                 self.stop_reason = Some(
@@ -268,6 +279,36 @@ mod tests {
         // 78 hours after the start the next whole day is 18 hours away.
         assert_eq!((s.count(), s.wait(now)), (1, Some(18 * hour - WAKING)));
     }
+    #[test]
+    fn a_clock_that_goes_on_during_sleep_waits_for_the_network_too() {
+        let (start, date) = (Instant::now(), SystemTime::now());
+        let model = Model::new(Provider::Mock, "perfect".into());
+        let (second, hour) = (Duration::from_secs(1), Duration::from_secs(3600));
+        let mut s = Schedule::new(start, hour, Some(9), &model, false).unwrap();
+        // On Windows both clocks count the time asleep.
+        let follow = |s: &mut Schedule, t: Duration| s.follow(start + t, date + t);
+        follow(&mut s, Duration::ZERO);
+        let mut busy = s.clone();
+        let woken = 2 * hour + second;
+        follow(&mut s, woken);
+        assert_eq!(s.wait(start + woken), Some(WAKING));
+        assert!(!s.start(start + woken));
+        follow(&mut s, woken + second);
+        assert!(s.start(start + woken + WAKING));
+        // The next one keeps its hour.
+        s.finish(start + woken + WAKING, &Operations::default());
+        assert_eq!(s.wait(start + 3 * hour), Some(Duration::ZERO));
+        // The terminal does not call during a run. That is no sleep.
+        for i in 1..=3600 {
+            follow(&mut busy, i * second);
+        }
+        assert!(busy.start(start + hour));
+        let ended = 2 * hour - second;
+        busy.finish(start + ended, &Operations::default());
+        follow(&mut busy, ended + second);
+        assert!(busy.start(start + 2 * hour));
+    }
+
     #[test]
     fn simulated_clock_stays_on_cadence_and_stops_on_failed_captures() {
         let now = Instant::now();

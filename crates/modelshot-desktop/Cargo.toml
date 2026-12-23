@@ -34,3 +34,6 @@ eframe = { version = "0.38", default-features = false, features = ["glow", "x11"
 [target.'cfg(target_os = "linux")'.dependencies]
 # Use the same safe, fallible loader as winit before its infallible startup path.
 xkbcommon-dl = { version = "0.4", features = ["x11"] }
+# GNOME on Wayland gives a window no title bar. Without this one it could not be
+# moved, resized or closed with the mouse.
+winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }

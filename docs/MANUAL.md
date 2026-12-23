@@ -135,7 +135,7 @@ To make everything larger or smaller, hold Ctrl and press `+` or `-`. See [Text 
 
 Messages have fixed places:
 
-- Problems and warnings stand above the page. Confirmations stand in the lower right corner. Both stay until you choose the cross, **Dismiss**, or do something else.
+- Problems and warnings stand above the page. Confirmations stand in the lower right corner. Both stay until you choose the cross, **Dismiss**, or do something else. After you save a file, **Show in folder** in the confirmation opens the folder that holds it.
 - If your saved choices cannot be read at the start, a notice offers **Keep old file and reset defaults**. See [Damaged preferences](#damaged-preferences).
 
 A run that you start takes the place of the page. Until it ends, only **Manual** and the button that collapses the sidebar work in it, and most shortcuts wait too. See [Run progress](#run-progress). A scheduled run works in the background and leaves your page as it is.
@@ -218,6 +218,8 @@ The dialog **Close Modelshot?** lists everything that would end or be lost.
 
 - **Keep it open** returns to the page you were on, with everything as it was. Escape does the same.
 - **Close** discards what the dialog lists and closes the window. Closing the window a second time does the same, once the question has been there for two and a half seconds. A double click on the cross is not an answer, and neither is a key held down.
+
+On a Mac, **Quit** and Command with Q end Modelshot without this question, and so does signing out. An unsaved benchmark opens again the next time you start Modelshot without a file, and the answers that a run had received can be [recovered](#interrupted-damaged-and-duplicate-files). Everything else in the list is lost.
 
 **An active schedule.** A schedule runs only while Modelshot is open. The dialog says how much would end, for example **This ends the schedule. 7 runs are left.** The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
 
@@ -348,7 +350,7 @@ Any of these opens a file:
 
 - **Open snapshot…** under **Tools**, or Ctrl and O. On a Mac, press Command and O.
 - The folder icon on the [Snapshots page](#snapshots-page), or **Open a snapshot file…** on the welcome page.
-- Dropping the file on the window. If you drop several, only the first one opens.
+- Dropping the file on the window. If you drop several, only the first one opens. In a Wayland session on Linux, the window does not receive dropped files.
 - Starting the app with the path of the file, as in this line for a terminal.
 
 ```sh
@@ -567,7 +569,7 @@ The service or local program that runs the model. The provider determines where 
 **On this computer** holds four choices that need no API key:
 
 - **Simulation** produces scripted answers. No model is asked. See [Simulated responses](#simulated-responses).
-- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, and the quantization, if Ollama reports the same model file before and after an answer.
+- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, and the quantization, if Ollama reports the same model file before and after an answer. A long question and its answer need more context than Ollama usually gives a model. Modelshot then asks for a longer one, and the model takes more memory while it is loaded.
 - **Local server** is any other program on this computer that offers an address in the format of OpenAI, called an OpenAI-compatible endpoint. Modelshot never sends a key to it, so a server that demands one cannot be used.
 - **Manual import** is for answers that you collect yourself, for example from a chat window. See [Manual import](#manual-import).
 
@@ -682,6 +684,7 @@ What you may see below the box:
 - **Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring.** You probably use another store.
 - **Your password store no longer has a password, so this key is readable in its file. Clear the box to delete it.** The password was removed later. Also consider replacing the key at your provider.
 - **The saved copy could not be deleted.** The rest of the sentence says where to delete it by hand.
+- **Another program saved a newer key, so nothing was deleted.** A terminal or another window of Modelshot replaced the key. To delete the newer one, choose **Delete it**.
 
 The file `kept-keys.json` in your [data folder](#data-folder) lists the providers for which you ticked the box. It holds no key.
 
@@ -808,11 +811,11 @@ Sets the number of questions in the run. Larger benchmarks take longer, may cost
 
 | Choice | Questions | Input, about |
 | --- | --- | --- |
-| **Quick** | 6 Replay and 6 Fresh | 6,000 tokens |
-| **Standard** | 25 Replay and 25 Fresh | 39,000 tokens |
-| **Thorough** | 50 Replay and 50 Fresh | 98,000 tokens |
+| **Quick** | 6 Replay and 6 Fresh | 14,000 tokens |
+| **Standard** | 25 Replay and 25 Fresh | 95,000 tokens |
+| **Thorough** | 50 Replay and 50 Fresh | 240,000 tokens |
 
-Replay questions repeat in every recheck, and Fresh ones are different each time. The estimate assumes four characters per token. It is for mixed difficulty and one attempt, without the answers. [Extra tasks](#extra-tasks) add to the number on the tile.
+Replay questions repeat in every recheck, and Fresh ones are different each time. The estimate is for mixed difficulty and one attempt, without the answers. [Extra tasks](#extra-tasks) add to the number on the tile.
 
 Use **Quick** to check that a connection works, and a larger size to follow a model over time. With enough questions, a comparison also shows a range of uncertainty. With **Mixed** difficulty, **Standard** can give it for the Replay questions and **Thorough** also for the Fresh ones. **Quick** gives none. See [Interpreting score changes](#interpreting-score-changes).
 
@@ -885,9 +888,9 @@ In the terminal, add `--code`, `--writing` or `--repository` to `modelshot snaps
 Sets the difficulty of the questions in a built-in benchmark, from 1 to 3. Higher levels use longer lists, more rules and longer documents.
 
 - **Mixed** takes the three levels in turn. **Quick** then has two questions of each level among the repeated ones and two among the others. Keep it if you have no reason for another.
-- **1** is short. All questions of **Quick** together are about 1,400 tokens long.
-- **2** is in between, with about 5,900 tokens.
-- **3** contains long texts to search. All questions of **Quick** together are about 26,000 tokens long, and one alone can have 12,000. That takes more time, costs more with a paid provider, and has to fit into what your model can read at once.
+- **1** is short. All questions of **Quick** together are about 2,500 tokens long.
+- **2** is in between, with about 14,000 tokens.
+- **3** contains long texts to search. All questions of **Quick** together are about 64,000 tokens long, and one alone can have 32,000. That takes more time, costs more with a paid provider, and has to fit into what your model can read at once.
 
 Choose a fixed level if a model solves everything at **Mixed**, or almost nothing. A score that is always 100% or 0% cannot show a change.
 
@@ -980,7 +983,7 @@ The field **Server address on this computer** appears for **Ollama** and **Local
 - `http://127.0.0.1:11434` for Ollama
 - `http://127.0.0.1:8080` for Local server
 
-The number at the end is the port. The server usually prints it when it starts. If yours says 1234, type `http://127.0.0.1:1234`.
+The number at the end is the port. The server usually prints it when it starts. If yours says 1234, type `http://127.0.0.1:1234`. The server of llama.cpp uses 9931 since its version 0.7.0, LM Studio uses 1234 and vLLM uses 8000.
 
 Three forms are allowed. Replace `PORT` with a number from 1 to 65535:
 
@@ -1032,7 +1035,7 @@ Use 1 or 2 for a connection or provider that fails now and then. Keep 0 if you p
 
 Retries also count toward [Max requests](#max-requests).
 
-After three identical failures in a row, across all questions, the run stops, and the rest are listed as **Not sent**. Retries count too. An invalid, refused or cut off reply does not count. With 2 or 3 retries, one question that keeps failing in the same way ends the run.
+After three identical failures in a row, across all questions, the run stops, and the rest are listed as **Not sent**. Retries count too. An invalid, refused or cut off reply does not count. Once an answer has arrived, a question that is too long for the model or for the memory of your computer does not count either. With 2 or 3 retries, one question that keeps failing in the same way ends the run.
 
 A value in [Stop after reported USD](#stop-after-reported-usd) turns retries off.
 
@@ -1232,7 +1235,7 @@ Other requests hold no question:
 
 - **Load models** asks a provider or local server for its list of models. It sends your key to a cloud provider. See [Model list](#model-list).
 - For **OpenRouter**, Modelshot may ask a second time for the charge of a request.
-- For **Ollama**, it asks for the list of installed models before and after a question.
+- For **Ollama**, it asks for the list of installed models before and after a question. At the start of a run, and after a question or an answer that did not fit, it also asks which context the loaded model has.
 - The [Marketplace](#marketplace-page) loads its public list, and a benchmark when you read or download it there. No key goes with it.
 - With an [account in the marketplace](#marketplace-account), what you publish, rate, write or report goes there when you press the button that sends it. A published benchmark is public with all its questions and answers.
 
@@ -1330,7 +1333,7 @@ Below the model and its provider stand three amounts. This is what they say for 
 
 - **12 requests at most** is the number of questions times the attempts. Each retry you allow adds the same number again, so with 1 retry it is 24. [Max requests](#max-requests) can lower it.
 - **6,144 output tokens at most** is that number multiplied by the [output token cap](#output-token-cap). Most answers are much shorter.
-- **input tokens** is an estimate of what is sent, with your system prompt and all possible retries. It counts four bytes of text, about four English letters, as one token. The real number can differ, above all for code and for other languages. A request limit does not lower this number.
+- **input tokens** is an estimate of what is sent, with your system prompt and all possible retries. It counts one token for each digit or sign, one for each six letters of a word, and one for each two letters of a code. The real number is often a little lower. It differs most for code and for languages other than English. A request limit does not lower this number.
 
 A schedule shows the number of runs, the requests of all runs together, and the output tokens of one run. The estimated input of one run is under **Request details and questions**. A simulated schedule shows **0 requests**, because nothing is sent.
 
@@ -1346,7 +1349,7 @@ The rest of the page:
 The panel beside it depends on the provider:
 
 - **Authorize** is for cloud providers. It asks for your key and your consent. See [Authorize a run](#authorize-a-run).
-- **Ready** is for local servers and simulations. It says where the questions go. For a local server it also says **Exact spending unavailable.** Modelshot cannot see whether that server passes the questions on to a paid service.
+- **Ready** is for local servers and simulations. It says where the questions go. For a local server it also says **The local server reports no charge.** Modelshot cannot see whether that server passes the questions on to a paid service.
 - **Code execution** appears if the benchmark contains programs. See [Code execution](#code-execution).
 
 **Capture snapshot** starts the run, and **Start schedule** starts a schedule. If a red box explains a problem, the panel says **Fix the problem beside this panel to continue.** Correct the limit on this page, or choose **Back** and correct the form.
@@ -1461,7 +1464,7 @@ If you close the window, Modelshot asks first. **Close** then stops the run like
 
 A run also ends early by itself:
 
-- after three equal failures in a row, if they are **Timeout**, **Rate limited**, **Transport error** or **Provider error**. Each retry counts as well.
+- after three equal failures in a row, if they are **Timeout**, **Rate limited**, **Transport error** or **Provider error**. Each retry counts as well. Once an answer has arrived, a question that is too long does not count.
 - when the provider rejects the key, or a reply contains it
 - when the provider asks for a pause of more than 30 seconds, or longer than your timeout
 - at the limit from [Max requests](#max-requests) or [Stop after reported USD](#stop-after-reported-usd)
@@ -1678,7 +1681,7 @@ The first line of **Overview** is the finding, for example **3 of 12 answers fel
 
 Below stand the two scores, [Replay](#replay-score) and [Fresh](#fresh-score), then **This run** and the [answer map](#answer-map).
 
-**This run** names the **Benchmark**, the number of **Questions** and the **Spending**. Simulated runs say **None, simulated**. Only OpenRouter reports what a request cost. With any other provider you read **Exact spending unavailable**. For a cloud provider this does not mean that the run was free, so look at your account there.
+**This run** names the **Benchmark**, the number of **Questions** and the **Spending**. Simulated runs say **None, simulated**. Only OpenRouter reports what a request cost. With another cloud provider you read **Exact spending unavailable**. This does not mean that the run was free, so look at your account there. With a server on this computer you read **The local server reports no charge**.
 
 In a comparison, [Exact test](#interpreting-score-changes) stands in place of **This run**, and the page adds [Caveats](#caveats). **Recheck** and the bookmark then use the latest snapshot.
 
@@ -1988,7 +1991,7 @@ The outcome of each request and the reason why an answer may have no grade. Fail
 | **Transport error** | The request failed on the way. | Check the network or your local server. |
 | **Provider error** | The provider returned an error. | Read its code, such as `HTTP 500`, in **Response metadata**. |
 | **Refused** | The provider reported a refusal or a filter. | Read the text, if there is any. |
-| **Truncated** | Cut off at the output limit, or at the size the model can handle. | Raise [Output token cap](#output-token-cap). |
+| **Truncated** | Cut off at the output limit, or at the size the model can handle. | Raise [Output token cap](#output-token-cap). If fewer tokens than that came back, the model needs a longer context. |
 | **Over the limit** | Not sent. The run reached a limit you set. | Raise [Max requests](#max-requests) or the [USD limit](#stop-after-reported-usd). |
 | **Cancelled** | The run was stopped before this question. | Let the next run finish. |
 | **Interrupted** | The run ended before the answer was saved. | Run it again. |
@@ -2001,7 +2004,7 @@ A USD limit also stops the run after a request whose cost was not reported, or w
 
 The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
 
-The run stops after a rejected key, a discarded reply or three equal failures in a row. Only **Timeout**, **Rate limited**, **Transport error** and **Provider error** count as such failures. After **Invalid response**, **Truncated** or **Refused** it continues with the next question. It also stops when the provider asks for a wait of more than 30 seconds, or more than your timeout. The remaining questions become **Not sent**, also when the cause was a rate limit.
+The run stops after a rejected key, a discarded reply or three equal failures in a row. Only **Timeout**, **Rate limited**, **Transport error** and **Provider error** count as such failures. After **Invalid response**, **Truncated** or **Refused** it continues with the next question. Once an answer has arrived, it also continues after a question that does not fit in the context of the model, or for which the computer lacks the memory. It also stops when the provider asks for a wait of more than 30 seconds, or more than your timeout. The remaining questions become **Not sent**, also when the cause was a rate limit.
 
 > A request that failed may still have been billed. This applies to **Timeout** and **Interrupted** above all.
 
@@ -2087,7 +2090,7 @@ Metadata of the snapshot: model, date, number of requests and known cost.
 
 **Design** shows the number of questions. In **6 Replay (2/2/2)**, the three numbers are the questions at level 1, 2 and 3. **Fresh N/A · fixed collection** means that the benchmark has no Fresh questions.
 
-**Spending** says **Exact spending unavailable** if nothing was reported. Only OpenRouter reports what a request cost, for example **USD 0.0024 reported by OpenRouter for 2 responses**. The amount can be a partial sum. **total unavailable** means that some attempts had no reported charge, or that a linked account may bill separately. For a simulated run it says **None. Simulated answers are never billed.**
+**Spending** says **Exact spending unavailable** if a cloud provider reported nothing, and **The local server reports no charge** for a server on this computer. Only OpenRouter reports what a request cost, for example **USD 0.0024 reported by OpenRouter for 2 responses**. The amount can be a partial sum. **total unavailable** means that some attempts had no reported charge, or that a linked account may bill separately. For a simulated run it says **None. Simulated answers are never billed.**
 
 **Kind** is one of these:
 
@@ -2467,7 +2470,7 @@ In the terminal, `modelshot benchmark list` shows it and `modelshot benchmark ad
 
 Opens a benchmark file or a CSV file with questions. You see the contents before anything is saved, and no code is run.
 
-1. On the **Benchmarks** page choose **Import benchmark…**. You can also type `import` in [Search](#search) and press Enter. Or drop the file on the window and go on with step 3.
+1. On the **Benchmarks** page choose **Import benchmark…**. You can also type `import` in [Search](#search) and press Enter. Or drop the file on the window and go on with step 3, except in a Wayland session on Linux.
 2. The window **Import benchmark** opens in your downloads folder, or in your personal folder if there is none. After the first time it opens in the folder you used last, until you close Modelshot. Select the file and choose **Open**.
 3. Look at what opens, and decide there if you want to keep it.
 
@@ -2497,7 +2500,7 @@ BIG-Bench Extra Hard, or BBEH, is a public collection of difficult questions. Th
 
 Know this before you run it with a real model:
 
-- The questions are long. One run sends about 27,000 [tokens](#glossary) of text, before any answer. This is an estimate at four letters for each. A paid provider charges for them.
+- The questions are long. One run sends 32,000 to 36,000 [tokens](#glossary) of text, before any answer. The number depends on the model. A paid provider charges for them.
 - A model can need a long answer to solve one. An answer that is cut off gets no grade. If that happens, raise the [output token cap](#output-token-cap).
 - The questions do not ask for a line that says `The answer is:`, but the check looks for exactly these words, not in bold. Without them, only a reply whose first line is the answer and nothing else can be right. Put `End your reply with one line in this form: The answer is: X` in the [system prompt](#system-prompt), and keep it the same in every run.
 - The questions are public. A model may have seen them in training, so a high score can be memory.
@@ -2977,7 +2980,7 @@ A benchmark holds up to 50 questions. At 50 the buttons that add more disappear.
 
 How many do you need? Every question weighs the same, so with 2 questions one failure costs half of the score, and with 20 it costs 5 points of 100. When you [compare two snapshots](#interpreting-score-changes), fewer than 6 questions can never show that a change is unlikely to be chance. A range for the change needs at least 12. So plan 12 or more.
 
-> A draft is not saved until you save the benchmark. You can visit other pages and it stays, but it is lost when Modelshot closes. If you choose **Back** with unsaved changes, you read **Discard unsaved changes?** Choose **Keep editing** to go on, or **Discard draft** to give it up. If you close the window, Modelshot asks as well. See [Closing Modelshot](#closing-modelshot).
+> A draft is not saved until you save the benchmark. It stays while you visit other pages. If you choose **Back** with unsaved changes, you read **Discard unsaved changes?** Choose **Keep editing** to go on, or **Discard draft** to give it up. If you close the window, Modelshot asks as well. See [Closing Modelshot](#closing-modelshot).
 
 In the terminal, `modelshot benchmark edit NAME --out quiz.json` writes the questions into a sheet to change in your own editor, and `modelshot benchmark save quiz.json` saves it.
 
@@ -3546,6 +3549,7 @@ What else to know:
 
 - The keys 1, 2, 3, J and K do nothing while you type in a field. The up and down arrows still move the list of answers while you search in it.
 - The line between the list of answers and the answer is a control too. Move to it with Tab, then press left or right to change the width of the list. You can also drag it. A double click returns it to its first width.
+- On a Mac, Command and W closes the window, and Command and M minimizes it.
 - The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page. Ctrl and B wait in the same cases, except during a run.
 - A shortcut follows the character that a key types, whatever the keyboard layout. On a Spanish keyboard, Ctrl and `/` is Ctrl, Shift and 7. With another alphabet, such as Greek or Russian, the key at the same place as on a US keyboard counts.
 - The keys 1 to 4 and 0 count as digits even where they need Shift for it, as in France. Where one of them types `+`, `-` or `/`, as in Czechia, use the numeric keypad for that sign.
@@ -3606,12 +3610,13 @@ On Linux the variable `XDG_DATA_HOME` can move it. On Windows and macOS the fold
 | `interface.json` | The choices of the [Settings page](#settings-page) and the size of the window. |
 | `kept-keys.json` | The names of the providers whose key your system remembers. It never holds a key. |
 | `baseline.id` | Which snapshot is the pinned [baseline](#baseline). |
+| `unsaved-benchmark.json` | The benchmark that you were writing when Modelshot ended without a question. It opens the next time you start Modelshot without another file, and then this one goes away. |
 | `history.sqlite3` | The [index](#rebuild-index), a list that can be made again. |
 | `.lock` | An empty file. With it the app and the terminal take turns when both change something. |
 
 Folders and files appear when they are first needed, so yours may have fewer.
 
-Names that start with `preferences-before-reset`, `saved-before-reset`, `interface-damaged` or `history-damaged` are old files that could not be read. Modelshot keeps them instead of deleting them. The same is true of a file in `benchmarks` that ends in `.damaged`. You can delete them when you do not need what is inside.
+Names that start with `preferences-before-reset`, `saved-before-reset`, `interface-damaged`, `history-damaged` or `unreadable-benchmark` are old files that could not be read. Modelshot keeps them instead of deleting them. The same is true of a file in `benchmarks` that ends in `.damaged`. You can delete them when you do not need what is inside.
 
 On Linux and macOS, Modelshot creates its folders and files so that only your user account can read them. On Windows, the permissions of the parent folder apply.
 
@@ -3836,6 +3841,8 @@ Ctrl and C ends a run after the request in progress and saves the answers that a
 - **The snapshot is saved in** and a file. The run was over already.
 
 If you pass the output to another program, such as `head`, and that program closes, the run ends as after the first Ctrl and C. On Windows a run notices this only before its first request.
+
+On Windows, closing the window of the terminal ends a run at once. `modelshot recover` then saves the answers that had arrived.
 
 To let a long `watch` go on after you close the terminal, start it with `nohup` on Linux and macOS. On Linux, the command `kill` with the number of the process then stops it and saves. On macOS it ends at once, and `modelshot recover` saves the answers.
 
@@ -4527,7 +4534,7 @@ Start the app from a terminal and read the last line. It names what is missing.
 modelshot-desktop
 ```
 
-If the app came as a package, open the terminal in its folder. On Linux type `./modelshot-desktop`, on a Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. The line starts with `Modelshot desktop`. On Windows the app prints nothing, so run `.\modelshot.exe init` in PowerShell. It shows the messages about the data folder.
+If the app came as a package, open the terminal in its folder. On Linux type `./modelshot-desktop`, on a Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. The line starts with `Modelshot desktop`. On Windows, type `.\modelshot-desktop.exe 2>&1 | ForEach-Object { "$_" }` in PowerShell. Without the last part the app prints nothing there.
 
 | The line contains | What to do |
 | --- | --- |
@@ -4557,6 +4564,7 @@ If the window opens with a message, the app works:
 
 - **The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots.** The file was moved, deleted or edited. Pin another [baseline](#baseline).
 - **Could not read preferences.json. Started with offline defaults.** See [Damaged preferences](#damaged-preferences).
+- **Modelshot closed before you saved this benchmark. Here it is again.** The draft is open under **Benchmarks**. Save it or discard it. Text that you had pasted from a spreadsheet and not added yet comes back too. If it may hold an API key, Modelshot leaves it out and says so.
 - **Could not open**, then the name of a file that you opened together with the app. See [A file does not open](#a-file-does-not-open).
 
 ### A run does not start
@@ -4598,7 +4606,7 @@ If the list of models does not appear, you can still start the run. **Load model
 | Message | What to do |
 | --- | --- |
 | **No server responded at http://127.0.0.1:8080. Start it, or change the address in Advanced settings.** | The [server](#server-address) on this computer does not run, or uses another port. |
-| **Could not reach OpenAI. Check the internet connection and try again.** | Check your connection, and a firewall or proxy if you have one. |
+| **Could not reach OpenAI. Check the internet connection and try again.** | Check your connection, and a firewall or proxy if you have one. Modelshot uses the proxy named in `HTTPS_PROXY`, or else the one that was entered by hand in Windows or macOS. It does not read a setup script. With one, set the variable yourself, for example to `http://proxy.example:8080`. |
 | **OpenAI is limiting requests. Wait a moment and try again.** | Wait, or type the name. |
 | **OpenAI does not let this key list models. You can still type the exact ID.** | The key has limited rights. It may still work for a run. |
 | **Your local server asks for a key, and Modelshot sends none to local servers.** | Turn off the key in the settings of that server. |
@@ -4651,10 +4659,12 @@ If not one answer arrived in full, the message starts with **No answer could be 
 | **The provider’s rate limit rejected the request.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
 | **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 means that the model does not exist under this name, or that it does not take an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Correct the [identifier](#model-identifier), or leave the option empty. |
+| **The question and its answer do not fit in the context of the model.** | The context is what a model can take in at once. Choose a model with a longer one. Modelshot asks Ollama for enough context itself. Start any other server on this computer with a longer one. With **Mixed** difficulty, a question and its answer need up to 8,000 tokens in **Quick** and 35,000 in **Standard** and **Thorough**. At level 3 all sizes need 35,000. An output token cap above 512 adds to that. |
 | **The provider could not be reached.** | Check your internet connection. |
 | **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
 | **The answers were cut off at the output token cap.** | Raise the [output token cap](#output-token-cap). A model that thinks before it answers needs more room. |
+| **The answers were cut off because the context of the model was full.** | The question left too little room for the answer. Choose a model with a longer context, or start the local server with one. A higher output token cap does not help. |
 | **The provider reported a refusal instead of an answer.** | The model or a filter declined. Another model may answer. |
 | **The reply could not be read as an answer, or it was longer than 32 KiB.** | Check that you chose the right provider for this server. If the answer was too long, set a lower [output token cap](#output-token-cap). |
 | **The provider did not confirm that its answer was complete.** | Read the replies in **Answers**. The server ends them in an unusual way. |
@@ -4668,7 +4678,7 @@ The run stops early when more requests would only add cost. The remaining questi
 
 - after HTTP 401, 403 or 400 API_KEY_INVALID
 - after a reply that repeats your key
-- after the same failure three times in a row, if it is **Timeout**, **Rate limited**, **Transport error** or **Provider error**
+- after the same failure three times in a row, if it is **Timeout**, **Rate limited**, **Transport error** or **Provider error** (a question that is too long does not count once another was answered)
 - if the provider asks for a wait that is longer than 30 seconds or than your timeout
 
 What arrived before the failure stays in the snapshot. Solve the problem and take a new snapshot, or [recheck](#recheck) the same baseline again. [Retries](#retries) repeats a request after a short failure by itself, but each attempt can be charged.
@@ -4738,7 +4748,7 @@ Another kind of file is the answer sheet. It is the file that you fill in for a 
 
 If you cannot repair the sheet, prepare another one. The same [seed](#seed) and settings give the same questions, so you can copy your answers into it.
 
-When you save a file, **already exists. Choose a new filename to preserve the original** or **Report already exists. Choose a different filename.** means that the name is taken. Modelshot never replaces an existing file with a result. **Could not save report** is followed by the reason.
+When you save a file, **already exists. Choose a new filename to preserve the original** or **Report already exists. Choose a different filename.** means that the name is taken. Modelshot never replaces an existing file with a result. **Could not save report** is followed by the reason. On Windows, **Windows cannot give a file the name** means that the name contains a character such as `:` or `?`, or is a reserved one such as `CON`. Choose another name.
 
 ### Two snapshots cannot be compared
 

@@ -1,6 +1,7 @@
 //! What closing the window would end or lose, and the question about it.
 use super::*;
 use egui::{Key, ViewportCommand, ViewportEvent, ViewportId};
+use modelshot_engine::draft::Pasted;
 use std::sync::mpsc::Sender;
 
 /// Ask the window to close, and return what is asked of the window. Nothing
@@ -114,6 +115,177 @@ fn a_draft_is_never_lost_in_silence() {
     frame(&mut app, &ctx, vec![]);
     wait(&mut app);
     assert!(!stays(&mut app, &ctx));
+}
+
+/// A Mac ends the program without a word to the window, for example with Cmd+Q.
+#[test]
+fn a_draft_comes_back_after_an_end_without_a_question() {
+    let w = Workspace::new("quit-draft");
+    let ctx = test_context();
+    let left = || {
+        let names = fs::read_dir(&w.0).unwrap().flatten();
+        let names = names.map(|e| e.file_name().into_string().unwrap());
+        let names = names.filter(|n| n.ends_with("benchmark.json"));
+        names.collect::<Vec<_>>()
+    };
+    let mut app = w.app();
+    app.leave_draft();
+    write(&mut app, &ctx);
+    let draft = app.library.draft.as_mut().unwrap();
+    draft.content.questions[0].id = "trains".into();
+    draft.content.questions[1].selected = false;
+    draft.waits_again(Pasted {
+        text: "What is 2 + 2?\t4".into(),
+        csv: false,
+        finish: false,
+        name: "sums.tsv".into(),
+    });
+    let (content, waits) = (draft.content.clone(), draft.waits());
+    assert!(waits.is_some());
+    app.leave_draft();
+    assert_eq!(left(), ["unsaved-benchmark.json"]);
+    drop(app);
+
+    // Neither the check of the window nor a file to open uses it up.
+    assert!(
+        App::opened(Home(w.0.clone()))
+            .unwrap()
+            .library
+            .draft
+            .is_none()
+    );
+    let file = w.0.join("missing");
+    let other = App::from_home(Home(w.0.clone()), Some(file)).unwrap();
+    assert!(other.library.draft.is_none());
+    let (text, bad) = other.status.unwrap();
+    assert!(
+        bad && text.ends_with("start Modelshot without a file."),
+        "{text}"
+    );
+    assert_eq!(left().len(), 1);
+
+    // Everything is there, also after a second time.
+    let again = w.app();
+    again.leave_draft();
+    drop(again);
+    let mut app = w.app();
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Here it is again."), "{page}");
+    let draft = app.library.draft.as_ref().unwrap();
+    assert_eq!((&draft.content, draft.waits()), (&content, waits));
+    assert_eq!(left(), [""; 0]);
+    // It is still not saved, so an ordinary close asks.
+    assert!(stays(&mut app, &ctx));
+    app.leave_draft();
+    assert_eq!(left().len(), 1, "nobody has answered the question");
+    drop(app);
+
+    let mut app = w.app();
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    wait(&mut app);
+    assert!(!stays(&mut app, &ctx));
+    app.leave_draft();
+    assert_eq!(left(), [""; 0], "its author let it go");
+    drop(app);
+
+    // A file that cannot be read says so once.
+    fs::write(w.0.join("unsaved-benchmark.json"), "{").unwrap();
+    let app = w.app();
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && text.contains("unreadable-benchmark.json"), "{text}");
+    assert_eq!(left(), ["unreadable-benchmark.json"]);
+    assert!(w.app().status.is_none());
+}
+
+#[test]
+fn text_that_was_only_pasted_comes_back_too() {
+    let w = Workspace::new("quit-paste");
+    let ctx = test_context();
+    let mut app = w.app();
+    let (a, _) = modelshot_engine::example(4).unwrap();
+    let path = app.home.save(&a, None).unwrap();
+    app.home.pin(Some(a.id())).unwrap();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Edit an example");
+    let pasted = Pasted {
+        text: "Capital of Peru?,Lima".into(),
+        csv: true,
+        finish: true,
+        name: String::new(),
+    };
+    let draft = app.library.draft.as_mut().unwrap();
+    draft.waits_again(pasted.clone());
+    assert!(!draft.written());
+    app.leave_draft();
+    drop(app);
+    fs::remove_file(path).unwrap();
+
+    // The baseline is gone as well, and that is said only this once.
+    let mut app = w.app();
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && text.starts_with("The pinned snapshot is missing"));
+    assert!(text.ends_with("Here it is again."), "{text}");
+    let draft = app.library.draft.as_ref().unwrap();
+    assert_eq!(draft.waits(), Some(pasted));
+    assert!(!draft.written() && draft.changed());
+    assert!(visible(&mut app, &ctx).contains("Capital of Peru?"));
+}
+
+#[test]
+fn a_key_in_the_pasted_text_costs_no_question() {
+    let w = Workspace::new("quit-key");
+    let ctx = test_context();
+    let mut app = w.app();
+    write(&mut app, &ctx);
+    let key = "sk-ant-synthetic-000111222333";
+    app.connections.enter(Provider::Anthropic, key);
+    let draft = app.library.draft.as_mut().unwrap();
+    draft.waits_again(Pasted {
+        text: format!("What is 2 + 2?\t{key}"),
+        csv: false,
+        finish: true,
+        name: String::new(),
+    });
+    app.leave_draft();
+    drop(app);
+    let file = fs::read_to_string(w.0.join("unsaved-benchmark.json")).unwrap();
+    assert!(!file.contains("2 + 2") && !file.contains(key));
+    let app = w.app();
+    let draft = app.library.draft.as_ref().unwrap();
+    assert_eq!(draft.content.name, "Mine");
+    assert_eq!(draft.waits(), None);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(!bad && text.contains("not kept, because it may hold an API key"));
+}
+
+#[test]
+fn drafts_of_two_windows_come_back_in_their_order() {
+    let w = Workspace::new("quit-two");
+    let ctx = test_context();
+    let mut windows = [w.app(), w.app()];
+    for (app, name) in windows.iter_mut().zip(["First", "Second"]) {
+        write(app, &ctx);
+        app.library.draft.as_mut().unwrap().content.name = name.into();
+        app.leave_draft();
+        // Some file systems only tell the times of files apart after a while.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let more = "There is also an unsaved benchmark.";
+    for (name, another) in [("First", true), ("Second", false)] {
+        let app = w.app();
+        assert_eq!(app.library.draft.as_ref().unwrap().content.name, name);
+        let (text, _) = app.status.clone().unwrap();
+        assert_eq!(text.contains(more), another, "{text}");
+    }
+
+    // A newer version may have written what this one does not know.
+    windows[0].leave_draft();
+    let path = w.0.join("unsaved-benchmark.json");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text.replacen('{', "{\"later\":1,", 1)).unwrap();
+    assert!(w.app().library.draft.is_none());
+    assert!(w.0.join("unreadable-benchmark.json").exists());
 }
 
 #[test]

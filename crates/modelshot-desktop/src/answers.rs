@@ -20,7 +20,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     diff::{self, Line},
-    display::outcome,
+    display::{outcome, unfinished},
     names,
     storage::utc,
     view::{Filter, Note, Row, View},
@@ -873,7 +873,11 @@ impl<'a> Side<'a> {
                         help::sign(ui, Topic::Statuses);
                         whole_words(ui, &say(status.label()));
                     });
-                    callout(ui, Tone::Neutral, &say(outcome(status).1));
+                    callout(
+                        ui,
+                        Tone::Neutral,
+                        &say(unfinished(&self.observation.response)),
+                    );
                     help::explains(ui, ui.min_rect(), Topic::Statuses);
                 });
             }
@@ -911,7 +915,7 @@ impl<'a> Side<'a> {
                 }
                 // The text of an unfinished answer is shown but never graded.
                 Some(_) if response.raw.is_some() => {
-                    let reason = say(outcome(response.status).1);
+                    let reason = say(unfinished(response));
                     callout(
                         ui,
                         Tone::Warn,
