@@ -9,9 +9,10 @@ use modelshot_engine::interface::Sidebar;
 /// order of the rows below. They are the places that every keyboard has.
 const PLACES: &str = "1234567890-=QWERTYUIOP[]ASDFGHJKL;'\\ZXCVBNM,./`";
 
-/// What the same keys type elsewhere, without Shift and with it. Taken from
-/// the layouts of xkeyboard-config 2.41. Dead keys and everything outside of
-/// ASCII are `¤`, because no shortcut has them.
+/// What the same keys type elsewhere, without Shift and with it. Only
+/// the character of each key was read from the layouts of xkeyboard-config 2.41,
+/// and none of its files is here. Dead keys and everything outside of ASCII are
+/// `¤`, because no shortcut has them.
 const LAYOUTS: &[(&str, &str, &str)] = &[
     (
         "US",

@@ -96,4 +96,4 @@ Copyright 2026 Jose Lopez Garcia. Modelshot is licensed under the [Apache Licens
 | Font metrics in `crates/modelshot-guide/src/pdf/metrics.rs`, also included in both programs | 1985 to 1997 Adobe Systems Incorporated | Terms in the file |
 | Texts in `scripts/notices` and `website/public/licenses.txt` | The projects that they name | The terms that they state |
 
-Every package lists the licenses of its dependencies in `THIRD_PARTY_NOTICES.txt`. The Apache License grants no right to the name Modelshot or its logo.
+Every package lists the licenses of its dependencies in `THIRD_PARTY_NOTICES.txt`. As section 6 of the license says, it gives no permission to use the name Modelshot or its logo as trademarks.

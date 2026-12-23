@@ -2499,7 +2499,7 @@ Beachten Sie Folgendes, bevor Sie ihn mit einem echten Modell verwenden:
 - Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also auf Erinnerung beruhen.
 - Die Auswahl ist klein und inoffiziell. Vergleichen Sie ihren Score nicht mit veröffentlichten Ergebnissen, und verstehen Sie ihn nicht als Maß für allgemeine Fähigkeiten.
 
-Die Fragen gehören ihren Autoren und werden unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geteilt. Wenn Sie eine Kopie ändern oder weitergeben, behalten Sie den Autor, die Lizenz und den Text über die Quelle bei. Die räumlichen Fragen enthalten Text aus [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM) (Copyright (c) 2024 Yutaro Yamada) unter der MIT-Lizenz: Behalten Sie auch diesen Hinweis bei. Der Text über die Quelle bittet darum, die Fragen aus Trainingsdaten herauszuhalten.
+Die Fragen gehören ihren Autoren und werden unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geteilt. Wenn Sie eine Kopie ändern oder weitergeben, behalten Sie den Autor, die Lizenz und den Text über die Quelle bei. Die Fragen zum räumlichen Denken enthalten Text aus [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, unter der [MIT-Lizenz](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Der Benchmark enthält diese Lizenz nicht: Fügen Sie ihren Text einer Kopie bei, die Sie weitergeben. Der Text über die Quelle bittet darum, die Fragen aus Trainingsdaten herauszuhalten.
 
 Im Terminal beschreibt `modelshot benchmark show example` ihn, und `modelshot snapshot --pack example` verwendet ihn.
 

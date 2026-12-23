@@ -37,6 +37,7 @@ GUIDES = (
     "crates/modelshot-engine/examples/check_sandbox.rs",
     ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py", "scripts/ci.py",
     "scripts/notices/README.md", "scripts/notices/sources.json",
+    "scripts/notices/BUNDLED.txt", "scripts/notices/BUNDLED-linux.txt",
     "docs/images/comparison.png", "docs/images/desktop.png", "docs/images/editor.png",
     "docs/images/manual.png", "docs/images/new-benchmark.png", "docs/images/settings.png",
     "docs/images/tour.png", "docs/images/share.png", "docs/images/languages.png",

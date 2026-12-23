@@ -2499,7 +2499,7 @@ Know this before you run it with a real model:
 - The questions are public. A model may have seen them in training, so a high score can be memory.
 - The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
 
-The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. The spatial questions contain text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM) (Copyright (c) 2024 Yutaro Yamada) under the MIT License, so keep that notice as well. The text about the source asks to keep the questions out of training data.
+The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. The spatial reasoning questions contain text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, under the [MIT License](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). The benchmark does not include that license, so add its text to a copy that you pass on. The text about the source asks to keep the questions out of training data.
 
 In the terminal, `modelshot benchmark show example` describes it, and `modelshot snapshot --pack example` uses it.
 

@@ -4,7 +4,7 @@ Begin with [project status](docs/PROJECT_STATUS.md), [architecture](docs/ARCHITE
 
 ## License of contributions
 
-Modelshot is licensed under the [Apache License 2.0](LICENSE). Contributions are accepted under the same license, as its section 5 states. Questions and answers for [`catalog/`](catalog) are accepted under CC BY 4.0. You keep your copyright, and there is no contributor agreement. Submit only work that you wrote or may license this way, and name the source and license of third-party material.
+Modelshot is licensed under the [Apache License 2.0](LICENSE). Contributions are accepted under the same license, as its section 5 states. Questions and answers for `catalog/` are accepted under CC BY 4.0. You keep your copyright, and there is no contributor agreement. Submit only work that you wrote or may license this way, and name the source and license of third-party material.
 
 ## Report a problem
 

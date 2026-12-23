@@ -2499,7 +2499,7 @@ Antes de ejecutarlo con un modelo real, ten en cuenta:
 - Las preguntas son públicas. Un modelo puede haberlas visto durante su entrenamiento, así que una puntuación alta puede deberse a la memoria.
 - La selección es pequeña y no es oficial. No compares su puntuación con resultados publicados ni la interpretes como una medida de la capacidad general.
 
-Las preguntas pertenecen a sus autores y se comparten con la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si modificas una copia o se la pasas a alguien, conserva el autor, la licencia y el texto sobre la fuente. Las preguntas espaciales contienen texto de [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM) (Copyright (c) 2024 Yutaro Yamada) con licencia MIT: conserva también ese aviso. El texto sobre la fuente pide que las preguntas no se incluyan en datos de entrenamiento.
+Las preguntas pertenecen a sus autores y se comparten con la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si modificas una copia o se la pasas a alguien, conserva el autor, la licencia y el texto sobre la fuente. Las preguntas de razonamiento espacial contienen texto de [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, con la [licencia MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). El benchmark no incluye esa licencia: añade su texto a la copia que entregues. El texto sobre la fuente pide que las preguntas no se incluyan en datos de entrenamiento.
 
 En la terminal, `modelshot benchmark show example` lo describe, y `modelshot snapshot --pack example` lo usa.
 

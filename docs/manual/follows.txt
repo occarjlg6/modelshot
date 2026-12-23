@@ -91,7 +91,7 @@ benchmarks-page ab850c1829defed8
 built-in-benchmarks 7e4a8afa7f243072
 your-library f28963fad7ae9985
 import-a-benchmark 1c97314c04dae5b2
-public-example 96a6cd0c6f2a24aa
+public-example 84de88e703dd9902
 preview-a-benchmark fa68fd36ae61617c
 export-a-benchmark 964cb61dc3e6a893
 marketplace 648472a76a2f1800
