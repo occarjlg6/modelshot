@@ -3082,13 +3082,15 @@ Pour les unités et les options, votre question compte aussi :
 | Question | Bonne réponse | Réponse du modèle | Résultat |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Juste, la question nomme l’unité |
-| `How long does it take?` | `85` | `85 minutes` | Aucun point, la question ne nomme aucune unité |
+| `How long does it take?` | `85` | `85 minutes` | Juste, votre réponse n’a pas d’unité, donc le nombre décide |
+| `How long does it take?` | `85 minutes` | `85` | Aucun point, la question ne nomme aucune unité |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Aucun point, la question utilise des kilomètres |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Juste, c’est la même quantité |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Aucun point, la question demande des minutes |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Juste, c’est le texte de l’option B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Aucun point, A est une autre option |
 
-Nommez donc l’unité dans votre question, comme dans `How many minutes?` ou `Give the price in euros.` Écrivez les options sous forme de liste, chacune avec sa lettre ou son numéro, comme `A) Shark`.
+Nommez donc l’unité dans votre question, comme dans `How many minutes?` ou `Give the price in euros.` Si la question laisse l’unité ouverte, écrivez-la dans votre réponse, car sinon seul le nombre est vérifié. Écrivez les options sous forme de liste, chacune avec sa lettre ou son numéro, comme `A) Shark`.
 
 **Demander au modèle de terminer par « The answer is: … »** ajoute une ligne après votre question : `End your reply with one line in this form: The answer is: X`. Le modèle sait alors où placer sa réponse, et peut s’expliquer avant. Laissez la case cochée, sauf si votre question le demande déjà. La ligne fait partie de la question : elle est envoyée, enregistrée et affichée dans l’aperçu. Elle est en anglais, même quand votre question ne l’est pas. La case est cochée dans une nouvelle question, et aussi dans une question que vous faites passer d’une autre méthode à **Réponse courte**.
 

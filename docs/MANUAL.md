@@ -3082,13 +3082,15 @@ For units and options, your question counts too:
 | Question | Correct answer | Reply | Result |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Right, the question names the unit |
-| `How long does it take?` | `85` | `85 minutes` | No credit, the question names no unit |
+| `How long does it take?` | `85` | `85 minutes` | Right, your answer has no unit, so the number decides |
+| `How long does it take?` | `85 minutes` | `85` | No credit, the question names no unit |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | No credit, the question uses kilometres |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Right, it is the same amount |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | No credit, the question asks for minutes |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Right, it is the text of option B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | No credit, A is another option |
 
-So name the unit in your question, as in `How many minutes?` or `Give the price in euros.` Write options as a list, each with its letter or number, such as `A) Shark`.
+So name the unit in your question, as in `How many minutes?` or `Give the price in euros.` If the question leaves the unit open, write it in your answer, because otherwise only the number is checked. Write options as a list, each with its letter or number, such as `A) Shark`.
 
 **Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 

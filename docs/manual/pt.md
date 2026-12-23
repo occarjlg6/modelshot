@@ -3082,13 +3082,15 @@ Com unidades e opções, a sua pergunta também conta:
 | Pergunta | Resposta correta | Resposta do modelo | Resultado |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Certa, a pergunta indica a unidade |
-| `How long does it take?` | `85` | `85 minutes` | Nenhum ponto, a pergunta não indica nenhuma unidade |
+| `How long does it take?` | `85` | `85 minutes` | Certa, a sua resposta não tem unidade, então o número decide |
+| `How long does it take?` | `85 minutes` | `85` | Nenhum ponto, a pergunta não indica nenhuma unidade |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Nenhum ponto, a pergunta usa quilômetros |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Certa, é a mesma quantidade |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Nenhum ponto, a pergunta pede minutos |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Certa, é o texto da opção B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Nenhum ponto, A é outra opção |
 
-Por isso, indique a unidade na sua pergunta, como em `How many minutes?` ou `Give the price in euros.` Escreva as opções como uma lista, cada uma com a letra ou o número, como `A) Shark`.
+Por isso, indique a unidade na sua pergunta, como em `How many minutes?` ou `Give the price in euros.` Se a pergunta deixar a unidade em aberto, escreva-a na sua resposta, porque senão só o número é verificado. Escreva as opções como uma lista, cada uma com a letra ou o número, como `A) Shark`.
 
 **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha depois da sua pergunta: `End your reply with one line in this form: The answer is: X`. O modelo sabe então onde colocar a solução e pode se explicar antes. Deixe a caixa marcada, a não ser que sua pergunta já peça isso. A linha faz parte da pergunta, por isso é enviada, salva e mostrada na prévia. Ela está em inglês, mesmo que sua pergunta esteja em outro idioma. A caixa vem marcada em uma nova pergunta e também em uma que você muda de outro método para **Resposta curta**.
 

@@ -3082,13 +3082,15 @@ Con las unidades y las opciones también cuenta tu pregunta:
 | Pregunta | Respuesta correcta | Respuesta del modelo | Resultado |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Correcta, la pregunta nombra la unidad |
-| `How long does it take?` | `85` | `85 minutes` | Sin puntos, la pregunta no nombra ninguna unidad |
+| `How long does it take?` | `85` | `85 minutes` | Correcta, tu respuesta no lleva unidad y decide el número |
+| `How long does it take?` | `85 minutes` | `85` | Sin puntos, la pregunta no nombra ninguna unidad |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Sin puntos, la pregunta usa kilómetros |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Correcta, es la misma cantidad |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Sin puntos, la pregunta pide minutos |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Correcta, es el texto de la opción B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Sin puntos, A es otra opción |
 
-Por eso, nombra la unidad en tu pregunta, como en `How many minutes?` o `Give the price in euros.` Escribe las opciones como una lista, cada una con su letra o su número, como `A) Shark`.
+Por eso, nombra la unidad en tu pregunta, como en `How many minutes?` o `Give the price in euros.` Si la pregunta deja abierta la unidad, escríbela en tu respuesta, porque si no solo se comprueba el número. Escribe las opciones como una lista, cada una con su letra o su número, como `A) Shark`.
 
 **Pedir al modelo que termine con «The answer is: …»** añade una línea después de tu pregunta: `End your reply with one line in this form: The answer is: X`. Así, el modelo sabe dónde poner su respuesta y puede explicarse antes. Deja la casilla marcada a menos que tu pregunta ya lo pida. La línea forma parte de la pregunta, así que se envía, se guarda y aparece en la vista previa. Está en inglés, aunque tu pregunta no lo esté. La casilla está marcada en una pregunta nueva, y también en una que cambias de otro método a **Respuesta corta**.
 

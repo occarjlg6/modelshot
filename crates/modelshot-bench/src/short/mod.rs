@@ -2,9 +2,10 @@
 //!
 //! A model gives the same answer as `42`, `**Answer:** 42`, `$\boxed{42}$` or
 //! at the end of a page. This rule finds the final answer of a reply and
-//! compares it with the reference, without what surrounds the two. A unit or
-//! another word is a part of the answer and makes it a different one, unless
-//! the question says it already, as in "How many minutes does it take?". In a
+//! compares it with the reference, without what surrounds the two. A unit of
+//! the reference or another word is a part of the answer and makes it a
+//! different one, unless the question says it already, as in "How many minutes
+//! does it take?". A reference without a unit leaves it to the reply. In a
 //! question with options, one counts by its label and by its text.
 //!
 //! A snapshot is graded again whenever it is opened. What this version reads

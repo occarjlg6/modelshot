@@ -1404,12 +1404,17 @@ mod tests {
     fn a_tried_answer_is_told_when_the_question_names_no_unit() {
         let mut draft = written(Draft::new(Grading::Final));
         let question = &mut draft.content.questions[0];
-        question.trial = "The answer is: 85 minutes".into();
-        question.versions[0].reference = "85".into();
+        question.trial = "The answer is: 85".into();
+        question.versions[0].reference = "85 minutes".into();
         question.versions[0].prompt = "How long is the film?".into();
         let lost = question.try_out().unwrap().unwrap_err();
         assert_eq!(lost.lost, [Lost::Unit]);
         question.versions[0].prompt = "How many minutes long is the film?".into();
+        assert_eq!(question.try_out(), Some(Ok(())));
+        // Without a unit in the reference the number decides.
+        question.trial = "The answer is: 85 minutes".into();
+        question.versions[0].reference = "85".into();
+        question.versions[0].prompt = "How long is the film?".into();
         assert_eq!(question.try_out(), Some(Ok(())));
     }
 

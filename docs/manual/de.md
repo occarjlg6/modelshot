@@ -3082,13 +3082,15 @@ Bei Einheiten und Optionen zählt auch Ihre Frage:
 | Frage | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Richtig, die Einheit steht in der Frage |
-| `How long does it take?` | `85` | `85 minutes` | Kein Punkt, in der Frage steht keine Einheit |
+| `How long does it take?` | `85` | `85 minutes` | Richtig, Ihre Antwort hat keine Einheit, also entscheidet die Zahl |
+| `How long does it take?` | `85 minutes` | `85` | Kein Punkt, in der Frage steht keine Einheit |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Kein Punkt, die Frage rechnet in Kilometern |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Richtig, es ist dieselbe Menge |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Kein Punkt, die Frage verlangt Minuten |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Richtig, das ist der Text von Option B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Kein Punkt, A ist eine andere Option |
 
-Nennen Sie deshalb die Einheit in Ihrer Frage, wie in `How many minutes?` oder `Give the price in euros.` Schreiben Sie Optionen als Liste, jede mit ihrem Buchstaben oder ihrer Zahl, zum Beispiel `A) Shark`.
+Nennen Sie deshalb die Einheit in Ihrer Frage, wie in `How many minutes?` oder `Give the price in euros.` Lässt die Frage die Einheit offen, schreiben Sie sie in Ihre Antwort, denn sonst wird nur die Zahl geprüft. Schreiben Sie Optionen als Liste, jede mit ihrem Buchstaben oder ihrer Zahl, zum Beispiel `A) Shark`.
 
 **Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
 

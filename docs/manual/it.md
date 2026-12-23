@@ -3082,13 +3082,15 @@ Con le unità e le opzioni conta anche la domanda:
 | Domanda | Risposta corretta | Risposta del modello | Risultato |
 | --- | --- | --- | --- |
 | `How many minutes does it take?` | `85` | `85 minutes` | Giusta, la domanda indica l’unità |
-| `How long does it take?` | `85` | `85 minutes` | Nessun punto, la domanda non indica nessuna unità |
+| `How long does it take?` | `85` | `85 minutes` | Giusta, la tua risposta non ha unità, quindi decide il numero |
+| `How long does it take?` | `85 minutes` | `85` | Nessun punto, la domanda non indica nessuna unità |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Nessun punto, la domanda usa i chilometri |
 | `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Giusta, è la stessa quantità |
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Nessun punto, la domanda chiede i minuti |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Giusta, è il testo dell’opzione B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Nessun punto, A è un’altra opzione |
 
-Per questo, indica l’unità nella domanda, come in `How many minutes?` o `Give the price in euros.` Scrivi le opzioni come elenco, ciascuna con la sua lettera o il suo numero, come `A) Shark`.
+Per questo, indica l’unità nella domanda, come in `How many minutes?` o `Give the price in euros.` Se la domanda lascia aperta l’unità, scrivila nella tua risposta, perché altrimenti si controlla solo il numero. Scrivi le opzioni come elenco, ciascuna con la sua lettera o il suo numero, come `A) Shark`.
 
 **Chiedi al modello di finire con “The answer is: …”** aggiunge una riga dopo la domanda: `End your reply with one line in this form: The answer is: X`. Il modello sa allora dove mettere la soluzione, e può spiegarla prima. Lascia la spunta, a meno che la domanda non lo chieda già. La riga fa parte della domanda, quindi viene inviata, salvata e mostrata nell’anteprima. È in inglese, anche quando la domanda non lo è. La casella è spuntata in una nuova domanda, e anche quando passi da un altro metodo a **Risposta breve**.
 
