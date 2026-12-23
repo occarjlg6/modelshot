@@ -2,11 +2,20 @@
 //! address on this computer where nobody listens. Nothing is sent out.
 use super::*;
 use modelshot_core::listing::{self, Community, Entry as Item, Order};
-use modelshot_engine::catalog::{Recent, Source};
+use modelshot_engine::catalog::{Catalog, Recent, Source};
 
 /// The catalog of this repository, which is also what the project publishes.
 pub fn shelf() -> Source {
     Source::parse(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog")).unwrap()
+}
+
+/// The same catalog with only the last version of each benchmark, by name.
+fn newest(app: &App) -> Catalog {
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    let mut entries: Vec<_> = catalog.latest().into_iter().cloned().collect();
+    entries.sort_by_key(Item::series);
+    catalog.entries = entries;
+    catalog
 }
 
 /// Draw frames until no worker is left.
@@ -115,7 +124,7 @@ pub fn crowded(app: &mut App) {
 /// The list on its first day, or three months later with other publishers, all
 /// kinds of histories and every number of ratings.
 pub fn counted(app: &mut App, later: bool) {
-    let mut catalog = shelf().cached(&app.home).unwrap();
+    let mut catalog = newest(app);
     catalog.accounts = true;
     let until = if later { "2027-03-22" } else { "2026-12-22" };
     for (i, entry) in catalog.entries.iter_mut().enumerate() {
@@ -445,8 +454,10 @@ fn every_download_that_fails_after_its_page_was_left_is_named() {
     assert!(text.contains(titles[0]), "{text}");
     assert_eq!(text.matches("Could not read").count(), 1, "{text}");
     // One that arrives in the end does not hide them.
-    let file = include_str!("../../../../catalog/listings/read-python@1.json");
-    deliver(&last, file);
+    let version = &newest(&app).versions("read-python")[0].to_owned();
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/listings");
+    let file = std::fs::read_to_string(format!("{folder}/read-python@{version}.json"));
+    deliver(&last, &file.unwrap());
     let text = until(&mut app, "Reading Python code is in your library.");
     assert!(titles[..2].iter().all(|t| text.contains(t)), "{text}");
     assert_eq!(app.home.library().unwrap().len(), 1);
@@ -518,6 +529,12 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
     let shared = app.home.library().unwrap();
     let shared = shared.iter().find(|p| p.to_string_lossy().contains("sql"));
     let mut pack = modelshot_engine::load_pack(shared.unwrap()).unwrap();
+    let sql = format!("v{} · 18 questions", pack.version);
+    let catalog = newest(&app);
+    let python = format!(
+        "read-python\nv{} · 19 questions\n",
+        catalog.versions("read-python")[0]
+    );
     let mut keep = |app: &mut App, author: &str, terms: &str, reason: &str| {
         let manifest = pack.manifest.as_mut().unwrap();
         (manifest.author, manifest.license) = (author.into(), terms.into());
@@ -531,13 +548,12 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
             pack.fingerprint().unwrap()[..6].to_owned(),
         )
     };
-    let sql = "v1 · 18 questions";
     let (list, _) = keep(&mut app, "Local author", "Private", "One.");
     for wanted in [
         format!("Local author · {sql}\n"),
         format!("Modelshot · {sql}\n"),
         // Nothing else has this name.
-        "read-python\nv1 · 19 questions\n".into(),
+        python,
     ] {
         assert!(list.contains(&wanted), "{wanted}: {list}");
     }
@@ -738,7 +754,7 @@ fn a_number_beyond_the_scale_is_always_said() {
     let ctx = test_context();
     visit(&mut app, &ctx);
     counted(&mut app, true);
-    let mut catalog = shelf().cached(&app.home).unwrap();
+    let mut catalog = newest(&app);
     catalog.accounts = true;
     for (entry, known) in catalog.entries.iter_mut().zip(app.market.offered()) {
         entry.community = known.community;

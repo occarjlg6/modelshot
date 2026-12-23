@@ -73,6 +73,43 @@
       "version": "1"
     },
     {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 27883,
+      "digest": "2ff0890493083f471fad92a563f14faf4179aaa47639200e3b54d2f3fa6241e0",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "es",
+      "levels": [
+        4,
+        7,
+        5
+      ],
+      "license": "CC-BY-4.0",
+      "name": "comprension-lectora",
+      "questions": 16,
+      "sample": "Lee este aviso colgado en el portal de un edificio.\n\nAviso a los vecinos: del lunes 4 al viernes 8 se pintará la escalera del portal 2. Durante esos días se podrá entrar y salir con normalidad, pero os rogamos que no os apoyéis en las paredes ni dejéis bicicletas o carritos en los rellanos.\n\nEl ascensor funcionará como siempre, salvo el miércoles por la mañana: se pintarán las puertas de cada planta y estará parado hasta las 14:00. Quien tenga prevista una mudanza o la entrega de un mueble deberá avisar al portero, Anselmo, con al menos dos días de antelación, para que pueda proteger el suelo. Los paquetes pequeños no necesitan aviso.\n\nLos trasteros se pintarán más adelante y anunciaremos la fecha en este mismo tablón. Disculpad las molestias.\n\nSegún el aviso, ¿cuál de estas personas tiene que avisar al portero?\n\nA) Un vecino que espera un paquete pequeño ese martes.\nB) Un vecino que suele usar el ascensor los miércoles por la mañana.\nC) Una vecina a la que le traen un sofá ese jueves.\nD) Una vecina que guarda cajas en su trastero.\n\nPuedes razonar antes. Termina con una sola línea con la forma: The answer is: X\nX es solo la letra de la opción correcta (A, B, C o D). Escribe esa línea como texto sin formato, sin negritas ni otras marcas.",
+      "sha256": "493bfee3f81f31fda4142585f7f022e022747206842f943b38f37ceeeb972ffd",
+      "skills": [
+        "inferencia",
+        "referencia-pronombre",
+        "orden-de-sucesos",
+        "aplicar-reglas",
+        "no-se-puede-concluir",
+        "excepcion-a-regla"
+      ],
+      "summary": "Textos cortos en español con una pregunta de cuatro opciones. Mide si el modelo distingue lo que el texto dice, lo que da a entender y lo que no se puede saber.",
+      "tags": [
+        "lectura",
+        "comprension",
+        "espanol"
+      ],
+      "title": "Comprensión lectora con textos breves",
+      "version": "2"
+    },
+    {
       "added": "2026-12-22",
       "author": "Modelshot",
       "bytes": 17390,
@@ -115,6 +152,50 @@
       ],
       "title": "Dates and calendars",
       "version": "1"
+    },
+    {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 17405,
+      "digest": "9e32f0555e4f0845ef7b1a28a3e858c03025c7e6561610e84fee93bc1a87c4fc",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "en",
+      "levels": [
+        5,
+        10,
+        6
+      ],
+      "license": "CC-BY-4.0",
+      "name": "dates-and-calendars",
+      "questions": 21,
+      "sample": "Ngozi borrowed a library book on 18 January 2028 and returned it on 5 March 2028. How many days did she keep it? Do not count the day she borrowed it, but do count the day she returned it.\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is a whole number written with digits only, without units. Write that line as plain text, without bold or other markup.",
+      "sha256": "f47c383c3a0d972284781f7d96fa320aa92f0a10f77353d0ab4006257de4ec37",
+      "skills": [
+        "days-between",
+        "weekday-arithmetic",
+        "leap-years",
+        "time-zones",
+        "elapsed-time",
+        "weekday-of-date",
+        "adding-months",
+        "counting-back",
+        "iso-weeks",
+        "working-days",
+        "overlapping-bookings",
+        "recurring-events"
+      ],
+      "summary": "Tests whether a model can count days, find weekdays, add months, compare time zones and spot booking clashes, the small sums behind any schedule or deadline.",
+      "tags": [
+        "dates",
+        "calendar",
+        "time-zones",
+        "planning"
+      ],
+      "title": "Dates and calendars",
+      "version": "2"
     },
     {
       "added": "2026-12-22",
@@ -207,6 +288,48 @@
       "version": "1"
     },
     {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 18844,
+      "digest": "6a22851f050325408b8de95e8dc644c525921960302e04e965a3fd3206934581",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "es",
+      "levels": [
+        5,
+        10,
+        5
+      ],
+      "license": "CC-BY-4.0",
+      "name": "problemas-cotidianos",
+      "questions": 20,
+      "sample": "Un abrigo marcado a 120 € tiene un 25 % de descuento en las rebajas. Además, por tener la tarjeta de la tienda, en caja te aplican otro 10 % sobre el precio ya rebajado. ¿Cuánto pagas por el abrigo?\n\nPuedes razonar antes. Termina con una sola línea con la forma: The answer is: X\nX es un número en euros con dos decimales, sin el símbolo € ni separador de miles, y con punto como separador decimal. Escribe esa línea como texto sin formato, sin negritas ni otras marcas.",
+      "sha256": "d9bcded4520a513bdae644e124d8809993361ba0ec43af6c707171f1f2cff5ba",
+      "skills": [
+        "descuentos",
+        "proporciones",
+        "ahorro",
+        "horarios",
+        "cambio-de-moneda",
+        "repartir-gastos",
+        "tarifas-por-tramos",
+        "superficies",
+        "comparar-tarifas",
+        "conversion-de-unidades",
+        "porcentaje-inverso"
+      ],
+      "summary": "Cuentas del día a día: descuentos, facturas, recetas, viajes y ahorro. Mide si el modelo encadena varios pasos y llega al resultado exacto.",
+      "tags": [
+        "matematicas",
+        "vida-diaria",
+        "espanol"
+      ],
+      "title": "Problemas cotidianos con números",
+      "version": "2"
+    },
+    {
       "added": "2026-12-22",
       "author": "Modelshot",
       "bytes": 18475,
@@ -251,6 +374,52 @@
       ],
       "title": "Reading Python code",
       "version": "1"
+    },
+    {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 18478,
+      "digest": "c132422763a00e748351412aec935abf07eb3f91a7a25e4f4de42c557f688612",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "en",
+      "levels": [
+        4,
+        10,
+        5
+      ],
+      "license": "CC-BY-4.0",
+      "name": "read-python",
+      "questions": 19,
+      "sample": "What does this program print?\n\n```python\nword = \"lighthouse\"\nmiddle = word[2:7]\njumps = word[::-3]\nprint(middle + \"-\" + jumps)\n```\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is exactly the line that the program prints when it is run with Python 3, with no quotes, backticks or comments added around it. Write that line as plain text, without bold or other markup.",
+      "sha256": "c5469127a99121b5dd24a694e2e433801b98d742969e386f82af98dfd892e60d",
+      "skills": [
+        "slicing",
+        "dictionaries",
+        "comprehensions",
+        "string-methods",
+        "integer-division",
+        "mutable-defaults",
+        "closures",
+        "sets",
+        "sorting",
+        "class-attributes",
+        "recursion",
+        "aliasing",
+        "generators",
+        "exceptions",
+        "inheritance"
+      ],
+      "summary": "Shows a short Python program and asks what it prints. It tells you how well a model follows code step by step, which matters when it reviews or fixes yours.",
+      "tags": [
+        "python",
+        "code",
+        "tracing"
+      ],
+      "title": "Reading Python code",
+      "version": "2"
     },
     {
       "added": "2026-12-22",
@@ -302,6 +471,55 @@
       "version": "1"
     },
     {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 23050,
+      "digest": "79f095799b74a0b13eca04ea4922793d40b8a4a3a7dbcc347b51f7c3616ddfda",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "en",
+      "levels": [
+        4,
+        9,
+        5
+      ],
+      "license": "CC-BY-4.0",
+      "name": "read-sql",
+      "questions": 18,
+      "sample": "A library keeps its open loans in this table.\n\nTable loans\nid | book           | branch | days_late\n---+----------------+--------+----------\n1  | Tide Tables    | North  | 5\n2  | Clay and Glaze | South  | 9\n3  | The Paper Kite | North  | 3\n4  | Bread at Home  | North  | 0\n5  | Maps of Rivers | East   | 4\n6  | Knots          | North  | 2\n7  | Winter Gardens | South  | 3\n8  | Small Engines  | North  | 11\n\nQuery\nSELECT COUNT(*)\nFROM loans\nWHERE branch = 'North'\n  AND days_late >= 3;\n\nThe query is standard SQL as run by SQLite. Which single value does it return?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is a whole number written in digits. Write that line as plain text, without bold or other markup.",
+      "sha256": "e7a01e028eca8a752678731807b09ad8e1a2e54cc53ad543829bbbb45f18bb92",
+      "skills": [
+        "sql-filter",
+        "sql-order-limit",
+        "sql-distinct",
+        "sql-join",
+        "sql-left-join",
+        "sql-group-having",
+        "sql-null-aggregates",
+        "sql-null-comparison",
+        "sql-case",
+        "sql-correlated-subquery",
+        "sql-not-in-null",
+        "sql-union",
+        "sql-row-number",
+        "sql-lag",
+        "sql-join-fan-out",
+        "sql-rank-ties",
+        "sql-left-join-filter",
+        "sql-not-exists"
+      ],
+      "summary": "Shows a small table and a database query and asks what comes back. Useful if you rely on a model to explain or check SQL.",
+      "tags": [
+        "sql",
+        "databases",
+        "code"
+      ],
+      "title": "Reading SQL queries",
+      "version": "2"
+    },
+    {
       "added": "2026-12-22",
       "author": "Modelshot",
       "bytes": 20740,
@@ -345,6 +563,51 @@
       ],
       "title": "Seating and schedule puzzles",
       "version": "1"
+    },
+    {
+      "added": "2026-12-23",
+      "author": "Modelshot",
+      "bytes": 20756,
+      "digest": "e4981a61a248a47358c132997e69e87217792660ddddcfbeef8ba36d93ad5532",
+      "fixed": true,
+      "grading": [
+        "final-answer"
+      ],
+      "language": "en",
+      "levels": [
+        4,
+        9,
+        5
+      ],
+      "license": "CC-BY-4.0",
+      "name": "seating-and-schedules",
+      "questions": 18,
+      "sample": "Amara, Bilal, Chiyo, Dario and Edda fill a row of five cinema seats. The seats are numbered 1 to 5 from left to right.\n\nDario sits in seat 2. Amara sits immediately to the right of Chiyo. Edda sits somewhere to the right of Chiyo.\n\nWho sits in seat 4?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is one name from the puzzle. Write that line as plain text, without bold or other markup.",
+      "sha256": "62b9d0d16f66d06c4bef9ce03f2dfa4f08511b62c0c59ae027c69947646f4b7e",
+      "skills": [
+        "seating-row",
+        "arrival-order",
+        "weekday-schedule",
+        "floors",
+        "seating-round-table",
+        "arrival-times",
+        "matching",
+        "seating-grid",
+        "queue-position",
+        "room-numbers",
+        "shift-plan",
+        "seating-and-matching",
+        "booking-times",
+        "number-clues"
+      ],
+      "summary": "Short logic puzzles, mostly about who sits where, who comes when and who works which day. They test whether a model can keep several conditions in mind.",
+      "tags": [
+        "logic",
+        "puzzles",
+        "planning"
+      ],
+      "title": "Seating and schedule puzzles",
+      "version": "2"
     },
     {
       "added": "2026-12-22",

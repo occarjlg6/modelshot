@@ -1673,12 +1673,15 @@ const CREDITS: &str = "\nCredits in the file\nAuthor       Modelshot\nTerms     
 /// The one of its first question, with every question and nothing less.
 const ANSWER: &str = "\n  Correct answer\n    3\n";
 
-/// The public list as a marketplace with accounts gives it.
+/// The public list as a marketplace with accounts gives it, with the first
+/// version of each benchmark.
 fn list_with_accounts() -> serde_json::Value {
     let list = include_str!("../../../catalog/index.json");
     let mut list: serde_json::Value = serde_json::from_str(list).unwrap();
     list["accounts"] = true.into();
-    for entry in list["entries"].as_array_mut().unwrap() {
+    let entries = list["entries"].as_array_mut().unwrap();
+    entries.retain(|e| e["version"] == "1");
+    for entry in entries {
         let popular = entry["name"] == "read-sql";
         entry["community"] = serde_json::json!({
             "publisher": "someone", "downloads": if popular { 40 } else { 2 },
