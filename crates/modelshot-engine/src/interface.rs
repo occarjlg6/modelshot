@@ -31,6 +31,22 @@ pub enum Sidebar {
     Compact,
 }
 
+/// How large text and controls are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextSize {
+    /// Whatever suits the height of the display.
+    Automatic,
+    /// In percent, the same on every display.
+    #[serde(untagged)]
+    Percent(u16),
+}
+
+impl TextSize {
+    /// The size of somebody who chose none, in percent.
+    pub const USUAL: u16 = 110;
+}
+
 /// The page the application opens on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -58,9 +74,10 @@ pub struct Interface {
     /// English whatever it says.
     #[serde(deserialize_with = "or_default")]
     pub language: Option<String>,
-    /// The size of text and controls in percent. `None` suits the display.
+    /// `None` is the usual size, and stays `None` in the file. So whoever never
+    /// chose one follows a later version that has another usual size.
     #[serde(deserialize_with = "or_default")]
-    pub text_size: Option<u16>,
+    pub text_size: Option<TextSize>,
     #[serde(deserialize_with = "or_default")]
     pub theme: Theme,
     #[serde(deserialize_with = "or_default")]
@@ -130,8 +147,10 @@ impl Interface {
     }
 
     fn sane(mut self) -> Self {
-        let (least, most) = Self::TEXT_SIZES.into_inner();
-        self.text_size = self.text_size.map(|size| size.clamp(least, most));
+        if let Some(TextSize::Percent(size)) = &mut self.text_size {
+            let (least, most) = Self::TEXT_SIZES.into_inner();
+            *size = (*size).clamp(least, most);
+        }
         self
     }
 }
@@ -203,7 +222,7 @@ mod tests {
         assert_eq!(home.interface(), Interface::default());
         let chosen = Interface {
             language: Some("de".into()),
-            text_size: Some(150),
+            text_size: Some(TextSize::Percent(150)),
             theme: Theme::Dark,
             sidebar: Sidebar::Compact,
             start: Start::Benchmarks,
@@ -240,7 +259,7 @@ mod tests {
         let read = home.interface();
         assert_eq!(read.language, None);
         assert_eq!(read.theme, Theme::System);
-        assert_eq!(read.text_size, Some(200));
+        assert_eq!(read.text_size, Some(TextSize::Percent(200)));
         assert_eq!(read.sidebar, Sidebar::Compact);
 
         fs::write(home.interface_path(), "{broken by hand").unwrap();
@@ -267,6 +286,33 @@ mod tests {
     }
 
     #[test]
+    fn a_size_of_text_is_a_number_or_follows_the_display() {
+        let read = |file: &str| {
+            let interface: Interface = serde_json::from_str(file).unwrap();
+            interface.sane().text_size
+        };
+        // Nobody chose one, or a later version knows more than a number.
+        for file in ["{}", r#"{"text_size":null}"#, r#"{"text_size":"huge"}"#] {
+            assert_eq!(read(file), None, "{file}");
+        }
+        assert_eq!(read(r#"{"text_size":140}"#), Some(TextSize::Percent(140)));
+        assert_eq!(read(r#"{"text_size":10}"#), Some(TextSize::Percent(80)));
+        for (size, written) in [
+            (None, r#""text_size":null"#),
+            (Some(TextSize::Automatic), r#""text_size":"automatic""#),
+            (Some(TextSize::Percent(90)), r#""text_size":90"#),
+        ] {
+            let interface = Interface {
+                text_size: size,
+                ..Interface::default()
+            };
+            let file = serde_json::to_string(&interface).unwrap();
+            assert!(file.contains(written), "{file}");
+            assert_eq!(read(&file), size);
+        }
+    }
+
+    #[test]
     fn two_windows_keep_what_each_of_them_changed() {
         let root = std::env::temp_dir().join(format!(
             "modelshot-windows-{}-{}",
@@ -278,7 +324,7 @@ mod tests {
         let opened = home.interface();
         let mut first = opened.clone();
         let mut second = opened.clone();
-        second.text_size = Some(180);
+        second.text_size = Some(TextSize::Percent(180));
         second.theme = Theme::Dark;
         home.save_interface(&second, &opened).unwrap();
         // The other window knows nothing of it and only changed its size.
@@ -289,7 +335,7 @@ mod tests {
         });
         home.save_interface(&first, &opened).unwrap();
         let read = home.interface();
-        assert_eq!(read.text_size, Some(180));
+        assert_eq!(read.text_size, Some(TextSize::Percent(180)));
         assert_eq!(read.theme, Theme::Dark);
         assert_eq!(read.window, first.window);
         // The last word on the same choice counts.
@@ -297,7 +343,7 @@ mod tests {
         first.theme = Theme::Light;
         home.save_interface(&first, &before).unwrap();
         assert_eq!(home.interface().theme, Theme::Light);
-        assert_eq!(home.interface().text_size, Some(180));
+        assert_eq!(home.interface().text_size, Some(TextSize::Percent(180)));
 
         // Both close at the same moment, and this takes the folder with it.
         fs::remove_dir_all(&root).unwrap();

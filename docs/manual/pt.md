@@ -3327,13 +3327,13 @@ No terminal, tudo está em inglês, para que um script leia as mesmas palavras e
 
 ### Tamanho do texto
 
-Ajusta o tamanho do texto e dos controles, de 80% a 200%. A opção Automático seleciona um tamanho com base na altura da tela.
+Ajusta o tamanho do texto e dos controles, de 80% a 200%. O padrão é 110%.
 
 Aumente as letras se precisar se inclinar para a frente para lê-las. Todo o resto cresce junto.
 
 Defina o tamanho em **Aparência**, em **Configurações**:
 
-- **Automático** está ativado por padrão. Se você desmarcar a caixa, o tamanho fica no número mostrado.
+- **Automático** seleciona um tamanho com base na altura da tela. Ele está desativado por padrão. Se você desmarcar a caixa, o tamanho fica no número mostrado.
 - Os botões de menos e de mais mudam o tamanho em passos de 10%. Eles também desativam **Automático**.
 
 Você pode mudar o tamanho em qualquer página, também durante uma execução:
@@ -3343,7 +3343,7 @@ Você pode mudar o tamanho em qualquer página, também durante uma execução:
 | Mudar o tamanho passo a passo | Segure Ctrl e gire a roda do mouse, ou faça o gesto de pinça em um touchpad |
 | Aumentar o texto | Ctrl+`+` |
 | Diminuir o texto | Ctrl+`-` |
-| Voltar para **Automático** | Ctrl+`0` |
+| Voltar para 110% | Ctrl+`0` |
 
 Em um Mac, use Command em vez de Ctrl. Depois de cada uma dessas mudanças, o novo tamanho aparece por um momento no alto da janela.
 
@@ -3452,7 +3452,7 @@ O botão fica no canto superior direito de **Configurações**. Ele age imediata
 | Volta ao estado original | Valor |
 | --- | --- |
 | [Idioma](#language) | Inglês |
-| [Tamanho do texto](#text-size) | **Automático** |
+| [Tamanho do texto](#text-size) | 110% |
 | [Tema](#theme) | **Sistema** |
 | [Barra lateral](#sidebar) | **Automático** |
 | [Reduzir movimento](#reduce-motion) | Desativado |
@@ -3523,7 +3523,7 @@ Para ver a lista no aplicativo, selecione **Ferramentas** e **Atalhos de teclado
 | Controle anterior | Shift+Tab |
 | Usar o controle marcado | Espaço |
 | Rolar uma página | Page Up, Page Down, Home ou End |
-| Texto maior, menor ou automático | Ctrl+`+`, `-` ou `0` |
+| Texto maior, menor ou padrão | Ctrl+`+`, `-` ou `0` |
 | Texto maior ou menor | Ctrl e a roda do mouse |
 | Recolher ou expandir a barra lateral | Ctrl+B |
 | Configurações | Ctrl+`,` |
@@ -4546,7 +4546,7 @@ No Windows, o aplicativo precisa do Direct3D 12. Se nenhuma janela aparecer, atu
 
 Se o sistema informar que o programa não pode ser executado, o pacote pode ser para outro processador ou sistema. Baixe o correto para o seu. Os pacotes não são assinados por um editor verificado, por isso o sistema pode mostrar um aviso. Mantenha a proteção dele ativada e nunca ignore um aviso de que o aplicativo está danificado ou é prejudicial. Compare o pacote com a soma de verificação dele na [página de versões](https://github.com/occarjlg6/modelshot/releases) ou compile o aplicativo a partir do código-fonte.
 
-Se a janela abrir com a aparência errada, com um texto grande ou pequeno demais, pressione Ctrl+`0`. Veja [Tamanho do texto](#text-size). Para devolver toda a aparência ao estado original, use [Restaurar padrões](#restore-defaults).
+Se o texto estiver grande ou pequeno demais, segure Ctrl e pressione `-` ou `+`. Ctrl+`0` volta ao tamanho padrão. Veja [Tamanho do texto](#text-size). Para devolver toda a aparência ao estado original, use [Restaurar padrões](#restore-defaults).
 
 Se a janela abrir com uma mensagem, o aplicativo funciona:
 

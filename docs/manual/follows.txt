@@ -121,15 +121,15 @@ save-a-benchmark c68398b602fb470f
 settings-and-tools 4f46839bae887f7a
 settings-page 3a9e7d772895833a
 language 91285bdc73e2e0d4
-text-size 765f2c6bd123de2b
+text-size 805d0e03e675094e
 theme c0a35bb86270d947
 sidebar 39fca4a1d23a4c12
 reduce-motion 5cf597ce5bd543f3
 startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
-restore-defaults 9ca7e226e410b6a1
+restore-defaults 8dd4c5085659c197
 tools-menu c897220b7ea2386c
-keyboard-shortcuts 75ad707a58786825
+keyboard-shortcuts ad9c23ee5dc1be3f
 rebuild-index 2faf5dd4d52cad15
 files-and-privacy 78c271fce4a35311
 data-folder df1d5750a36d54f2
@@ -151,7 +151,7 @@ marketplace-account-commands 0e0c67d60392c7b5
 key-and-model-commands 64d8a2007f3725cc
 study-design-commands 31b91dc8ee4d9e50
 troubleshooting 80b733098ad4721d
-the-app-does-not-start 984166fcf1253063
+the-app-does-not-start b25c8e7ff015cb30
 a-run-does-not-start da80bfbfba2cb2fc
 requests-fail ee6d612aad737df6
 a-file-does-not-open 1b0a3e297f9f36a9

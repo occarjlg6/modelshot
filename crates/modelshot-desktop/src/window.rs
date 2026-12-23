@@ -9,7 +9,7 @@ use eframe::egui::{
     self, Align2, Event as Input, Id, Margin, MouseWheelUnit, Stroke, Vec2, ViewportCommand,
     gui_zoom::kb_shortcuts, vec2,
 };
-use modelshot_engine::interface::{Interface, Theme, Window};
+use modelshot_engine::interface::{Interface, TextSize, Theme, Window};
 use modelshot_lang::{Language, current, speak, speak_here};
 
 /// The window before anything is known about the display. In points of the
@@ -36,7 +36,7 @@ pub(super) fn speak_from_now(language: Language) {
     }
 }
 
-/// The size of text a display asks for, from its height in points.
+/// The size of text that suits a display, from its height in points.
 ///
 /// Lines on a display with more points are smaller and read from further
 /// away. Without a known display the middle one is a safe start.
@@ -167,8 +167,11 @@ fn steps(ctx: &egui::Context, wheel: &mut f32) -> i32 {
 impl App {
     /// The size of text and controls in percent.
     pub(super) fn text_size(&self) -> u16 {
-        let chosen = self.interface.text_size;
-        chosen.unwrap_or_else(|| suited(self.window.display.map(|d| d.y)))
+        match self.interface.text_size {
+            None => TextSize::USUAL,
+            Some(TextSize::Percent(size)) => size,
+            Some(TextSize::Automatic) => suited(self.window.display.map(|d| d.y)),
+        }
     }
 
     /// Apply the choices to the window and keep them. Called once a frame.
@@ -217,7 +220,7 @@ impl App {
         let steps = steps(ctx, &mut self.window.wheel);
         let before = self.text_size();
         if steps != 0 {
-            self.interface.text_size = Some(stepped(before, steps));
+            self.interface.text_size = Some(TextSize::Percent(stepped(before, steps)));
         } else if ctx.input_mut(|i| i.consume_shortcut(&kb_shortcuts::ZOOM_RESET)) {
             self.interface.text_size = None;
         } else {
@@ -369,11 +372,8 @@ impl App {
             return;
         };
         ctx.request_repaint_after(left);
-        let percent = percent(f64::from(self.text_size()) / 100., 0);
-        let text = match self.interface.text_size {
-            Some(_) => t!("Text size {percent}", percent),
-            None => t!("Text size {percent}, automatic", percent),
-        };
+        let shown = |size: u16| percent(f64::from(size) / 100., 0);
+        let text = t!("Text size {percent}", percent = shown(self.text_size()));
         egui::Area::new(Id::unique("text-size"))
             .order(egui::Order::Tooltip)
             .anchor(Align2::CENTER_TOP, vec2(0., 20.))
@@ -389,9 +389,10 @@ impl App {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
-                            if self.interface.text_size.is_some() {
+                            if self.text_size() != TextSize::USUAL {
                                 let shortcut = shell::keys_label(ui, &kb_shortcuts::ZOOM_RESET);
-                                small(ui, t!("{shortcut} for automatic", shortcut));
+                                let percent = shown(TextSize::USUAL);
+                                small(ui, t!("{shortcut} for {percent}", shortcut, percent));
                             }
                         });
                     });
