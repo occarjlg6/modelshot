@@ -319,6 +319,10 @@ pub enum Lost {
     Text,
     #[error("The final answer differs.")]
     Answer,
+    #[error(
+        "Only the unit differs. If the question names the unit, the number counts with it and without it."
+    )]
+    Unit,
     #[error("The reply gives more than one final answer.")]
     Several,
     #[error("The reply has to be only the answer, or end with “The answer is: …”.")]
@@ -557,8 +561,9 @@ impl Question {
                 },
                 Grading::Fields => Lost::Shape,
                 Grading::Exact => Lost::Text,
-                _ => match short::read(&self.trial) {
+                _ => match short::read_for(&task.prompt, &self.trial) {
                     Reading::Several(_) => Lost::Several,
+                    reading if reading.unnamed(&version.reference) => Lost::Unit,
                     reading if reading.brief(&version.reference) => Lost::Answer,
                     _ => Lost::Unmarked,
                 },
@@ -1393,6 +1398,24 @@ mod tests {
         assert_eq!(lost.lost[0], Lost::Shape);
         question.grading = Grading::Written;
         assert_eq!(question.try_out(), None);
+    }
+
+    #[test]
+    fn a_tried_answer_is_told_when_the_question_names_no_unit() {
+        let mut draft = written(Draft::new(Grading::Final));
+        let question = &mut draft.content.questions[0];
+        question.trial = "The answer is: 85".into();
+        question.versions[0].reference = "85 minutes".into();
+        question.versions[0].prompt = "How long is the film?".into();
+        let lost = question.try_out().unwrap().unwrap_err();
+        assert_eq!(lost.lost, [Lost::Unit]);
+        question.versions[0].prompt = "How many minutes long is the film?".into();
+        assert_eq!(question.try_out(), Some(Ok(())));
+        // Without a unit in the reference the number decides.
+        question.trial = "The answer is: 85 minutes".into();
+        question.versions[0].reference = "85".into();
+        question.versions[0].prompt = "How long is the film?".into();
+        assert_eq!(question.try_out(), Some(Ok(())));
     }
 
     #[test]

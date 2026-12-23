@@ -2045,7 +2045,7 @@ Ogni domanda ha una di queste regole:
 | --- | --- | --- |
 | **Testo identico** | 1 | Gli stessi caratteri della risposta attesa. Uno spazio o una parola in più fa perdere il punto. |
 | **Campi JSON** | 1 per la forma, 1 per ogni campo | Esattamente i campi richiesti, ognuno con il valore giusto. |
-| **Risposta breve** | 1 | La risposta finale del modello è giusta, come in “The answer is: 42”. Senza parole del genere, la risposta deve essere da sola nella prima o nell’ultima riga. Le maiuscole e il formato di un numero non contano. |
+| **Risposta breve** | 1 | La risposta finale del modello è giusta, come in “The answer is: 42”. Senza parole del genere, la risposta deve essere da sola nella prima o nell’ultima riga. Le maiuscole e il formato di un numero non contano. L’unità indicata nella domanda può mancare, e un’opzione vale con la sua lettera o con il suo testo. |
 | **Testo libero** | 1 per ogni criterio | Una persona o un modello giudice stabilisce che il criterio è soddisfatto. |
 | **Programma in Rust** | 31 | Il programma viene eseguito, e ognuno dei 30 test dà il risultato giusto. |
 
@@ -3068,16 +3068,29 @@ I punti ottenuti in una domanda vengono divisi per quelli disponibili, quindi og
 | `42` | `The answer is: 42 or 43` | Nessun punto, ci sono due risposte |
 | `42` | `The answer is: 42. No, wait: 41` | Nessun punto, il modello ritira la risposta |
 | `85` | `The answer is: 85.0` | Giusta, i numeri sono uguali |
-| `85` | `The answer is: 85 minutes` | Nessun punto, c’è un’unità |
 | `1000` | `The answer is: 1,000` | Giusta, il separatore delle migliaia non conta |
 | `10.5` | `The answer is: 10,5` | Giusta, il segno decimale non conta |
 | `08:30` | `The answer is: 8:30` | Giusta, il primo zero non conta |
 | `08:30` | `The answer is: 8:30 AM` | Nessun punto, l’ora ha un’altra forma |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Giusta, è lo stesso elenco |
-| `B` | `The answer is: (B)` | Giusta |
 | `Velázquez` | `The answer is: Velazquez` | Nessun punto, manca l’accento |
 
-Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX, il formato di un numero e un `about` davanti. Contano invece gli accenti, le unità e le parole in più, e anche la forma di una data o di un’ora: `March 15, 2024` non è `15 March 2024`, e `1 hour 25 minutes` non è `85 minutes`. Indica nella domanda quale unità, quale forma e quale lingua ti aspetti. `1,234` e `1.234` valgono più di mille in alcuni paesi e sono un numero decimale in altri, quindi una risposta del modello con uno dei due è giusta per `1234` e per `1.234`. Nella tua risposta scrivi le migliaia senza separatore e i decimali con un punto. Se la tua risposta è un numero come `1.234`, un messaggio avvisa che viene letto come un numero decimale.
+Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX, il formato di un numero e un `about` davanti. Contano invece gli accenti e le parole in più, e anche la forma di una data o di un’ora: `March 15, 2024` non è `15 March 2024`, e `1:25` non è `85 minutes`. Un numero scritto in lettere, come `forty-two`, non è `42`. Indica nella domanda quale forma e quale lingua ti aspetti. `1,234` e `1.234` valgono più di mille in alcuni paesi e sono un numero decimale in altri, quindi una risposta del modello con uno dei due è giusta per `1234` e per `1.234`. Nella tua risposta scrivi le migliaia senza separatore e i decimali con un punto. Se la tua risposta è un numero come `1.234`, un messaggio avvisa che viene letto come un numero decimale.
+
+Con le unità e le opzioni conta anche la domanda:
+
+| Domanda | Risposta corretta | Risposta del modello | Risultato |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Giusta, la domanda indica l’unità |
+| `How long does it take?` | `85` | `85 minutes` | Giusta, la tua risposta non ha unità, quindi decide il numero |
+| `How long does it take?` | `85 minutes` | `85` | Nessun punto, la domanda non indica nessuna unità |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Nessun punto, la domanda usa i chilometri |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Giusta, è la stessa quantità |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Nessun punto, la domanda chiede i minuti |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Giusta, è il testo dell’opzione B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Nessun punto, A è un’altra opzione |
+
+Per questo, indica l’unità nella domanda, come in `How many minutes?` o `Give the price in euros.` Se la domanda lascia aperta l’unità, scrivila nella tua risposta, perché altrimenti si controlla solo il numero. Scrivi le opzioni come elenco, ciascuna con la sua lettera o il suo numero, come `A) Shark`.
 
 **Chiedi al modello di finire con “The answer is: …”** aggiunge una riga dopo la domanda: `End your reply with one line in this form: The answer is: X`. Il modello sa allora dove mettere la soluzione, e può spiegarla prima. Lascia la spunta, a meno che la domanda non lo chieda già. La riga fa parte della domanda, quindi viene inviata, salvata e mostrata nell’anteprima. È in inglese, anche quando la domanda non lo è. La casella è spuntata in una nuova domanda, e anche quando passi da un altro metodo a **Risposta breve**.
 
@@ -3110,7 +3123,8 @@ Il campo è presente per ogni domanda che Modelshot valuta da solo. Manca con **
 | Messaggio | Significato |
 | --- | --- |
 | **Corretta. Punteggio pieno.** | Questa risposta ottiene tutti i punti. |
-| **Nessun punto. La risposta finale è diversa.** | Modelshot ha letto una soluzione diversa dalla tua. Cerca un’unità, una parola in più o un accento mancante. |
+| **Nessun punto. La risposta finale è diversa.** | Modelshot ha letto una soluzione diversa dalla tua. Cerca una parola in più o un accento mancante. |
+| **Nessun punto. Cambia solo l’unità.** e che cosa fare | Il numero è il tuo, ma solo una delle due risposte ha un’unità. Indica l’unità nella domanda. |
 | **Nessun punto. Il modello dà più di una risposta finale.** | Il modello si corregge, come in `42. Actually, 41.`, e Modelshot non può sapere quale risposta conta. |
 | **Nessun punto. Il testo deve contenere solo la risposta, oppure terminare con “The answer is: …”.** | La risposta è una frase, e Modelshot non può sapere quale parte è la soluzione. |
 | **Nessun punto. Il testo è diverso. Contano anche gli spazi e i segni.** | Con **Testo identico** conta ogni carattere. |

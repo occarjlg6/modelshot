@@ -2,12 +2,18 @@
 //! one or take it back.
 use super::{
     find::parting,
-    kind::{Kind, MARKS, affirms, alone, bare, differs, figure, kind, signed, supposes, words},
-    said::{clauses, follows, known, negates, noun, said, sentences, vague, verdict},
-    same::{DENY, Known, short},
+    kind::{
+        Kind, MARKS, affirms, alone, bare, differs, figure, joined, kind, signed, supposes, words,
+    },
+    said::{
+        Says, claims, clauses, ending, follows, judged, known, listing, negates, noun, said,
+        sentences, truth, vague, verdict,
+    },
+    same::{CHANGES, DENY, Known, items, option, short},
     words::{
-        ABOUT, BAD, CHECKS, CONCLUDES, DOUBTS, GERMAN, GOOD, HAVE, LABELS, LANGUAGES, List, MAYBE,
-        NO, NONE, OPENERS, OTHERS, REGRETS, SHOULD, STEPS, SURE, TITLES, TURNS, UNSURE, YES,
+        ABOUT, AMENDS, BAD, CHECKS, CONCLUDES, DOUBTS, GERMAN, GOOD, HAVE, INSTEAD, LABELS,
+        LANGUAGES, List, MAYBE, NO, NONE, OPENERS, OTHERS, REGRETS, SHOULD, STEPS, SURE, TITLES,
+        TURNS, UNSURE, YES,
     },
 };
 use std::ops::Range;
@@ -17,7 +23,7 @@ const LONG: usize = 1 << 15;
 
 /// What a sentence says about the answer before it.
 #[derive(Clone, Copy, PartialEq)]
-enum Event {
+enum Event<'a> {
     /// "So it is 42".
     Confirms,
     /// The answer stands somewhere in it, as in "6 × 7 = 42".
@@ -28,6 +34,8 @@ enum Event {
     Another,
     /// "That is wrong" and "It should be 41".
     Retracts,
+    /// What it says of an option after the letter of one, see `Note`.
+    Notes(&'a str, Says),
 }
 
 /// How the start of a sentence goes back on the answer before it.
@@ -45,15 +53,15 @@ enum Turn {
 }
 
 /// What stands around a sentence.
-struct Place {
+struct Place<'a> {
     /// It is the first one after the answer.
     near: bool,
     /// It is the last one.
     last: bool,
     /// How the sentence before it begins, if that says no more, as "Wait, no."
     turned: Turn,
-    /// It follows a question.
-    asked: bool,
+    /// The sentence before it, if that is a question.
+    asked: Option<&'a str>,
     /// How a sentence before it began to correct the answer.
     doubt: Turn,
 }
@@ -77,11 +85,11 @@ fn refutes(text: &str, turn: bool) -> bool {
             .len()
             .checked_sub(1)
             .is_some_and(|at| noun(&words, at));
-        if if denied {
-            has(&GOOD) || answer
-        } else {
-            has(&BAD) || has(&UNSURE) || has(none)
-        } {
+        let refuted = match denied {
+            true => has(&GOOD) || answer,
+            false => has(&BAD) || has(&UNSURE) || has(none),
+        };
+        if refuted {
             return true;
         }
     }
@@ -89,12 +97,37 @@ fn refutes(text: &str, turn: bool) -> bool {
 }
 
 /// A part of a sentence, cut where it begins to correct an answer, as in "on
-/// reflection it should be 43".
-fn amended(part: &str) -> impl Iterator<Item = &str> {
+/// reflection it should be 43". Only `after` a doubt can the words before that
+/// name something, as in "the sum must be 180".
+fn amended(part: &str, after: bool) -> impl Iterator<Item = &str> {
     let small = part.to_lowercase();
     let at = SHOULD.iter().filter_map(|words| small.find(words)).min();
+    let at = at.filter(|&at| after || !small[..at].contains(char::is_alphabetic));
     let (one, other) = part.split_at_checked(at.unwrap_or(0)).unwrap_or(("", part));
     [one, other].into_iter().filter(|part| !part.is_empty())
+}
+
+/// Whether a German sentence owns a mistake, as "Ich habe eine Zeile übersehen."
+/// does. The verb that tells it stands at its end.
+fn slips(text: &str) -> bool {
+    const VERBS: [&str; 9] = [
+        "übersehen",
+        "vergessen",
+        "ausgelassen",
+        "übersprungen",
+        "verwechselt",
+        "verrechnet",
+        "verzählt",
+        "verlesen",
+        "vertan",
+    ];
+    let words = words(text);
+    let [(_, who), (_, has), .., (_, verb)] = &words[..] else {
+        return false;
+    };
+    let owns = who == "ich" && ["habe", "hatte"].contains(&&**has);
+    let denied = (0..words.len()).any(|at| negates(&words, at));
+    owns && VERBS.contains(&&**verb) && !denied
 }
 
 /// Whether a sentence supposes something, as in "If you count both days, it is
@@ -137,7 +170,8 @@ fn named(text: &str, letters: bool, whole: bool) -> Vec<&str> {
             false => !german || *at == 0 || is(at - 1, &HAVE),
         };
         let one = name.chars().nth(1).is_none();
-        let capital = name.starts_with(char::is_uppercase) && word != "i";
+        let part = one && joined(&text[place.end..]);
+        let capital = name.starts_with(char::is_uppercase) && word != "i" && !part;
         capital && one == letters && named && !TITLES.has(word)
     };
     let found = (0..all.len()).filter(counts);
@@ -154,16 +188,82 @@ fn predicate(text: &str) -> Option<&str> {
     (!end.is_empty()).then_some(end)
 }
 
+/// Words that put one value in the place of another, as in "Sunday in place of
+/// Saturday".
+const SWAPS: [&str; 7] = [
+    "place", "lugar", "vez", "lieu", "statt", "anziché", "invece",
+];
+
+/// Whether a sentence gives an answer again and no other one, as "Ana came
+/// second" and "There are 42 chairs" do.
+pub(super) fn restates(sentence: &str, answer: &str) -> bool {
+    let given = Given::new(answer, false);
+    let words = words(sentence);
+    let lists = [
+        &AMENDS, &CONCLUDES, &TURNS, &DOUBTS, &UNSURE, &BAD, &OTHERS, &INSTEAD,
+    ];
+    let turned = |at: usize| {
+        let word = &*words[at].1;
+        // "It would be 42 without the driver."
+        let changes = given.kind == Kind::Number && CHANGES.contains(&word);
+        let turns = SWAPS.contains(&word) || lists.iter().any(|list| list.has(word));
+        changes || turns || supposes(word) || negates(&words, at)
+    };
+    let same = match given.kind {
+        Kind::Letter => false,
+        Kind::Number => {
+            let at = sentence.find(|c: char| c.is_ascii_digit());
+            figure(&sentence[at.unwrap_or(0)..]) == figure(answer)
+        }
+        // "Ana came second" and "The winner is Ana", but not "Ben beat Ana".
+        Kind::Name => {
+            let ends = predicate(sentence).is_some_and(|end| given.known.is(end));
+            let names = named(sentence, false, true);
+            let other = names.iter().any(|name| given.other(name));
+            (ends || given.known.repeats(sentence)) && !other
+        }
+        Kind::Word | Kind::Verdict => true,
+    };
+    let size = |text: &str| text.split(' ').count();
+    let more = size(sentence) > size(answer) + 1 && clauses(sentence).count() == 1;
+    same && more && !(0..words.len()).any(turned) && given.known.alone_in(sentence)
+}
+
 /// An answer, with what a later sentence is compared with.
 struct Given<'a> {
     text: &'a str,
     kind: Kind,
     known: Known,
+    /// Whether it is a list, as in "Ana, Ben".
+    several: bool,
+    items: Vec<String>,
     /// It is only the place of an answer that is not known here.
     blank: bool,
 }
 
-impl Given<'_> {
+impl<'a> Given<'a> {
+    fn new(text: &'a str, blank: bool) -> Self {
+        Self {
+            text,
+            kind: kind(text),
+            known: Known::new(text),
+            several: items(text).len() > 1,
+            items: listing(text),
+            blank,
+        }
+    }
+
+    /// Whether a list has the whole answer and more, as "Ana, Ben and Eva" has
+    /// "Ana, Ben".
+    fn grows(&self, value: &str) -> bool {
+        let list = listing(value);
+        // "Ana, who left early" is no list.
+        let alike = || items(value).iter().all(|item| kind(item) == self.kind);
+        list.len() > self.items.len()
+            && self.items.iter().all(|item| list.contains(item))
+            && (self.several || alike())
+    }
+
     /// Whether the answer is the letter of an option. "A" is one, and "a" can be
     /// an article.
     fn option(&self) -> bool {
@@ -178,7 +278,12 @@ impl Given<'_> {
 
     /// Whether another value can take the place of the answer.
     fn other(&self, value: &str) -> bool {
-        differs(value, self.text) && !self.known.has(value) && !self.again(value)
+        // "Ana first, Ben second" tells the order of "Ana, Ben".
+        let item = self.several && items(value).len() == 1;
+        differs(value, self.text)
+            && !self.known.has(value)
+            && !self.again(value)
+            && !(item && Known::holds_any(value, &self.items))
     }
 
     /// Whether a value is the end of the same calculation. 6 weeks after 42
@@ -204,18 +309,46 @@ impl Given<'_> {
         stands && (!denies(part) || denies(self.text))
     }
 
+    /// Whether a part of a sentence with the answer comes to it again, as "3 ×
+    /// 3 × 9 = 81" and "so 9.8 is the larger one" do.
+    fn comes(&self, part: &str) -> bool {
+        let result = part.rsplit_once('=').map(|(_, value)| value.trim());
+        if result.is_some_and(|value| self.known.repeats(value)) {
+            return true;
+        }
+        let concludes = words(part).iter().any(|(_, word)| CONCLUDES.has(word));
+        let values = || part.split([' ', '—']).filter(|word| figure(word).is_some());
+        let only = match self.kind {
+            Kind::Number => values().all(|word| self.again(word)),
+            Kind::Letter | Kind::Name => {
+                let names = named(part, self.kind == Kind::Letter, false);
+                names.iter().all(|name| !self.other(name))
+            }
+            Kind::Word | Kind::Verdict => true,
+        };
+        concludes && only
+    }
+
     /// What a sentence with nothing but a value says about the answer.
-    fn weigh(&self, text: &str, turn: bool, place: &Place) -> Option<Event> {
+    fn weigh<'t>(&self, text: &'t str, turn: bool, place: &Place) -> Option<Event<'t>> {
         let said = said(text)?;
         let says = said.stated || said.amends || said.concludes || said.wrong || said.denied;
         if !(turn || place.doubt >= Turn::Here || says) {
             return None;
         }
-        let corrects = (turn || said.amends) && !said.wrong && !said.denied;
+        // "The sum must be 180" after "The answer is: 90".
+        let explains = said.must && !turn && place.doubt < Turn::Here;
+        if explains && said.other {
+            return None;
+        }
         // "Ana, Ben. Actually, Ana, Ben, Eva."
-        let items = |text: &str| text.split(',').count();
-        if corrects && items(said.value) > items(self.text) && !self.known.is(said.value) {
-            return Some(Event::Retracts);
+        let corrects = turn || said.amends;
+        let comes = place.doubt >= Turn::Here || self.several && said.concludes;
+        if (corrects || comes) && !said.wrong && !said.denied && self.grows(said.value) {
+            return Some(match corrects {
+                true => Event::Retracts,
+                false => Event::Another,
+            });
         }
         let (repeats, number) = (self.again(said.value), self.kind == Kind::Number);
         // "So B is false" can answer "Which one is false?".
@@ -243,16 +376,53 @@ impl Given<'_> {
         let any = said.stated && brief && !matches!(self.kind, Kind::Letter | Kind::Verdict);
         let other = self.other(said.value);
         if turn && (other || any) || other && said.amends && new != Kind::Word {
-            return Some(Event::Retracts);
+            return Some(match explains {
+                true => Event::Another,
+                false => Event::Retracts,
+            });
         }
         // "That makes 43" after "Sorry, I forgot the driver."
+        let gives = says || said.given || self.several && items(said.value).len() > 1;
         let comes = match place.doubt {
             Turn::Never | Turn::Maybe => false,
-            Turn::Here => says || said.given,
-            _ => says || said.given || place.last || new == Kind::Number,
+            Turn::Here => gives,
+            _ => gives || place.last || new == Kind::Number,
         };
         let comes = comes && !vague || said.concludes && new != Kind::Word;
         (other && comes && self.comparable(said.value)).then_some(Event::Another)
+    }
+
+    /// What a sentence names beside the letter of an option, as in "C. It is the
+    /// shark."
+    fn names<'t>(&self, text: &'t str, turn: bool, place: &Place) -> Option<Event<'t>> {
+        let said = said(text).filter(|_| self.option())?;
+        // "The total is 43" can explain the answer.
+        let near = place.near && said.stated && (!said.other || said.amends);
+        let says = near || turn || place.doubt >= Turn::Here || said.concludes;
+        let clear = !said.wrong && !said.denied && !vague(said.value);
+        let names = says && clear && kind(said.value) != Kind::Letter;
+        names.then_some(Event::Notes(said.value, Says::Chosen))
+    }
+
+    /// What a sentence says of the letter of an option, as in "C is correct" and
+    /// "B is false, because it has gills".
+    fn judges<'t>(&self, text: &'t str, turn: bool, place: &Place) -> Option<Event<'t>> {
+        let (letter, says) = judged(short(text)).filter(|_| self.option())?;
+        let counts = match (self.other(letter), says) {
+            (true, Says::Chosen) => place.near || turn || place.doubt >= Turn::Here,
+            (true, _) => true,
+            (false, says) => matches!(says, Says::Right(false) | Says::True(false)),
+        };
+        counts.then_some(Event::Notes(letter, says))
+    }
+
+    /// What a sentence or a part of one says about the answer, if it has no
+    /// other word.
+    fn says<'t>(&self, text: &'t str, turn: bool, place: &Place) -> Option<Event<'t>> {
+        let judged = self.judges(text, turn, place);
+        // After "Actually", the question is not needed.
+        let first = judged.filter(|_| !turn);
+        first.or_else(|| self.weigh(text, turn, place)).or(judged)
     }
 
     /// Whether a sentence has another value in place of the answer, as in "Ben
@@ -281,7 +451,8 @@ impl Given<'_> {
         match self.kind {
             Kind::Number => text.split([' ', '—']).any(|word| {
                 let word = word.trim_matches(|c: char| !c.is_alphanumeric());
-                figure(word).is_some() || self.other(word)
+                let item = self.several && self.known.has(word);
+                !item && (figure(word).is_some() || self.other(word))
             }),
             Kind::Letter | Kind::Name => {
                 let names = named(text, self.kind == Kind::Letter, whole);
@@ -290,6 +461,19 @@ impl Given<'_> {
             Kind::Word => predicate(text).is_some_and(|end| self.unlike(end)),
             Kind::Verdict => false,
         }
+    }
+
+    /// Whether a sentence speaks of a value that the question before it names,
+    /// as in "Is 9 a prime? No, 9 = 3 × 3." The question is not about the answer.
+    fn answers(&self, asked: &str, text: &str) -> bool {
+        let values = |text: &str| -> Vec<String> {
+            let words = text.split([' ', '—']);
+            let words = words.map(|word| word.trim_matches(|c: char| !c.is_alphanumeric()));
+            let digits = |word: &&str| word.starts_with(|c: char| c.is_ascii_digit());
+            words.filter(digits).map(str::to_owned).collect()
+        };
+        let named = values(asked);
+        !self.known.stands_in(asked) && values(text).iter().any(|value| named.contains(value))
     }
 
     /// Whether the end of a sentence says something else than the answer, as
@@ -305,7 +489,7 @@ impl Given<'_> {
 
     /// The words with which a sentence goes back on the answer, and what
     /// follows them.
-    fn turn<'a>(&self, text: &'a str, before: Turn) -> (Turn, &'a str) {
+    fn turn<'t>(&self, text: &'t str, before: Turn) -> (Turn, &'t str) {
         let lists = [
             (&REGRETS, Turn::Regret),
             (&DOUBTS, Turn::Doubt),
@@ -314,8 +498,10 @@ impl Given<'_> {
         ];
         let (mut turn, mut rest) = (before, text);
         loop {
-            let start = signed(rest);
-            let start = follows(start, &OPENERS).map_or(start, signed);
+            let mut start = signed(rest);
+            while let Some(after) = follows(start, &OPENERS) {
+                start = signed(after);
+            }
             let found = lists.iter().find_map(|(list, new)| {
                 let after = follows(start, list)?;
                 let word = start[..start.len() - after.len()].to_lowercase();
@@ -325,7 +511,11 @@ impl Given<'_> {
                     || after.starts_with([',', '.', ';', ':', '!']);
                 (ends || !LABELS.has(&word)).then_some((after, *new, NO.has(&word)))
             });
-            let Some((after, new, no)) = found else {
+            let slip = || {
+                let first = clauses(start).next().filter(|first| slips(first))?;
+                Some((&start[first.len()..], Turn::Doubt, false))
+            };
+            let Some((after, new, no)) = found.or_else(slip) else {
                 return (turn, rest);
             };
             // "Yes. Wait, no: Ana sits there."
@@ -341,10 +531,15 @@ impl Given<'_> {
 
     /// What a sentence after an answer says about it. Returns how it goes back
     /// on the answer, and whether it says no more.
-    fn events(&self, sentence: &str, place: &Place, mut note: impl FnMut(Event)) -> (Turn, bool) {
+    fn events<'t>(
+        &self,
+        sentence: &'t str,
+        place: &Place,
+        mut note: impl FnMut(Event<'t>),
+    ) -> (Turn, bool) {
         let text = signed(sentence);
         let verdicts = self.kind == Kind::Verdict;
-        let doubt = place.doubt >= Turn::Doubt && !place.asked;
+        let doubt = place.doubt >= Turn::Doubt && place.asked.is_none();
         if verdicts && (place.near || doubt) && kind(text) == Kind::Verdict {
             let other = self.other(text);
             if other || !place.near {
@@ -361,23 +556,39 @@ impl Given<'_> {
         let rather = follows(text, &TURNS).is_some();
         if let Some(rest) = follows(text, &OTHERS).filter(|_| place.near && !rather) {
             let rest = rest.trim_start();
-            let few = rest.split_whitespace().count() <= 3;
-            if kind(rest) == self.kind && few && !self.known.stands_in(rest) {
+            // "O Pedro saiu cedo." has the Portuguese article.
+            let article = text[..text.len() - rest.len()].trim_end().len() == 1;
+            let most = match article && self.kind != Kind::Number {
+                true => 1,
+                false => 3,
+            };
+            let few = rest.split_whitespace().count() <= most;
+            let other = kind(rest) == self.kind && few && !self.known.stands_in(rest);
+            if other {
                 note(Event::Retracts);
             }
-            return (Turn::Never, false);
+            if other || !article {
+                return (Turn::Never, false);
+            }
         }
-        let judge = |text: &str| {
-            let yes = verdict(text).filter(|_| verdicts)?;
+        let judge = |text: &str, after: bool| {
+            let yes = verdict(text, after).filter(|_| verdicts)?;
             Some(match yes == affirms(self.text) {
                 true => Event::Confirms,
                 false => Event::Another,
             })
         };
         // "Yes. … So no."
-        if let Some(event) = judge(text) {
+        if let Some(event) = judge(text, false) {
             note(event);
             return (Turn::Never, false);
+        }
+        // "B. No, it has gills" can name the option "B) No".
+        let start = clauses(short(text)).next();
+        let start = start.filter(|_| place.near && self.option());
+        let told = start.and_then(truth);
+        if let Some((word, _)) = told {
+            note(Event::Notes(word, Says::Chosen));
         }
         let (turn, rest) = self.turn(text, place.turned);
         let turns = turn > Turn::Never;
@@ -389,16 +600,31 @@ impl Given<'_> {
             note(Event::Retracts);
             return (turn, false);
         }
-        if let Some(event) = self.weigh(rest, turns, place) {
+        if let Some(event) = self.says(rest, turns, place) {
             note(event);
             let confirms = event == Event::Confirms;
             return (if confirms { Turn::Never } else { turn }, false);
         }
+        // "B. It is false" can name the option "B) False".
+        let truth = truth(rest).filter(|_| self.option() && turn < Turn::Regret);
+        if let Some((word, holds)) = truth.filter(|(_, holds)| turns || place.near && !holds) {
+            note(Event::Notes(word, Says::Right(holds)));
+            if holds {
+                note(Event::Settles);
+            }
+            return (if holds { Turn::Never } else { turn }, false);
+        }
         if turn == Turn::Regret || (place.near || turns) && !judged && refutes(rest, turns) {
-            note(Event::Retracts);
+            note(match told.filter(|_| turn < Turn::Regret) {
+                Some((word, _)) => Event::Notes(word, Says::Right(false)),
+                None => Event::Retracts,
+            });
         } else if settles(rest) {
             note(Event::Settles);
             return (Turn::Never, false);
+        } else if let Some(event) = self.names(rest, turns, place) {
+            note(event);
+            return (turn, false);
         }
         // "Total: 43"
         if let Some((name, value)) = rest.split_once(": ")
@@ -414,32 +640,72 @@ impl Given<'_> {
                 return (turn, false);
             }
         }
-        let parts: Vec<_> = clauses(rest).flat_map(amended).collect();
+        // "So A, C and D are wrong."
+        let others = said(rest).filter(|said| said.wrong || said.denied);
+        if let Some(said) = others.filter(|said| said.value.contains(", ")) {
+            if self.mentions(said.value) {
+                note(Event::Retracts);
+            }
+            return (turn, false);
+        }
+        if self.several {
+            let checks = words(rest).iter().any(|(_, word)| CHECKS.has(word));
+            // "Let me check the numbers: 3, 5, 8, 9."
+            let says = |list: &&str| !checks || said(list).is_some_and(|said| said.stated);
+            let list = ending(rest).filter(says);
+            // "The primes are 3, 5."
+            let event = match self.known.listed_in(signed(rest)) {
+                true => Some(Event::Mentions),
+                false => list.and_then(|list| self.weigh(list, turns, place)),
+            };
+            event.into_iter().for_each(&mut note);
+            if event.is_some() || checks {
+                return (turn, false);
+            }
+        }
+        let after = turns || place.doubt >= Turn::Here;
+        let parts = clauses(rest).flat_map(|part| amended(part, after));
+        let parts: Vec<_> = parts.collect();
         let only =
             |part: &str| said(part).is_some_and(|said| said.value.len() == part.trim().len());
         let step = follows(text, &STEPS).is_some();
+        // "It is warm" in "B. It is warm, so it is the dolphin" is no answer.
+        // "It is C" in "B. Incorrect, it is C" is one.
+        let within = Place {
+            near: told.is_some(),
+            ..*place
+        };
         let (mut found, mut settled) = (false, false);
         for (at, part) in parts.iter().enumerate() {
             // "3, 4, 35" is a list and has no answer of its own.
             let list = only(part) && (at + 1 < parts.len() || at > 0 && only(parts[at - 1]));
-            let event = self.weigh(part, turns, place).filter(|_| !list);
+            let event = self.says(part, turns, &within).filter(|_| !list);
             // "Wait, the second condition fails, so no."
             let goes_back = turn.max(place.doubt) >= Turn::Here;
-            let event = event.or_else(|| judge(part).filter(|_| goes_back));
+            let event =
+                event.or_else(|| judge(part, goes_back).filter(|_| goes_back || claims(part)));
             let event = event.filter(|event| !step || *event != Event::Another);
             found |= event.is_some();
             settled |= event.is_none() && settles(part);
             match event {
                 Some(event) => note(event),
-                None if self.mentions(part) => note(Event::Mentions),
+                None if self.mentions(part) => note(match self.comes(part) {
+                    true => Event::Confirms,
+                    false => Event::Mentions,
+                }),
                 None if settled => note(Event::Settles),
-                None => {}
+                None => self
+                    .names(part, turns, &within)
+                    .into_iter()
+                    .for_each(&mut note),
             }
         }
         let number = self.kind == Kind::Number && turns;
         let later = place.doubt >= Turn::Doubt && place.last && turn != Turn::Maybe;
         let back = (number || turn >= Turn::Here || later) && !found && !self.blank;
-        if back && self.rivals(rest, rest.len() == text.len()) {
+        // "Could it be 43? No, 43 is a prime."
+        let asked = place.asked.is_some_and(|asked| self.answers(asked, rest));
+        if back && !asked && self.rivals(rest, rest.len() == text.len()) {
             note(Event::Another);
         }
         // "Wait, let me check: 6 × 7 = 42."
@@ -450,24 +716,45 @@ impl Given<'_> {
     }
 }
 
-/// The place after an answer that takes it back or gives another one, as in
-/// "The answer is 42. Actually, 41." What stands later counts more. The text of
-/// a `blank` answer is not known.
-pub(super) fn retraction(
-    text: &str,
+/// What a sentence after the letter of an option says of an option, as in "C.
+/// Wait, it is the shark" and "C. A is false." Only the question tells what this
+/// means for the answer.
+pub(super) struct Note<'a> {
+    pub sentence: &'a str,
+    /// The letter or the text of the option, or the "false" of "It is false."
+    pub name: &'a str,
+    pub says: Says,
+}
+
+/// How many of these count. The last ones do.
+const NOTES: usize = 16;
+
+/// What a reply says after its answer.
+pub(super) struct After<'a> {
+    /// The place that takes the answer back or gives another one, as in "The
+    /// answer is 42. Actually, 41." What stands later counts more.
+    pub rival: Option<Range<usize>>,
+    pub notes: Vec<Note<'a>>,
+}
+
+/// Read what stands after an answer. The text of a `blank` answer is not known.
+pub(super) fn after<'a>(
+    text: &'a str,
     lines: &[Range<usize>],
     answer: &Range<usize>,
     blank: bool,
-) -> Option<Range<usize>> {
-    let given = &text[answer.clone()];
-    let given = &given[..short(given).len()];
-    let from = answer.start + given.len();
-    let given = Given {
-        text: given,
-        kind: kind(given),
-        known: Known::new(given),
-        blank,
+) -> After<'a> {
+    let whole = &text[answer.clone()];
+    let given = &whole[..short(whole).len()];
+    // "B. No" and "B. Incorrect" name an option.
+    let judges = |name: &str| {
+        let word = &words(name)[..];
+        let lists = [&YES, &NO, &GOOD, &BAD, &MAYBE];
+        matches!(word, [(_, word)] if lists.iter().any(|list| list.has(word)))
     };
+    let named = option(whole, false).is_some_and(|(_, name)| judges(name));
+    let from = answer.start + if named { whole } else { given }.len();
+    let given = Given::new(given, blank);
     let first = lines.partition_point(|line| line.end < from);
     let end = text.floor_char_boundary(from + LONG);
     let lines = lines[first..].iter().take_while(|line| line.end <= end);
@@ -478,22 +765,32 @@ pub(super) fn retraction(
         near: true,
         last: false,
         turned: Turn::Never,
-        asked: false,
+        asked: None,
         doubt: Turn::Never,
     };
     let mut found: Option<(Range<usize>, Event)> = None;
-    let mut open = None;
+    let (mut notes, mut open) = (Vec::<Note>::new(), None);
     for (i, at) in all.into_iter().enumerate() {
         place.last = Some(i) == last;
         let sentence = &text[at.clone()];
         let mut settled = false;
         let (turn, bare) = given.events(sentence, &place, |event| match event {
             Event::Settles => settled = true,
-            Event::Confirms => (settled, found) = (true, None),
+            Event::Confirms => {
+                (settled, found) = (true, None);
+                notes.clear();
+            }
             Event::Mentions => {
                 settled = true;
                 found.take_if(|(_, event)| *event == Event::Another);
+                // "C is true, but B says why."
+                notes.retain(|note| note.says != Says::Chosen && note.sentence != sentence);
             }
+            Event::Notes(name, says) => notes.push(Note {
+                sentence,
+                name,
+                says,
+            }),
             Event::Another if found.is_some() => {}
             Event::Another | Event::Retracts => found = Some((at.clone(), event)),
         });
@@ -501,7 +798,7 @@ pub(super) fn retraction(
             near: place.near && bare,
             last: false,
             turned: if bare { turn } else { Turn::Never },
-            asked: sentence.trim_end().ends_with('?'),
+            asked: sentence.trim_end().ends_with('?').then_some(sentence),
             doubt: match settled {
                 _ if blank => Turn::Never,
                 true => turn,
@@ -511,6 +808,20 @@ pub(super) fn retraction(
         open = bare.then_some(at);
     }
     // "42. Wait, no."
-    let open = open.filter(|_| given.kind != Kind::Verdict);
-    found.map(|(place, _)| place).or(open)
+    let mut open = open.filter(|_| given.kind != Kind::Verdict);
+    // "B. No." can name the option "B) No".
+    if given.option()
+        && let Some(sentence) = open.clone().map(|at| &text[at])
+        && let Some((name, _)) = truth(signed(sentence))
+    {
+        open = None;
+        notes.push(Note {
+            sentence,
+            name,
+            says: Says::Right(false),
+        });
+    }
+    let rival = found.map(|(place, _)| place).or(open);
+    notes.drain(..notes.len().saturating_sub(NOTES));
+    After { rival, notes }
 }

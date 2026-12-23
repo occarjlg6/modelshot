@@ -2,25 +2,34 @@
 //!
 //! A model gives the same answer as `42`, `**Answer:** 42`, `$\boxed{42}$` or
 //! at the end of a page. This rule finds the final answer of a reply and
-//! compares it with the reference, without what surrounds the two. A unit or
-//! another word is a part of the answer and makes it a different one.
+//! compares it with the reference, without what surrounds the two. A unit of
+//! the reference or another word is a part of the answer and makes it a
+//! different one, unless the question says it already, as in "How many minutes
+//! does it take?". A reference without a unit leaves it to the reply. In a
+//! question with options, one counts by its label and by its text.
 //!
 //! A snapshot is graded again whenever it is opened. What this version reads
 //! and accepts can therefore never change. A correction needs a second version
 //! beside it.
 mod after;
+mod amount;
 mod clean;
 mod find;
 mod kind;
 mod list;
+mod measure;
+mod options;
 mod said;
 mod same;
+mod units;
 mod words;
 
 use crate::number::Number;
 use clean::clean;
 use find::Found;
-use same::{Forms, sentence, unmarked};
+use options::{Choice, Question};
+use same::{Forms, Texts, sentence, unmarked};
+use std::ops::Range;
 
 /// What a reply gives as its final answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,9 +41,11 @@ pub enum Reading {
         /// Whether the reply says that this is the answer. Otherwise it is the
         /// line where an answer that stands alone has to be.
         announced: bool,
-        /// What a box holds when a unit stands beside it, as in \boxed{42} km.
-        /// It is an answer, too.
-        boxed: Option<String>,
+        /// Another form in which the reply gives it: what a box holds when a
+        /// unit stands beside it, as in \boxed{42} km, or the "42" of an
+        /// earlier line when the last one is a sentence such as "There are 42
+        /// chairs."
+        also: Option<String>,
     },
     /// Answers that contradict each other, as in "The answer is 42. Actually,
     /// 41." and in a list of options.
@@ -107,6 +118,13 @@ fn turn(text: &str) -> &str {
 
 /// Find the final answer of a reply. The reference plays no part in it.
 pub fn read(reply: &str) -> Reading {
+    read_for("", reply)
+}
+
+/// The same for the reply to a question. If this has options, a reply can choose
+/// one by its letter and then name the text of another one, as in "C. Wait, it
+/// is the shark."
+pub fn read_for(question: &str, reply: &str) -> Reading {
     let text = clean(reply);
     let answer = THOUGHTS.iter().fold(&*text, |text, (_, end)| {
         text.rsplit_once(end).map_or(text, |(_, answer)| answer)
@@ -117,51 +135,110 @@ pub fn read(reply: &str) -> Reading {
         return Reading::None;
     }
     let answer = &*list::joined(turn(answer));
-    match find::find(answer) {
+    let text = |at: Range<usize>| unmarked(&answer[at]);
+    let several = |one: &str, other: &str| {
+        let other = unmarked(other);
+        let other = other.trim_start_matches([' ', '—']).trim_end();
+        Reading::Several(format!("{} … {other}", sentence(one)))
+    };
+    let question = Question::new(question);
+    match find::find(answer, &question) {
         None => Reading::None,
         Some(Found::One {
             answer: at,
-            inside,
+            also,
+            notes,
             announced,
-        }) => Reading::Answer {
-            text: unmarked(&answer[at]),
-            announced,
-            boxed: inside.map(|at| unmarked(&answer[at])),
-        },
-        Some(Found::Two([one, other])) => {
-            let [one, other] = [one, other].map(|at| unmarked(&answer[at]));
-            let other = other.trim_start_matches([' ', '—']).trim_end();
-            Reading::Several(format!("{} … {other}", sentence(&one)))
+        }) => {
+            let given = text(at);
+            match question.rival(&given, announced, &notes) {
+                Some(other) => several(&given, other),
+                None => Reading::Answer {
+                    text: given,
+                    announced,
+                    also: also.map(text),
+                },
+            }
         }
+        Some(Found::Two([one, other])) => several(&text(one), &answer[other]),
     }
 }
 
+/// Whether an answer is the one of the reference, for somebody who knows the
+/// question. Both are clean texts.
+fn same(answer: &str, announced: bool, reference: &str, question: &Question) -> bool {
+    if answer.trim() == reference.trim() {
+        return true;
+    }
+    let measure = question.measure();
+    let (given, wanted) = (
+        Texts::answer(answer, announced),
+        Texts::reference(reference),
+    );
+    for options in question.options() {
+        if let Some(right) = options.reference(&wanted, measure) {
+            match options.answer(&given, announced, measure) {
+                Choice::One(given) => return given == right,
+                Choice::Two => return false,
+                Choice::None => break,
+            }
+        }
+    }
+    let given = Forms::new(&given).measured(measure);
+    given.is(&Forms::reference(reference).measured(measure))
+}
+
 impl Reading {
-    /// Whether this is the answer of the reference.
-    pub fn matches(&self, reference: &str) -> bool {
+    /// Whether this is the answer of the reference. The question tells which
+    /// unit a number can leave out, as in "How many minutes does it take?", and
+    /// which options there are to choose by their label or their text.
+    pub fn answers(&self, reference: &str, question: &str) -> bool {
         match self {
             Self::Answer {
                 text,
                 announced,
-                boxed,
+                also,
             } => {
-                let reference = Forms::reference(&clean(reference));
-                let is = |text: &String| Forms::answer(text, *announced).is(&reference);
-                is(text) || boxed.as_ref().is_some_and(is)
+                let (reference, question) = (clean(reference), Question::new(question));
+                let is = |text: &String| same(text, *announced, &reference, &question);
+                is(text) || also.as_ref().is_some_and(is)
             }
             Self::Several(_) | Self::None => false,
         }
     }
 
-    /// Whether the text is meant as an answer: the reply says so, or it is
-    /// about as short as the reference. Otherwise it is a line of a reply that
-    /// never comes to one.
+    /// The same for a reference that needs no question.
+    pub fn matches(&self, reference: &str) -> bool {
+        self.answers(reference, "")
+    }
+
+    /// Whether an answer that is not the one of the reference would be if the
+    /// question named its unit, as in "85 minutes" for 85 and in 85 for "85
+    /// minutes".
+    pub fn unnamed(&self, reference: &str) -> bool {
+        let Self::Answer {
+            text, announced, ..
+        } = self
+        else {
+            return false;
+        };
+        let answer = Forms::answer(text, *announced);
+        let expected = Forms::reference(&clean(reference));
+        let units = answer.units().chain(expected.units());
+        // "£|lb" is a pound.
+        let mut names = units.filter_map(|unit| unit.split('|').next());
+        names.any(|name| self.answers(reference, &format!("How many {name}?")))
+    }
+
+    /// Whether the text is meant as an answer: the reply says so, or it is an
+    /// amount or about as short as the reference. Otherwise it is a line of a
+    /// reply that never comes to one.
     pub fn brief(&self, reference: &str) -> bool {
         let words = |text: &str| text.split_whitespace().count();
         match self {
             Self::Answer {
                 text, announced, ..
-            } => *announced || words(text) <= words(reference).max(3),
+            } => *announced || words(text) <= words(reference).max(3) || amount::measured(text),
             Self::Several(_) | Self::None => false,
         }
     }
@@ -185,7 +262,8 @@ pub fn retracted(after: &str) -> bool {
         from..from + line.len()
     });
     let lines: Vec<_> = lines.collect();
-    after::retraction(&text, &lines, &(0..ANSWER.len()), true).is_some()
+    let after = after::after(&text, &lines, &(0..ANSWER.len()), true);
+    after.rival.is_some()
 }
 
 /// Whether a reply gives the answer of the reference.

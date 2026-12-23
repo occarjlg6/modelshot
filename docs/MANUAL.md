@@ -2045,7 +2045,7 @@ Each question has one of these rules:
 | --- | --- | --- |
 | **Exact text** | 1 | The same characters as the expected answer. An extra space or word loses the point. |
 | **JSON fields** | 1 for the form, 1 per field | Exactly the fields that were asked for, each with the right value. |
-| **Short answer** | 1 | The final answer of the reply is right, as in “The answer is: 42”. Without such words, the answer has to stand alone on the first or the last line. Capitals and the format of a number do not matter. |
+| **Short answer** | 1 | The final answer of the reply is right, as in “The answer is: 42”. Without such words, the answer has to stand alone on the first or the last line. Capitals and the format of a number do not matter. A unit that the question names can be missing, and an option counts by its letter or its text. |
 | **Written answer** | 1 per criterion | A person or a judge model says that it passed. |
 | **Rust program** | 31 | The program runs, and each of 30 test cases is right. |
 
@@ -3068,16 +3068,29 @@ The points of a question are divided by the points it can have, so every questio
 | `42` | `The answer is: 42 or 43` | No credit, there are two answers |
 | `42` | `The answer is: 42. No, wait: 41` | No credit, the answer is taken back |
 | `85` | `The answer is: 85.0` | Right, the numbers are equal |
-| `85` | `The answer is: 85 minutes` | No credit, there is a unit |
 | `1000` | `The answer is: 1,000` | Right, the separator does not matter |
 | `10.5` | `The answer is: 10,5` | Right, the decimal sign does not matter |
 | `08:30` | `The answer is: 8:30` | Right, the first zero does not matter |
 | `08:30` | `The answer is: 8:30 AM` | No credit, the time has another form |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Right, it is the same list |
-| `B` | `The answer is: (B)` | Right |
 | `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
 
-Capital letters, a final dot, bold marks, the signs of LaTeX, the format of a number and `about` before it do not matter. Accents, units and extra words do, and so does the form of a date or a time: `March 15, 2024` is not `15 March 2024`, and `1 hour 25 minutes` is not `85 minutes`. Say in your question which unit, which form and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
+Capital letters, a final dot, bold marks, the signs of LaTeX, the format of a number and `about` before it do not matter. Accents and extra words do, and so does the form of a date or a time: `March 15, 2024` is not `15 March 2024`, and `1:25` is not `85 minutes`. A number in words, such as `forty-two`, is not `42`. Say in your question which form and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
+
+For units and options, your question counts too:
+
+| Question | Correct answer | Reply | Result |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Right, the question names the unit |
+| `How long does it take?` | `85` | `85 minutes` | Right, your answer has no unit, so the number decides |
+| `How long does it take?` | `85 minutes` | `85` | No credit, the question names no unit |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | No credit, the question uses kilometres |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Right, it is the same amount |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | No credit, the question asks for minutes |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Right, it is the text of option B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | No credit, A is another option |
+
+So name the unit in your question, as in `How many minutes?` or `Give the price in euros.` If the question leaves the unit open, write it in your answer, because otherwise only the number is checked. Write options as a list, each with its letter or number, such as `A) Shark`.
 
 **Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 
@@ -3110,7 +3123,8 @@ The field is there for every question that Modelshot checks itself. It is missin
 | Message | What it means |
 | --- | --- |
 | **Correct. Full credit.** | This reply earns every point. |
-| **No credit. The final answer differs.** | Modelshot read an answer that is not yours. Look for a unit, an extra word or a missing accent. |
+| **No credit. The final answer differs.** | Modelshot read an answer that is not yours. Look for an extra word or a missing accent. |
+| **No credit. Only the unit differs.** and what to do | The number is yours, but only one of the two answers has a unit. Name the unit in your question. |
 | **No credit. The reply gives more than one final answer.** | The reply corrects itself, as in `42. Actually, 41.`, and Modelshot cannot tell which answer counts. |
 | **No credit. The reply has to be only the answer, or end with “The answer is: …”.** | The reply is a sentence, and Modelshot cannot tell which part is the answer. |
 | **No credit. The text differs, spaces and signs included.** | With **Exact text**, every character counts. |

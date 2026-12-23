@@ -1,8 +1,8 @@
 //! What an answer is, as far as its form tells.
 use super::{
     clean::{BOX, MATH},
-    same::{chosen, option, repeats, short, unmarked, verdict},
-    words::{LANGUAGES, NO},
+    same::{JOINS, chosen, option, repeats, short, unmarked, verdict},
+    words::{HAVE, LANGUAGES, NO},
 };
 use crate::number::Number;
 use std::ops::Range;
@@ -28,15 +28,38 @@ impl Kind {
     }
 }
 
+/// Whether a letter and what stands after it are one word, as in "C'est" and
+/// "X-rays".
+pub(super) fn joined(after: &str) -> bool {
+    let rest = after.strip_prefix(['\'', '-']);
+    rest.is_some_and(|rest| rest.starts_with(char::is_alphanumeric))
+}
+
+/// Whether the letter before a text is a word, as in "A dolphin", "I think" and
+/// "É o golfinho". "E is right" names an option.
+pub(super) fn worded(letter: char, after: &str) -> bool {
+    let Some(next) = after.strip_prefix(' ') else {
+        return joined(after);
+    };
+    let first = &*first(next);
+    let small = next.starts_with(char::is_lowercase);
+    match letter {
+        'I' | 'À' | 'È' | 'É' | 'Ó' => true,
+        'A' => !HAVE.has(first),
+        'E' | 'O' | 'U' | 'Y' => small && (!HAVE.has(first) || JOINS.contains(&first)),
+        _ => false,
+    }
+}
+
 pub(super) fn kind(answer: &str) -> Kind {
     let answer = bare(answer);
     let mut letters = chosen(answer).trim_start_matches(['(', '[', '*']).chars();
     let first = letters.next().unwrap_or(' ');
+    let after = letters.as_str();
     let next = letters.next().unwrap_or('.');
     match first {
         _ if first.is_numeric() => Kind::Number,
-        // "A dolphin" and "I think" do not name an option.
-        'A' | 'I' if next == ' ' => Kind::Name,
+        _ if first.is_uppercase() && worded(first, after) => Kind::Name,
         _ if verdict(answer).is_some() => Kind::Verdict,
         // "a number" is no option, and "a)" is.
         _ if first.is_uppercase() && !next.is_alphanumeric() => Kind::Letter,
@@ -60,21 +83,46 @@ pub(super) fn signed(text: &str) -> &str {
     &text[at - usize::from(minus)..]
 }
 
-/// The words of a text, in small letters and with their places.
+/// Names that are also words, as "dan" is in Spanish and "mia" in Italian.
+const NAMES: [&str; 8] = [
+    "Chiara", "Claire", "Clara", "Dan", "Les", "Mia", "Nur", "Vera",
+];
+
+/// The words of a text, in small letters and with their places. A name keeps
+/// its capital, so it is in no list of words.
 pub(super) fn words(text: &str) -> Vec<(Range<usize>, String)> {
     let mut found = Vec::new();
     let mut start = None;
-    for (at, c) in text.char_indices().chain([(text.len(), ' ')]) {
+    for (at, c) in text.char_indices().chain([(text.len(), '.')]) {
         match (c.is_alphabetic(), start) {
             (true, None) => start = Some(at),
             (false, Some(from)) => {
-                found.push((from..at, text[from..at].to_lowercase()));
+                let word = &text[from..at];
+                // "Les deux" begins with a word.
+                let inside = !found.is_empty() || c != ' ';
+                found.push((
+                    from..at,
+                    match inside && NAMES.contains(&word) {
+                        true => word.to_owned(),
+                        false => word.to_lowercase(),
+                    },
+                ));
                 start = None;
             }
             _ => {}
         }
     }
     found
+}
+
+/// The first word of a text, which can be long.
+pub(super) fn first(text: &str) -> String {
+    let start = text.find(char::is_alphabetic).unwrap_or(text.len());
+    let size = text[start..].find(|c: char| !c.is_alphabetic());
+    // The sign after a name tells that it is one.
+    let end = size.map_or(text.len(), |size| text.ceil_char_boundary(start + size + 1));
+    let word = words(&text[..end]).pop();
+    word.map(|(_, word)| word).unwrap_or_default()
 }
 
 /// Whether a word begins a condition, as "if" does.

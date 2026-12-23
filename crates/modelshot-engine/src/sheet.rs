@@ -71,7 +71,7 @@ impl Rule {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Short => {
-                "Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do."
+                "Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents and extra words do. A unit that the question names can be left out, and an option can be given by its letter or its text."
             }
             Self::Exact => {
                 "The whole reply must be this text, with the same spaces and capital letters."

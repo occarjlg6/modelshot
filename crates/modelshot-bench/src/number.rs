@@ -135,6 +135,18 @@ impl Number {
         })
     }
 
+    /// The number times a power of ten, if that is a whole number of a usual
+    /// length.
+    pub(crate) fn times_ten(&self, power: i64) -> Option<i128> {
+        let zeros = u32::try_from(self.power + power).ok()?;
+        let digits = match self.digits.is_empty() {
+            true => 0,
+            false => self.digits.parse::<i64>().ok()?.into(),
+        };
+        let size = 10_i128.checked_pow(zeros)?.checked_mul(digits)?;
+        Some(if self.negative { -size } else { size })
+    }
+
     /// Whether a text is one number for some readers and another for the rest,
     /// as 1,234 is.
     pub fn ambiguous(text: &str) -> bool {

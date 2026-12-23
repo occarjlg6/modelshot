@@ -560,6 +560,7 @@ Modelshot subset, unofficial. First 10 per skill by SHA-256 of seed/skill/index 
 It must be one JSON object with exactly these fields.
 The text differs, spaces and signs included.
 The final answer differs.
+Only the unit differs. If the question names the unit, the number counts with it and without it.
 The reply gives more than one final answer.
 The reply has to be only the answer, or end with “The answer is: …”.
 

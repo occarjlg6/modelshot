@@ -2045,7 +2045,7 @@ Chaque question a l’une de ces règles :
 | --- | --- | --- |
 | **Texte exact** | 1 | Les mêmes caractères que la réponse attendue. Un espace ou un mot de trop fait perdre le point. |
 | **Champs JSON** | 1 pour la forme, 1 par champ | Exactement les champs demandés, chacun avec la bonne valeur. |
-| **Réponse courte** | 1 | La réponse finale du modèle est juste, comme dans « The answer is: 42 ». Sans mots de ce genre, la réponse doit être seule sur la première ou la dernière ligne. Les majuscules et le format d’un nombre ne comptent pas. |
+| **Réponse courte** | 1 | La réponse finale du modèle est juste, comme dans « The answer is: 42 ». Sans mots de ce genre, la réponse doit être seule sur la première ou la dernière ligne. Les majuscules et le format d’un nombre ne comptent pas. L’unité que nomme la question peut manquer, et une option compte par sa lettre ou par son texte. |
 | **Réponse rédigée** | 1 par critère | Une personne ou un juge IA indique que le critère est rempli. |
 | **Programme Rust** | 31 | Le programme s’exécute, et chacun des 30 cas de test est juste. |
 
@@ -3068,16 +3068,29 @@ Les points d’une question sont divisés par le nombre de points possibles : t
 | `42` | `The answer is: 42 or 43` | Aucun point, il y a deux réponses |
 | `42` | `The answer is: 42. No, wait: 41` | Aucun point, le modèle retire sa réponse |
 | `85` | `The answer is: 85.0` | Juste, les nombres sont égaux |
-| `85` | `The answer is: 85 minutes` | Aucun point, il y a une unité |
 | `1000` | `The answer is: 1,000` | Juste, le séparateur de milliers ne compte pas |
 | `10.5` | `The answer is: 10,5` | Juste, le signe décimal ne compte pas |
 | `08:30` | `The answer is: 8:30` | Juste, le premier zéro ne compte pas |
 | `08:30` | `The answer is: 8:30 AM` | Aucun point, l’heure a une autre forme |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Juste, c’est la même liste |
-| `B` | `The answer is: (B)` | Juste |
 | `Velázquez` | `The answer is: Velazquez` | Aucun point, l’accent manque |
 
-Les majuscules, un point final, le gras, les signes de LaTeX, le format d’un nombre et un `about` devant lui ne comptent pas. Les accents, les unités et les mots en trop comptent, tout comme la forme d’une date ou d’une heure : `March 15, 2024` n’est pas `15 March 2024`, et `1 hour 25 minutes` n’est pas `85 minutes`. Précisez dans votre question l’unité, la forme et la langue attendues. `1,234` et `1.234` dépassent mille dans certains pays et représentent un nombre décimal dans d’autres. Une réponse du modèle avec l’un ou l’autre est donc juste pour `1234` et pour `1.234`. Dans votre propre réponse, écrivez les milliers sans séparateur et les décimales avec un point. Si votre réponse est un nombre comme `1.234`, un message signale qu’il est lu comme un nombre décimal.
+Les majuscules, un point final, le gras, les signes de LaTeX, le format d’un nombre et un `about` devant lui ne comptent pas. Les accents et les mots en trop comptent, tout comme la forme d’une date ou d’une heure : `March 15, 2024` n’est pas `15 March 2024`, et `1:25` n’est pas `85 minutes`. Un nombre écrit en lettres, comme `forty-two`, n’est pas `42`. Précisez dans votre question la forme et la langue attendues. `1,234` et `1.234` dépassent mille dans certains pays et représentent un nombre décimal dans d’autres. Une réponse du modèle avec l’un ou l’autre est donc juste pour `1234` et pour `1.234`. Dans votre propre réponse, écrivez les milliers sans séparateur et les décimales avec un point. Si votre réponse est un nombre comme `1.234`, un message signale qu’il est lu comme un nombre décimal.
+
+Pour les unités et les options, votre question compte aussi :
+
+| Question | Bonne réponse | Réponse du modèle | Résultat |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Juste, la question nomme l’unité |
+| `How long does it take?` | `85` | `85 minutes` | Juste, votre réponse n’a pas d’unité, donc le nombre décide |
+| `How long does it take?` | `85 minutes` | `85` | Aucun point, la question ne nomme aucune unité |
+| `A car drives 150 km in 2 hours. What is its speed?` | `75` | `75 mph` | Aucun point, la question utilise des kilomètres |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Juste, c’est la même quantité |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Aucun point, la question demande des minutes |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Juste, c’est le texte de l’option B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Aucun point, A est une autre option |
+
+Nommez donc l’unité dans votre question, comme dans `How many minutes?` ou `Give the price in euros.` Si la question laisse l’unité ouverte, écrivez-la dans votre réponse, car sinon seul le nombre est vérifié. Écrivez les options sous forme de liste, chacune avec sa lettre ou son numéro, comme `A) Shark`.
 
 **Demander au modèle de terminer par « The answer is: … »** ajoute une ligne après votre question : `End your reply with one line in this form: The answer is: X`. Le modèle sait alors où placer sa réponse, et peut s’expliquer avant. Laissez la case cochée, sauf si votre question le demande déjà. La ligne fait partie de la question : elle est envoyée, enregistrée et affichée dans l’aperçu. Elle est en anglais, même quand votre question ne l’est pas. La case est cochée dans une nouvelle question, et aussi dans une question que vous faites passer d’une autre méthode à **Réponse courte**.
 
@@ -3110,7 +3123,8 @@ Ce champ existe pour chaque question que Modelshot vérifie lui-même. Il est ab
 | Message | Signification |
 | --- | --- |
 | **Correcte. Tous les points.** | Cette réponse obtient tous les points. |
-| **Aucun point. La réponse finale est différente.** | Modelshot a lu une réponse qui n’est pas la vôtre. Cherchez une unité, un mot en trop ou un accent manquant. |
+| **Aucun point. La réponse finale est différente.** | Modelshot a lu une réponse qui n’est pas la vôtre. Cherchez un mot en trop ou un accent manquant. |
+| **Aucun point. Seule l’unité diffère.** suivi d’une consigne | Le nombre est le vôtre, mais une seule des deux réponses a une unité. Nommez l’unité dans votre question. |
 | **Aucun point. Le modèle donne plusieurs réponses finales.** | Le modèle se corrige, comme dans `42. Actually, 41.`, et Modelshot ne peut pas déterminer quelle réponse compte. |
 | **Aucun point. Le modèle doit donner uniquement la réponse, ou terminer par « The answer is: … ».** | La réponse est une phrase, et Modelshot ne peut pas déterminer quelle partie est la réponse. |
 | **Aucun point. Le texte diffère, espaces et signes compris.** | Avec **Texte exact**, chaque caractère compte. |
