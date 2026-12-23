@@ -11,7 +11,7 @@ use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
-    WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
+    Vec2, WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
 pub use modelshot_engine::numbers::ungrouped;
 pub use modelshot_engine::view::Sign;
@@ -312,10 +312,19 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, name: &str) -> Response {
     toggle_icon(ui, icon, name, false)
 }
 
+/// The same where there is less room.
+pub fn small_icon(ui: &mut Ui, icon: Icon, name: &str, size: Vec2) -> Response {
+    icon_of(ui, icon, name, size, false)
+}
+
 /// An icon button that can be on. When on it also gets a tinted background.
 pub fn toggle_icon(ui: &mut Ui, icon: Icon, name: &str, on: bool) -> Response {
+    icon_of(ui, icon, name, vec2(CONTROL, CONTROL), on)
+}
+
+fn icon_of(ui: &mut Ui, icon: Icon, name: &str, size: Vec2, on: bool) -> Response {
     let c = colors(ui);
-    let (rect, response) = ui.allocate_exact_size(vec2(CONTROL, CONTROL), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::selected(Role::Button, enabled, on, name));
     if ui.is_rect_visible(rect) {

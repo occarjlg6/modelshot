@@ -501,6 +501,8 @@
   "Give it a title without spaces at its ends or invisible characters. Type it again if you see none.": "Geben Sie dem Benchmark einen Titel ohne Leerzeichen am Anfang oder Ende und ohne unsichtbare Zeichen. Wenn Sie keine solchen Zeichen sehen, geben Sie den Titel noch einmal ein.",
   "Give it a version, such as 1.": "Geben Sie dem Benchmark eine Version, etwa 1.",
   "Give the benchmark a name.": "Geben Sie dem Benchmark einen Namen.",
+  "Go back": "Zurück",
+  "Go forward": "Vorwärts",
   "Go to": "Gehe zu",
   "Go to problem": "Zum Problem gehen",
   "Go to this section": "Zu diesem Abschnitt gehen",

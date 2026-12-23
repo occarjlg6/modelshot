@@ -22,6 +22,7 @@ use modelshot_engine::{
     storage::{Entry, Preferences},
 };
 use modelshot_lang::{figure, mark, name, plural, same, say, sentence, t};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{borrow::Cow, collections::BTreeMap};
 
 /// A name of the engine in the language of the moment. It has no parts that
@@ -56,6 +57,8 @@ pub struct Editor {
     pub seed: String,
     preview: Option<(String, Option<String>, Plan)>,
     pub paired: bool,
+    /// Tells it from every other form that was paired.
+    pub number: usize,
     pub execute: bool,
     pub consent: bool,
     pub system: String,
@@ -108,6 +111,7 @@ impl Editor {
             preview: None,
             seed: String::new(),
             paired: false,
+            number: 0,
             execute: false,
             consent: false,
             system: String::new(),
@@ -151,6 +155,7 @@ impl Editor {
     }
 
     pub fn load_baseline(&mut self, record: &Record) {
+        static PAIRS: AtomicUsize = AtomicUsize::new(1);
         let run = record.run();
         let m = &run.model;
         self.provider = m.provider;
@@ -159,6 +164,7 @@ impl Editor {
         self.settings = run.plan.settings.clone();
         self.seed.clear();
         self.paired = true;
+        self.number = PAIRS.fetch_add(1, Ordering::Relaxed);
         self.settings.pack = None;
         self.clear_permissions();
         self.endpoint = m.endpoint.clone().unwrap_or_default();

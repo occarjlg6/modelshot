@@ -127,6 +127,8 @@ The sidebar holds, from top to bottom:
 | **Settings** | Text size, colors and more. See [Settings page](#settings-page). |
 | **Tools** | A small menu for files, the tour and other actions. See [Tools menu](#tools-menu). |
 
+The arrows beside the name Modelshot go [back and forward](#back-and-forward) between screens.
+
 Under **Recent**, choose a snapshot to open it. The open one stands first when it is older or its file is in another folder. A bookmark marks the [baseline](#baseline). The note at the right is the age, such as **now**, **5m** for minutes, **3h** for hours, **2d** for days or **1y** for years. Rest the pointer on a line to see its benchmark, its provider and the exact time in UTC.
 
 In a narrow window the sidebar becomes a strip of icons. That happens when less than 940 points are left for the window, not counting this manual beside the page. A point is a unit that grows with the text size, so larger text needs a wider window. Rest the pointer on an icon to read its name and its keys. A dot marks an active schedule, and of the recent snapshots only the open one is shown. When it shows the names, you can also collapse it yourself, with the button beside the name Modelshot or with Ctrl and B. See [Sidebar](#sidebar).
@@ -141,6 +143,27 @@ Messages have fixed places:
 A run that you start takes the place of the page. Until it ends, only **Manual** and the button that collapses the sidebar work in it, and most shortcuts wait too. See [Run progress](#run-progress). A scheduled run works in the background and leaves your page as it is.
 
 In the terminal, type `modelshot --help` to list the commands. They read and write the same files as the window.
+
+### Back and forward
+
+Goes back to the previous screen, and forward again. Results open at the same tab, filter and answer, and a form keeps what you typed.
+
+| Way | Back | Forward |
+| --- | --- | --- |
+| Arrows beside the name Modelshot | Left arrow | Right arrow |
+| Keys | Alt and Left | Alt and Right |
+| Mouse with side buttons | Rear side button | Front side button |
+
+On a Mac, press Command instead of Alt. While you type in a field, these keys move the cursor. The mouse buttons and the arrows still work, and so do the Back and Forward keys that some keyboards have.
+
+- A different page, snapshot, benchmark, tab or manual section is a step. A filter, an answer or a search is not.
+- Going back never starts or repeats a run and never restores a permission. A form that comes back needs its permissions again, and the review before a run is not a step.
+- A draft of a benchmark with changes stays until you save or discard it.
+- Over the manual beside a page or on top of it, the side buttons turn to the previous and next section of the manual, also during a run.
+- Otherwise nothing happens during a run that you started or while a dialog or another panel is open.
+- The last 50 steps are kept until you close the app.
+
+In the terminal, there are no pages and no command for this.
 
 ### Search
 
@@ -3403,6 +3426,7 @@ With **Automatic**, a larger [text size](#text-size) and this manual beside the 
 While you see only icons:
 
 - Rest the pointer on an icon to read its name.
+- The arrows for [back and forward](#back-and-forward) are hidden. The keys and the mouse buttons still work.
 - The list **Recent** of your latest snapshots is reduced to the snapshot that is open. The [Snapshots page](#snapshots-page) still has all of them.
 - A [schedule](#active-schedule) that is active shows as a dot on its icon.
 
@@ -3513,6 +3537,7 @@ To see the list in the app, choose **Tools** and **Keyboard shortcuts**, or pres
 | Schedule | Ctrl and 3 |
 | Marketplace | Ctrl and 4 |
 | Open a snapshot file | Ctrl and O |
+| Go back, go forward | Alt and Left, Alt and Right |
 
 | Reading results | Keys |
 | --- | --- |
@@ -3546,6 +3571,7 @@ What else to know:
 
 - The keys 1, 2, 3, J and K do nothing while you type in a field. The up and down arrows still move the list of answers while you search in it.
 - The line between the list of answers and the answer is a control too. Move to it with Tab, then press left or right to change the width of the list. You can also drag it. A double click returns it to its first width.
+- To go [back and forward](#back-and-forward) on a Mac, press Command and an arrow key. In a field these keys move the cursor.
 - The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page. Ctrl and B wait in the same cases, except during a run.
 - A shortcut follows the character that a key types, whatever the keyboard layout. On a Spanish keyboard, Ctrl and `/` is Ctrl, Shift and 7. With another alphabet, such as Greek or Russian, the key at the same place as on a US keyboard counts.
 - The keys 1 to 4 and 0 count as digits even where they need Shift for it, as in France. Where one of them types `+`, `-` or `/`, as in Czechia, use the numeric keypad for that sign.

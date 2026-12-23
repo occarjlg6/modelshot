@@ -127,6 +127,8 @@ Die Seitenleiste enthält von oben nach unten:
 | **Einstellungen** | Textgröße, Farben und mehr. Siehe [Seite „Einstellungen“](#settings-page). |
 | **Extras** | Ein Menü für Dateien, den Rundgang und andere Aktionen. Siehe [Menü „Extras“](#tools-menu). |
 
+Die Pfeile neben dem Namen Modelshot führen zwischen den Ansichten [zurück und vorwärts](#back-and-forward).
+
 Unter **Zuletzt** öffnen Sie einen Snapshot mit einem Klick. Der geöffnete steht zuerst, wenn er älter ist oder seine Datei in einem anderen Ordner liegt. Ein Lesezeichen kennzeichnet die [Vergleichsbasis](#baseline). Rechts steht das Alter, etwa **jetzt**, **5 min**, **3 h**, **2 d** für Tage oder **1 J** für Jahre. Zeigen Sie mit der Maus auf eine Zeile, um den Benchmark, den Anbieter und den genauen Zeitpunkt in UTC zu sehen.
 
 In einem schmalen Fenster wird die Seitenleiste zu einer Symbolleiste. Das geschieht, wenn das Fenster weniger als 940 Punkte breit ist. Steht dieses Handbuch neben der Seite, zählt seine Breite nicht mit. Ein Punkt ist eine Einheit, die mit der Textgröße wächst, daher braucht größerer Text ein breiteres Fenster. Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen und seine Tasten zu sehen. Ein kleiner Kreis kennzeichnet einen aktiven Zeitplan, und von den letzten Snapshots wird nur der geöffnete angezeigt. Zeigt sie die Namen, können Sie sie auch selbst einklappen, mit der Schaltfläche neben dem Namen Modelshot oder mit Strg+B. Siehe [Seitenleiste](#sidebar).
@@ -141,6 +143,27 @@ Meldungen erscheinen an festen Stellen:
 Ein Durchlauf, den Sie starten, tritt an die Stelle der Seite. Bis er endet, funktionieren in der Seitenleiste nur **Handbuch** und die Schaltfläche zum Einklappen, und auch die meisten Tastenkombinationen sind so lange unwirksam. Siehe [Fortschritt des Durchlaufs](#run-progress). Ein geplanter Durchlauf läuft im Hintergrund, und Ihre Seite bleibt unverändert.
 
 Im Terminal listet `modelshot --help` die Befehle auf. Sie lesen und schreiben dieselben Dateien wie die App.
+
+### Zurück und vorwärts
+
+Kehrt zur vorherigen Ansicht zurück und geht wieder vorwärts. Ergebnisse öffnen sich im selben Tab mit demselben Filter und derselben Antwort, ein Formular mit Ihren Eingaben.
+
+| Bedienung | Zurück | Vorwärts |
+| --- | --- | --- |
+| Pfeile neben dem Namen Modelshot | Linker Pfeil | Rechter Pfeil |
+| Tasten | Alt+Pfeiltaste nach links | Alt+Pfeiltaste nach rechts |
+| Maus mit Seitentasten | Hintere Seitentaste | Vordere Seitentaste |
+
+Auf einem Mac drücken Sie statt Alt die Befehlstaste. Während Sie in einem Feld tippen, bewegen diese Tasten den Cursor. Die Maustasten und die Pfeile funktionieren weiterhin, ebenso die Tasten „Zurück“ und „Vorwärts“, die manche Tastaturen haben.
+
+- Eine andere Seite, ein anderer Snapshot, ein anderer Benchmark, ein anderer Tab oder ein anderer Abschnitt des Handbuchs ist ein Schritt. Ein Filter, eine Antwort oder eine Suche ist keiner.
+- Der Weg zurück startet oder wiederholt nie einen Durchlauf und stellt nie eine Erlaubnis wieder her. Ein Formular, das wieder erscheint, braucht seine Erlaubnisse erneut, und die Prüfung vor einem Durchlauf ist kein Schritt.
+- Ein geänderter Entwurf eines Benchmarks bleibt offen, bis Sie ihn speichern oder verwerfen.
+- Über dem Handbuch, das neben oder auf einer Seite liegt, führen die Seitentasten zum vorherigen und nächsten Abschnitt des Handbuchs, auch während eines Durchlaufs.
+- Sonst geschieht während eines von Ihnen gestarteten Durchlaufs oder bei einem offenen Dialog oder Bereich nichts.
+- Die letzten 50 Schritte bleiben erhalten, bis Sie die App schließen.
+
+Im Terminal gibt es keine Seiten und keinen Befehl dafür.
 
 ### Suche
 
@@ -3403,6 +3426,7 @@ Bei **Automatisch** brauchen auch eine größere [Textgröße](#text-size) und d
 Solange Sie nur Symbole sehen:
 
 - Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen zu lesen.
+- Die Pfeile für [zurück und vorwärts](#back-and-forward) sind ausgeblendet. Die Tasten und die Maustasten funktionieren weiterhin.
 - Die Liste **Zuletzt** mit Ihren neuesten Snapshots zeigt nur den geöffneten Snapshot. Auf der [Seite „Snapshots“](#snapshots-page) stehen weiterhin alle.
 - Ein [aktiver Zeitplan](#active-schedule) erscheint als kleiner Kreis auf seinem Symbol.
 
@@ -3513,6 +3537,7 @@ Um die Liste in der App zu sehen, wählen Sie **Extras** und **Tastenkombination
 | Zeitplan | Strg+3 |
 | Marketplace | Strg+4 |
 | Snapshot-Datei öffnen | Strg+O |
+| Zurück, vorwärts | Alt+Pfeiltaste nach links, Alt+Pfeiltaste nach rechts |
 
 | Ergebnisse lesen | Tasten |
 | --- | --- |
@@ -3546,6 +3571,7 @@ Weitere Einzelheiten:
 
 - Die Tasten 1, 2, 3, J und K haben keine Wirkung, während Sie in einem Feld tippen. Mit den Pfeiltasten nach oben und unten bewegen Sie sich auch dann durch die Liste der Antworten, wenn Sie darin suchen.
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die Anfangsbreite wieder her.
+- Auf einem Mac gehen Sie mit der Befehlstaste und einer Pfeiltaste [zurück und vorwärts](#back-and-forward). In einem Feld bewegen diese Tasten den Cursor.
 - Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt. Strg+B ist in denselben Fällen gesperrt, außer während eines Durchlaufs.
 - Entscheidend ist das Zeichen, das eine Taste schreibt, unabhängig vom Tastaturlayout. Auf einer spanischen Tastatur ist Strg+`/` also Strg, Umschalttaste und 7. Bei einem anderen Alphabet, etwa dem griechischen oder russischen, zählt die Taste an derselben Stelle wie auf einer US-Tastatur.
 - Die Tasten 1 bis 4 und 0 gelten auch dort als Ziffern, wo dafür die Umschalttaste nötig ist, etwa in Frankreich. Schreibt eine von ihnen `+`, `-` oder `/`, etwa in Tschechien, nehmen Sie für dieses Zeichen den Ziffernblock.

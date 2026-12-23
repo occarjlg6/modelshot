@@ -248,6 +248,22 @@ impl Market {
         }
     }
 
+    /// Whether the list has a benchmark, in this version or another.
+    pub fn lists(&self, entry: &Item) -> bool {
+        let same = |e: &Item| e.name == entry.name;
+        (self.offer.as_ref()).is_none_or(|offer| offer.latest.iter().any(same))
+    }
+
+    /// Open the page of a benchmark again, or the list. The list may have been
+    /// read since then.
+    pub fn return_to(&mut self, entry: Option<Item>) {
+        let listed = self.offer.iter().flat_map(|o| &o.latest);
+        self.open = entry.map(|entry| {
+            let mut listed = listed.filter(|e| e.sha256 == entry.sha256);
+            listed.next().cloned().unwrap_or(entry)
+        });
+    }
+
     /// The section about what the page shows now.
     pub fn subject(&self) -> Topic {
         match (self.desk.view, &self.open) {

@@ -26,6 +26,8 @@ pub(super) mod runs;
 mod same;
 mod saved;
 pub(super) mod share;
+mod visits;
+mod ways;
 
 struct Workspace(PathBuf);
 impl Workspace {
@@ -587,7 +589,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     fs::remove_file(path).unwrap();
     assert_eq!(
         modelshot_engine::load_pack(&files[0]).unwrap(),
-        a.library.review.unwrap()
+        *a.library.review.unwrap()
     );
     click(&mut b, &ctx, "Use in new snapshot");
     assert_eq!(b.page, Page::New);

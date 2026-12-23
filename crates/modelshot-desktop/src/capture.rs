@@ -225,6 +225,7 @@ impl App {
             && let Some(record) = b.study()
         {
             self.edit_recheck(record);
+            self.go_on();
         }
         let baseline = self.baseline.clone();
         let base = baseline.as_deref().and_then(Opened::study);

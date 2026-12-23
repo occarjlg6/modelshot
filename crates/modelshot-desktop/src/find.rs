@@ -600,6 +600,10 @@ impl App {
     /// Open the evidence at the searched words.
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
         self.status = None;
+        // A form stays behind as it is. The example keeps its baseline.
+        if self.draft.is_some() {
+            self.restore_draft();
+        }
         self.page = hit.page;
         self.shell.book.leave_page();
         self.filter.clear();

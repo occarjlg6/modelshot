@@ -9,6 +9,7 @@ use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
     SETTINGS, SHOW_KEYS, TOGGLE_SIDEBAR, keys_label,
 };
+use crate::visits::Way;
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
@@ -997,6 +998,11 @@ fn keys(ui: &mut Ui) {
                 (t!("Schedule"), combined(&GO_SCHEDULE)),
                 (t!("Marketplace"), combined(&GO_MARKETPLACE)),
                 (t!("Open a snapshot file"), combined(&OPEN_FILE)),
+                (t!("Go back"), combined(&visits::keys(ui.ctx(), Way::Back))),
+                (
+                    t!("Go forward"),
+                    combined(&visits::keys(ui.ctx(), Way::Forward)),
+                ),
             ],
         ),
         (

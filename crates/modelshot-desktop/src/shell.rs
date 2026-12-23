@@ -7,6 +7,7 @@ use crate::charts::logo;
 use crate::help;
 use crate::icons::{self, Icon};
 use crate::overlay::{Dialog, Jump};
+use crate::visits::Way;
 use eframe::egui::{
     self, Align, Align2, Color32, Id, Key, KeyboardShortcut, Layout, Margin, Modifiers, Rect,
     Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
@@ -39,6 +40,11 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
         .format_shortcut(shortcut)
         .replace(same!("Slash"), "/")
         .replace(same!("Comma"), ",")
+        .replace(same!("Left"), "←")
+        .replace(same!("Right"), "→")
+        // How a Mac names them.
+        .replace('⏴', "←")
+        .replace('⏵', "→")
         .replace(same!("Ctrl"), t!("Ctrl" as key))
 }
 
@@ -55,7 +61,7 @@ const BESIDE_MANUAL: &str = mark!("Close the manual to expand the sidebar.");
 
 /// Whether a shortcut was pressed. Held down, it still counts once, also when
 /// a slow frame brings the press together with its repeats.
-fn pressed_once(ctx: &egui::Context, shortcut: &KeyboardShortcut) -> bool {
+pub(super) fn pressed_once(ctx: &egui::Context, shortcut: &KeyboardShortcut) -> bool {
     ctx.input_mut(|i| {
         let first = i.events.iter().any(|event| {
             matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
@@ -101,8 +107,10 @@ pub(super) struct Shell {
     shown: Option<Page>,
     /// What a window smaller than a page shows a part of, and how often that
     /// changed.
-    part: Option<Part>,
-    parts: u32,
+    pub part: Option<Part>,
+    pub parts: u32,
+    /// How often it changed. Nothing scrolls where something else was left.
+    changes: u32,
     /// Who has the cursor on the page, and in a review over it.
     page_cursor: Cursor,
     trail: Trail,
@@ -122,9 +130,11 @@ pub(super) struct Shell {
     pub title: Option<Id>,
     /// Whether the open snapshot was last read by itself, and not compared.
     pub alone: bool,
-    /// How often a form was opened, and the review that follows one.
+    /// The opening of the form on screen, and of the review that follows one.
     pub forms: u32,
     pub reviews: u32,
+    /// How often a form was opened.
+    opened: u32,
     pub book: Book,
 }
 
@@ -176,7 +186,7 @@ impl Cursor {
 
 /// What fills the window: the page, whether a run or the manual has taken its
 /// place, and which of its contents is on screen.
-type Part = (Page, bool, bool, Option<Id>);
+pub(super) type Part = (Page, bool, bool, Option<Id>);
 
 /// Where the contents of a page leave their name for `Part`.
 fn contents_id() -> Id {
@@ -235,12 +245,24 @@ impl Shell {
         let back = matches!(self.shown, Some(Page::Confirm { .. }));
         match page {
             Page::Confirm { .. } => self.reviews += 1,
-            Page::New | Page::Schedule if !back => self.forms += 1,
+            Page::New | Page::Schedule if !back => self.open_form(),
             Page::Inspect | Page::Compare => self.alone = page == Page::Inspect,
             _ => {}
         }
         self.choosing = false;
         self.shown = Some(page);
+    }
+
+    /// Start at the top of a form.
+    pub fn open_form(&mut self) {
+        self.opened += 1;
+        self.forms = self.opened;
+    }
+
+    /// Show a page as it was left, with the same opening of its form.
+    pub fn return_to(&mut self, page: Page, opening: u32) {
+        self.arrive(page);
+        self.forms = opening;
     }
 }
 
@@ -384,6 +406,9 @@ pub(super) fn page_bar_back(
                 .clicked()
         };
         back = ui.push_id(name, push).inner;
+        if back {
+            visits::returned(ui);
+        }
         // Beside long buttons there may be no room for the name. Half of it
         // would help nobody.
         let font = semibold(size::TITLE);
@@ -410,6 +435,9 @@ pub(super) fn page_notice(ui: &mut Ui, edges: Edges, contents: impl FnOnce(&mut 
         contents(ui);
     });
 }
+
+/// The width of the arrows beside the name.
+const ARROW: f32 = 26.;
 
 /// The height of the three lines at the bottom of the sidebar.
 const FOOT: f32 = 99.;
@@ -528,9 +556,13 @@ impl App {
             self.market.open = None;
             self.market.desk.leave_page();
         }
+        // Its form is open already, perhaps below the manual.
+        let open = page == Page::Schedule && self.page == page;
         self.page = page;
         self.shell.book.leave_page();
-        self.restore_draft();
+        if !open {
+            self.restore_draft();
+        }
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
@@ -596,9 +628,9 @@ impl App {
         };
     }
 
-    /// The name of the application, and the button that collapses the sidebar
-    /// to its icons or expands it again.
-    fn masthead(&mut self, ui: &mut Ui, rail: bool) {
+    /// The name of the application, the way back and forward, and the button that
+    /// collapses the sidebar to its icons or expands it again.
+    fn masthead(&mut self, ui: &mut Ui, rail: bool, blocked: bool) {
         // Without room for the names there is nothing to choose.
         let choice = self.squeezed(ui.ctx()).is_none();
         // The same height with the name and without it, so nothing below moves
@@ -626,7 +658,7 @@ impl App {
         }
         if !choice {
             // What follows keeps its identity.
-            ui.skip_ahead_auto_ids(1);
+            ui.skip_ahead_auto_ids(3);
             return;
         }
         // Somebody made the room that was missing.
@@ -646,13 +678,79 @@ impl App {
             t!("Collapse sidebar")
         };
         let name = format!("{name}  ({})", keys_label(ui, &TOGGLE_SIDEBAR));
+        let area = Rect::from_center_size(middle, vec2(CONTROL, CONTROL));
+        if rail {
+            // Among the icons there is no room for the arrows. The keys and the
+            // mouse go back there as well.
+            ui.skip_ahead_auto_ids(2);
+        } else {
+            self.arrows(ui, area, blocked);
+        }
         // The same control in both states, so it keeps the cursor.
         let place = egui::UiBuilder::new()
             .scope_id(Id::unique("sidebar toggle"))
-            .max_rect(Rect::from_center_size(middle, vec2(CONTROL, CONTROL)));
+            .max_rect(area);
         let button = icon_button(&mut ui.new_child(place), Icon::Sidebar, &name);
         if button.about(ui, Topic::Sidebar).clicked() {
             self.toggle_sidebar(ui.ctx());
+        }
+    }
+
+    /// Two arrows between the name and the last button, for whoever does not know
+    /// the keys or has no buttons at the side of the mouse.
+    fn arrows(&mut self, ui: &mut Ui, last: Rect, blocked: bool) {
+        for (i, (way, icon, name)) in [
+            (Way::Back, Icon::Previous, t!("Go back")),
+            (Way::Forward, Icon::Forward, t!("Go forward")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let keys = visits::keys(ui.ctx(), way);
+            let name = format!("{name}  ({})", keys_label(ui, &keys));
+            let left = last.left() - ARROW * (2 - i) as f32;
+            let place = egui::UiBuilder::new()
+                .scope_id(Id::unique(("arrow", i)))
+                .max_rect(Rect::from_x_y_ranges(left..=left + ARROW, last.y_range()));
+            let mut place = ui.new_child(place);
+            if blocked || !self.can_go(way) {
+                place.disable();
+            }
+            let size = vec2(ARROW, CONTROL);
+            let button = small_icon(&mut place, icon, &name, size);
+            if button.about(ui, Topic::Visits).clicked() {
+                self.go(ui.ctx(), way);
+            }
+        }
+    }
+
+    /// Back and forward with the keys, or with the buttons at the side of the
+    /// mouse. Over the manual these buttons turn its own pages first.
+    fn ways(&mut self, ctx: &egui::Context, book: Shape, blocked: bool) {
+        // The file dialog has a history of its own.
+        if self.picker.is_some() {
+            return;
+        }
+        let side = visits::side_button(ctx);
+        let edge = ctx.content_rect().right();
+        let pointer = ctx.input(|i| i.pointer.latest_pos());
+        let covered = self.reviewing() || self.shell.covers();
+        let reading = match book {
+            // Not below the question before the window closes.
+            Shape::Floating(_) => self.shell.closing.is_none() || self.shell.book.over,
+            Shape::Docked(width) => {
+                !covered && pointer.is_some_and(|at| at.x > edge - width - SHEET_MARGIN)
+            }
+            _ => false,
+        };
+        if reading && side.is_some_and(|way| self.turn_book(ctx, way)) {
+            return;
+        }
+        if blocked || covered || matches!(book, Shape::Floating(_)) {
+            return;
+        }
+        if let Some(way) = side.or_else(|| visits::keys_pressed(ctx)) {
+            self.go(ctx, way);
         }
     }
 
@@ -660,7 +758,7 @@ impl App {
     fn sidebar(&mut self, ui: &mut Ui, rail: bool, blocked: bool) {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = 2.;
-        self.masthead(ui, rail);
+        self.masthead(ui, rail, blocked);
         ui.add_enabled_ui(!blocked, |ui| self.places(ui, rail));
         // The last three stay at the bottom, whatever is above.
         ui.add_space((ui.available_height() - FOOT).max(0.));
@@ -1043,7 +1141,8 @@ impl App {
         // made for, and the window shows a part of it, first its top.
         let part = self.part(root.ctx());
         if self.shell.part.replace(part) != Some(part) {
-            self.shell.parts += 1;
+            self.shell.changes += 1;
+            self.shell.parts = self.shell.changes;
         }
         let area = egui::ScrollArea::both()
             .id_salt(self.shell.parts)
@@ -1191,6 +1290,7 @@ impl App {
                 self.shortcuts(&ctx);
             }
         }
+        self.ways(&ctx, book, blocked);
         let rail = self.rail(&ctx);
         egui::Panel::left("navigation")
             .exact_size(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH })

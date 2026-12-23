@@ -48,6 +48,12 @@ control, add its command and a line here.
 | `NAME` | `modelshot history --last 3` |
 | `Dismiss` | Window only: a message in a terminal needs no button. |
 
+## [Back and forward](MANUAL.md#back-and-forward)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Go back` `Go forward` | Window only: the terminal has no pages. |
+
 ## [Search](MANUAL.md#search)
 
 | In the window | In the terminal |

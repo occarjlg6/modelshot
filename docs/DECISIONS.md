@@ -463,3 +463,19 @@ The repository was public without a license, so nobody had permission to use, ch
 4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
 
 Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as its section 6 says. This decision replaces the sentence of ADR 019 that a package implies no license grant.
+
+## ADR 065 — Go back and forward by watching the screen
+
+The owner asked for a local history like the one of a web page: back to the previous screen, also with the button at the side of the mouse, and forward again, without filling the window.
+
+**What counts as a step.** A different page, snapshot, comparison, tab, benchmark draft, shared benchmark or section of the manual. A filter, an answer, a search or the scroll position is not, or going back would take a press for every answer that was read. They are kept with their step and come back with it.
+
+**Why the history watches.** `visits.rs` compares the screen with the last step at the end of each frame. No page says that it was left. A new page is covered without a line of its own, and there is no second way to change pages that somebody could forget. The price is that a step has to be recognized from the state, so a new kind of content inside a page needs a case in `App::stop`.
+
+**What it must not do.** Going back only shows. It starts nothing, pins no baseline and writes no file. The review before a run is not a step: back leads from it to its form, and forward never leads to it. A form comes back without its permissions, so every run is authorized and reviewed as if the form were new. The form of a recheck or a schedule waits also when its reader goes back and then somewhere else: **Recheck** and **Schedule** go on with it instead of starting anew. A draft of a benchmark with changes is not left behind: the steps that would drop it are passed over. A step to a draft that was saved or discarded, or to a benchmark that has left the marketplace, is passed over.
+
+**Other ways back.** **Back** inside a page and closing the manual use the same history when they lead to the step before. Otherwise the arrow would lead forward again to the page that was just closed, and the two would send the reader to and fro.
+
+**Input.** Alt with an arrow on Linux and Windows and Command with an arrow on a Mac, as in browsers. Arrow keys are the same on every layout. In a text field these keys belong to the cursor, so they do nothing else there. The keys that some keyboards have for this move no cursor and work there too. Over the manual beside a page, the mouse turns the manual first. The file dialog has a history of its own for the same buttons and keeps it.
+
+**What is on the screen.** Two arrows beside the name, dimmed when there is nowhere to go. The strip of icons has no room for them, and the keys and the mouse work there too.

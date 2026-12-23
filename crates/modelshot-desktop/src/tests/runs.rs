@@ -404,9 +404,12 @@ fn the_keyboard_scrolls_a_page_and_stays_in_the_file_dialog() {
 
     // Tab stays in the dialog, so Space cannot press what lies behind it.
     app.navigate(Page::New);
-    app.perform(Action::Dialog(Picker::Open)).unwrap();
-    frame(&mut app, &ctx, vec![]);
     for _ in 0..60 {
+        // One of its buttons closes it.
+        if app.picker.is_none() {
+            app.perform(Action::Dialog(Picker::Open)).unwrap();
+            frame(&mut app, &ctx, vec![]);
+        }
         key(&mut app, &ctx, egui::Key::Tab);
         key(&mut app, &ctx, egui::Key::Space);
         assert!(app.job.is_none() && app.page == Page::New);

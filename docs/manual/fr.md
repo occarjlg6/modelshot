@@ -127,6 +127,8 @@ La barre latérale contient, de haut en bas :
 | **Paramètres** | La taille du texte, les couleurs et d’autres options. Voir [Page Paramètres](#settings-page). |
 | **Outils** | Un menu pour les fichiers, la visite guidée et d’autres actions. Voir [Menu Outils](#tools-menu). |
 
+Les flèches à côté du nom Modelshot permettent de [revenir en arrière et d’avancer](#back-and-forward) entre les écrans.
+
 Sous **Récents**, choisissez un instantané pour l’ouvrir. Celui qui est ouvert figure en premier s’il est plus ancien ou si son fichier est dans un autre dossier. Un signet marque la [référence](#baseline). À droite figure l’âge de l’instantané, comme **<1 min** pour moins d’une minute, **5 min** pour des minutes, **3 h** pour des heures, **2 j** pour des jours ou **1 a** pour des années. Survolez une ligne pour voir son benchmark, son fournisseur et l’heure exacte en UTC.
 
 Dans une fenêtre étroite, la barre latérale se réduit à une bande d’icônes. C’est le cas quand la fenêtre a moins de 940 points de large, sans compter ce guide s’il est affiché à côté de la page. Le point est une unité qui grandit avec la taille du texte : un texte plus grand demande une fenêtre plus large. Survolez une icône pour lire son nom et son raccourci. Un point de couleur marque une planification active, et seul l’instantané ouvert reste affiché parmi les récents. Quand elle affiche les noms, vous pouvez aussi la réduire vous-même, avec le bouton à côté du nom Modelshot ou avec Ctrl et B. Voir [Barre latérale](#sidebar).
@@ -141,6 +143,27 @@ Emplacement des messages :
 Une exécution que vous lancez prend la place de la page. Jusqu’à sa fin, seuls **Guide** et le bouton de réduction fonctionnent dans la barre latérale, et la plupart des raccourcis sont désactivés. Voir [Progression d’une exécution](#run-progress). Une exécution planifiée a lieu en arrière-plan et ne change pas la page affichée.
 
 Dans le terminal, `modelshot --help` affiche la liste des commandes. Elles lisent et écrivent les mêmes fichiers que l’application.
+
+### Revenir en arrière et avancer
+
+Revient à l’écran précédent, ou avance de nouveau au suivant. Les résultats s’ouvrent sur le même onglet, avec le même filtre et la même réponse, et un formulaire conserve ce que vous avez saisi.
+
+| Moyen | Revenir en arrière | Avancer |
+| --- | --- | --- |
+| Flèches à côté du nom Modelshot | Flèche gauche | Flèche droite |
+| Touches | Alt et Flèche gauche | Alt et Flèche droite |
+| Souris à boutons latéraux | Bouton latéral arrière | Bouton latéral avant |
+
+Sur un Mac, appuyez sur Commande au lieu d’Alt. Pendant la saisie dans un champ, ces touches déplacent le curseur. Les boutons de la souris et les flèches fonctionnent toujours, tout comme les touches Précédent et Suivant de certains claviers.
+
+- Une autre page, un autre instantané, un autre benchmark, un autre onglet ou une autre section du guide est une étape. Un filtre, une réponse ou une recherche n’en est pas une.
+- Revenir en arrière ne lance ni ne répète jamais une exécution et ne rétablit jamais une autorisation. Un formulaire qui réapparaît demande de nouveau ses autorisations, et la vérification avant une exécution n’est pas une étape.
+- Un brouillon de benchmark modifié reste ouvert jusqu’à ce que vous l’enregistriez ou le supprimiez.
+- Quand le pointeur est sur le guide, à côté d’une page ou par-dessus, les boutons latéraux mènent à la section précédente et à la suivante du guide, même pendant une exécution.
+- Sinon, rien ne se passe pendant une exécution que vous avez lancée ou quand une boîte de dialogue ou un autre panneau est ouvert.
+- Les 50 dernières étapes sont conservées jusqu’à la fermeture de l’application.
+
+Dans le terminal, il n’y a ni pages ni commande correspondante.
 
 ### Recherche
 
@@ -3403,6 +3426,7 @@ Avec **Automatique**, une plus grande [taille du texte](#text-size) et ce guide 
 Quand seules les icônes sont affichées :
 
 - Survolez une icône pour lire son nom.
+- Les flèches pour [revenir en arrière et avancer](#back-and-forward) ne sont pas affichées. Les touches et les boutons de la souris fonctionnent toujours.
 - La liste **Récents** de vos derniers instantanés se réduit à l’instantané ouvert. La [Page Instantanés](#snapshots-page) les contient toujours tous.
 - Une [planification](#active-schedule) active est signalée par un point sur son icône.
 
@@ -3513,6 +3537,7 @@ Pour afficher la liste dans l’application, choisissez **Outils** et **Raccourc
 | Planification | Ctrl et 3 |
 | Marketplace | Ctrl et 4 |
 | Ouvrir un fichier d’instantané | Ctrl et O |
+| Revenir en arrière, avancer | Alt et Flèche gauche, Alt et Flèche droite |
 
 | Lecture des résultats | Touches |
 | --- | --- |
@@ -3546,6 +3571,7 @@ Remarques :
 
 - Les touches 1, 2, 3, J et K n’ont aucun effet pendant la saisie dans un champ. Les flèches haut et bas parcourent tout de même la liste des réponses pendant une recherche dans celle-ci.
 - La ligne entre la liste des réponses et la réponse est aussi un élément. Atteignez-la avec Tab, puis appuyez sur la flèche gauche ou droite pour changer la largeur de la liste. Vous pouvez aussi la faire glisser. Un double clic rétablit la largeur initiale.
+- Pour [revenir en arrière et avancer](#back-and-forward) sur un Mac, appuyez sur Commande et une flèche. Dans un champ, ces touches déplacent le curseur.
 - Les touches du premier tableau, et celles pour **Paramètres** et pour la liste des raccourcis, sont inactives pendant une exécution que vous avez lancée. Elles le sont aussi quand le formulaire **Évaluer la réponse**, une boîte de dialogue de fichier, la recherche ou un autre panneau est ouvert, et quand ce guide recouvre la page. Ctrl et B sont inactives dans les mêmes cas, sauf pendant une exécution.
 - Un raccourci dépend du caractère que la touche produit, quelle que soit la disposition du clavier. Sur un clavier espagnol, Ctrl et `/` correspond à Ctrl, Maj et 7. Avec un autre alphabet, comme le grec ou le russe, c’est la touche placée au même endroit que sur un clavier américain qui compte.
 - Les touches 1 à 4 et 0 comptent comme des chiffres même là où il faut Maj pour les saisir, comme en France. Si l’une d’elles produit `+`, `-` ou `/`, comme en Tchéquie, utilisez le pavé numérique pour ce signe.

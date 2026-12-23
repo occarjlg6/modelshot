@@ -127,6 +127,8 @@ La barra lateral contiene, de arriba abajo:
 | **Ajustes** | Tamaño del texto, colores y otras opciones. Consulta [Página de ajustes](#settings-page). |
 | **Herramientas** | Un menú con archivos, la visita guiada y otras acciones. Consulta [Menú Herramientas](#tools-menu). |
 
+Las flechas junto al nombre Modelshot sirven para ir [atrás y adelante](#back-and-forward) entre pantallas.
+
 En **Recientes**, elige una instantánea para abrirla. La que está abierta aparece en primer lugar si es más antigua o si su archivo está en otra carpeta. Un marcador señala la [referencia](#baseline). El texto de la derecha es la antigüedad, como **ahora**, **5 min**, **3 h**, **2 d** para los días o **1 a** para los años. Deja el puntero sobre una línea para ver su benchmark, su proveedor y la hora exacta en UTC.
 
 En una ventana estrecha, la barra lateral se reduce a una tira de iconos. Ocurre cuando a la ventana le quedan menos de 940 puntos de ancho, sin contar el manual si está abierto junto a la página. Un punto es una unidad que crece con el tamaño del texto, así que un texto más grande necesita una ventana más ancha. Deja el puntero sobre un icono para ver su nombre y sus teclas. Un punto de color indica una programación activa, y de las instantáneas recientes solo aparece la que está abierta. Cuando muestra los nombres, también puedes contraerla tú, con el botón junto al nombre Modelshot o con Ctrl y B. Consulta [Barra lateral](#sidebar).
@@ -141,6 +143,27 @@ Los mensajes aparecen siempre en el mismo lugar:
 Una ejecución iniciada por ti ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funcionan **Manual** y el botón que la contrae, y la mayoría de los atajos tampoco están disponibles. Consulta [Progreso de la ejecución](#run-progress). Una ejecución programada se realiza en segundo plano y no cambia la página en la que estás.
 
 En la terminal, `modelshot --help` muestra la lista de comandos. Leen y escriben los mismos archivos que la aplicación.
+
+### Atrás y adelante
+
+Vuelve a la pantalla anterior o avanza de nuevo a la siguiente. Los resultados se abren en la misma pestaña, con el mismo filtro y la misma respuesta, y un formulario conserva lo que habías escrito.
+
+| Medio | Atrás | Adelante |
+| --- | --- | --- |
+| Flechas junto al nombre Modelshot | Flecha izquierda | Flecha derecha |
+| Teclas | Alt y flecha izquierda | Alt y flecha derecha |
+| Ratón con botones laterales | Botón lateral trasero | Botón lateral delantero |
+
+En un Mac, pulsa Comando en lugar de Alt. Mientras escribes en un campo, estas teclas mueven el cursor. Los botones del ratón y las flechas siguen funcionando, igual que las teclas Atrás y Adelante que tienen algunos teclados.
+
+- Cada página, instantánea, benchmark, pestaña o sección del manual es un paso. Un filtro, una respuesta o una búsqueda no lo son.
+- Volver atrás nunca inicia ni repite una ejecución, ni recupera un permiso. Un formulario que vuelve a aparecer necesita de nuevo sus permisos, y la revisión previa a una ejecución no es un paso.
+- Un borrador de benchmark con cambios permanece hasta que lo guardas o lo descartas.
+- Sobre el manual, junto a una página o encima de ella, los botones laterales llevan a la sección anterior y a la siguiente del manual, también durante una ejecución.
+- En los demás casos no ocurre nada durante una ejecución iniciada por ti ni mientras haya abierto un cuadro de diálogo u otro panel.
+- Se conservan los últimos 50 pasos hasta que cierras la aplicación.
+
+En la terminal no hay páginas ni ningún comando para esto.
 
 ### Búsqueda
 
@@ -3403,6 +3426,7 @@ Con **Automático**, un [tamaño del texto](#text-size) mayor y este manual junt
 Mientras solo se muestran iconos:
 
 - Deja el puntero sobre un icono para ver su nombre.
+- Las flechas para ir [atrás y adelante](#back-and-forward) no se muestran. Las teclas y los botones del ratón siguen funcionando.
 - La lista **Recientes** con tus últimas instantáneas se reduce a la que está abierta. La [página de instantáneas](#snapshots-page) sigue mostrándolas todas.
 - Una [programación](#active-schedule) activa aparece como un punto en su icono.
 
@@ -3513,6 +3537,7 @@ Para ver la lista en la aplicación, elige **Herramientas** y **Atajos de teclad
 | Programación | Ctrl y 3 |
 | Marketplace | Ctrl y 4 |
 | Abrir un archivo de instantánea | Ctrl y O |
+| Atrás, adelante | Alt y flecha izquierda, Alt y flecha derecha |
 
 | Al leer resultados | Teclas |
 | --- | --- |
@@ -3546,6 +3571,7 @@ Ten en cuenta también:
 
 - Las teclas 1, 2, 3, J y K no hacen nada mientras escribes en un campo. Las flechas hacia arriba y hacia abajo siguen moviendo la lista de respuestas mientras buscas en ella.
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic recupera su ancho inicial.
+- Para ir [atrás y adelante](#back-and-forward) en un Mac, pulsa Comando y una flecha. En un campo, estas teclas mueven el cursor.
 - Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
 - Un atajo depende del carácter que escribe la tecla, sea cual sea la distribución del teclado. En un teclado español, Ctrl y `/` son Ctrl, Mayús y 7. Con otro alfabeto, como el griego o el ruso, cuenta la tecla que ocupa el mismo lugar que en un teclado estadounidense.
 - Las teclas 1 a 4 y 0 cuentan como números aunque necesiten Mayús para escribirlos, como en Francia. Si una de ellas escribe `+`, `-` o `/`, como en Chequia, usa el teclado numérico para ese signo.

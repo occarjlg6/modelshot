@@ -31,6 +31,7 @@ The sidebar holds **New snapshot**, **Search…**, the four destinations **Snaps
 | **Page Up**, **Page Down**, **Home**, **End** | Scroll a long page |
 | Ctrl with the mouse wheel | Larger or smaller text |
 | Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the default size |
+| Alt with **←**, **→**, on a Mac Cmd | Go back or forward, like the side buttons of the mouse |
 | Ctrl or Cmd with **B** | Collapse or expand the sidebar |
 | Ctrl or Cmd with **,** | Settings |
 | Ctrl or Cmd with **/** | Show every shortcut |
