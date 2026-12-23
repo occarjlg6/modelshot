@@ -9,7 +9,9 @@ mod clicks;
 mod community;
 mod connect;
 mod editor;
+mod files;
 mod find;
+mod follow;
 mod guide;
 mod help;
 mod icons;
@@ -173,6 +175,9 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
             app.checking = check_window;
             app.market.connect();
+            if !check_window {
+                app.follow(&cc.egui_ctx);
+            }
             app.window_check = check_window.then_some(sender);
             Ok(Box::new(app))
         }),
@@ -419,6 +424,7 @@ struct App {
     interface: Interface,
     window: window::Keeper,
     history: History,
+    follower: follow::Follower,
     editor: Editor,
     connections: connect::Connections,
     shelf: saved::Shelf,
@@ -474,6 +480,7 @@ impl App {
         let prefs = home.settings();
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
+        let follower = follow::Follower::new(&home);
         let history = home.history(false)?;
         let connections = connect::Connections::new(&home);
         let shelf = saved::Shelf::load(&home);
@@ -483,6 +490,7 @@ impl App {
             home,
             window: window::Keeper::new(interface.clone()),
             history,
+            follower,
             editor,
             connections,
             shelf,
@@ -747,7 +755,7 @@ impl App {
         let provider = job.provider;
         drop(job);
         let opened = Arc::new(Opened::load(path)?);
-        self.history = self.home.history(false)?;
+        self.read_history(false)?;
         let failed = opened.study().is_some_and(no_completions);
         let refused = opened.study().is_some_and(modelshot_engine::key_refused);
         if !scheduled && (refused || !failed) {
@@ -848,9 +856,7 @@ impl App {
     /// in its checkpoint, and that is where the reader is taken.
     fn unsaved_run(&mut self, job: &Job, why: &str) -> Box<dyn std::error::Error> {
         let known = std::mem::take(&mut self.history.pending);
-        if let Ok(history) = self.home.history(false) {
-            self.history = history;
-        }
+        let _ = self.read_history(false);
         if self.history.pending.iter().all(|file| known.contains(file)) {
             return why.into();
         }
@@ -920,7 +926,7 @@ impl App {
             Picker::Picture => t!("Save image"),
         };
         // Presentation only: a named dialog in the middle of the window.
-        self.file_dialog = FileDialog::new()
+        self.file_dialog = FileDialog::with_file_system(Arc::new(files::Files))
             .title(title)
             .labels(dialog_labels())
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
@@ -1241,7 +1247,7 @@ impl App {
                 self.status = Some((message, false));
             }
             Action::Refresh => {
-                self.history = self.home.history(true)?;
+                self.read_history(true)?;
                 let done = if self.history.cache_available {
                     t!("Re-read snapshot files and rebuilt history.")
                 } else {
@@ -1253,7 +1259,7 @@ impl App {
             }
             Action::Recover(file) => {
                 let recovered = self.home.recover_and_archive(&file);
-                self.history = self.home.history(false)?;
+                self.read_history(false)?;
                 let (saved, archive) = match recovered {
                     // Another window saved or recovered it in the meantime.
                     Err(_) if !file.exists() => {
@@ -1398,7 +1404,7 @@ impl App {
                     ));
                 } else {
                     let path = self.home.save(&record, None)?;
-                    self.history = self.home.history(false)?;
+                    self.read_history(false)?;
                     self.set_current(Arc::new(Opened::load(path)?));
                 }
             }
@@ -1463,7 +1469,7 @@ impl App {
                 let updated = record.review(&form.task, form.attempt, review)?;
                 let answer = (form.task.clone(), form.attempt);
                 let path = self.home.save(&updated, None)?;
-                self.history = self.home.history(false)?;
+                self.read_history(false)?;
                 self.resume(Arc::new(Opened::load(path)?), answer);
                 self.status = Some((
                     t!("Review saved in a new snapshot. The earlier one stays as it was.").into(),
@@ -1611,6 +1617,7 @@ impl App {
         }
         self.market_poll(ctx);
         self.desk_poll(ctx);
+        self.keep_up();
         // A close request wins a race against a newly due paid run.
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested {

@@ -291,8 +291,14 @@ fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
     assert!(server.requests().is_empty());
 
     let saved = get(&[], true);
-    assert!(saved.contains("Saved Reading SQL queries (18 questions, CC-BY-4.0) to"));
+    // Nobody has to look for the file or to import it.
+    let told = "Saved Reading SQL queries (18 questions, CC-BY-4.0) to your library. The desktop app shows it under Benchmarks\n\
+         Read the questions first with modelshot benchmark show read-sql --questions\n";
+    assert!(saved.starts_with(told), "{saved}");
     assert!(saved.ends_with("--pack read-sql\n"), "{saved}");
+    assert!(!saved.contains(".modelshot-pack"), "{saved}");
+    let read = dir.cli(&["benchmark", "show", "read-sql", "--questions"], true);
+    assert!(read.contains("SELECT"), "{read}");
     assert_eq!(server.requests().len(), 2);
     let run = dir.cli(
         &["snapshot", "--model", "mock:perfect", "--pack", "read-sql"],

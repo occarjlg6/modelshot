@@ -1,4 +1,5 @@
 {
+  "You do not have permission to open this folder.": "No tienes permiso para abrir esta carpeta.",
   "\"{path}\" has the ending of another kind of file. Use a name such as quiz.json": "\"{path}\" tiene la extensión de otro tipo de archivo. Usa un nombre como quiz.json",
   "\"{path}\" holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE": "\"{path}\" contiene filas de preguntas, no un benchmark terminado. Crea uno con modelshot benchmark new --from FILE",
   "\"{path}\" is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name": "\"{path}\" es un benchmark que todavía se está escribiendo. Guárdalo con modelshot benchmark save FILE y después usa su nombre",

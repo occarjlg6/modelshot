@@ -27,7 +27,7 @@ fn wait(app: &mut App) {
 }
 
 /// A run without a worker, and the end of it that the test sends.
-fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
+pub(super) fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
     let (sender, events) = mpsc::channel();
     if scheduled && let Some(timer) = &mut app.timer {
         let due = timer.clock.wait(Instant::now()).unwrap();

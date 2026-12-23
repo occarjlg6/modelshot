@@ -701,8 +701,21 @@ fn short(home: &Home, path: &Path) -> String {
     this.map_or_else(|| typed_path(path), |this| library::typed(&saved, this))
 }
 
+/// Where else a benchmark of the library is.
+const LISTED: &str = "The desktop app shows it under Benchmarks";
+
 fn try_it(pack: &str) -> String {
     format!("Try it offline with modelshot snapshot --model mock:perfect --pack {pack}")
+}
+
+/// What to do with a benchmark that was downloaded.
+fn next(out: &mut impl Write, pack: &str) -> Result<()> {
+    writeln!(
+        out,
+        "Read the questions first with modelshot benchmark show {pack} --questions"
+    )?;
+    writeln!(out, "{}", try_it(pack))?;
+    Ok(())
 }
 
 #[derive(Args)]
@@ -762,13 +775,8 @@ impl Get {
             None => kept(&place, entry)?,
         };
         if matches!(kept, Kept::Whole) {
-            writeln!(
-                out,
-                "{what} is already in your library, in {}",
-                shown(&place)
-            )?;
-            writeln!(out, "{}", try_it(&short(&home, &place)))?;
-            return Ok(());
+            writeln!(out, "{what} is already in your library. {LISTED}")?;
+            return next(out, &short(&home, &place));
         }
         // An old copy of the list is enough to find a benchmark that is here.
         // Anything else needs the marketplace itself.
@@ -788,10 +796,9 @@ impl Get {
         }
         let listing = reading.download(entry)?;
         let mut before = Vec::new();
-        let (path, pack) = if let Some(path) = self.out {
+        let (goal, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
-            let pack = typed_path(&path);
-            (path, pack)
+            (shown(&path), typed_path(&path))
         } else {
             // Only now, because nobody else can save while this is held.
             let _held = home.lock()?;
@@ -800,8 +807,8 @@ impl Get {
             }
             before = home.benchmarks()?;
             let path = home.add_pack(&listing.pack)?;
-            let pack = short(&home, &path);
-            (path, pack)
+            // Its path would read as a file that has to be imported by hand.
+            (format!("your library. {LISTED}"), short(&home, &path))
         };
         if matches!(kept, Kept::Damaged) {
             let aside = shown(&place.with_extension("damaged"));
@@ -810,7 +817,7 @@ impl Get {
                 "The copy in your library was damaged. It is now {aside}"
             )?;
         }
-        writeln!(out, "Saved {what} to {}", shown(&path))?;
+        writeln!(out, "Saved {what} to {goal}")?;
         // The file knows this also when the list does not say it.
         let earlier = listing.earlier();
         if earlier != [None, None] {
@@ -823,8 +830,7 @@ impl Get {
         if !before.is_empty() {
             replaced(out, &before, &home.benchmarks()?, &listing.pack)?;
         }
-        writeln!(out, "Read the questions first. {}", try_it(&pack))?;
-        Ok(())
+        next(out, &pack)
     }
 }
 

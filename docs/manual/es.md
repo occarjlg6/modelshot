@@ -334,7 +334,7 @@ Cada fila muestra:
 
 Al final de cada fila, el marcador fija la instantánea como referencia, y el marcador relleno deja de fijarla. Si hay una referencia, las demás filas tienen también las dos flechas, **Comparar con la referencia**.
 
-La aplicación no elimina instantáneas. Para quitar una, ábrela, elige **Detalles** y consulta su ruta junto a **Archivo**. Elimina ese archivo y después elige **Reconstruir índice** en **Herramientas**.
+La aplicación no elimina instantáneas. Para quitar una, ábrela, elige **Detalles** y consulta su ruta junto a **Archivo**. Elimina ese archivo y desaparecerá de la lista.
 
 > Modelshot no puede recuperar un archivo eliminado. Conserva una copia si puedes volver a necesitarlo.
 
@@ -363,7 +363,7 @@ Si la verificación es correcta, el archivo está completo y sus puntuaciones co
 
 La instantánea se abre en **Esta instantánea**. Si usas el selector de archivos mientras hay una comparación en la pantalla, el archivo pasa a ser la instantánea posterior de esa comparación.
 
-El archivo se queda donde está y no se añade a la lista de **Instantáneas**. Para incluirlo, cópialo en la carpeta `snapshots` de tu [carpeta de datos](#data-folder), con un nombre que no esté en uso y que termine en `.modelshot`. Después elige **Reconstruir índice** en **Herramientas**.
+El archivo se queda donde está y no se añade a la lista de **Instantáneas**. Para incluirlo, cópialo en la carpeta `snapshots` de tu [carpeta de datos](#data-folder), con un nombre que no esté en uso y que termine en `.modelshot`.
 
 No puedes soltar un archivo mientras esté en curso una ejecución iniciada por ti ni mientras haya una [evaluación](#review-an-answer) abierta. En ese caso, un mensaje te pide que vuelvas a soltarlo más tarde. Una ejecución programada no lo impide.
 
@@ -495,7 +495,7 @@ Dos o más archivos contienen la misma instantánea. La lista la muestra una vez
 
 La lista sigue funcionando, pero puede tardar más en cargarse. Las instantáneas no se ven afectadas. Consulta [Reconstruir índice](#rebuild-index).
 
-Si has movido o sustituido archivos por tu cuenta, elige **Reconstruir índice** en **Herramientas** para actualizar estos avisos.
+Los avisos se actualizan cuando mueves, sustituyes o eliminas uno de estos archivos.
 
 En la terminal, `modelshot history` indica estos archivos, y `modelshot recover FILE` guarda las respuestas de una ejecución interrumpida.
 
@@ -2448,12 +2448,12 @@ Una fila muestra el nombre, la versión, el número de preguntas y cuánto hace 
 | Control | Qué hace |
 | --- | --- |
 | Una fila | Vuelve a leer el archivo, lo verifica y [muestra su contenido](#preview-a-benchmark). |
-| **Actualizar** | Vuelve a leer la carpeta. Úsalo después de añadir o quitar un archivo fuera de la aplicación. |
+| **Actualizar** | Vuelve a leer la carpeta al momento. La lista también recoge por sí sola cualquier cambio en la carpeta, como un benchmark que descargas en la terminal. |
 | **Explorar el marketplace** | Abre la [lista pública](#marketplace-page) de benchmarks compartidos por la comunidad. |
 
 **Este archivo no se puede leer** aparece en una fila si el archivo está dañado o se ha modificado a mano. Su nombre en la lista es entonces el nombre del archivo. Elige la fila para ver el motivo y búscalo en [El benchmark no se acepta](#a-benchmark-is-not-accepted).
 
-Cada benchmark es un archivo de la carpeta `benchmarks`, dentro de tu [carpeta de datos](#data-folder). La página no tiene ningún botón para eliminarlo. Elimina el archivo de esa carpeta y después elige **Actualizar**. Un archivo `.modelshot-pack` que copies en la carpeta aparece en la lista del mismo modo.
+Cada benchmark es un archivo de la carpeta `benchmarks`, dentro de tu [carpeta de datos](#data-folder). La página no tiene ningún botón para eliminarlo. Elimina el archivo de esa carpeta y desaparecerá de la lista. Un archivo `.modelshot-pack` que copies en la carpeta aparece en la lista.
 
 Cada instantánea conserva su propia copia de las preguntas y respuestas que ha usado. Por eso puedes eliminar aquí un benchmark y seguir leyendo, comparando y volviendo a comprobar las instantáneas creadas con él.
 
@@ -3551,10 +3551,9 @@ En la terminal, el único atajo es Ctrl y C, que termina una ejecución de forma
 
 Vuelve a leer todos los archivos de instantáneas y crea de nuevo el índice que usa la lista de instantáneas. Las instantáneas no se modifican.
 
-Reconstrúyelo cuando la lista no coincida con los archivos del disco:
+La lista recoge los cambios de la carpeta `snapshots` mientras la aplicación está abierta, incluidas las instantáneas que guarda un comando en una terminal. Reconstruye el índice en dos casos:
 
-- Has copiado, renombrado, sustituido o eliminado archivos en la carpeta `snapshots` mientras la aplicación estaba abierta.
-- Un comando de una terminal ha guardado una instantánea mientras la aplicación estaba abierta.
+- La lista sigue sin coincidir con los archivos del disco.
 - La página de instantáneas muestra **El índice no está disponible. Se leen directamente los archivos locales.** El índice está dañado o no se puede abrir. La lista sigue funcionando, pero puede tardar más en cargarse.
 
 Elige **Herramientas** y después **Reconstruir índice**. Con muchos archivos o archivos grandes, puede tardar un rato. Al final aparece uno de estos dos mensajes:
@@ -3562,7 +3561,7 @@ Elige **Herramientas** y después **Reconstruir índice**. Con muchos archivos o
 - **Se han vuelto a leer los archivos de instantáneas y se ha reconstruido el historial.** La lista está actualizada.
 - **Se han vuelto a leer los archivos de instantáneas. No se ha podido escribir el índice, así que se leen cada vez.** La lista es correcta, pero no se puede escribir en la [carpeta de datos](#data-folder). Comprueba los permisos de esa carpeta y el espacio libre del disco.
 
-Modelshot también lee la carpeta en cada inicio y después de cada ejecución, así que rara vez hace falta reconstruirlo. La lista solo incluye los archivos que están directamente en `snapshots` y cuyo nombre termina en `.modelshot`.
+Modelshot también lee la carpeta en cada inicio y después de cada cambio, así que rara vez hace falta reconstruirlo. La lista solo incluye los archivos que están directamente en `snapshots` y cuyo nombre termina en `.modelshot`.
 
 Durante el proceso se verifican todos los archivos. Uno que no supera la verificación aparece como **Instantánea no válida** y no se mueve. La misma instantánea con dos nombres cuenta una sola vez. Consulta [Ejecuciones interrumpidas y archivos dañados o duplicados](#interrupted-damaged-and-duplicate-files).
 
@@ -3656,7 +3655,7 @@ Para trasladar los datos a otro ordenador o restaurar una copia de seguridad:
 
 1. Instala allí Modelshot e inícialo una vez, para que exista la carpeta de datos. Después ciérralo.
 2. Copia tus archivos en las mismas ubicaciones dentro de esa carpeta. No sustituyas un archivo que todavía necesites.
-3. Inicia la aplicación. Las instantáneas aparecen en la lista. Si la aplicación estaba abierta mientras copiabas, elige **Reconstruir índice** en **Herramientas**.
+3. Inicia la aplicación. Las instantáneas aparecen en la lista.
 
 La misma instantánea con dos nombres cuenta una sola vez. Para verificar un archivo, indica su ruta en este comando:
 

@@ -39,6 +39,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/model_list.rs` | The models a provider offers: one bounded listing request per page, on demand |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/watch.rs` | What another program changes in the data folder, found by names, sizes and times. See [ADR 063](DECISIONS.md#adr-063--look-at-the-data-folder-instead-of-asking-the-system) |
 | `modelshot-engine/src/interface.rs` | Settings of the desktop interface, kept apart from the shared preferences |
 | `modelshot-engine/src/saved.rs` | Named models and settings profiles, their validation and the file they live in |
 | `modelshot-engine/src/keys.rs`, `vault.rs` | Keys for one session, what a key looks like, and the password store of the system |
@@ -70,6 +71,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
 | `modelshot-desktop/src/share.rs` | The dialog with the image of a result, and copying or saving it |
 | `modelshot-desktop/src/library.rs`, `writer.rs` | The benchmark list, preview, import and export, and the pages that write one |
+| `modelshot-desktop/src/follow.rs`, `files.rs` | Lists that follow the data folder, and the disk as the file dialog shows it |
 | `modelshot-desktop/src/guide.rs` | The tour and the first steps |
 | `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |
 | `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |

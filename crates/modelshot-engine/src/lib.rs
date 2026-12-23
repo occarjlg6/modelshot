@@ -32,6 +32,7 @@ pub mod storage;
 pub mod told;
 pub mod vault;
 pub mod view;
+pub mod watch;
 
 pub use budget::{Estimate, billing_note, estimate, sendable};
 pub use modelshot_card as card;

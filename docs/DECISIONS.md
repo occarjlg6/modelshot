@@ -429,3 +429,14 @@ The owner chose to keep the score strict and to show the format beside it. A tol
 3. **Nothing is stored.** Both counts are derived when a snapshot is read. Grades, checksums and older files stay as they were, and a better reader improves older snapshots too. The rows of the history index hold the counts, so their stamp has a new version.
 
 The count stands below the score of each track, in the comparison for both runs, and in the terminal, the report and the table by skill for each category.
+
+## ADR 063 — Look at the data folder instead of asking the system
+
+The owner downloaded a benchmark in a terminal beside the open window, and the Benchmarks page still said that there were none. The window read its lists at the start and after its own changes only. The manual asked people to press **Refresh** or **Rebuild index**.
+
+1. **A thread looks twice a second.** It reads the names, sizes and times in `benchmarks` and `snapshots` and those of `saved.json`, opens no file and wakes the window only when something differs. A thousand files cost one or two milliseconds. The crate `notify` would report changes without looking, but it brings one mechanism for each system, some of which stay silent on shared folders, and it still needs a full look after an overflow.
+2. **A change counts when two looks agree.** A file that is still being written is no news, so no list shows half a benchmark as damaged. A list is therefore up to one second behind.
+3. **What the window wrote is no news.** Each list remembers the look from just before it was read. The same look later changes nothing, so a run in the window does not read the history twice.
+4. **Lists follow, and forms do not.** Benchmarks, snapshots, saved models and profiles are replaced. The defaults of a form, keys and the account of a marketplace stay as they were, because a form that changes under the hands of a person can send something else than that person read. The list waits while the search is open, where Enter opens the row that is lit.
+
+The file dialog had a problem of its own on Windows. It listed "Application Data", a link for programs of Windows XP that nobody may open. Windows marks the link as hidden, but the dialog looked at the folder behind it. The dialog now leaves out what Windows marks as hidden and as part of the system, as File Explorer does.

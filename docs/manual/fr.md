@@ -334,7 +334,7 @@ Chaque ligne contient :
 
 À la fin d’une ligne, le signet épingle l’instantané comme référence, et le signet plein le désépingle. Les deux flèches, **Comparer à la référence**, apparaissent sur les autres lignes dès qu’une référence est épinglée.
 
-Aucune commande de l’application ne supprime un instantané. Pour en supprimer un, ouvrez-le, choisissez **Détails** et relevez son chemin à côté de **Fichier**. Supprimez ce fichier vous-même, puis choisissez **Reconstruire l’index** sous **Outils**.
+Aucune commande de l’application ne supprime un instantané. Pour en supprimer un, ouvrez-le, choisissez **Détails** et relevez son chemin à côté de **Fichier**. Supprimez ce fichier vous-même : il disparaît de la liste.
 
 > Modelshot ne peut pas rétablir un fichier supprimé. Gardez-en une copie si vous risquez d’en avoir encore besoin.
 
@@ -363,7 +363,7 @@ Une vérification réussie signifie que le fichier est entier et que ses scores 
 
 L’instantané s’ouvre sous **Cet instantané**. Si vous utilisez la boîte de dialogue alors qu’une comparaison est affichée, le fichier devient le second instantané de cette comparaison.
 
-Le fichier reste à son emplacement et n’est pas ajouté à la liste de la page **Instantanés**. Pour l’y ajouter, copiez-le dans le dossier `snapshots` de votre [dossier de données](#data-folder), sous un nom inutilisé qui se termine par `.modelshot`. Choisissez ensuite **Reconstruire l’index** sous **Outils**.
+Le fichier reste à son emplacement et n’est pas ajouté à la liste de la page **Instantanés**. Pour l’y ajouter, copiez-le dans le dossier `snapshots` de votre [dossier de données](#data-folder), sous un nom inutilisé qui se termine par `.modelshot`.
 
 Vous ne pouvez pas déposer de fichier pendant une exécution que vous avez lancée, ni tant qu’une [évaluation](#review-an-answer) est ouverte. Un message vous demande alors de le déposer de nouveau plus tard. Une exécution planifiée ne bloque pas le dépôt.
 
@@ -495,7 +495,7 @@ Plusieurs fichiers contiennent le même instantané. La liste ne l’affiche qu�
 
 La liste fonctionne toujours, mais peut être plus lente à charger. Vos instantanés ne sont pas touchés. Voir [Reconstruire l’index](#rebuild-index).
 
-Si vous avez déplacé ou remplacé des fichiers vous-même, choisissez **Reconstruire l’index** sous **Outils** pour actualiser ces messages.
+Ces messages sont actualisés quand vous déplacez, remplacez ou supprimez l’un de ces fichiers.
 
 Dans le terminal, `modelshot history` nomme ces fichiers, et `modelshot recover FILE` enregistre les réponses d’une exécution interrompue.
 
@@ -2448,12 +2448,12 @@ Une ligne affiche le nom, la version, le nombre de questions et l’ancienneté 
 | Élément | Fonction |
 | --- | --- |
 | Une ligne | Relit le fichier, le vérifie et [affiche son contenu](#preview-a-benchmark). |
-| **Actualiser** | Relit le dossier. À utiliser après l’ajout ou la suppression d’un fichier hors de l’application. |
+| **Actualiser** | Relit immédiatement le dossier. La liste suit aussi d’elle-même toute modification du dossier, par exemple un benchmark téléchargé dans le terminal. |
 | **Parcourir la marketplace** | Ouvre la [liste publique](#marketplace-page) des benchmarks partagés par d’autres personnes. |
 
 **Ce fichier est illisible** s’affiche dans une ligne si le fichier est endommagé ou a été modifié à la main. La liste indique alors le nom du fichier. Choisissez la ligne pour voir la raison, puis cherchez-la dans [Benchmark refusé](#a-benchmark-is-not-accepted).
 
-Chaque benchmark est un fichier dans le dossier `benchmarks` de votre [dossier de données](#data-folder). La page n’a pas de bouton pour en supprimer un. Supprimez le fichier dans ce dossier, puis choisissez **Actualiser**. Un fichier `.modelshot-pack` copié dans le dossier apparaît dans la liste de la même façon.
+Chaque benchmark est un fichier dans le dossier `benchmarks` de votre [dossier de données](#data-folder). La page n’a pas de bouton pour en supprimer un. Supprimez le fichier dans ce dossier : il disparaît de la liste. Un fichier `.modelshot-pack` copié dans le dossier apparaît dans la liste.
 
 Chaque instantané contient sa propre copie des questions et des réponses utilisées. Vous pouvez donc supprimer un benchmark ici et continuer à lire, à comparer et à retester les instantanés pris avec lui.
 
@@ -3551,10 +3551,9 @@ Dans le terminal, le seul raccourci est Ctrl et C, qui arrête une exécution pr
 
 Relit tous les fichiers d’instantané et recrée l’index utilisé par la liste des instantanés. Les instantanés ne sont pas modifiés.
 
-Reconstruisez-le quand la liste ne correspond pas aux fichiers présents sur le disque :
+La liste suit le dossier `snapshots` tant que l’application est ouverte, y compris les instantanés enregistrés par une commande dans un terminal. Reconstruisez l’index dans deux cas :
 
-- Vous avez copié, renommé, remplacé ou supprimé des fichiers dans le dossier `snapshots` pendant que l’application était ouverte.
-- Une commande dans un terminal a enregistré un instantané pendant que l’application était ouverte.
+- La liste ne correspond toujours pas aux fichiers présents sur le disque.
 - La page Instantanés affiche **Index indisponible. Les fichiers locaux sont lus directement.** L’index est endommagé ou ne peut pas être ouvert. La liste fonctionne toujours, mais peut être plus longue à charger.
 
 Choisissez **Outils**, puis **Reconstruire l’index**. Avec des fichiers nombreux ou volumineux, l’opération peut prendre un certain temps. À la fin, l’un de ces deux messages s’affiche :
@@ -3562,7 +3561,7 @@ Choisissez **Outils**, puis **Reconstruire l’index**. Avec des fichiers nombre
 - **Les fichiers d’instantané ont été relus et l’historique a été reconstruit.** La liste est à jour.
 - **Les fichiers d’instantané ont été relus. L’index n’a pas pu être écrit : ils sont donc relus à chaque fois.** La liste est exacte, mais il est impossible d’écrire dans le [dossier de données](#data-folder). Vérifiez les autorisations de ce dossier et l’espace libre sur le disque.
 
-Modelshot lit aussi le dossier à chaque démarrage et après chaque exécution : cette opération est donc rarement nécessaire. Seuls les fichiers placés directement dans `snapshots` et dont le nom se termine par `.modelshot` figurent dans la liste.
+Modelshot lit aussi le dossier à chaque démarrage et après chaque modification : cette opération est donc rarement nécessaire. Seuls les fichiers placés directement dans `snapshots` et dont le nom se termine par `.modelshot` figurent dans la liste.
 
 Chaque fichier est vérifié au passage. En cas d’échec, il s’affiche comme **Instantané non valide** et reste à sa place. Un même instantané sous deux noms ne compte qu’une fois. Voir [Exécutions interrompues, fichiers endommagés ou en double](#interrupted-damaged-and-duplicate-files).
 
@@ -3656,7 +3655,7 @@ Pour changer d’ordinateur ou restaurer une sauvegarde :
 
 1. Installez Modelshot sur l’ordinateur de destination et démarrez-le une fois pour créer le dossier de données. Fermez-le ensuite.
 2. Copiez vos fichiers aux mêmes emplacements dans ce dossier. Ne remplacez pas un fichier dont vous avez encore besoin.
-3. Démarrez l’application. Les instantanés apparaissent dans la liste. Si l’application était ouverte pendant la copie, choisissez **Reconstruire l’index** sous **Outils**.
+3. Démarrez l’application. Les instantanés apparaissent dans la liste.
 
 Un même instantané sous deux noms ne compte qu’une fois. Pour vérifier un fichier, donnez son chemin à cette commande :
 
