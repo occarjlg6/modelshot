@@ -27,7 +27,12 @@ fn what_the_terminal_saves_appears_without_a_click() {
             // Nothing but the folder makes the window paint again.
             let news = woken.recv_timeout(Duration::from_secs(30));
             news.expect("the window was not told");
-            frame(app, &ctx, vec![]);
+            // What arrives during a frame asks for the next one in its output.
+            let again = |output: egui::FullOutput| {
+                let mut windows = output.viewport_output.values();
+                windows.any(|window| window.repaint_delay.is_zero())
+            };
+            while again(frame(app, &ctx, vec![])) {}
         }
     };
     let mut pack = example().unwrap();
@@ -228,6 +233,21 @@ fn a_baseline_that_has_another_name_since_a_moment_is_found() {
         std::thread::sleep(Duration::from_millis(20));
         app.keep_up(&ctx);
     }
+
+    // The row of the baseline opens it also after one more name.
+    let best = good.with_file_name("best.modelshot");
+    fs::rename(&good, &best).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    app.status = None;
+    let output = frame(&mut app, &ctx, vec![]);
+    // Beside the entry in the sidebar.
+    let row = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.pos.x > 300. && t.galley.text() == "Some incorrect" => Some(t.pos),
+        _ => None,
+    });
+    press_at(&mut app, &ctx, WINDOW, row.unwrap() + vec2(4., 4.));
+    assert_eq!(app.current.as_ref().unwrap().entry.path, best);
 }
 
 #[test]
@@ -268,7 +288,7 @@ fn a_recheck_leaves_a_baseline_that_was_chosen_while_it_ran() {
     let mut app = w.app();
     let ctx = test_context();
     let shown = |app: &App| app.baseline.as_ref().map(|b| b.entry.id.clone());
-    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::Open(path.clone())).unwrap();
     app.perform(Action::Recheck).unwrap();
     app.perform(Action::Capture).unwrap();
     terminal.pin(Some(b.id())).unwrap();
@@ -279,9 +299,23 @@ fn a_recheck_leaves_a_baseline_that_was_chosen_while_it_ran() {
     assert_eq!(app.page, Page::Compare);
     assert_eq!(shown(&app).as_deref(), Some(a.id()));
     assert_eq!(terminal.pinned_id().as_deref(), Some(b.id()));
+    assert_eq!(app.status, None);
     let latest = app.current.as_ref().unwrap().entry.path.clone();
     app.perform(Action::Open(latest)).unwrap();
     assert_eq!(shown(&app).as_deref(), Some(b.id()));
+    app.keep_up(&ctx);
+    let told = app.status.take().unwrap().0;
+    assert!(told.contains("baseline was changed"), "{told}");
+
+    // The file of the other one is gone, so there is nothing to come back to.
+    terminal.pin(Some(&"0".repeat(64))).unwrap();
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::Recheck).unwrap();
+    app.perform(Action::Capture).unwrap();
+    wait(&mut app);
+    assert_eq!(terminal.pinned_id().as_deref(), Some(a.id()));
 }
 
 #[test]

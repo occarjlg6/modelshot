@@ -84,8 +84,9 @@ impl App {
             self.take_in(at, now);
         }
         self.follow_baseline();
-        // What a run or a file dialog said a moment ago is read first.
-        if self.follower.untold && self.status.is_none() {
+        // What a run or a file dialog said a moment ago is read first. While a
+        // page has a baseline of its own, nothing changed on the screen yet.
+        if self.follower.untold && self.status.is_none() && self.replaced.is_none() {
             self.follower.untold = false;
             let text = t!("The baseline was changed in the terminal or in another window.");
             self.status = Some((text.into(), false));
@@ -150,6 +151,7 @@ impl App {
             }
         };
         self.follower.pinned.clone_from(&self.follower.elsewhere);
+        self.follower.untold = true;
         // The example and the form of a recheck have a baseline of their own,
         // and the saved one comes back after them.
         if let Some(own) = &mut self.replaced {
@@ -160,7 +162,6 @@ impl App {
         self.editor.paired = false;
         self.editor.clear_permissions();
         self.update_comparison();
-        self.follower.untold = true;
     }
 
     /// Save the ID of the baseline, or that there is none.

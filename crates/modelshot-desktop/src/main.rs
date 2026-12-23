@@ -803,7 +803,9 @@ impl App {
                 // It served as the baseline, so it is remembered like one. The
                 // example and outside files leave the saved pin alone, and so
                 // does a run that took longer than the choice of another one.
-                if self.newer_pin().is_some() {
+                // One whose file is gone since then is no choice any more.
+                let newer = self.newer_pin();
+                if newer.is_some_and(|id| id.is_none_or(|id| self.in_history(&id))) {
                     own.get_or_insert_with(|| self.baseline.clone());
                 } else {
                     own = None;
