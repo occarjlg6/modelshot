@@ -75,7 +75,7 @@ caveats 4ac147c370473c89
 answers 3c4287b0892547f0
 evidence-for-one-answer 6d457915520f5739
 response-statuses 96cd2bf8a8f4199e
-grading 4a46d5d47694c005
+grading 023345511fb3d90f
 review-an-answer 03f8f12720a9f0db
 record 3e6abd2d34f2daed
 regrade-offline 3d5b7b0bde9649a5
@@ -112,7 +112,7 @@ create-a-benchmark e612b19dc7f13544
 new-benchmark 4dad000e3affa750
 benchmark-editor 6189cf5618419193
 question-and-answer f897776dd5fb9bdd
-grading-method 6a35c0068e0e96d5
+grading-method 20d6e23c1e4bc6f9
 test-an-answer cb7f2a4e8e375702
 topic-level-and-id 9e05c4748b9a44d3
 import-from-a-spreadsheet 1fdd85a61774770d

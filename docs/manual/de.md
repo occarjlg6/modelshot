@@ -2045,7 +2045,7 @@ Für jede Frage gilt eine dieser Regeln:
 | --- | --- | --- |
 | **Exakter Text** | 1 | Dieselben Zeichen wie in der erwarteten Antwort. Ein zusätzliches Leerzeichen oder Wort kostet den Punkt. |
 | **JSON-Felder** | 1 für das Format, 1 pro Feld | Genau die verlangten Felder, jedes mit dem richtigen Wert. |
-| **Kurze Antwort** | 1 | Die endgültige Antwort des Modells ist richtig, wie in „The answer is: 42“. Ohne solche Wörter muss die Antwort allein in der ersten oder der letzten Zeile stehen. Groß- und Kleinschreibung und das Format einer Zahl spielen keine Rolle. Eine Einheit, die in der Frage steht, darf fehlen, und eine Option zählt mit ihrem Buchstaben oder ihrem Text. |
+| **Kurze Antwort** | 1 | Die endgültige Antwort des Modells ist richtig, wie in „The answer is: 42“. Ohne solche Wörter muss die Antwort allein in der ersten oder der letzten Zeile stehen, oder in einem Satz, der die Frage wiederholt. Groß- und Kleinschreibung und das Format einer Zahl spielen keine Rolle. Eine Einheit, die in der Frage steht, darf fehlen, und eine Option zählt mit ihrem Buchstaben oder ihrem Text. |
 | **Freitextantwort** | 1 pro Kriterium | Eine Person oder ein Judge-Modell gibt an, dass es erfüllt ist. |
 | **Rust-Programm** | 31 | Das Programm läuft, und jeder von 30 Testfällen stimmt. |
 
@@ -3055,14 +3055,14 @@ Legt fest, wie die Antwort bewertet wird: als kurze Antwort, exakter Text, JSON-
 
 Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie unter [Neuer Benchmark](#new-benchmark) gewählt haben, eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#test-an-answer).
 
-**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen, oder in einem Satz, der sonst nichts sagt, wie `So it is 42.` Auch was das Modell nach seiner Antwort sagt, zählt. Eine neue Antwort wie `Corrected answer: 43` ersetzt die frühere. Nimmt es seine Antwort nur zurück, oder gibt es zwei Antworten und sagt nicht, welche die endgültige ist, zählt keine. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
+**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen, oder in einem Satz, der sonst nichts sagt oder nur die Frage wiederholt, wie `So it is 42.` oder `The capital of France is Paris.` Auch was das Modell nach seiner Antwort sagt, zählt. Eine neue Antwort wie `Corrected answer: 43` ersetzt die frühere. Nimmt es seine Antwort nur zurück, oder gibt es zwei Antworten und sagt nicht, welche die endgültige ist, zählt keine. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
 
 | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Richtig |
 | `Paris` | `Paris` | Richtig |
 | `Paris` | `**Answer:** Paris` | Richtig |
-| `Paris` | `The capital is Paris` | Kein Punkt, die Antwort steht nicht allein |
+| `Paris` | `Many people would say Paris` | Kein Punkt, die Antwort steht nicht allein |
 | `Paris` | `The answer is: Paris, France` | Kein Punkt, da steht noch ein anderes Wort |
 | `42` | `$\boxed{42}$` | Richtig, so kennzeichnet LaTeX eine Antwort |
 | `42` | `The answer is: 42 or 43` | Kein Punkt, da stehen zwei Antworten |
@@ -3071,13 +3071,14 @@ Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sin
 | `1000` | `The answer is: 1,000` | Richtig, das Tausendertrennzeichen spielt keine Rolle |
 | `10.5` | `The answer is: 10,5` | Richtig, das Dezimalzeichen spielt keine Rolle |
 | `08:30` | `The answer is: 8:30` | Richtig, die erste Null spielt keine Rolle |
-| `08:30` | `The answer is: 8:30 AM` | Kein Punkt, die Uhrzeit hat eine andere Form |
+| `08:30` | `The answer is: 8:30 AM` | Richtig, es ist dieselbe Uhrzeit |
+| `15 March 2024` | `The answer is: March 15, 2024` | Richtig, es ist dasselbe Datum |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Richtig, es ist dieselbe Liste |
 | `Velázquez` | `The answer is: Velazquez` | Kein Punkt, der Akzent fehlt |
 
-Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Akzente und zusätzliche Wörter zählen, ebenso die Form eines Datums oder einer Uhrzeit: `March 15, 2024` ist nicht `15 March 2024`, und `1:25` ist nicht `85 minutes`. Eine Zahl in Worten wie `forty-two` ist nicht `42`. Sagen Sie in Ihrer Frage, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
+Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Ein Datum und eine Uhrzeit zählen in jeder üblichen Form, also ist `8:30 PM` für `20:30` richtig. Verlangt Ihre Frage eine bestimmte Form, wie in `Use the form YYYY-MM-DD.`, zählt nur diese. `5/4/2024` kann im April oder im Mai liegen und muss deshalb genauso geschrieben sein. Akzente und zusätzliche Wörter zählen, und `1:25` ist nicht `85 minutes`. Eine Zahl in Worten wie `forty-two` ist nicht `42`. Sagen Sie in Ihrer Frage, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
 
-Bei Einheiten und Optionen zählt auch Ihre Frage:
+Bei Einheiten, Optionen und ganzen Sätzen zählt auch Ihre Frage:
 
 | Frage | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- | --- |
@@ -3089,6 +3090,9 @@ Bei Einheiten und Optionen zählt auch Ihre Frage:
 | `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Kein Punkt, die Frage verlangt Minuten |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Richtig, das ist der Text von Option B |
 | `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Kein Punkt, A ist eine andere Option |
+| `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Richtig, der Satz wiederholt die Frage |
+| `Where is the key?` | `kitchen` | `in the kitchen` | Richtig, kleine Wörter davor spielen keine Rolle |
+| `What does print("Yes") show?` | `Yes` | `yes` | Kein Punkt, in der Ausgabe eines Programms zählt die Großschreibung |
 
 Nennen Sie deshalb die Einheit in Ihrer Frage, wie in `How many minutes?` oder `Give the price in euros.` Lässt die Frage die Einheit offen, schreiben Sie sie in Ihre Antwort, denn sonst wird nur die Zahl geprüft. Schreiben Sie Optionen als Liste, jede mit ihrem Buchstaben oder ihrer Zahl, zum Beispiel `A) Shark`.
 
