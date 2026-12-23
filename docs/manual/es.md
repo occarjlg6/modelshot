@@ -159,8 +159,8 @@ En un Mac, pulsa Comando en lugar de Alt. Mientras escribes en un campo, estas t
 - Cada página, instantánea, benchmark, pestaña o sección del manual es un paso. Un filtro, una respuesta o una búsqueda no lo son.
 - Volver atrás nunca inicia ni repite una ejecución, ni recupera un permiso. Un formulario que vuelve a aparecer necesita de nuevo sus permisos, y la revisión previa a una ejecución no es un paso.
 - Un borrador de benchmark con cambios permanece hasta que lo guardas o lo descartas.
-- Sobre el manual, junto a una página o encima de ella, los botones laterales llevan a la sección anterior y a la siguiente del manual, también durante una ejecución.
-- En los demás casos no ocurre nada durante una ejecución iniciada por ti ni mientras haya abierto un cuadro de diálogo u otro panel.
+- Sobre el manual, junto a una página o encima de ella, los botones laterales llevan a la sección anterior y a la siguiente del manual, también durante una ejecución. Junto a una página, cuando ya no queda sección en ese sentido, cambian de página, salvo durante una ejecución.
+- En los demás casos no ocurre nada durante una ejecución iniciada por ti ni mientras estén abiertos un cuadro de diálogo, la búsqueda, la visita guiada o el formulario **Evaluar respuesta**. Un menú o un panel pequeño abierto, como el de **Exportar informe**, se cierra.
 - Se conservan los últimos 50 pasos hasta que cierras la aplicación.
 
 En la terminal no hay páginas ni ningún comando para esto.
@@ -3576,7 +3576,7 @@ Ten en cuenta también:
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic recupera su ancho inicial.
 - Para ir [atrás y adelante](#back-and-forward) en un Mac, pulsa Comando y una flecha. En un campo, estas teclas mueven el cursor.
 - En un Mac, Comando y W cierran la ventana, y Comando y M la minimizan.
-- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
+- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro cuadro de diálogo, ni mientras este manual esté sobre la página como panel. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
 - Un atajo depende del carácter que escribe la tecla, sea cual sea la distribución del teclado. En un teclado español, Ctrl y `/` son Ctrl, Mayús y 7. Con otro alfabeto, como el griego o el ruso, cuenta la tecla que ocupa el mismo lugar que en un teclado estadounidense.
 - Las teclas 1 a 4 y 0 cuentan como números aunque necesiten Mayús para escribirlos, como en Francia. Si una de ellas escribe `+`, `-` o `/`, como en Chequia, usa el teclado numérico para ese signo.
 - Durante la [visita guiada](#guided-tour), las flechas izquierda y derecha cambian de paso y Esc la termina.
@@ -4580,7 +4580,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-En Windows, la aplicación necesita Direct3D 12. Si no aparece ninguna ventana, actualiza Windows y el controlador gráfico.
+En Windows, la aplicación necesita Direct3D 12. Si no aparece ninguna ventana, actualiza Windows y el controlador gráfico. Sin tarjeta gráfica, como en muchas máquinas virtuales, el procesador dibuja la ventana y un cambio puede tardar un segundo o más en aparecer.
 
 Si el sistema indica que el programa no se puede ejecutar, es posible que el paquete sea para otro procesador u otro sistema. Descarga el que corresponde al tuyo. Los paquetes no están firmados por un editor verificado, así que tu sistema puede mostrar una advertencia. Mantén activada su protección, y nunca ignores una advertencia de que la aplicación está dañada o es dañina. Compara el paquete con su suma de verificación en la [página de versiones publicadas](https://github.com/occarjlg6/modelshot/releases), o compila la aplicación desde el código fuente.
 

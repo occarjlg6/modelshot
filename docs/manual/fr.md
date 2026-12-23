@@ -159,8 +159,8 @@ Sur un Mac, appuyez sur Commande au lieu d’Alt. Pendant la saisie dans un cham
 - Une autre page, un autre instantané, un autre benchmark, un autre onglet ou une autre section du guide est une étape. Un filtre, une réponse ou une recherche n’en est pas une.
 - Revenir en arrière ne lance ni ne répète jamais une exécution et ne rétablit jamais une autorisation. Un formulaire qui réapparaît demande de nouveau ses autorisations, et la vérification avant une exécution n’est pas une étape.
 - Un brouillon de benchmark modifié reste ouvert jusqu’à ce que vous l’enregistriez ou le supprimiez.
-- Quand le pointeur est sur le guide, à côté d’une page ou par-dessus, les boutons latéraux mènent à la section précédente et à la suivante du guide, même pendant une exécution.
-- Sinon, rien ne se passe pendant une exécution que vous avez lancée ou quand une boîte de dialogue ou un autre panneau est ouvert.
+- Quand le pointeur est sur le guide, à côté d’une page ou par-dessus, les boutons latéraux mènent à la section précédente et à la suivante du guide, même pendant une exécution. À côté d’une page, quand il ne reste plus de section dans ce sens, ils changent de page, sauf pendant une exécution.
+- Sinon, rien ne se passe pendant une exécution que vous avez lancée ou quand une boîte de dialogue, la recherche, la visite guidée ou le formulaire **Évaluer la réponse** est ouvert. Un menu ou un petit panneau ouvert, comme celui de **Exporter le rapport**, se ferme.
 - Les 50 dernières étapes sont conservées jusqu’à la fermeture de l’application.
 
 Dans le terminal, il n’y a ni pages ni commande correspondante.
@@ -3576,7 +3576,7 @@ Remarques :
 - La ligne entre la liste des réponses et la réponse est aussi un élément. Atteignez-la avec Tab, puis appuyez sur la flèche gauche ou droite pour changer la largeur de la liste. Vous pouvez aussi la faire glisser. Un double clic rétablit la largeur initiale.
 - Pour [revenir en arrière et avancer](#back-and-forward) sur un Mac, appuyez sur Commande et une flèche. Dans un champ, ces touches déplacent le curseur.
 - Sur un Mac, Commande et W ferment la fenêtre, et Commande et M la placent dans le Dock.
-- Les touches du premier tableau, et celles pour **Paramètres** et pour la liste des raccourcis, sont inactives pendant une exécution que vous avez lancée. Elles le sont aussi quand le formulaire **Évaluer la réponse**, une boîte de dialogue de fichier, la recherche ou un autre panneau est ouvert, et quand ce guide recouvre la page. Ctrl et B sont inactives dans les mêmes cas, sauf pendant une exécution.
+- Les touches du premier tableau, et celles pour **Paramètres** et pour la liste des raccourcis, sont inactives pendant une exécution que vous avez lancée. Elles le sont aussi quand le formulaire **Évaluer la réponse**, une boîte de dialogue de fichier, la recherche ou une autre boîte de dialogue est ouverte, et quand ce guide est affiché en panneau par-dessus la page. Ctrl et B sont inactives dans les mêmes cas, sauf pendant une exécution.
 - Un raccourci dépend du caractère que la touche produit, quelle que soit la disposition du clavier. Sur un clavier espagnol, Ctrl et `/` correspond à Ctrl, Maj et 7. Avec un autre alphabet, comme le grec ou le russe, c’est la touche placée au même endroit que sur un clavier américain qui compte.
 - Les touches 1 à 4 et 0 comptent comme des chiffres même là où il faut Maj pour les saisir, comme en France. Si l’une d’elles produit `+`, `-` ou `/`, comme en Tchéquie, utilisez le pavé numérique pour ce signe.
 - Pendant la [visite guidée](#guided-tour), les flèches gauche et droite changent d’étape et Échap y met fin.
@@ -4580,7 +4580,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-Sous Windows, l’application a besoin de Direct3D 12. Si aucune fenêtre n’apparaît, mettez à jour Windows et le pilote graphique.
+Sous Windows, l’application a besoin de Direct3D 12. Si aucune fenêtre n’apparaît, mettez à jour Windows et le pilote graphique. Sans carte graphique, comme dans beaucoup de machines virtuelles, le processeur dessine la fenêtre et un changement peut mettre une seconde ou plus à s’afficher.
 
 Si le système indique que le programme ne peut pas être exécuté, le paquet est peut-être destiné à un autre processeur ou à un autre système. Prenez celui qui convient au vôtre. Les paquets ne sont pas signés par un éditeur vérifié, et votre système peut donc afficher un avertissement. Laissez sa protection activée, et n’ignorez jamais un avertissement selon lequel l’application est endommagée ou dangereuse. Comparez le paquet à sa somme de contrôle sur la [page des versions](https://github.com/occarjlg6/modelshot/releases), ou compilez l’application à partir du code source.
 

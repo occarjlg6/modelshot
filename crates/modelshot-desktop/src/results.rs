@@ -539,7 +539,7 @@ impl App {
             .about(ui, Topic::Baseline)
             .clicked()
         {
-            action = Some(Action::Pin(current.entry.path.clone()));
+            action = Some(Action::Pin(self.file_of(&current.entry).into()));
         }
         action
     }
@@ -902,7 +902,7 @@ impl App {
             &[
                 (t!("Kind"), stats::kind(&row.kind).to_owned()),
                 (t!("Integrity"), t!("SHA-256 verified").into()),
-                (t!("File"), row.path.display().to_string()),
+                (t!("File"), self.file_of(row).display().to_string()),
             ],
         );
     }

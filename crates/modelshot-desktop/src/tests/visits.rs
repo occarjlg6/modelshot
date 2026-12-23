@@ -719,6 +719,45 @@ fn the_tour_leaves_no_steps_of_its_own() {
 }
 
 #[test]
+fn the_keys_for_back_and_forward_do_not_turn_the_tour() {
+    let w = Workspace::new("visits-tour-keys");
+    let mut app = w.app();
+    let ctx = test_context();
+    click(&mut app, &ctx, "Take the tour");
+    key(&mut app, &ctx, Key::ArrowRight);
+    frame(&mut app, &ctx, vec![]);
+    assert!(visible(&mut app, &ctx).contains("2 of 8"));
+    for arrow in [Key::ArrowLeft, Key::ArrowRight] {
+        held(&mut app, &ctx, arrow, Modifiers::ALT, false);
+        frame(&mut app, &ctx, vec![]);
+        assert!(visible(&mut app, &ctx).contains("2 of 8"));
+    }
+    key(&mut app, &ctx, Key::ArrowLeft);
+    frame(&mut app, &ctx, vec![]);
+    assert!(visible(&mut app, &ctx).contains("1 of 8"));
+}
+
+#[test]
+fn a_snapshot_that_comes_back_has_the_present_name_of_its_file() {
+    let (_w, mut app, ctx, [a, b]) = saved("visits-renamed");
+    app.perform(Action::Open(a.clone())).unwrap();
+    app.reading.tab = Tab::Details;
+    frame(&mut app, &ctx, vec![]);
+    app.perform(Action::Open(b)).unwrap();
+    frame(&mut app, &ctx, vec![]);
+    let renamed = a.with_file_name("renamed.modelshot");
+    std::fs::rename(&a, &renamed).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    back(&mut app, &ctx);
+    assert!(visible(&mut app, &ctx).contains("renamed.modelshot"));
+    let open = app.current.clone().unwrap();
+    assert_eq!(open.entry.path, a);
+    app.perform(Action::Pin(app.file_of(&open.entry).into()))
+        .unwrap();
+    assert_eq!(app.baseline.as_ref().unwrap().entry.path, renamed);
+}
+
+#[test]
 fn the_history_does_not_grow_without_end() {
     let (_w, mut app, ctx, _) = saved("visits-many");
     for _ in 0..40 {

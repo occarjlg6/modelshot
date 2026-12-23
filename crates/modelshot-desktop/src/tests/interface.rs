@@ -795,6 +795,22 @@ fn a_part_of_a_page_follows_the_keyboard_and_a_new_page_starts_at_its_top() {
 }
 
 #[test]
+fn a_window_that_opened_with_its_size_is_not_changed_again() {
+    let asked = |app: &mut App| {
+        let ctx = test_context();
+        let desk = Desk::new(vec2(1200., 800.));
+        let mut commands = (0..6).flat_map(|_| desk.frame(app, &ctx, vec![]));
+        commands.any(|c| matches!(c, ViewportCommand::InnerSize(_)))
+    };
+    let w = Workspace::new("sized");
+    // A first start where the display is only known after the first picture.
+    assert!(asked(&mut w.app()));
+    let mut app = w.app();
+    app.window.sized = true;
+    assert!(!asked(&mut app));
+}
+
+#[test]
 fn a_window_that_is_maximized_already_gets_no_other_size() {
     let w = Workspace::new("maximized-elsewhere");
     let ctx = test_context();
