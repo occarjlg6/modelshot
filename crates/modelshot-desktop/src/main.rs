@@ -947,9 +947,10 @@ impl App {
             start: start.clone(),
         };
         self.file_dialog = FileDialog::with_file_system(Arc::new(disk))
-            // Resolving a path waits for every drive, also for a server that
-            // is gone, and turns drive letters into names nobody can paste.
-            .canonicalize_paths(false)
+            // On Windows, resolving a path waits for every drive, also for a
+            // server that is gone, and turns drive letters into names nobody
+            // can paste. Elsewhere it completes what is typed, such as "..".
+            .canonicalize_paths(cfg!(not(windows)))
             .title(title)
             .labels(dialog_labels())
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])

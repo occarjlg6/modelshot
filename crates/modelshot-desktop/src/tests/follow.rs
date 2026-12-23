@@ -44,6 +44,15 @@ fn what_the_terminal_saves_appears_without_a_click() {
     fs::remove_file(file).unwrap();
     until(&mut app, &|app| app.library.saved().is_empty());
 
+    // One that is gone before the next look, but not before the window read it.
+    std::thread::sleep(Duration::from_millis(1500));
+    frame(&mut app, &ctx, vec![]);
+    let file = terminal.add_pack(&pack).unwrap();
+    app.library.reread();
+    assert_eq!(app.saved_benchmarks().len(), 1);
+    fs::remove_file(file).unwrap();
+    until(&mut app, &|app| app.library.saved().is_empty());
+
     app.page = Page::Snapshots;
     let (run, _) = modelshot_engine::example(42).unwrap();
     terminal.save(&run, None).unwrap();

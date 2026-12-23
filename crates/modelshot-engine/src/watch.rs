@@ -109,11 +109,16 @@ impl Home {
     }
 }
 
+enum Ask {
+    Read,
+    Tell,
+}
+
 /// Looks at the data folder on a thread of its own until it is dropped.
 pub struct Watch {
     news: Receiver<(Instant, News)>,
     /// The thread ends when this is gone.
-    ask: Sender<()>,
+    ask: Sender<Ask>,
 }
 
 impl Watch {
@@ -130,8 +135,16 @@ impl Watch {
                 let at = Instant::now();
                 let found = match waited {
                     Err(RecvTimeoutError::Disconnected) => break,
-                    Ok(()) => {
-                        while asked.try_recv().is_ok() {}
+                    Ok(ask) => {
+                        // Whoever reads a folder can find a file that no look
+                        // has seen yet, and that is gone before the next one.
+                        told = None;
+                        if !std::iter::once(ask)
+                            .chain(asked.try_iter())
+                            .any(|ask| matches!(ask, Ask::Read))
+                        {
+                            continue;
+                        }
                         let seen = home.see_snapshots();
                         let history = home.history(false).ok();
                         history.map(|history| News::Snapshots(seen, history))
@@ -162,7 +175,13 @@ impl Watch {
     /// Have the snapshots read on that thread, because many of them take a
     /// moment. They arrive as news.
     pub fn read(&self) {
-        let _ = self.ask.send(());
+        let _ = self.ask.send(Ask::Read);
+    }
+
+    /// Have the next look told also when nothing changed since the last one,
+    /// for an owner that has read a part of the folder itself.
+    pub fn tell(&self) {
+        let _ = self.ask.send(Ask::Tell);
     }
 
     /// What arrived since the last time, and when the thread began to look.
@@ -285,6 +304,12 @@ mod tests {
         };
         assert_eq!(seen, home.see_snapshots());
         assert_eq!(history.entries.len(), 1);
+        for ask in [|_: &Watch| {}, Watch::tell] {
+            ask(&watch);
+            assert!(folder(news()));
+            std::thread::sleep(3 * EVERY);
+            assert!(watch.news().next().is_none());
+        }
         drop(watch);
         wait(|| Arc::strong_count(&calls) == 1);
         fs::remove_dir_all(&home.0).unwrap();

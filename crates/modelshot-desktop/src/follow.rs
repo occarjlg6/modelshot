@@ -37,6 +37,13 @@ impl Follower {
         }
     }
 
+    /// The window has read a part of the folder itself.
+    fn look_again(&self) {
+        if let Some(watch) = &self.watch {
+            watch.tell();
+        }
+    }
+
     /// As if a look at the folder had just arrived.
     #[cfg(test)]
     pub fn tell(&mut self, home: &Home) {
@@ -100,6 +107,7 @@ impl App {
         if now.saved != self.follower.saved {
             self.shelf.refresh(&self.home);
             self.follower.saved = now.saved;
+            self.follower.look_again();
         }
         // A look from before a change in this window knows less than it does.
         if Some(at) >= self.follower.pinned_at {
@@ -212,11 +220,13 @@ impl App {
         self.follower.snapshots = seen;
         self.follower.read = Some(at);
         self.follower.unopened = None;
+        self.follower.look_again();
         Ok(())
     }
 
     /// The library is about to be read.
     pub(super) fn note_library(&mut self) {
         self.follower.benchmarks = self.home.see_benchmarks();
+        self.follower.look_again();
     }
 }

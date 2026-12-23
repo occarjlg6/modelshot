@@ -55,10 +55,8 @@ impl FileSystem for Files {
         NativeFileSystem.create_dir(&near(path))
     }
 
-    /// Elsewhere than on Windows, the list of these folders can name some that
-    /// were deleted. They are left out when their paths are resolved.
-    fn user_dirs(&self, _: bool) -> Option<UserDirectories> {
-        NativeFileSystem.user_dirs(cfg!(not(windows)))
+    fn user_dirs(&self, canonicalize_paths: bool) -> Option<UserDirectories> {
+        NativeFileSystem.user_dirs(canonicalize_paths)
     }
 
     fn current_dir(&self) -> io::Result<PathBuf> {
