@@ -1184,6 +1184,15 @@ fn lists_and_menus() -> Vec<Screen> {
             app.market.open = Some(app.market.first());
             app.market.source = None;
         }),
+        screen("benchmark, few ratings", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, true);
+            let few = |e: &modelshot_core::listing::Entry| {
+                e.community.as_ref().is_some_and(|c| c.ratings == 4)
+            };
+            app.market.open = app.market.offered().into_iter().find(few);
+            app.market.source = None;
+        }),
         screen("benchmark, three months", "Download", |_, app, ctx| {
             market::visit(app, ctx);
             market::counted(app, true);

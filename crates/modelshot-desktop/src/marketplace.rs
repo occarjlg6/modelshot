@@ -99,6 +99,8 @@ struct Offer {
     fetched_ms: u64,
     skipped: usize,
     latest: Vec<Item>,
+    /// The day of the first version of each of them.
+    since: Vec<String>,
     languages: Vec<(String, usize)>,
     topics: Vec<(String, usize)>,
     /// What a bar of full height stands for in every row, if days are known.
@@ -112,6 +114,7 @@ struct Offer {
 impl Offer {
     fn new(catalog: &Catalog) -> Self {
         let latest: Vec<Item> = catalog.latest().into_iter().cloned().collect();
+        let since = latest.iter().map(|e| catalog.since(e).to_owned()).collect();
         let mut topics = tally(latest.iter().flat_map(|e| &e.tags));
         topics.truncate(TOPICS);
         let counted = latest.iter().filter_map(|e| e.community.as_ref());
@@ -127,6 +130,7 @@ impl Offer {
             found: (0..latest.len()).collect(),
             rows: ROWS,
             latest,
+            since,
         }
     }
 
@@ -184,6 +188,11 @@ impl Market {
     }
 
     #[cfg(test)]
+    pub fn offered(&self) -> Vec<Item> {
+        self.offer.as_ref().unwrap().latest.clone()
+    }
+
+    #[cfg(test)]
     pub fn titles(&self) -> Vec<String> {
         let listed = self.offer.iter().flat_map(|o| &o.latest);
         listed.map(|e| e.title.clone()).collect()
@@ -198,6 +207,16 @@ impl Market {
     pub fn named(&self, name: &str) -> Item {
         let mut listed = self.offer.iter().flat_map(|o| &o.latest);
         listed.find(|e| e.name == name).unwrap().clone()
+    }
+
+    /// The day of the first version, as far as the list says it.
+    fn since(&self, entry: &Item) -> String {
+        let listed = self
+            .offer
+            .iter()
+            .flat_map(|o| o.latest.iter().zip(&o.since));
+        let mut same = listed.filter(|(e, _)| e.sha256 == entry.sha256);
+        same.next().map_or(&entry.added, |(_, day)| day).clone()
     }
 
     pub fn show(&mut self, catalog: &Catalog, home: &Home) {
@@ -405,29 +424,40 @@ fn tally<'a>(values: impl Iterator<Item = &'a String>) -> Vec<(String, usize)> {
     found
 }
 
-/// How wide the lists beside the search are.
-const CHOICE_WIDTH: f32 = 170.;
-const ORDER_WIDTH: f32 = 200.;
+/// How wide a list beside the search is, so that none of these texts is cut.
+fn list_width<T: AsRef<str>>(ui: &Ui, texts: &[T], least: f32) -> f32 {
+    let spacing = ui.spacing();
+    let around = 2. * spacing.button_padding.x + spacing.icon_spacing + spacing.icon_width;
+    let wide = texts
+        .iter()
+        .map(|text| text_width(ui, text.as_ref(), regular(size::BODY)));
+    (wide.fold(0., f32::max) + around).ceil().max(least)
+}
 
 fn choose(
     ui: &mut Ui,
     salt: &str,
+    wide: f32,
     any: &str,
     chosen: &mut Option<String>,
     options: &[(String, usize)],
     name: impl Fn(&str) -> String,
 ) {
-    combo(salt)
-        .width(CHOICE_WIDTH)
-        .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
-        .show_list(ui, |ui| {
-            option(ui, chosen, None, any);
-            for (value, count) in options {
-                let label = format!("{} ({count})", name(value));
-                option(ui, chosen, Some(value.clone()), label);
-            }
-            help::explains(ui, ui.min_rect(), Topic::MarketFilters);
-        });
+    // It shortens a long topic to the room around it, whatever its own width.
+    ui.allocate_ui(egui::vec2(wide, CONTROL), |ui| {
+        combo(salt)
+            .width(wide)
+            .truncate()
+            .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
+            .show_list(ui, |ui| {
+                option(ui, chosen, None, any);
+                for (value, count) in options {
+                    let label = format!("{} ({count})", name(value));
+                    option(ui, chosen, Some(value.clone()), label);
+                }
+                help::explains(ui, ui.min_rect(), Topic::MarketFilters);
+            });
+    });
 }
 
 /// When a list was read that is shown because a newer one did not arrive, or
@@ -482,23 +512,23 @@ impl Grid {
         let daily = offer.scale.map(|scale| Daily {
             bar: 3.,
             gap: 2.,
-            height: 40.,
+            // As high as the tiles beside it.
+            height: 43.,
             scale,
         });
         // The words of the head and of the rows stay on one line.
         let tiny = |text: &str| text_width(ui, text, regular(size::TINY)).ceil();
         let small = |text: &str| text_width(ui, text, regular(size::SMALL)).ceil();
         let questions = tiny(t!("easy to hard")) + Self::LEVELS;
-        let all = offer.filter.order == Order::Downloads;
         let mut columns = vec![(Column::Questions, questions.max(90.))];
         let told = || offer.latest.iter().filter_map(|e| e.community.as_ref());
         if told().next().is_some() {
-            let legend = legend(daily.map(|d| d.scale), all);
+            let legend = legend(daily.map(|d| d.scale));
             let wide = daily.map_or(100., Daily::width).max(tiny(&legend));
             columns.push((Column::Downloads, wide));
         }
         if let Some(most) = told().map(|c| c.ratings).max().filter(|n| *n > 0) {
-            let least = tiny(&t!("from {least} ratings", least = ENOUGH));
+            let least = tiny(&t!("min. {least} ratings", least = ENOUGH));
             columns.push((Column::Rating, least.max(small(&ratings(most))).max(72.)));
         }
         let gap = if room > 800. { 36. } else { 20. };
@@ -517,7 +547,7 @@ impl Grid {
             widths,
             gap,
             daily,
-            all,
+            all: offer.filter.order == Order::Downloads,
         }
     }
 
@@ -564,28 +594,27 @@ impl Grid {
                 }
                 Column::Downloads => {
                     name(ui, t!("Downloads" as count));
-                    note(ui, &legend(self.daily.map(|d| d.scale), self.all));
+                    note(ui, &legend(self.daily.map(|d| d.scale)));
                 }
                 Column::Rating => {
                     name(ui, t!("Rating"));
-                    note(ui, &t!("from {least} ratings", least = ENOUGH));
+                    note(ui, &t!("min. {least} ratings", least = ENOUGH));
                 }
             });
         });
     }
 }
 
-/// What the numbers of the downloads count, and how high their bars are.
-fn legend(scale: Option<u64>, all: bool) -> String {
+/// The days that the bars show, and how high they are.
+fn legend(scale: Option<u64>) -> String {
     match scale.map(whole) {
-        Some(top) if all => t!("in total, 0–{top} a day", top),
-        Some(top) => t!("30 days, 0–{top} a day", top),
+        Some(top) => t!("30 days, scale 0–{top} a day", top),
         None => t!("in total").into(),
     }
 }
 
 /// One benchmark of the list. True when it was chosen.
-fn entry_row(ui: &mut Ui, entry: &Item, grid: &Grid, owned: bool) -> bool {
+fn entry_row(ui: &mut Ui, entry: &Item, since: &str, grid: &Grid, owned: bool) -> bool {
     let c = colors(ui);
     let id = egui::Id::unique(("market-entry", &entry.name));
     let community = entry.community.as_ref();
@@ -617,7 +646,7 @@ fn entry_row(ui: &mut Ui, entry: &Item, grid: &Grid, owned: bool) -> bool {
                         }
                     });
                     ui.add_space(2.);
-                    byline(ui, entry, !grid.columns.contains(&Column::Questions));
+                    byline(ui, entry, since, !grid.columns.contains(&Column::Questions));
                     ui.add_space(8.);
                     let summary = Lines {
                         text: &entry.summary,
@@ -629,7 +658,8 @@ fn entry_row(ui: &mut Ui, entry: &Item, grid: &Grid, owned: bool) -> bool {
                 }
                 Column::Questions => {
                     ui.spacing_mut().item_spacing.y = 12.;
-                    number(ui, entry.questions.into());
+                    let count = whole(entry.questions);
+                    ui.label(words(count, Weight::Medium, size::TITLE, c.ink));
                     charts::questions(ui, entry.levels, 7., 60);
                 }
                 Column::Downloads => {
@@ -637,8 +667,28 @@ fn entry_row(ui: &mut Ui, entry: &Item, grid: &Grid, owned: bool) -> bool {
                         return;
                     };
                     ui.spacing_mut().item_spacing.y = 12.;
-                    let lately = community.lately().filter(|_| !grid.all);
-                    number(ui, lately.unwrap_or(community.downloads));
+                    if grid.daily.is_some() && !grid.all {
+                        match community.lately() {
+                            Some(lately) => number(ui, lately),
+                            // The total is not what this column is about.
+                            None => {
+                                ui.label(words("–", Weight::Regular, size::TITLE, c.muted));
+                            }
+                        }
+                    } else if grid.daily.is_some() {
+                        // The bars are about 30 days, so the number says that
+                        // it is not.
+                        let high = ui.fonts_mut(|f| f.row_height(&medium(size::TITLE)));
+                        let row = egui::vec2(ui.available_width(), high);
+                        let layout = egui::Layout::right_to_left(egui::Align::Max);
+                        ui.allocate_ui_with_layout(row, layout, |ui| {
+                            ui.spacing_mut().item_spacing.x = 5.;
+                            small(ui, t!("in total"));
+                            number(ui, community.downloads);
+                        });
+                    } else {
+                        number(ui, community.downloads);
+                    }
                     if let (Some(daily), Some(recent)) = (grid.daily, Recent::of(community)) {
                         daily.show(ui, &recent);
                     }
@@ -678,58 +728,67 @@ impl Lines<'_> {
 
 /// Who made it, who published it and when. The names give way when there is
 /// no room for all of it.
-fn byline(ui: &mut Ui, entry: &Item, questions: bool) {
+fn byline(ui: &mut Ui, entry: &Item, since: &str, questions: bool) {
     let c = colors(ui);
-    let mut facts = vec![published(entry)];
+    let mut facts = vec![day(&entry.added)];
     if questions {
         facts.push(plural!(entry.questions, "1 question", "{n} questions"));
     }
     facts.push(language(&entry.language));
     let login = entry.community.as_ref().map(|c| c.publisher.as_str());
     let same = login.is_some_and(|login| entry.author.eq_ignore_ascii_case(login));
-    let mut job = egui::text::LayoutJob::default();
-    if !same {
-        let format = egui::TextFormat::simple(regular(size::SMALL), c.secondary);
-        job.append(&entry.author, 0., format);
-    }
-    if let Some(login) = login {
-        let format = egui::TextFormat::simple(regular(size::SMALL), c.muted);
-        let space = if same { 0. } else { 6. };
-        job.append(&format!("@{login}"), space, format);
-    }
     let mark = "  ·  ";
-    let facts_text = facts.join(mark);
+    let small = regular(size::SMALL);
+    let wide = |text: &str| text_width(ui, text, small.clone()).ceil();
     let room = ui.available_width();
-    let beside = room - text_width(ui, &format!("{mark}{facts_text}"), regular(size::SMALL)).ceil();
-    // Where little of a name would be left, it has a line of its own.
-    let one = beside >= 110.;
-    job.wrap.max_width = if one { beside } else { room };
-    job.wrap.max_rows = 1;
-    job.wrap.break_anywhere = true;
-    let names = ui.fonts_mut(|fonts| fonts.layout_job(job));
-    let facts = |ui: &mut Ui, facts: String| {
-        let facts = words(facts, Weight::Regular, size::SMALL, c.muted);
-        ui.add(egui::Label::new(facts).truncate());
-    };
-    if one {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.;
-            ui.label(names);
-            facts(ui, format!("{mark}{facts_text}"));
-        });
+    let account = login.map(|login| format!("@{login}")).unwrap_or_default();
+    let author = if same { "" } else { &entry.author };
+    // The author is any text and can be cut. The account has been verified and
+    // stays, whatever stands before it.
+    let kept = if account.is_empty() {
+        0.
     } else {
-        ui.label(names);
-        facts(ui, facts_text);
+        wide(&account) + 6.
+    };
+    // Both dates of an updated one, as long as nothing is cut for them.
+    if since != entry.added {
+        let (since, date) = (day(since), day(&entry.added));
+        facts[0] = t!("{since}, updated {date}", since, date);
+        let all = format!("{mark}{}", facts.join(mark));
+        if kept + wide(author) + wide(&all) > room {
+            facts[0] = t!("Updated {date}", date);
+        }
     }
-}
-
-/// The date of the first version, or of the one in the list if it is newer.
-fn published(entry: &Item) -> String {
-    let since = entry.community.as_ref().and_then(|c| c.since.as_ref());
-    let date = day(&entry.added);
-    match since {
-        Some(since) if *since != entry.added => t!("Updated {date}", date),
-        _ => date,
+    let facts = facts.join(mark);
+    let public = t!("Published {date}", date = day(since));
+    let beside = room - wide(&format!("{mark}{facts}"));
+    let one = beside >= kept + wide(author).min(110.);
+    let names = |ui: &mut Ui, room: f32| {
+        if !author.is_empty() && room - kept > 40. {
+            let author = truncated(ui, author, small.clone(), c.secondary, room - kept);
+            ui.label(author);
+            if !account.is_empty() {
+                ui.add_space(6.);
+            }
+        }
+        if !account.is_empty() {
+            ui.label(truncated(ui, &account, small.clone(), c.muted, room));
+        }
+    };
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.;
+        names(ui, if one { beside } else { room });
+        if one {
+            let facts = format!("{mark}{facts}");
+            ui.label(words(facts, Weight::Regular, size::SMALL, c.muted))
+                .on_hover_text(&public);
+        }
+    });
+    // Where little of a name would be left, it has a line of its own.
+    if !one {
+        let facts = words(facts, Weight::Regular, size::SMALL, c.muted);
+        ui.add(egui::Label::new(facts).truncate())
+            .on_hover_text(public);
     }
 }
 
@@ -932,9 +991,12 @@ impl App {
                 let lists = [offer.languages.len(), offer.topics.len()];
                 let lists = lists.iter().filter(|n| **n > 1).count() as f32;
                 let gap = ui.spacing().item_spacing.x;
-                let order = if ordered { ORDER_WIDTH + gap } else { 0. };
+                let any = [t!("Any language"), t!("Any topic")];
+                let choice_wide = list_width(ui, &any, 170.);
+                let order_wide = list_width(ui, &ORDERS.map(|(_, name)| say(name)), 200.);
+                let order = if ordered { order_wide + gap } else { 0. };
                 let all = ui.available_width() - gap - help::SIDE;
-                let room = all - lists * (CHOICE_WIDTH + gap) - order;
+                let room = all - lists * (choice_wide + gap) - order;
                 // The sign ends the first line, whatever else stands on it.
                 let prompt = t!("Search benchmarks");
                 let alone = room < text_width(ui, prompt, regular(size::BODY)) + 44.;
@@ -946,14 +1008,15 @@ impl App {
                 if offer.languages.len() > 1 {
                     let (chosen, options) = (&mut filter.language, &offer.languages);
                     let salt = "market-language";
-                    choose(ui, salt, t!("Any language"), chosen, options, language);
+                    choose(ui, salt, choice_wide, any[0], chosen, options, language);
                 }
                 if offer.topics.len() > 1 {
                     let (chosen, options) = (&mut filter.topic, &offer.topics);
                     choose(
                         ui,
                         "market-topic",
-                        t!("Any topic"),
+                        choice_wide,
+                        any[1],
                         chosen,
                         options,
                         readable,
@@ -962,7 +1025,7 @@ impl App {
                 if ordered {
                     let name = ORDERS.iter().find(|(o, _)| *o == filter.order);
                     combo("market-order")
-                        .width(ORDER_WIDTH)
+                        .width(order_wide)
                         .selected_text(name.map_or("".into(), |(_, name)| say(name)))
                         .show_list(ui, |ui| {
                             for (order, name) in ORDERS {
@@ -1026,7 +1089,7 @@ impl App {
                     if i > 0 {
                         list_divider(ui);
                     }
-                    if entry_row(ui, entry, &grid, self.owned(entry)) {
+                    if entry_row(ui, entry, &offer.since[*at], &grid, self.owned(entry)) {
                         chosen = Some(entry.clone());
                     }
                 }
@@ -1225,13 +1288,14 @@ impl App {
             ));
         });
         ui.add_space(space::S);
+        let since = self.market.since(entry);
         help::about(ui, Topic::MarketEntry, |ui| {
-            selectable(ui, |ui| origin(ui, entry));
+            selectable(ui, |ui| origin(ui, entry, &since));
         });
         ui.add_space(space::M);
         let heard = self.market.desk.heard(entry);
         help::about(ui, Topic::MarketEntry, |ui| {
-            card(ui, |ui| figures_of(ui, entry, heard));
+            card(ui, |ui| figures_of(ui, entry, &since, heard));
         });
         let skills = names::apart(&entry.skills);
         if !skills.is_empty() {
@@ -1379,11 +1443,9 @@ fn long(author: &str) -> bool {
 }
 
 /// Who made the benchmark and when. Long credits are complete in the details.
-fn origin(ui: &mut Ui, entry: &Item) {
+fn origin(ui: &mut Ui, entry: &Item, since: &str) {
     let c = colors(ui);
     let community = entry.community.as_ref();
-    let since = community.and_then(|c| c.since.as_ref());
-    let since = since.unwrap_or(&entry.added);
     let mut facts = vec![(t!("Author"), entry.author.clone())];
     if let Some(community) = community {
         // The author is any text. Only this name has been verified.
@@ -1391,13 +1453,14 @@ fn origin(ui: &mut Ui, entry: &Item) {
         facts.push((t!("Published by" as benchmark), publisher));
     }
     facts.push((t!("Published" as date), day(since)));
-    let version = if *since == entry.added {
+    let version = if since == entry.added {
         entry.version.clone()
     } else {
         t!(
             "{version}, updated {date}",
             version = entry.version,
-            date = day(&entry.added)
+            // The column is narrow, and a date stays on one line.
+            date = day(&entry.added).replace(' ', "\u{a0}")
         )
     };
     facts.push((t!("Version"), version));
@@ -1417,7 +1480,12 @@ fn origin(ui: &mut Ui, entry: &Item) {
 
 /// The numbers of a benchmark: its questions and, in a marketplace with
 /// accounts, its downloads and its ratings.
-fn figures_of(ui: &mut Ui, entry: &Item, heard: (Option<Community>, Option<[u32; 5]>)) {
+fn figures_of(
+    ui: &mut Ui,
+    entry: &Item,
+    since: &str,
+    heard: (Option<Community>, Option<[u32; 5]>),
+) {
     const GAP: f32 = 36.;
     const EACH: f32 = 168.;
     let c = colors(ui);
@@ -1426,8 +1494,7 @@ fn figures_of(ui: &mut Ui, entry: &Item, heard: (Option<Community>, Option<[u32;
         ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
     };
     let number = |ui: &mut Ui, n: u64| {
-        let galley = figures(ui, &whole(n), &semibold(size::HEADLINE), c.ink);
-        ui.label(galley);
+        ui.label(words(whole(n), Weight::Semibold, size::HEADLINE, c.ink));
     };
     let room = ui.available_width();
     let widths = match &community {
@@ -1462,28 +1529,45 @@ fn figures_of(ui: &mut Ui, entry: &Item, heard: (Option<Community>, Option<[u32;
             return;
         };
         if i == 1 {
-            name(ui, t!("Downloads" as count));
+            let title = t!("Downloads" as count);
             let recent = Recent::of(community);
             let lately = community.lately();
-            number(ui, lately.unwrap_or(community.downloads));
-            let all = whole(community.downloads);
-            // A young one has no more than these.
-            let text = match (&recent, lately) {
-                (Some(_), Some(lately)) if lately != community.downloads => {
-                    t!("in the last 30 days, {all} in total", all)
-                }
-                _ => t!("in total").into(),
+            // A young one has no more than those of the last 30 days.
+            let more = lately.is_some_and(|n| n != community.downloads);
+            let total = t!("{all} in total", all = whole(community.downloads));
+            let beside = more && {
+                let wide = |text: &str, font| text_width(ui, text, font);
+                wide(title, semibold(size::BODY)) + wide(&total, regular(size::SMALL)) + 16.
+                    < ui.available_width()
             };
-            small(ui, text);
+            ui.horizontal(|ui| {
+                name(ui, title);
+                if beside {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        small(ui, &total);
+                    });
+                }
+            });
+            number(ui, lately.unwrap_or(community.downloads));
+            if more {
+                small(ui, t!("in the last 30 days"));
+                if !beside {
+                    small(ui, &total);
+                }
+            } else {
+                small(ui, t!("in total"));
+            }
             if let Some(recent) = recent {
                 ui.add_space(space::M);
-                charts::downloads(ui, &recent, 96.);
+                charts::downloads(ui, &recent, since, 96.);
             }
         } else {
             name(ui, t!("Rating"));
             rated_so_far(ui, community, size::HEADLINE);
             if community.ratings == 0 {
                 small(ui, t!("Not rated yet"));
+            } else if community.average().is_none() {
+                small(ui, t!("An average needs {least} ratings.", least = ENOUGH));
             }
             if let Some(counts) = counts.filter(|c| c.iter().any(|n| *n > 0)) {
                 ui.add_space(space::S);

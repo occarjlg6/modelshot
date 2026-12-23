@@ -488,6 +488,7 @@ fn nobody_is_verified_without_accounts() {
         serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 11}),
         serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 1}),
         serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 0, "stars": 0, "since": "yesterday"}),
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 0, "stars": 0, "until": "2026-02-30"}),
     ] {
         list["entries"][0]["community"] = impossible;
         fs::write(&path, list.to_string()).unwrap();

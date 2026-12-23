@@ -1508,8 +1508,13 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
     let index = market(&["index", "--catalog", "shelf"]);
     assert_eq!(index, "1 listing. The list was up to date.\n");
     let show = market(&["show", "one-sum", "--from", "shelf"]);
-    let credits = "\nAuthor       Bob · earlier author: Ana\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
-    assert!(show.contains(credits), "{show}");
+    let path = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let added = list["entries"][0]["added"].as_str().unwrap().to_owned();
+    let credits = format!(
+        "\nAuthor       Bob · earlier author: Ana\nPublished    {added}\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n"
+    );
+    assert!(show.contains(&credits), "{show}");
     let get = market(&["get", "one-sum", "--from", "shelf"]);
     assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
     let credits = "\nEarlier author · Ana\nTerms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n";
@@ -1517,8 +1522,6 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
 
     // The same list from a marketplace with accounts, with one entry that this
     // version cannot show.
-    let path = dir.0.join("shelf/index.json");
-    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     list["accounts"] = true.into();
     list["entries"][0]["community"] =
         serde_json::json!({ "publisher": "bob", "downloads": 1, "ratings": 1, "stars": 4 });
@@ -1532,9 +1535,8 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
         market(&["list", "--from", "shelf"])
     };
     // Short, and without what the file said before.
-    let added = list["entries"][0]["added"].as_str().unwrap();
     let expected = format!(
-        "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    Bob · published {added} · 1 question · English (en) · CC0-1.0\n    1 rating · 1 download\n1 benchmark\n"
+        "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    @bob · published {added} · 1 question (1 easy, 0 medium, 0 hard) · English (en) · CC0-1.0\n    1 rating, too few for an average · 1 download in total\n1 benchmark\n"
     );
     let origin = "The list comes from the folder ";
     for (n, needs) in [
@@ -2220,18 +2222,38 @@ fn a_change_whose_answer_is_lost_sends_people_to_their_account() {
 }
 
 #[test]
+fn the_stars_count_everyone_and_not_only_the_ratings_that_are_shown() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| match what {
+        "GET ratings/read-sql" => {
+            let counts = [0, 0, 5, 5, 90];
+            (
+                200,
+                serde_json::json!({ "ratings": [], "counts": counts }).to_string(),
+            )
+        }
+        _ => account_answers(what),
+    });
+    let ratings = market.run(&["ratings", "read-sql"], true);
+    // Two equal numbers have equal bars, and a few of many are never a full one.
+    let bars = "5 of 5  █████████░  90\n4 of 5  █░░░░░░░░░   5\n3 of 5  █░░░░░░░░░   5\n2 of 5  ░░░░░░░░░░   0\n1 of 5  ░░░░░░░░░░   0\n";
+    assert!(ratings.starts_with(bars), "{ratings}");
+    assert!(!ratings.contains("Nobody has rated it yet."), "{ratings}");
+}
+
+#[test]
 fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
     let dir = Workspace::new();
     let market = Market::new(&dir, |what, _| account_answers(what));
     for sort in ["downloads", "rating"] {
         let list = market.run(&["list", "--sort", sort], true);
         assert!(list.starts_with("read-sql 1"), "{list}");
-        assert!(list.contains("4.5 of 5, 6 ratings · 40 downloads"));
+        assert!(list.contains("4.5 of 5, 6 ratings · 40 downloads in total\n"));
     }
     assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
     let show = market.run(&["show", "read-sql"], true);
     assert!(show.contains(
-        "Published by someone on GitHub\nRating       4.5 of 5, 6 ratings\nDownloads    40 in total\n"
+        "Published by someone on GitHub\nPublished    2026-12-22\nRating       4.5 of 5, 6 ratings\nDownloads    40 in total\n"
     ));
     assert!(!show.contains(ANSWER));
     let report = "modelshot marketplace report read-sql@1 --from ";

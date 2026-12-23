@@ -47,13 +47,19 @@ const NAMES: [&str; 21] = [
     "Temporal sequence",
 ];
 
-/// What stays as somebody wrote it on these screens, or as it was said before
-/// the language was another one.
-const WRITTEN: [&str; 4] = [
+/// How the texts begin that stay as somebody wrote them on these screens, or
+/// as they were said before the language was another one.
+const WRITTEN: [&str; 10] = [
     "Paris",
     "Everyday questions",
     "Hard reasoning, 30 questions",
     "Complete the fields marked in red.",
+    "Arrange ABC from left to right.",
+    "Arrange ABCD from left to right.",
+    "Question  ·  Order the letters ",
+    "No clipboard. ",
+    "PARTIAL baseline. ",
+    "The schedule stopped. A long reason. ",
 ];
 
 /// Whether a text is a whole label of the interface, which nothing may cut.
@@ -62,7 +68,8 @@ pub fn is_label(text: &str) -> bool {
 }
 
 /// Whether values in the place of the names in braces give this text. A count
-/// has to be a number.
+/// has to be a number, and so does the day or the year of a date: any sentence
+/// at all would pass for a date otherwise.
 fn made_from(text: &str, pattern: &str) -> bool {
     let Some((first, mut rest)) = pattern.split_once('{') else {
         return text == pattern;
@@ -80,7 +87,9 @@ fn made_from(text: &str, pattern: &str) -> bool {
         };
         let Some(at) = found else { return false };
         let digits = text[..at].chars().all(|c| !c.is_alphabetic());
-        if matches!(name, "n" | "number") && !digits {
+        // French says "1er" for the first day of a month.
+        let number = digits || (name, &text[..at]) == ("day", "1er");
+        if matches!(name, "n" | "number" | "day" | "year") && !number {
             return false;
         }
         (text, rest) = (&text[at + fixed.len()..], next);
@@ -93,7 +102,7 @@ fn made_from(text: &str, pattern: &str) -> bool {
 fn left_in_english(text: &str) -> Option<&'static str> {
     // The list of languages names each by its own word.
     let own = |language: &Language| language.name() == text;
-    if WRITTEN.contains(&text) || Language::ALL.iter().any(own) {
+    if WRITTEN.iter().any(|w| text.starts_with(w)) || Language::ALL.iter().any(own) {
         return None;
     }
     // Several languages share words, such as "Status" and "Format".

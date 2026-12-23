@@ -11,7 +11,7 @@ use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
     bench::{Manifest, Pack},
     listing::{
-        Entry, LICENSES, Listing, Order, Part, RECENT, earlier_author, grading_detail,
+        Community, Entry, LICENSES, Listing, Order, Part, RECENT, earlier_author, grading_detail,
         grading_name, language_code, language_name, topic, topics,
     },
     study::now_ms,
@@ -317,8 +317,19 @@ impl List {
         if self.topics && !found.is_empty() {
             list_topics(out, &found)?;
         } else {
+            // One scale for all, so that the rows can be compared.
+            let counted = all.iter().filter_map(|e| e.community.as_ref());
+            let counted: Vec<_> = counted.filter_map(Recent::of).collect();
+            let scale = Recent::common(&counted);
             for entry in &found {
-                line(out, entry, &reading.catalog, &home)?;
+                line(out, entry, &reading.catalog, &home, scale)?;
+            }
+            if !counted.is_empty() && !found.is_empty() {
+                writeln!(
+                    out,
+                    "The blocks are the downloads of each of the last 30 days. A full one is {} or more a day.\n{SIGNS}",
+                    grouped(scale)
+                )?;
             }
         }
         writeln!(out, "{}", counted(found.len(), "benchmark"))?;
@@ -357,7 +368,11 @@ impl List {
     }
 }
 
-fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Result<()> {
+/// What the other signs of a chart mean, as in the list of the application.
+const SIGNS: &str =
+    "A dash is a day without a download, and a dot is a day before the benchmark was published.";
+
+fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home, scale: u64) -> Result<()> {
     let mark = if owned(home, e) {
         " · in your library".into()
     } else if let Some(other) = other_version(e, catalog, home) {
@@ -365,15 +380,16 @@ fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Resu
     } else {
         String::new()
     };
+    let [easy, medium, hard] = e.levels;
     writeln!(
         out,
-        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {} · {}",
+        "{} {}  {}{mark}\n    {}\n    {} · {} · {} ({easy} easy, {medium} medium, {hard} hard) · {} · {}",
         e.name,
         e.version,
         e.title,
         e.summary,
-        e.author,
-        published(e),
+        author(e),
+        published(e, catalog),
         counted(e.questions as usize, "question"),
         language(&e.language),
         e.license,
@@ -381,49 +397,75 @@ fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Resu
     // Only a marketplace with accounts knows what people think of it.
     if let Some(community) = &e.community {
         let rating = rating(e).unwrap_or_else(|| "not rated yet".into());
-        let downloads = if community.downloads == 1 {
-            "1 download".into()
-        } else {
-            format!("{} downloads", grouped(community.downloads))
-        };
-        let lately = community.lately().map_or_else(String::new, |n| {
-            format!(" · {} in the last 30 days", grouped(n))
-        });
-        writeln!(out, "    {rating} · {downloads}{lately}")?;
+        writeln!(out, "    {rating} · {}", downloads(community, true))?;
+        if let Some(recent) = Recent::of(community) {
+            writeln!(out, "    {}", chart(&recent, scale))?;
+        }
     }
     Ok(())
 }
 
-/// When the benchmark became public, and since when it is as it is now.
-fn published(entry: &Entry) -> String {
-    let since = entry.community.as_ref().and_then(|c| c.since.as_ref());
-    match since {
-        Some(since) if *since != entry.added => {
-            format!("published {since}, updated {}", entry.added)
-        }
-        _ => format!("published {}", entry.added),
+/// The author, which is any text, and the account that published it, which has
+/// been verified. One name is enough where both are the same.
+fn author(entry: &Entry) -> String {
+    match entry.community.as_ref().map(|c| c.publisher.as_str()) {
+        Some(login) if entry.author.eq_ignore_ascii_case(login) => format!("@{login}"),
+        Some(login) => format!("{} @{login}", entry.author),
+        None => entry.author.clone(),
     }
 }
 
-/// One sign for each day that a chart shows. A dot is a day without a download.
-fn chart(recent: &Recent) -> String {
-    const SIGNS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
-    let scale = u128::from(recent.scale());
-    let sign = |n: &u64| match (u128::from(*n) * 8).div_ceil(scale) as usize {
-        0 => '·',
-        height => SIGNS[height.min(8) - 1],
-    };
-    recent.days.iter().map(sign).collect()
+/// When the benchmark became public, and since when it is as it is now.
+fn published(entry: &Entry, catalog: &Catalog) -> String {
+    let (since, added) = (catalog.since(entry), &entry.added);
+    if since == added {
+        format!("published {since}")
+    } else {
+        format!("published {since}, updated {added}")
+    }
 }
 
-/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`. A
-/// few have no average.
+/// The downloads of the last 30 days and of all time. A young benchmark has no
+/// more than the first ones.
+fn downloads(community: &Community, unit: bool) -> String {
+    let named = |n: u64| match (unit, n) {
+        (true, 1) => "1 download".into(),
+        (true, n) => format!("{} downloads", grouped(n)),
+        (false, n) => grouped(n),
+    };
+    let all = community.downloads;
+    match community.lately() {
+        Some(n) if n != all => {
+            let all = grouped(all);
+            format!("{} in the last 30 days, {all} in total", named(n))
+        }
+        _ => format!("{} in total", named(all)),
+    }
+}
+
+/// One sign for each of the last 30 days. A dash is a day without a download,
+/// and a dot is a day before the benchmark was public.
+fn chart(recent: &Recent, scale: u64) -> String {
+    const BLOCKS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    let scale = u128::from(scale.max(1));
+    let sign = |place: usize| match recent.on(place) {
+        None => '·',
+        Some(0) => '-',
+        Some(n) => {
+            let height = (u128::from(n) * 8).div_ceil(scale);
+            BLOCKS[height.clamp(1, 8) as usize - 1]
+        }
+    };
+    (0..RECENT).map(sign).collect()
+}
+
+/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`.
 fn rating(entry: &Entry) -> Option<String> {
     let community = entry.community.as_ref()?;
     let count = counted(community.ratings as usize, "rating");
     match community.average() {
         Some(average) => Some(format!("{average:.1} of 5, {count}")),
-        None => (community.ratings > 0).then_some(count),
+        None => (community.ratings > 0).then(|| format!("{count}, too few for an average")),
     }
 }
 
@@ -531,6 +573,9 @@ impl Show {
         for (key, value) in facts(&e, &reading.catalog, &home) {
             writeln!(out, "{key:<12} {value}")?;
         }
+        if e.community.as_ref().and_then(Recent::of).is_some() {
+            writeln!(out, "{SIGNS}")?;
+        }
         if let Some(listing) = listing {
             questions(out, &listing.pack)?;
             writeln!(out)?;
@@ -538,6 +583,13 @@ impl Show {
             writeln!(out, "\nSample question\n{}\n", plain(&e.sample))?;
         }
         writeln!(out, "{TRUST}")?;
+        if e.community.as_ref().is_some_and(|c| c.ratings > 0) {
+            writeln!(
+                out,
+                "Read the ratings with modelshot marketplace ratings {}{}",
+                e.name, reading.again
+            )?;
+        }
         if reading.catalog.accounts {
             writeln!(
                 out,
@@ -585,29 +637,21 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
         ("Author", author),
     ];
     if let Some(community) = &e.community {
+        rows.push(("Published by", format!("{} on GitHub", community.publisher)));
+    }
+    let since = catalog.since(e);
+    rows.push(("Published", since.to_owned()));
+    if since != e.added {
+        rows.push(("Updated", e.added.clone()));
+    }
+    if let Some(community) = &e.community {
         let rated = rating(e).unwrap_or_else(|| "Not rated yet".into());
-        let all = grouped(community.downloads);
-        // A young one has no more than those of the last 30 days.
-        let lately = community.lately().filter(|n| *n != community.downloads);
-        let downloads = lately.map_or_else(
-            || format!("{all} in total"),
-            |n| format!("{} in the last 30 days, {all} in total", grouped(n)),
-        );
-        rows.extend([
-            ("Published by", format!("{} on GitHub", community.publisher)),
-            ("Rating", rated),
-            ("Downloads", downloads),
-        ]);
+        rows.push(("Rating", rated));
+        rows.push(("Downloads", downloads(community, false)));
         if let Some(recent) = Recent::of(community) {
-            let first = recent.date(recent.before());
-            let last = recent.date(RECENT - 1);
-            let days = if first == last {
-                first
-            } else {
-                let most = grouped(recent.peak());
-                format!("{first} to {last}, at most {most} a day")
-            };
-            rows.push(("", format!("{}  {days}", chart(&recent))));
+            let bars = chart(&recent, recent.scale());
+            let (most, until) = (grouped(recent.peak()), recent.date(RECENT - 1));
+            rows.push(("", format!("{bars}  at most {most} a day, until {until}")));
         }
     }
     rows.extend([
@@ -635,11 +679,6 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
     } else {
         "no".into()
     };
-    let since = e.community.as_ref().and_then(|c| c.since.clone());
-    let since = since.unwrap_or_else(|| e.added.clone());
-    let updated = (since != e.added).then(|| ("Updated", e.added.clone()));
-    rows.push(("Published", since));
-    rows.extend(updated);
     rows.extend([
         ("Size", format!("{} KB", e.bytes.div_ceil(1000))),
         ("In library", library),

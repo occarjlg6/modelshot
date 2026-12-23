@@ -149,12 +149,27 @@ fn hex(value: &str) -> bool {
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// A day that the calendar has, such as `2026-12-22`.
 fn date(value: &str) -> bool {
-    value.len() == 10
+    let shape = value.len() == 10
         && value.bytes().enumerate().all(|(i, c)| match i {
             4 | 7 => c == b'-',
             _ => c.is_ascii_digit(),
-        })
+        });
+    if !shape {
+        return false;
+    }
+    let part = |from: usize, to: usize| value[from..to].parse::<u32>().unwrap_or(0);
+    let (year, month, day) = (part(0, 4), part(5, 7), part(8, 10));
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => 0,
+    };
+    year >= 2000 && (1..=days).contains(&day)
 }
 
 pub fn sha256(bytes: &[u8]) -> String {

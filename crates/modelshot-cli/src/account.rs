@@ -416,15 +416,16 @@ fn show(out: &mut impl Write, host: &str, profile: &Profile) -> Result<()> {
 }
 
 fn ratings(out: &mut impl Write, found: &Opinions) -> Result<()> {
-    if found.ratings.is_empty() {
+    let counts = found.counts.filter(|c| c.iter().any(|n| *n > 0));
+    if found.ratings.is_empty() && counts.is_none() {
         writeln!(out, "Nobody has rated it yet.")?;
     }
-    if let Some(counts) = found.counts.filter(|c| c.iter().any(|n| *n > 0)) {
-        let most = counts.into_iter().max().unwrap_or(1);
-        let width = most.to_string().len();
+    if let Some(counts) = counts {
+        let all: u64 = counts.into_iter().map(u64::from).sum();
+        let width = counts.into_iter().max().unwrap_or(0).to_string().len();
         for (i, n) in counts.into_iter().enumerate().rev() {
-            // Ten signs, and at least one for any rating at all.
-            let filled = (u64::from(n) * 10).div_ceil(most.into()) as usize;
+            // Ten signs are everybody, and any rating at all has one.
+            let filled = (u64::from(n) * 10).div_ceil(all) as usize;
             let bar = "█".repeat(filled) + &"░".repeat(10 - filled);
             writeln!(out, "{} of 5  {bar}  {n:>width$}", i + 1)?;
         }

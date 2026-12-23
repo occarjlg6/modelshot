@@ -461,6 +461,13 @@ fn an_answer_is_cleaned_before_anyone_reads_it() {
         assert_eq!((found.counts, found.ratings.len()), (known, 50));
     }
 
+    // Also when one of them cannot be shown.
+    let mut many = many;
+    many[7] = rating("some[bot]", 4, "");
+    let server = Server::always(200, &json!({ "ratings": many }));
+    let found = server.service().ratings(None, "read-sql").unwrap();
+    assert_eq!((found.counts, found.ratings.len()), (None, 49));
+
     let index: Value = serde_json::from_str(INDEX).unwrap();
     let mut wrong = index["entries"][0].clone();
     wrong["title"] = "Two\nlines".into();

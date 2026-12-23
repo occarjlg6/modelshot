@@ -682,6 +682,76 @@ fn earlier_terms_of_a_benchmark_are_shown_and_nothing_is_promised() {
     }
 }
 
+/// Days that are all high, with the highest one at the end, have no free place
+/// beside the bar. An odd entry of a list never shows a total as the downloads
+/// of 30 days.
+#[test]
+fn a_number_beyond_the_scale_is_always_said() {
+    let w = Workspace::new("market-beyond");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    counted(&mut app, true);
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    catalog.accounts = true;
+    for (entry, known) in catalog.entries.iter_mut().zip(app.market.offered()) {
+        entry.community = known.community;
+    }
+    let days = [vec![60; 25], vec![70, 80, 90, 120, 517]].concat();
+    let community = |i: usize| catalog.entries[i].community.clone().unwrap();
+    let high = Community {
+        days,
+        ..community(0)
+    };
+    let unknown = Community {
+        downloads: 7777,
+        until: None,
+        days: vec![],
+        ..community(1)
+    };
+    catalog.entries[0].community = Some(high);
+    catalog.entries[1].community = Some(unknown);
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
+    let tall = vec2(1440., 2600.);
+    let page = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let list = page(&mut app);
+    assert!(list.contains("\n2,377\nmax. 517\n"), "{list}");
+    assert!(!list.contains("7,777"), "{list}");
+    app.market.order(Order::Downloads);
+    let list = page(&mut app);
+    assert!(list.contains("\n7,777\n"), "{list}");
+}
+
+/// A folder has no accounts, but its versions say when a benchmark was new.
+#[test]
+fn the_first_version_dates_a_benchmark_without_accounts() {
+    let w = Workspace::new("market-first");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    let short = |e: &&Item| e.author == "Modelshot";
+    let mut first = catalog.entries.iter().find(short).unwrap().clone();
+    (first.version, first.added) = ("1".into(), "2026-12-01".into());
+    let mut second = first.clone();
+    (second.version, second.added) = ("2".into(), "2027-01-05".into());
+    second.sha256 = "0".repeat(64);
+    catalog.entries = vec![second.clone(), first];
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
+    let list = visible(&mut app, &ctx);
+    assert!(list.contains("1 Dec 2026, updated 5 Jan 2027"), "{list}");
+    app.market.open = Some(second);
+    let page = visible(&mut app, &ctx);
+    for text in ["\n1 Dec 2026\n", "2, updated 5\u{a0}Jan\u{a0}2027"] {
+        assert!(page.contains(text), "{text}: {page}");
+    }
+}
+
 /// The rows of the list from the top.
 fn rows(app: &mut App, ctx: &Context) -> Vec<String> {
     let names: Vec<_> = app.market.titles();
@@ -706,10 +776,10 @@ fn the_list_says_who_made_a_benchmark_when_and_how_it_is_received() {
     };
     let list = page(&mut app);
     for text in [
-        "Modelshot@occarjlg6\n  ·  Updated 4 Mar 2027  ·  Spanish",
+        "\nModelshot\n@occarjlg6\n  ·  22 Dec 2026, updated 4 Mar 2027  ·  Spanish",
         // The author is the account, which is said once.
         "\n@jhakimi\n  ·  10 Mar 2027  ·  English",
-        "30 days, 0–100 a day",
+        "30 days, scale 0–100 a day",
         "\n816\n4.6\n212 ratings\n",
         // One rating of five stars is no average.
         "\n–\n1 rating\n",
@@ -728,8 +798,8 @@ fn the_list_says_who_made_a_benchmark_when_and_how_it_is_received() {
     let all = rows(&mut app, &ctx);
     assert_eq!(all[0], "Hard reasoning, 30 questions");
     let list = page(&mut app);
-    assert!(list.contains("in total, 0–100 a day"), "{list}");
-    assert!(list.contains("\n4,104\n"), "{list}");
+    assert!(list.contains("30 days, scale 0–100 a day"), "{list}");
+    assert!(list.contains("\nin total\n4,104\n"), "{list}");
     app.market.order(Order::Rating);
     let rated = rows(&mut app, &ctx);
     assert_eq!(rated[0], "Hard reasoning, 30 questions");

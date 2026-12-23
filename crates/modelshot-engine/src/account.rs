@@ -558,6 +558,7 @@ impl Service {
             mut counts,
             mut ratings,
         } = self.read(&about("ratings", name)?, session)?;
+        let complete = ratings.len() < MOST_RATINGS;
         ratings.retain(|r| (1..=5).contains(&r.stars) && listing::login(&r.login));
         for rating in &mut ratings {
             clean(&mut rating.text, 500, COMMENT);
@@ -565,7 +566,7 @@ impl Service {
         // Whoever adds them up gets a sum that fits.
         let all = |c: &[u32; 5]| c.iter().map(|n| u64::from(*n)).sum::<u64>();
         counts = counts.filter(|c| all(c) <= u64::from(u32::MAX / 5));
-        if counts.is_none() && ratings.len() < MOST_RATINGS {
+        if counts.is_none() && complete {
             let mut found = [0; 5];
             for rating in &ratings {
                 found[usize::from(rating.stars) - 1] += 1;

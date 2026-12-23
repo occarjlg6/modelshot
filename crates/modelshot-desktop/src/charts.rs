@@ -508,7 +508,8 @@ impl Daily {
             }
         }
         if let Some((place, count)) = beyond {
-            let text = painter.layout_no_wrap(whole(count), regular(size::TINY), c.muted);
+            let text = t!("max. {count}", count = whole(count));
+            let text = painter.layout_no_wrap(text, regular(size::TINY), c.muted);
             let wide = text.size().x;
             // Beside the bar, on the side where nothing is in the way.
             let taken = |mut places: std::ops::Range<usize>| {
@@ -516,18 +517,20 @@ impl Daily {
             };
             let near = (wide / step).ceil() as usize + 1;
             let left = x(place) - wide - 4.;
-            if left >= area.left() && !taken(place.saturating_sub(near)..place) {
-                painter.galley(pos2(left, area.top() - 3.), text, c.muted);
+            let right = x(place + 1) + 2.;
+            let at = if left >= area.left() && !taken(place.saturating_sub(near)..place) {
+                pos2(left, area.top() - 3.)
+            } else if right + wide <= area.right()
+                && !taken(place + 1..(place + 1 + near).min(RECENT))
+            {
+                pos2(right, area.top() - 3.)
             } else {
-                let last = (place..RECENT)
-                    .take_while(|p| recent.on(*p).is_some_and(|n| n > self.scale))
-                    .last();
-                let from = last.unwrap_or(place) + 1;
-                let right = x(from) + 2.;
-                if right + wide <= area.right() && !taken(from..(from + near).min(RECENT)) {
-                    painter.galley(pos2(right, area.top() - 3.), text, c.muted);
-                }
-            }
+                // Above the bar, where the row has some space.
+                let middle = x(place) + (self.bar - wide) / 2.;
+                let left = middle.clamp(area.left(), area.right() - wide);
+                pos2(left.round(), area.top() - text.size().y)
+            };
+            painter.galley(at, text, c.muted);
         }
     }
 
@@ -544,7 +547,7 @@ impl Daily {
                 let count = plural!(count, "1 download", "{n} downloads");
                 format!("{date}  ·  {count}")
             }
-            None => t!("{date}  ·  Not published yet", date),
+            None => t!("{date}  ·  Before publication", date),
         };
         response.on_hover_text_at_pointer(text)
     }
@@ -560,8 +563,9 @@ impl Daily {
     }
 }
 
-/// The downloads of the last 30 days with their scale and their dates.
-pub fn downloads(ui: &mut Ui, recent: &Recent, height: f32) {
+/// The downloads of the last 30 days with their scale and their dates. The
+/// benchmark is public since the day `since`.
+pub fn downloads(ui: &mut Ui, recent: &Recent, since: &str, height: f32) {
     const BELOW: f32 = 18.;
     let c = colors(ui);
     let scale = recent.scale();
@@ -607,9 +611,9 @@ pub fn downloads(ui: &mut Ui, recent: &Recent, height: f32) {
     let right = area.right() - last.size().x;
     p.galley(pos2(area.left(), below), first, c.muted);
     p.galley(pos2(right, below), last, c.muted);
-    if recent.before() > 0 {
+    if recent.before() > 0 && recent.date(recent.before()) == since {
         let at = area.left() + recent.before() as f32 * step - gap;
-        let date = day_short(&recent.date(recent.before()));
+        let date = day_short(since);
         let text = lay(t!("Published {date}", date));
         // The line needs its words, which stand where nothing is drawn yet.
         let left = at - text.size().x - 6.;

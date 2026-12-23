@@ -122,9 +122,9 @@ A marketplace with accounts adds `community` to each benchmark of its `index.jso
 
 The last three can be missing. The app and the terminal then show only the total. `GET ratings/NAME` also gives `counts`, which is how many people gave one star, two stars and so on up to five.
 
-- The number and the bars of the list show the last 30 days. The bars of all rows have the same scale, so they can be compared.
-- A benchmark has an average from 5 ratings on. Below that only the number of ratings is shown.
-- The server counts downloads by benchmark and day. It does not store who downloaded. A download is not a sign of quality, so nothing in the app calls the most downloaded benchmarks the best.
+- The bars of the list show the last 30 days. So does the number, except in the order **Most downloaded, all time**, where it counts all downloads. The bars of all rows have the same scale, in the app and in the terminal, so they can be compared.
+- An average needs at least 5 ratings. With fewer, only the number of ratings is shown.
+- The server counts downloads by benchmark and day. It does not store who downloaded. A download count is not a measure of quality.
 
 ## What is verified
 

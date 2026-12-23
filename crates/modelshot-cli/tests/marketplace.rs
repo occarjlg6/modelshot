@@ -221,8 +221,13 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
         "Rating       4.5 of 5, 12 ratings\n",
         "Downloads    1,006 in the last 30 days, 1,234 in total\n",
         "Skills       filter, order-limit, distinct, join, left-join, ",
-        "             ▁··▁█  2026-12-18 to 2026-12-22, at most 1,000 a day\n",
+        &format!(
+            "             {}▁--▁█  at most 1,000 a day, until 2026-12-22\n",
+            "·".repeat(25)
+        ),
+        "\nA dash is a day without a download, and a dot is a day before the benchmark was published.\n",
         "Published    2026-12-18\nUpdated      2026-12-20\n",
+        "Read the ratings with modelshot marketplace ratings read-sql --from ",
     ] {
         assert!(show.contains(text), "{text}: {show}");
     }
@@ -233,9 +238,20 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
         1,
         "{list}"
     );
-    let known = "\n    4.5 of 5, 12 ratings · 1,234 downloads · 1,006 in the last 30 days\n";
-    assert_eq!(list.matches(known).count(), 1, "{list}");
-    let unknown = "\n    not rated yet · 1,234 downloads\n";
+    let row = " · 18 questions (4 easy, 9 medium, 5 hard) · English (en) · ";
+    assert!(list.contains(row), "{list}");
+    assert!(
+        list.contains("\n    Modelshot @ana-lab · published "),
+        "{list}"
+    );
+    let known = format!(
+        "\n    4.5 of 5, 12 ratings · 1,006 downloads in the last 30 days, 1,234 in total\n    {}▁--▁█\n",
+        "·".repeat(25)
+    );
+    assert_eq!(list.matches(&known).count(), 1, "{list}");
+    let scale = "The blocks are the downloads of each of the last 30 days. A full one is 1,000 or more a day.\n";
+    assert!(list.contains(scale), "{list}");
+    let unknown = "\n    not rated yet · 1,234 downloads in total\n";
     let count = index["entries"].as_array().unwrap().len();
     assert_eq!(list.matches(unknown).count(), count - 1, "{list}");
     // The one with a history comes first, because the others have no number.
@@ -323,6 +339,19 @@ fn another_version_in_the_library_is_named() {
     publish("2");
     assert!(run(&["list"]).contains("Hard puzzles · version 1 is in your library\n"));
     assert!(run(&["show", "puzzles"]).contains("In library   no, but version 1 is\n"));
+    // Nobody says when the first version was new, but the list has it.
+    let index = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&index).unwrap()).unwrap();
+    for entry in list["entries"].as_array_mut().unwrap() {
+        let day = if entry["version"] == "1" { "01" } else { "09" };
+        entry["added"] = format!("2026-10-{day}").into();
+    }
+    fs::write(&index, list.to_string()).unwrap();
+    let dated = " · published 2026-10-01, updated 2026-10-09 · ";
+    assert!(run(&["list"]).contains(dated));
+    let dated = "Published    2026-10-01\nUpdated      2026-10-09\n";
+    assert!(run(&["show", "puzzles"]).contains(dated));
+    assert!(!run(&["show", "puzzles@1"]).contains("Updated"));
     let second = run(&["get", "puzzles"]);
     assert!(second.ends_with("--pack puzzles\n"));
     let told = "\npuzzles means this benchmark from now on. The earlier one is puzzles@1\n";

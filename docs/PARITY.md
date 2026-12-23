@@ -598,6 +598,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `NAME` `Copy sample question` | `modelshot marketplace show NAME` |
+| How many gave each number of stars, under **Rating** | `modelshot marketplace ratings NAME` |
 | `View all questions` | `modelshot marketplace show NAME --questions` |
 | `Back` | Window only: it returns to the list. |
 

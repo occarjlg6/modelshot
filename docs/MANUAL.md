@@ -2543,15 +2543,15 @@ A public list of community benchmarks. View their descriptions and download them
 
 A benchmark is a set of questions with expected answers. To open the list, choose **Marketplace** in the sidebar or press Ctrl and 4. **Browse the marketplace** on the [Benchmarks](#benchmarks-page) page leads here too.
 
-Each row shows the title of a benchmark, the author, the date, the language and a short description. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version, and **Updated** stands before its date. Choose a row to [look at it](#benchmark-details).
+Each row shows the title of a benchmark, the author, the date, the language and a short description. In a marketplace with accounts, the GitHub name of the publisher stands beside the author with an @, or alone if both names are the same. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. It shows the day of the first version and the day of the update. In a narrow window it shows only the update, and pointing at it shows the other day. Choose a row to [look at it](#benchmark-details).
 
 | Column | What it shows |
 | --- | --- |
 | **Questions** | How many questions the benchmark has, with one tile for each. An outline is an easy question, a soft fill a medium one and a strong fill a hard one. In a narrow window only the number is shown, beside the date. |
-| **Downloads** | How often it was downloaded in the last 30 days, with one bar for each day. A day without a download shows only the line, and a day before the benchmark was published only a dot. All rows have the same scale, which stands above them. A bar that goes beyond it has a gap near its top, and the highest number stands beside it. |
-| **Rating** | The average and the number of ratings. An average appears from 5 ratings on. |
+| **Downloads** | How often it was downloaded in the last 30 days, with one bar for each day. A day without a download shows only the line, and a day before the benchmark was published only a dot. All rows have the same scale, which stands above them. A bar that goes beyond it has a gap near its top, and the highest number stands beside or above it. Point at a bar to see its date and its number. |
+| **Rating** | The average and the number of ratings. The average appears once there are 5 ratings. |
 
-Only a marketplace with accounts knows downloads and ratings. The column **Rating** is missing until somebody has rated a benchmark. Downloads say how many people took a benchmark, not how good it is.
+Only a marketplace with accounts knows downloads and ratings. The column **Rating** is missing until somebody has rated a benchmark. Downloads say how often a benchmark was downloaded, not how good it is.
 
 | Button | What it does |
 | --- | --- |
@@ -2599,13 +2599,13 @@ The three filters work together. A row stays only if it meets all of them. **Not
 
 The filters stay as they are while you look at a benchmark and come back. They are empty again after the next start.
 
-In the order **Most downloaded, all time**, the numbers of the column **Downloads** count all downloads.
+In the order **Most downloaded, all time**, the numbers of the column **Downloads** count all downloads. The bars still show the last 30 days.
 
 In the terminal, use `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` or `--sort recent-downloads`.
 
 ### Benchmark details
 
-Shows the author, the questions, the downloads, the ratings, the license and a sample question of a benchmark before you download it.
+Shows the author, the number and difficulty of the questions, the downloads, the ratings, the license and a sample question of a benchmark before you download it.
 
 | Part | What it says |
 | --- | --- |
@@ -2615,15 +2615,16 @@ Shows the author, the questions, the downloads, the ratings, the license and a s
 | **Version** | The newest version. If there was an earlier one, the day of the update stands beside it. |
 | **Questions** | How many there are, and how many the author calls easy, medium and hard. These are the [levels](#difficulty) 1, 2 and 3. |
 | **Downloads** | How often the benchmark was downloaded in the last 30 days, and in total. Each bar is one day. Point at it to read its date and its number. |
-| **Rating** | The average from 5 ratings on, and how many people gave each number of stars. |
+| **Rating** | The average, if there are at least 5 ratings, and how many people gave each number of stars. |
 | **Skills tested** | What the questions are about, in the words of the author. |
 | **Sample question** | One question as a model gets it, without its answer. A long one is cut. The button beside the title copies it. |
 | **Grading** | How the answers get their points. A benchmark can use more than one way. |
 
-Under **Details** you find what is left:
+**Details** lists the rest:
 
 | Line | What it says |
 | --- | --- |
+| **Author** | The complete text, if it is too long for the place under the title. |
 | **Language** | The language of the questions. |
 | **Topics** | Up to five words that the author chose. The list can be [filtered](#find-a-shared-benchmark) by them. |
 | **Questions** | One of two sentences. **The same ones in every snapshot.** means that a recheck repeats all questions and adds no new ones. **Each has variants, so a recheck can ask new ones.** means that every question exists in several versions, so you also get a [Fresh score](#fresh-score). |
@@ -2649,7 +2650,7 @@ What people wrote about the benchmark stands under **Ratings**. With an account 
 
 Modelshot checks that the file is intact. It cannot check that every answer is right, that a question is fair or that the author owns the text. Read the questions before you rely on a score.
 
-In the terminal, use `modelshot marketplace show NAME`.
+In the terminal, use `modelshot marketplace show NAME`, and `modelshot marketplace ratings NAME` for the stars and the comments.
 
 ### Download a shared benchmark
 
@@ -2817,7 +2818,7 @@ Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose 
 - Your GitHub account must be at least 30 days old.
 - A moderator can hide a comment that breaks the terms. You see the reason in its place, and in **Your account**.
 
-The list of benchmarks shows a new rating within about ten minutes. An average appears from 5 ratings on, because a single one says little. **Highest rated** puts benchmarks with fewer ratings last. Among the others it also counts how many ratings there are, so a few very good ones weigh less than many good ones.
+The list of benchmarks shows a new rating within about ten minutes. An average needs at least 5 ratings, because a single one says little. **Highest rated** puts benchmarks with fewer than 5 last. Among the others it also counts how many ratings there are, so a few very good ones weigh less than many good ones.
 
 Ratings are opinions. Read the questions yourself before you rely on a score.
 
@@ -4247,8 +4248,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` shows the benchmarks on offer, each with its short name, version, title, summary, author, date, number of questions, language and terms. In a marketplace with accounts it also shows the rating and the downloads.
-- `show NAME` describes one benchmark, with its author, its versions, its skills and its first question. It draws the downloads of the last 30 days as a row of blocks, one for each day. It names an earlier author or earlier terms when the file has them.
+- `list` shows the benchmarks on offer, each with its short name, version, title, summary, author, date, number of questions, language and terms. In a marketplace with accounts it also shows the GitHub name of the publisher, the rating and the downloads, and draws the last 30 days as a row of blocks. All rows have the same scale, which stands below the list.
+- `show NAME` describes one benchmark, with its author, its versions, the skills it tests and its first question. It draws the downloads of the last 30 days as a row of blocks with a scale of its own. A dash is a day without a download, and a dot is a day before the benchmark was published. It names an earlier author or earlier terms when the file has them.
 - `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the app finds it too. Doing it twice changes nothing.
 
 `NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
@@ -4261,7 +4262,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | All | For `list`. Keeps one language, by its code or its English name, such as `es` or `Spanish`. |
 | `--topic NAME` | All | For `list`. Keeps one topic. Repeat it for several at once. |
 | `--topics` | Off | For `list`. Shows the languages and topics with the number of benchmarks. |
-| `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `recent-downloads` of the last 30 days, all `downloads` or the best `rating`. |
+| `--sort ORDER` | `newest` | For `list`. The order: `newest`, `recent-downloads` (most downloaded in the last 30 days), `downloads` (most downloaded of all time) or `rating` (highest rated, with those under 5 ratings last). All except `newest` need a marketplace with accounts. |
 | `--json` | Off | For `list`. Prints the list for other programs. |
 | `--version V` | The newest | For `show` and `get`. Chooses an earlier version, like `NAME@V`. |
 | `--questions` | Off | For `show`. Downloads the benchmark, prints the credits of the file and every question with its expected answer, and saves nothing. |
@@ -4346,7 +4347,7 @@ The last command publishes nothing yet. It says where to read the terms and whic
 | `account` | Shows your benchmarks, ratings and reports in [your account](#marketplace-account) |
 | `publish FILE` | [Publishes](#publish-a-benchmark) a file that `prepare` has written |
 | `withdraw NAME VERSION` | Takes back a version, with `--yes` |
-| `ratings NAME` | Shows the ratings of a benchmark |
+| `ratings NAME` | Shows how many people gave each number of stars, and the latest ratings with their comments |
 | `rate NAME` | [Rates](#rate-a-shared-benchmark) it with `--stars N`, and a comment in `--text`. Without `--text` an earlier comment stays, and `--text ""` deletes it. |
 | `unrate NAME` | Deletes your rating. Only the text goes if a moderator has hidden it. |
 | `report NAME` | [Reports](#report-a-shared-benchmark) a problem with `--reason` and `--detail` |

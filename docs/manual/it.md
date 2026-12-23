@@ -2543,13 +2543,13 @@ Un elenco pubblico di benchmark della community. Puoi leggerne le descrizioni e 
 
 Un benchmark è un insieme di domande con le risposte attese. Per aprire l’elenco, scegli **Marketplace** nella barra laterale o premi Ctrl e 4. Lo apre anche **Esplora il marketplace** nella pagina [Benchmark](#benchmarks-page).
 
-Ogni riga mostra il titolo di un benchmark, l’autore, la data, la lingua e una breve descrizione. L’etichetta **Nella tua libreria** indica quelli che hai già. In cima ci sono le ultime aggiunte. Un benchmark con più versioni ha una sola riga, per la versione più recente, e prima della data compare **Aggiornamento**. Scegli una riga per aprirne i [dettagli](#benchmark-details).
+Ogni riga mostra il titolo di un benchmark, l’autore, la data, la lingua e una breve descrizione. In un marketplace con account, accanto all’autore compare il nome GitHub di chi l’ha pubblicato, preceduto da una @, oppure solo questo se i due nomi coincidono. L’etichetta **Nella tua libreria** indica quelli che hai già. In cima ci sono le ultime aggiunte. Un benchmark con più versioni ha una sola riga, per la versione più recente. Mostra il giorno della prima versione e quello dell’aggiornamento. In una finestra stretta mostra solo l’aggiornamento, e l’altro giorno compare portandoci sopra il puntatore. Scegli una riga per aprirne i [dettagli](#benchmark-details).
 
 | Colonna | Contenuto |
 | --- | --- |
 | **Domande** | Quante domande ha il benchmark, con un quadratino per ognuna. Un contorno è una domanda facile, un riempimento tenue una media e un riempimento intenso una difficile. In una finestra stretta compare solo il numero, accanto alla data. |
-| **Download** | Quante volte è stato scaricato negli ultimi 30 giorni, con una barra per ogni giorno. Un giorno senza download mostra solo la linea, un giorno precedente alla pubblicazione solo un punto. Tutte le righe hanno la stessa scala, indicata sopra. Una barra che la supera ha un’interruzione vicino alla cima, e accanto compare il numero più alto. |
-| **Valutazione** | La media e il numero di valutazioni. La media compare a partire da 5 valutazioni. |
+| **Download** | Quante volte è stato scaricato negli ultimi 30 giorni, con una barra per ogni giorno. Un giorno senza download mostra solo la linea, un giorno precedente alla pubblicazione solo un punto. Tutte le righe hanno la stessa scala, indicata sopra. Una barra che la supera ha un’interruzione vicino alla cima, e accanto o sopra compare il numero più alto. Porta il puntatore su una barra per leggere la data e il numero. |
+| **Valutazione** | La media e il numero di valutazioni. La media compare quando ce ne sono almeno 5. |
 
 Solo un marketplace con account conosce i download e le valutazioni. La colonna **Valutazione** manca finché nessuno ha valutato un benchmark. I download dicono quante volte un benchmark è stato scaricato, non quanto è buono.
 
@@ -2565,7 +2565,7 @@ Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì mancano gl
 
 Modelshot non legge nulla dal marketplace finché non apri questa pagina. A quel punto richiede l’elenco se non ne ha uno, o se l’ultimo risale a più di un giorno prima. Conserva l’ultimo elenco nella sottocartella `marketplace` della [cartella dei dati](#data-folder), quindi puoi leggere la pagina anche senza connessione. Puoi eliminare quella sottocartella in qualsiasi momento. Se hai effettuato l’accesso a un marketplace, l’eliminazione ti disconnette su questo computer.
 
-> L’elenco, i file e le valutazioni provengono da `api.modelshot.dev`, il server del marketplace. Il server vede il tuo indirizzo di rete e che cosa richiedi, e conta quante volte viene scaricato ogni benchmark in ogni giorno, ma non da chi. La sola consultazione non invia nessuna chiave, nessuno snapshot e nessun benchmark tuo.
+> L’elenco, i file e le valutazioni provengono da `api.modelshot.dev`, il server del marketplace. Il server vede il tuo indirizzo di rete e che cosa richiedi, e conta, giorno per giorno, quante volte viene scaricato ogni benchmark, ma non da chi. La sola consultazione non invia nessuna chiave, nessuno snapshot e nessun benchmark tuo.
 
 | Messaggio | Significato |
 | --- | --- |
@@ -2599,13 +2599,13 @@ I tre filtri agiscono insieme. Una riga resta visibile solo se li soddisfa tutti
 
 I filtri restano invariati mentre apri un benchmark e torni all’elenco. All’avvio successivo sono di nuovo vuoti.
 
-Con l’ordine **Più scaricati, totale**, i numeri della colonna **Download** contano tutti i download.
+Con l’ordine **Più scaricati, totale**, i numeri della colonna **Download** contano tutti i download. Le barre mostrano sempre gli ultimi 30 giorni.
 
 Nel terminale, usa `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` o `--sort recent-downloads`.
 
 ### Dettagli del benchmark
 
-Mostra l’autore, le domande, i download, le valutazioni, la licenza e una domanda di esempio di un benchmark prima di scaricarlo.
+Mostra l’autore, il numero e la difficoltà delle domande, i download, le valutazioni, la licenza e una domanda di esempio di un benchmark prima di scaricarlo.
 
 | Parte | Contenuto |
 | --- | --- |
@@ -2615,7 +2615,7 @@ Mostra l’autore, le domande, i download, le valutazioni, la licenza e una doma
 | **Versione** | La versione più recente. Se ce n’era una precedente, accanto compare il giorno dell’aggiornamento. |
 | **Domande** | Quante sono, e quante sono facili, medie e difficili secondo l’autore. Sono i [livelli](#difficulty) 1, 2 e 3. |
 | **Download** | Quante volte il benchmark è stato scaricato negli ultimi 30 giorni e in totale. Ogni barra è un giorno. Portaci sopra il puntatore per leggere la data e il numero. |
-| **Valutazione** | La media, a partire da 5 valutazioni, e quante persone hanno dato ogni numero di stelle. |
+| **Valutazione** | La media, se ci sono almeno 5 valutazioni, e quante persone hanno dato ogni numero di stelle. |
 | **Abilità valutate** | Di che cosa trattano le domande, con le parole dell’autore. |
 | **Esempio di domanda** | Una domanda come la riceve un modello, senza la risposta. Una domanda lunga viene abbreviata. Il pulsante accanto al titolo la copia. |
 | **Valutazione risposte** | Come le risposte ottengono i punti. Un benchmark può usare più metodi. |
@@ -2624,6 +2624,7 @@ In **Dettagli** c’è il resto:
 
 | Riga | Contenuto |
 | --- | --- |
+| **Autore** | Il testo completo, se è troppo lungo per lo spazio sotto il titolo. |
 | **Lingua** | La lingua delle domande. |
 | **Argomenti** | Fino a cinque parole scelte dall’autore. Servono a [filtrare](#find-a-shared-benchmark) l’elenco. |
 | **Domande** | Una di queste due frasi. **Sono le stesse in ogni snapshot.** significa che un nuovo test ripete tutte le domande e non ne aggiunge di nuove. **Ognuna ha delle varianti, quindi un nuovo test può porne di nuove.** significa che ogni domanda esiste in più varianti, quindi ottieni anche un [punteggio delle domande nuove](#fresh-score). |
@@ -2649,7 +2650,7 @@ Le opinioni degli altri si trovano in **Valutazioni**. Con un account, lì puoi 
 
 Modelshot verifica che il file sia integro. Non può verificare che ogni risposta sia giusta, che una domanda sia equa o che il testo appartenga all’autore. Leggi le domande prima di fare affidamento su un punteggio.
 
-Nel terminale, usa `modelshot marketplace show NAME`.
+Nel terminale, usa `modelshot marketplace show NAME`, e `modelshot marketplace ratings NAME` per le stelle e i commenti.
 
 ### Scarica benchmark condivisi
 
@@ -2817,7 +2818,7 @@ Apri un benchmark nella pagina **Marketplace** e scendi fino a **Valutazioni**. 
 - Il tuo account GitHub deve avere almeno 30 giorni.
 - Un moderatore può nascondere un commento che viola le condizioni. Il motivo compare al suo posto e in **Il tuo account**.
 
-Nell’elenco dei benchmark una nuova valutazione compare entro circa dieci minuti. La media compare a partire da 5 valutazioni, perché una sola dice poco. **Valutazione più alta** mette in fondo i benchmark che ne hanno meno. Per gli altri tiene conto anche del numero di valutazioni, quindi poche ottime pesano meno di molte buone.
+Nell’elenco dei benchmark una nuova valutazione compare entro circa dieci minuti. La media richiede almeno 5 valutazioni, perché una sola dice poco. **Valutazione più alta** mette in fondo i benchmark che ne hanno meno di 5. Per gli altri tiene conto anche del numero di valutazioni, quindi poche ottime pesano meno di molte buone.
 
 Le valutazioni sono opinioni. Leggi le domande di persona prima di fare affidamento su un punteggio.
 
@@ -4247,8 +4248,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` mostra i benchmark disponibili, ognuno con nome breve, versione, titolo, riassunto, autore, data, numero di domande, lingua e licenza. In un marketplace con account mostra anche la valutazione e i download.
-- `show NAME` descrive un benchmark, con autore, versioni, abilità e prima domanda. Disegna i download degli ultimi 30 giorni come una riga di blocchi, uno per ogni giorno. Indica un autore precedente o una licenza precedente quando il file li contiene.
+- `list` mostra i benchmark disponibili, ognuno con nome breve, versione, titolo, riassunto, autore, data, numero di domande, lingua e licenza. In un marketplace con account mostra anche il nome GitHub di chi l’ha pubblicato, la valutazione e i download, e disegna gli ultimi 30 giorni come una riga di blocchi. Tutte le righe hanno la stessa scala, indicata sotto l’elenco.
+- `show NAME` descrive un benchmark, con autore, versioni, abilità valutate e prima domanda. Disegna i download degli ultimi 30 giorni come una riga di blocchi con una scala propria. Un trattino è un giorno senza download, un punto è un giorno precedente alla pubblicazione. Indica un autore precedente o una licenza precedente quando il file li contiene.
 - `get NAME` scarica un benchmark, lo verifica e lo aggiunge alla [tua libreria](#your-library), dove lo trova anche l’app. Ripetere il comando non cambia nulla.
 
 `NAME` può includere una versione, per esempio `read-sql@1`. Senza una versione ottieni la più recente.
@@ -4261,7 +4262,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | Tutte | Per `list`. Mostra una sola lingua, in base al suo codice o al suo nome inglese, per esempio `es` o `Spanish`. |
 | `--topic NAME` | Tutti | Per `list`. Mostra un solo argomento. Ripetila per più argomenti insieme. |
 | `--topics` | Disattivata | Per `list`. Mostra le lingue e gli argomenti con il numero di benchmark. |
-| `--sort ORDER` | `newest` | Per `list`. Comincia dai più recenti con `newest` oppure, in un marketplace con account, ordina per `recent-downloads` (download degli ultimi 30 giorni), `downloads` (tutti i download) o `rating` (valutazione). |
+| `--sort ORDER` | `newest` | Per `list`. L’ordine: `newest` (i più recenti), `recent-downloads` (i più scaricati negli ultimi 30 giorni), `downloads` (i più scaricati in totale) o `rating` (quelli con la valutazione più alta, con in fondo quelli che hanno meno di 5 valutazioni). Tutti tranne `newest` richiedono un marketplace con account. |
 | `--json` | Disattivata | Per `list`. Stampa l’elenco per altri programmi. |
 | `--version V` | La più recente | Per `show` e `get`. Sceglie una versione precedente, come `NAME@V`. |
 | `--questions` | Disattivata | Per `show`. Scarica il benchmark, stampa i riconoscimenti del file e ogni domanda con la risposta attesa, e non salva nulla. |
@@ -4346,7 +4347,7 @@ L’ultimo comando non pubblica ancora nulla. Indica dove leggere le condizioni 
 | `account` | Mostra benchmark, valutazioni e segnalazioni del [tuo account](#marketplace-account) |
 | `publish FILE` | [Pubblica](#publish-a-benchmark) un file creato da `prepare` |
 | `withdraw NAME VERSION` | Ritira una versione, con `--yes` |
-| `ratings NAME` | Mostra le valutazioni di un benchmark |
+| `ratings NAME` | Mostra quante persone hanno dato ogni numero di stelle, e le ultime valutazioni con i loro commenti |
 | `rate NAME` | Lo [valuta](#rate-a-shared-benchmark) con `--stars N`, e con un commento in `--text`. Senza `--text` un commento precedente resta, e `--text ""` lo elimina. |
 | `unrate NAME` | Elimina la tua valutazione. Se un moderatore l’ha nascosta, viene eliminato solo il testo. |
 | `report NAME` | [Segnala](#report-a-shared-benchmark) un problema con `--reason` e `--detail` |

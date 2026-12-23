@@ -191,8 +191,8 @@ impl<'a> Recent<'a> {
             })
             .collect();
         usual.sort_unstable();
-        // Nor does one benchmark that is far more popular than nine others.
-        let place = usual.len().saturating_sub(1) * 9 / 10;
+        // Nor does one benchmark that is far more popular than ten others.
+        let place = (usual.len().saturating_sub(1) * 9).div_ceil(10);
         round(match usual.get(place) {
             Some(usual) => usual.saturating_add(usual / 2),
             None => all.iter().map(Self::peak).max().unwrap_or(0),
@@ -331,6 +331,16 @@ impl Catalog {
                 .iter()
                 .find(|e| e.name.eq_ignore_ascii_case(name) && e.version == version),
         }
+    }
+
+    /// The day when the first version of a benchmark became public. Only a
+    /// marketplace with accounts says it, but every list has the versions.
+    pub fn since<'a>(&'a self, entry: &'a Entry) -> &'a str {
+        let told = entry.community.as_ref().and_then(|c| c.since.as_deref());
+        let same = |e: &&Entry| e.name.eq_ignore_ascii_case(&entry.name);
+        let listed = self.entries.iter().filter(same).map(|e| e.added.as_str());
+        let earlier = listed.chain(told).min();
+        earlier.map_or(&entry.added, |day| day.min(&entry.added))
     }
 
     /// The versions of a benchmark on offer, the newest first.
@@ -935,5 +945,10 @@ mod tests {
         assert_eq!(scale(&all), 20);
         all.push(vec![900; 30]);
         assert_eq!(scale(&all), 20);
+        // In a short list the usual day of the highest one counts.
+        assert_eq!(scale(&[vec![45; 30], vec![9; 30]]), 100);
+        let mut few = vec![vec![9; 30]; 7];
+        few.push(vec![45; 30]);
+        assert_eq!(scale(&few), 100);
     }
 }
