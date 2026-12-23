@@ -499,15 +499,19 @@ fn store(
     draft: Draft,
     next_version: bool,
     by: By,
-) -> Result<Pack> {
-    // Two commands at the same time never take the same free version.
+) -> Result<Option<Pack>> {
+    // Two commands at the same time never take the same free version, and never
+    // save the same next one twice.
     let _held = home.lock()?;
+    if next_version && known(out, home, &draft, true)? {
+        return Ok(None);
+    }
     let draft = beside(home, draft, next_version)?;
     match draft.pack() {
         Ok(pack) => {
             notes(out, &draft)?;
             keep(out, home, &pack)?;
-            Ok(pack)
+            Ok(Some(pack))
         }
         Err(gaps) => {
             missing(out, home, &draft, &gaps, by)?;
@@ -571,20 +575,25 @@ impl Edit {
         }
         let before = Draft::edit(pack.clone()).content;
         let draft = self.change(out, pack)?;
-        if path.is_none() && bbeh && known(out, home, &draft, true)? {
-            return Ok(());
-        }
-        if bbeh {
-            writeln!(out, "{RENEWED}")?;
-        }
         let Some(path) = path else {
             varied(&draft)?;
             // Another version starts a series of its own, so it needs a reason.
             if !bbeh && alike(&before, &draft.content) {
                 return Err(NOTHING.into());
             }
-            return store(out, home, draft, true, By::Command).map(drop);
+            let flawed = !draft.gaps().is_empty();
+            let saved = store(out, home, draft, true, By::Command).map_err(|e| match flawed {
+                true => format!("{e}. Add --out quiz.json to correct it in a text editor").into(),
+                false => e,
+            })?;
+            if saved.is_some() && bbeh {
+                writeln!(out, "{RENEWED}")?;
+            }
+            return Ok(());
         };
+        if bbeh {
+            writeln!(out, "{RENEWED}")?;
+        }
         let draft = beside(home, draft, true)?;
         write(out, home, &draft, seed, &path)
     }
@@ -766,7 +775,10 @@ impl Save {
                 renewed(out, home, &draft)?;
                 let placed = draft.placed;
                 let pack = store(out, home, *draft, self.next_version, By::Sheet(&self.sheet))?;
-                if placed && let Some(name) = called(&home.benchmarks()?, &pack) {
+                if placed
+                    && let Some(pack) = pack
+                    && let Some(name) = called(&home.benchmarks()?, &pack)
+                {
                     writeln!(
                         out,
                         "Start the next version with modelshot benchmark edit {name} --out SHEET, which keeps the ID of every question"

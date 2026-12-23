@@ -1594,9 +1594,12 @@ impl App {
         self.end_tour(ctx, false);
         self.shell.jump = None;
         if self.shell.dialog.take().is_some() && self.shelf.in_form() {
-            // The manual over the form keeps the field in mind.
-            let field = match self.shell.book.over {
-                true => self.shell.book.focus.take(),
+            // The manual over the form keeps the field in mind until the field
+            // has the cursor again.
+            let book = &mut self.shell.book;
+            let covered = book.over && (book.is_open() || book.focus.is_some());
+            let field = match covered {
+                true => book.focus.take(),
                 false => ctx.memory(|m| m.focused()),
             };
             self.shell.behind = Some(field);

@@ -4811,7 +4811,7 @@ For a benchmark file, the message names the file, then **invalid benchmark:** an
 | --- | --- |
 | **supply a name, version and 1 to 50 families** | The name or version is missing, is longer than 64 signs or has other signs than letters, digits, `-`, `_` and `.`, or the number of questions is wrong. A family is one question with its versions. |
 | **expected schema 1 and one unique identifier per problem** | Two questions have the same ID. |
-| **it needs a newer version of Modelshot.** | The file has a rule or a form that this version does not know. Install the newest version. |
+| **this benchmark needs a newer version of Modelshot.** | The file has a later form that this version does not know. Install the newest version. |
 | **provide author, license, source and selection as single lines** | A credit is empty or has a line break. |
 | **duplicate prompt, empty or oversized field** | Two questions are equal, a field is empty, or a text is too long. |
 | **the difficulty must be 1, 2 or 3** and similar messages about the category, the skill or the variants | A label is missing or not allowed. Use 1 to 64 letters, digits, hyphens, underscores or dots. Every question has one version, or every question has 3 to 128. |
@@ -4824,7 +4824,7 @@ For a benchmark file, the message names the file, then **invalid benchmark:** an
 | **community pack SHA-256 mismatch** | The file was changed after it was saved. Get the original again. |
 | **It is larger than the limit of 4 MiB** | The file is too large. Divide it into two benchmarks. |
 
-A text such as **unknown field**, **missing field** or **invalid JSON or unexpected field type** comes with a line and a column. It points at a typing mistake in the file. A file that contains your API key is refused too.
+A text such as **unknown field**, **missing field** or **invalid JSON or unexpected field type** comes with a line and a column. It points at a typing mistake in the file. **Unknown value** can also mean that a newer version of Modelshot wrote the file, with a grading rule that yours does not know. A file that contains your API key is refused too.
 
 In your library and in the marketplace:
 

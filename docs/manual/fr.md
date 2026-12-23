@@ -4811,7 +4811,7 @@ Pour un fichier de benchmark, le message nomme le fichier, puis affiche **benchm
 | --- | --- |
 | **indiquez un nom, une version et de 1 à 50 questions** | Le nom ou la version manque, dépasse 64 signes ou contient d’autres signes que des lettres, des chiffres, `-`, `_` et `.`, ou le nombre de questions est incorrect. Une question compte une seule fois, avec toutes ses variantes. |
 | **schéma 1 attendu, avec un identifiant unique par question** | Deux questions ont le même ID. |
-| **il nécessite une version plus récente de Modelshot.** | Le fichier contient une règle ou une forme que cette version ne connaît pas. Installez la version la plus récente. |
+| **ce benchmark nécessite une version plus récente de Modelshot.** | Le fichier a un format plus récent, que cette version ne connaît pas. Installez la version la plus récente. |
 | **indiquez l’auteur, la licence, la source et la sélection, chacun sur une seule ligne** | Un crédit est vide ou contient un saut de ligne. |
 | **prompt en double, champ vide ou trop long** | Deux questions sont identiques, un champ est vide, ou un texte est trop long. |
 | **la difficulté doit être 1, 2 ou 3** et des messages semblables sur la catégorie, la compétence ou les variantes | Une étiquette manque ou n’est pas autorisée. Utilisez de 1 à 64 lettres, chiffres, traits d’union, tirets bas ou points. Toutes les questions ont une seule variante, ou toutes en ont de 3 à 128. |
@@ -4824,7 +4824,7 @@ Pour un fichier de benchmark, le message nomme le fichier, puis affiche **benchm
 | **le SHA-256 du benchmark partagé ne correspond pas** | Le fichier a été modifié après son enregistrement. Procurez-vous de nouveau l’original. |
 | **Il dépasse la limite de 4 Mio** | Le fichier est trop volumineux. Divisez-le en deux benchmarks. |
 
-Un texte comme **champ "anser" inconnu**, **champ "answer" manquant** ou **JSON non valide ou type de champ inattendu** est accompagné d’une ligne et d’une colonne. Il signale une faute de frappe dans le fichier. Un fichier qui contient votre clé API est refusé aussi.
+Un texte comme **champ "anser" inconnu**, **champ "answer" manquant** ou **JSON non valide ou type de champ inattendu** est accompagné d’une ligne et d’une colonne. Il signale une faute de frappe dans le fichier. **Valeur … inconnue** peut aussi vouloir dire que le fichier vient d’une version plus récente de Modelshot, avec une règle de notation que la vôtre ne connaît pas. Un fichier qui contient votre clé API est refusé aussi.
 
 Dans votre bibliothèque et dans la marketplace :
 

@@ -125,6 +125,22 @@ fn numbers_are_typed_as_in_the_window() {
     let [comma, point] = [["0,30", "-0,125"], ["0.30", "-0.125"]]
         .map(|[pairs, effect]| dir.cli(&[&study[..], &[pairs, "--effect", effect]].concat(), true));
     assert_eq!(comma, point);
+    // The sign of an effect does not matter, and each of these is one tenth.
+    let tenth = |effect| {
+        let args = [
+            "power",
+            "--pairs",
+            "50",
+            "--discordance",
+            "0.3",
+            "--effect",
+            effect,
+        ];
+        dir.cli(&args, true)
+    };
+    for effect in ["-.1", "-,1", "-1e-1", "-0,1", "0,1"] {
+        assert_eq!(tenth(effect), tenth("0.1"), "{effect}");
+    }
     let none = dir.cli(
         &["power", "--effect", "--pairs", "5", "--discordance", "0.3"],
         false,

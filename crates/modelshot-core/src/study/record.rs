@@ -34,6 +34,7 @@ pub fn digest(value: &impl Serialize) -> Result<String, Error> {
 fn intact(bytes: &[u8]) -> bool {
     use sha2::{Digest, Sha256};
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Sealed<'a> {
         sha256: String,
         #[serde(borrow)]

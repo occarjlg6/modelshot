@@ -17,14 +17,11 @@ pub fn demo_pair(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) ->
         .unwrap_or_else(|| Path::new("modelshot-runs").join(a.run().created_unix_ns.to_string()));
     modelshot_engine::ensure_private(a.run())?;
     modelshot_engine::ensure_private(b.run())?;
-    let [baseline, latest] = new_pair(&dir, |[baseline, latest]| {
-        for (snapshot, path) in [(&a, baseline), (&b, latest)] {
-            snapshot.save(path).map_err(|e| match e {
-                modelshot_core::Error::Io(e) => unwritable(path, e.into()).into(),
-                e => Box::<dyn std::error::Error>::from(e),
-            })?;
-        }
-        Ok(())
+    let [baseline, latest] = new_pair(&dir, |i, file| {
+        [&a, &b][i].save(file).map_err(|e| match e {
+            modelshot_core::Error::Io(e) => unwritable(file, e.into()).into(),
+            e => e.into(),
+        })
     })?;
     writeln!(
         out,

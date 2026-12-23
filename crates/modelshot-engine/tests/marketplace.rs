@@ -359,6 +359,12 @@ fn a_benchmark_with_a_later_rule_needs_a_newer_version() {
         message(read(&file)),
         "it needs a newer version of Modelshot"
     );
+    file["pack"]["families"][0]["rubric"] = serde_json::json!({"type": "exact"});
+    file["pack"]["manifest"]["schema"] = 2.into();
+    assert_eq!(
+        message(read(&file)),
+        "it needs a newer version of Modelshot"
+    );
     file["pack"]["families"][0]["rubric"] = serde_json::json!(9);
     assert!(message(read(&file)).starts_with("it is not a listing"));
 }

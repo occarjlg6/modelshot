@@ -288,7 +288,7 @@ Multistep arithmetic
 Temporal sequence
 
 # crates/modelshot-bench/src/lib.rs, enum Error
-unsupported benchmark version
+this benchmark needs a newer version of Modelshot
 invalid benchmark settings, repetitions or difficulty
 invalid benchmark: {detail}
 invalid benchmark: question {number}: {detail}
@@ -387,6 +387,7 @@ There is no file with this name. Check the name and the folder
 unknown field "{field}" at line {line}, column {column}
 missing field "{field}" at line {line}, column {column}
 duplicate field "{field}" at line {line}, column {column}
+unknown value "{field}" at line {line}, column {column}. Check its spelling, or update Modelshot
 invalid JSON or unexpected field type at line {line}, column {column}
 
 # crates/modelshot-engine/src/lib.rs, failure (code is an HTTP status such as HTTP 404)

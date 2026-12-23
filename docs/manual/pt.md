@@ -4811,7 +4811,7 @@ Para um arquivo de benchmark, a mensagem cita o arquivo, depois **benchmark inv�
 | --- | --- |
 | **informe um nome, uma versão e de 1 a 50 perguntas** | O nome ou a versão falta, tem mais de 64 caracteres ou tem outros caracteres além de letras, dígitos, `-`, `_` e `.`, ou o número de perguntas está errado. Uma pergunta com variantes conta uma só vez. |
 | **são exigidos o esquema 1 e um identificador único para cada pergunta** | Duas perguntas têm o mesmo ID. |
-| **ele exige uma versão mais nova do Modelshot.** | O arquivo tem uma regra ou uma forma que esta versão não conhece. Instale a versão mais nova. |
+| **este benchmark exige uma versão mais nova do Modelshot.** | O arquivo tem um formato mais novo, que esta versão não conhece. Instale a versão mais nova. |
 | **informe autor, licença, fonte e seleção, cada um em uma linha** | Um crédito está vazio ou tem uma quebra de linha. |
 | **prompt duplicado ou campo vazio ou grande demais** | Duas perguntas são iguais, um campo está vazio, ou um texto é longo demais. |
 | **a dificuldade precisa ser 1, 2 ou 3** e mensagens parecidas sobre a categoria, a habilidade ou as variantes | Um rótulo falta ou não é permitido. Use de 1 a 64 letras, dígitos, hifens, sublinhados ou pontos. Ou todas as perguntas têm uma só variante, ou todas têm de 3 a 128. |
@@ -4824,7 +4824,7 @@ Para um arquivo de benchmark, a mensagem cita o arquivo, depois **benchmark inv�
 | **o SHA-256 do benchmark da comunidade não confere** | O arquivo foi alterado depois de salvo. Obtenha o original de novo. |
 | **Ele ultrapassa o limite de 4 MiB** | O arquivo é grande demais. Divida-o em dois benchmarks. |
 
-Um texto como **campo desconhecido**, **falta o campo** ou **JSON inválido ou tipo de campo inesperado** vem com uma linha e uma coluna. Ele aponta um erro de digitação no arquivo. Um arquivo que contém sua chave de API também é recusado.
+Um texto como **campo desconhecido**, **falta o campo** ou **JSON inválido ou tipo de campo inesperado** vem com uma linha e uma coluna. Ele aponta um erro de digitação no arquivo. **Valor desconhecido** também pode significar que o arquivo é de uma versão mais nova do Modelshot, com uma regra de avaliação que a sua não conhece. Um arquivo que contém sua chave de API também é recusado.
 
 Na sua biblioteca e no marketplace:
 

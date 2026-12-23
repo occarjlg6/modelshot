@@ -1,5 +1,4 @@
 use modelshot_bench::*;
-use serde_json::json;
 use std::collections::BTreeSet;
 
 #[test]
@@ -340,16 +339,12 @@ fn a_new_benchmark_has_short_answers_that_a_reply_can_match() {
 }
 
 #[test]
-fn a_rule_that_is_not_known_yet_tells_a_newer_file() {
-    let file = |rule: &str| json!({"families": [{"rubric": {"type": rule}}]});
-    let error = serde_json::from_value::<Rubric>(json!({"type": "later"})).unwrap_err();
-    let error = error.to_string();
-    let names: Vec<_> = error.split('`').skip(1).step_by(2).collect();
-    assert!(names.contains(&"exact"), "{error}");
-    for name in names {
-        assert_eq!(newer(&file(name)), name == "later", "{name}");
+fn a_later_schema_needs_a_newer_version() {
+    let mut pack: Pack =
+        serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack")).unwrap();
+    pack.validate().unwrap();
+    for (schema, error) in [(2, true), (0, false)] {
+        pack.manifest.as_mut().unwrap().schema = schema;
+        assert_eq!(pack.validate() == Err(Error::Version), error, "{schema}");
     }
-    assert!(newer(&json!({"manifest": {"schema": 2}})));
-    assert!(!newer(&json!({"manifest": {"schema": 1}, "families": 3})));
-    assert!(!newer(&json!(["later"])));
 }

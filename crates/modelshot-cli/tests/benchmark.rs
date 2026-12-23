@@ -1283,6 +1283,27 @@ fn a_new_version_and_a_comparison_say_that_the_rule_for_short_answers_changed() 
         ],
     );
 
+    // An answer that only the first rule takes is corrected in a sheet.
+    let file_of = |answer: &str| {
+        let mut pack = json_of(&dir, file);
+        pack["families"][0]["variants"][0]["reference"] = json!(answer);
+        fs::write(dir.0.join("flaw.modelshot-pack"), pack.to_string()).unwrap();
+        first_rule(&dir, "flaw.modelshot-pack");
+        "flaw.modelshot-pack"
+    };
+    let (shown, error) = refused(&dir, &["benchmark", "edit", file_of("1,234")]);
+    holds(&shown, &["Question 1, answer: The comma can mean"]);
+    assert!(!shown.contains("The new version"), "{shown}");
+    holds(
+        &error,
+        &["1 problem to fix before saving. Add --out quiz.json to correct it in a text editor"],
+    );
+    let edit = ["benchmark", "edit", file_of("3")];
+    holds(&dir.cli(&edit, true), &["Old v2", "The new version grades"]);
+    let again = dir.cli(&edit, true);
+    holds(&again, &["Already in your library · Old v2"]);
+    assert!(!again.contains("The new version"), "{again}");
+
     // A sheet names no rule, so it gets the present one.
     let other = Workspace::new();
     for name in [file, "old.json"] {
@@ -1306,6 +1327,7 @@ fn a_file_of_a_newer_version_is_not_called_damaged() {
     dir.cli(&rows, true);
     let pack = "later.modelshot-pack";
     dir.cli(&["benchmark", "export", "Quiz", "--out", pack], true);
+    fs::copy(dir.0.join(pack), dir.0.join("now.modelshot-pack")).unwrap();
     dir.cli(
         &[
             "snapshot",
@@ -1325,8 +1347,22 @@ fn a_file_of_a_newer_version_is_not_called_damaged() {
     fs::write(dir.0.join(pack), later(pack)).unwrap();
     for command in ["check", "show", "add"] {
         let (_, error) = refused(&dir, &["benchmark", command, pack]);
-        holds(&error, &["needs a newer version of Modelshot"]);
+        holds(
+            &error,
+            &[
+                "Unknown value \"short_v9\" at line 1, column ",
+                ". Check its spelling, or update Modelshot",
+            ],
+        );
     }
+    let later_schema = fs::read_to_string(dir.0.join("now.modelshot-pack")).unwrap();
+    let later_schema = later_schema.replace("\"schema\":1", "\"schema\":2");
+    fs::write(dir.0.join(pack), later_schema).unwrap();
+    let (_, error) = refused(&dir, &["benchmark", "check", pack]);
+    holds(
+        &error,
+        &["This benchmark needs a newer version of Modelshot"],
+    );
 
     // Its checksum tells a later rule from a change by hand.
     fs::write(dir.0.join("changed.modelshot"), later("now.modelshot")).unwrap();

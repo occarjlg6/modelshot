@@ -422,7 +422,7 @@ impl Fit {
 }
 
 /// One answer. Every sign has a shape of its own besides its color.
-fn paint(page: &mut Canvas, sign: Sign, area: Rect, c: &Palette) {
+pub fn paint(page: &mut Canvas, sign: Sign, area: Rect, c: &Palette) {
     let side = area.width();
     let radius = side * 0.24;
     let (x, y) = (area.center().x, area.center().y);

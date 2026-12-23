@@ -4811,7 +4811,7 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | --- | --- |
 | **geben Sie einen Namen, eine Version und 1 bis 50 Fragen an** | Der Name oder die Version fehlt, ist länger als 64 Zeichen oder hat andere Zeichen als Buchstaben, Ziffern, `-`, `_` und `.`, oder die Anzahl der Fragen stimmt nicht. Eine Frage zählt hier mit allen ihren Varianten als eine. |
 | **erwartet werden Schema 1 und eine eindeutige ID pro Frage** | Zwei Fragen haben dieselbe ID. |
-| **er braucht eine neuere Version von Modelshot.** | Die Datei enthält eine Regel oder eine Form, die diese Version nicht kennt. Installieren Sie die neueste Version. |
+| **dieser Benchmark braucht eine neuere Version von Modelshot.** | Die Datei hat ein neueres Format, das diese Version nicht kennt. Installieren Sie die neueste Version. |
 | **geben Sie Autor, Lizenz, Quelle und Auswahl jeweils in einer Zeile an** | Eine Herkunftsangabe ist leer oder hat einen Zeilenumbruch. |
 | **doppelter Prompt oder ein leeres oder zu großes Feld** | Zwei Fragen sind gleich, ein Feld ist leer, oder ein Text ist zu lang. |
 | **der Wert für „difficulty“ muss 1, 2 oder 3 sein** und ähnliche Meldungen zu Kategorie, Fähigkeit oder Varianten | Eine Angabe fehlt oder ist nicht erlaubt. Verwenden Sie 1 bis 64 Buchstaben, Ziffern, Bindestriche, Unterstriche oder Punkte. Entweder hat jede Frage eine Variante, oder jede Frage hat 3 bis 128. |
@@ -4824,7 +4824,7 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | **der SHA-256 der geteilten Benchmark-Datei stimmt nicht überein** | Die Datei wurde nach dem Speichern geändert. Besorgen Sie sich das Original erneut. |
 | **Die Datei ist größer als das Limit von 4 MiB** | Die Datei ist zu groß. Teilen Sie sie in zwei Benchmarks auf. |
 
-Bei einem Text wie **unbekanntes Feld**, **fehlendes Feld** oder **ungültiges JSON oder unerwarteter Feldtyp** stehen eine Zeile und eine Spalte. Dort ist ein Tippfehler in der Datei. Eine Datei, die Ihren API-Schlüssel enthält, wird ebenfalls abgelehnt.
+Bei einem Text wie **unbekanntes Feld**, **fehlendes Feld** oder **ungültiges JSON oder unerwarteter Feldtyp** stehen eine Zeile und eine Spalte. Dort ist ein Tippfehler in der Datei. **Unbekannter Wert** kann auch heißen, dass eine neuere Version von Modelshot die Datei geschrieben hat, mit einer Bewertungsregel, die Ihre nicht kennt. Eine Datei, die Ihren API-Schlüssel enthält, wird ebenfalls abgelehnt.
 
 In Ihrer Bibliothek und im Marketplace:
 

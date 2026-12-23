@@ -25,7 +25,7 @@ mod wrap;
 use clap::error::{ContextKind, ErrorKind};
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use common::Result;
-use modelshot_engine::{keys, numbers};
+use modelshot_engine::keys;
 use std::error::Error;
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -199,16 +199,29 @@ fn main() -> ExitCode {
 
 /// The command of these arguments. The help shows all of them in groups.
 fn read(args: &[OsString]) -> std::result::Result<Cli, clap::Error> {
-    // A change of -0,15 is a number too, but clap would take it for options.
-    let number =
-        |at: usize, arg: &OsString| match (at.checked_sub(1).map(|at| &args[at]), arg.to_str()) {
-            (Some(option), Some(text)) if option == "--effect" || option == "--threshold" => {
-                numbers::decimal(text).into_owned().into()
-            }
-            _ => arg.clone(),
-        };
-    let args = args.iter().enumerate().map(|(at, arg)| number(at, arg));
-    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(args)?;
+    // A change of -0,15 or -.1 is a number too, but clap would take it for
+    // options, except behind an equals sign.
+    let mut joined: Vec<OsString> = Vec::with_capacity(args.len());
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        let mut arg = arg.clone();
+        if arg == "--" {
+            joined.push(arg);
+            break;
+        }
+        if (arg == "--effect" || arg == "--threshold")
+            && let Some(number) = args.as_slice().first().and_then(|next| next.to_str())
+            && number.starts_with('-')
+            && number[1..].starts_with(|c: char| c.is_ascii_digit() || c == '.' || c == ',')
+        {
+            arg.push("=");
+            arg.push(number);
+            args.next();
+        }
+        joined.push(arg);
+    }
+    joined.extend(args.cloned());
+    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(joined)?;
     Cli::from_arg_matches_mut(&mut matches)
         .map_err(|err| err.format(&mut reference::grouped(Cli::command())))
 }

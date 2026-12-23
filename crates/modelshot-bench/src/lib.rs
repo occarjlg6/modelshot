@@ -10,7 +10,7 @@ pub mod short;
 mod stream;
 
 pub use code::{Case, Program, cases, reductions};
-pub use pack::{Example, Family, Manifest, Pack, json_object, newer};
+pub use pack::{Example, Family, Manifest, Pack, json_object};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use stream::Stream;
@@ -21,7 +21,8 @@ pub const MAX_REPEATS: u8 = 10;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
-    #[error("unsupported benchmark version")]
+    /// A later schema or generator than the ones of this version.
+    #[error("this benchmark needs a newer version of Modelshot")]
     Version,
     #[error("invalid benchmark settings, repetitions or difficulty")]
     Settings,
@@ -91,18 +92,6 @@ pub enum Rubric {
     Rust {
         problem: Program,
     },
-}
-
-impl Rubric {
-    /// The names of all rules, as files write them.
-    const NAMES: [&str; 6] = [
-        "exact",
-        "json_fields",
-        "bbeh_v1",
-        "short_v1",
-        "written",
-        "rust",
-    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

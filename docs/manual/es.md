@@ -4811,7 +4811,7 @@ Con un archivo de benchmark, el mensaje indica el archivo, seguido de **benchmar
 | --- | --- |
 | **indica un nombre, una versión y de 1 a 50 preguntas** | El nombre o la versión falta, tiene más de 64 caracteres o contiene caracteres que no son letras, cifras, `-`, `_` ni `.`, o el número de preguntas es incorrecto. En la terminal, cada pregunta con sus variantes se llama familia. |
 | **se esperaba el esquema 1 y un identificador único para cada pregunta** | Dos preguntas tienen el mismo ID. |
-| **necesita una versión más reciente de Modelshot.** | El archivo tiene una regla o una forma que esta versión no conoce. Instala la versión más reciente. |
+| **este benchmark necesita una versión más reciente de Modelshot.** | El archivo tiene un formato posterior que esta versión no conoce. Instala la versión más reciente. |
 | **indica autor, licencia, fuente y selección, cada uno en una sola línea** | Un crédito está vacío o contiene un salto de línea. |
 | **prompt duplicado, o campo vacío o demasiado grande** | Dos preguntas son iguales, un campo está vacío o un texto es demasiado largo. |
 | **la dificultad debe ser 1, 2 o 3** y mensajes parecidos sobre la categoría, la habilidad o las variantes | Falta una etiqueta o no está permitida. Usa de 1 a 64 letras, cifras, guiones, guiones bajos o puntos. Todas las preguntas tienen una sola variante, o todas tienen de 3 a 128. |
@@ -4824,7 +4824,7 @@ Con un archivo de benchmark, el mensaje indica el archivo, seguido de **benchmar
 | **el SHA-256 del archivo de benchmark de la comunidad no coincide** | El archivo ha cambiado después de guardarse. Vuelve a obtener el original. |
 | **Supera el límite de 4 MiB** | El archivo es demasiado grande. Divídelo en dos benchmarks. |
 
-Un texto como **campo desconocido**, **falta el campo** o **JSON no válido o tipo de campo inesperado** va acompañado de una línea y una columna. Señala un error de escritura en el archivo. También se rechaza un archivo que contiene tu clave de API.
+Un texto como **campo desconocido**, **falta el campo** o **JSON no válido o tipo de campo inesperado** va acompañado de una línea y una columna. Señala un error de escritura en el archivo. **Valor desconocido** también puede significar que el archivo es de una versión más reciente de Modelshot, con una regla de calificación que la tuya no conoce. También se rechaza un archivo que contiene tu clave de API.
 
 En tu biblioteca y en el marketplace:
 

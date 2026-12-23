@@ -3,9 +3,8 @@
 //! The application, the command line and the marketplace server check a
 //! listing with this same code, so none of them accepts what another one
 //! refuses. Nothing here reads a file, the environment or the network.
-use modelshot_bench::{self as bench, Manifest, Pack, Rubric};
+use modelshot_bench::{Error, Manifest, Pack, Rubric};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Why a listing cannot be used, in words that follow "this benchmark cannot
@@ -403,8 +402,8 @@ impl Listing {
         let listing: Self = serde_json::from_slice(bytes)
             // Never repeat text from the file, which can contain anything.
             .map_err(|e| {
-                let file = serde_json::from_slice::<Value>(bytes);
-                if file.is_ok_and(|file| bench::newer(&file["pack"])) {
+                // Only a rule for the answers has a name from a fixed list.
+                if e.to_string().starts_with("unknown variant") {
                     return rejected(NEWER);
                 }
                 let (line, column) = (e.line(), e.column());
@@ -492,7 +491,10 @@ impl Listing {
                 "its description and its questions name different licenses",
             ));
         }
-        self.pack.validate().map_err(|e| rejected(e.to_string()))
+        self.pack.validate().map_err(|e| match e {
+            Error::Version => rejected(NEWER),
+            e => rejected(e.to_string()),
+        })
     }
 
     /// SHA-256 of the questions alone. It finds a copy whatever its name, its

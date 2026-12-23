@@ -521,4 +521,8 @@ fn a_snapshot_of_a_newer_version_is_told_from_a_damaged_one() {
         assert_ne!(changed, whole);
         assert!(matches!(read(&changed), Error::Json(_)), "{new}");
     }
+    // A note that somebody added beside the run says nothing about its version.
+    let noted = text.replacen('{', "{\"note\": 1,", 1);
+    let error = Record::decode(noted.as_bytes()).unwrap_err();
+    assert!(matches!(error, Error::Json(_)));
 }
