@@ -103,6 +103,9 @@ impl App {
             }
         });
         let search = std::mem::take(&mut self.filter);
+        if let Some(before) = &self.current {
+            self.visits.reviewed(&before.entry.id, &saved);
+        }
         self.set_current(saved);
         self.filter = search;
         self.reading.open(filter.or(Some(Filter::All)), None);

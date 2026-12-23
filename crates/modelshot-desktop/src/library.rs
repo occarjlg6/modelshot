@@ -26,16 +26,71 @@ pub(super) struct Library {
     /// Choosing how a new benchmark begins.
     beginning: bool,
     pub draft: Option<Writing>,
-    pub review: Option<Pack>,
+    pub review: Option<Arc<Pack>>,
     origin: Origin,
 }
 
 /// Where the previewed benchmark comes from, and so where Back leads.
-#[derive(Default, PartialEq)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub(super) enum Origin {
     #[default]
     File,
     Marketplace,
+    /// The same, before it is published. Only moderators can read it.
+    Moderation,
+}
+
+/// What the page shows, for whoever comes back to it.
+pub(super) enum Visit {
+    List,
+    Begin,
+    /// A draft by its number, and whether its spreadsheet page is open. One that
+    /// nobody has written in waits here while the page before it is on screen.
+    Draft(usize, bool, Option<Box<Writing>>),
+    Preview(Arc<Pack>, Origin),
+}
+
+impl Visit {
+    /// Whether both are the same page.
+    pub fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::List, Self::List) | (Self::Begin, Self::Begin) => true,
+            (Self::Draft(a, x, _), Self::Draft(b, y, _)) => (a, x) == (b, y),
+            (Self::Preview(a, _), Self::Preview(b, _)) => Arc::ptr_eq(a, b) || a == b,
+            _ => false,
+        }
+    }
+
+    /// The pages that an open draft would hide, or lie below.
+    pub fn before_draft(&self) -> bool {
+        !matches!(self, Self::Draft(..))
+    }
+
+    /// The draft that waits here.
+    pub fn waiting(&self) -> Option<usize> {
+        match self {
+            Self::Draft(number, _, Some(_)) => Some(*number),
+            _ => None,
+        }
+    }
+
+    /// Whether only moderators can read it.
+    pub fn moderated(&self) -> bool {
+        matches!(self, Self::Preview(_, Origin::Moderation))
+    }
+
+    /// Where this draft can wait.
+    pub fn keeps(&mut self, draft: usize) -> Option<&mut Option<Box<Writing>>> {
+        match self {
+            Self::Draft(number, _, kept) if *number == draft => Some(kept),
+            _ => None,
+        }
+    }
+
+    /// A draft that is neither open nor waiting was saved or discarded.
+    pub fn gone(&self, known: &[usize]) -> bool {
+        matches!(self, Self::Draft(number, ..) if !known.contains(number))
+    }
 }
 
 impl Library {
@@ -64,9 +119,54 @@ impl Library {
         self.saved = None;
     }
 
-    pub fn preview(&mut self, pack: Pack, origin: Origin) {
-        self.review = Some(pack);
+    pub fn preview(&mut self, pack: impl Into<Arc<Pack>>, origin: Origin) {
+        self.review = Some(pack.into());
         self.origin = origin;
+    }
+
+    pub fn visit(&self) -> Visit {
+        if let Some(pack) = &self.review {
+            Visit::Preview(pack.clone(), self.origin)
+        } else if let Some(draft) = &self.draft {
+            Visit::Draft(draft.number(), draft.importing(), None)
+        } else if self.beginning {
+            Visit::Begin
+        } else {
+            Visit::List
+        }
+    }
+
+    /// Whether the page can show that again. An unfinished draft is never
+    /// dropped for the list behind it.
+    pub fn shows(&self, visit: &Visit) -> bool {
+        match visit {
+            Visit::List | Visit::Begin => self.draft.as_ref().is_none_or(|d| !d.changed()),
+            Visit::Draft(number, importing, kept) => {
+                let open = match &self.draft {
+                    Some(draft) => Some(draft).filter(|d| d.number() == *number),
+                    None => kept.as_deref(),
+                };
+                open.is_some_and(|draft| !importing || draft.can_import())
+            }
+            Visit::Preview(..) => true,
+        }
+    }
+
+    pub fn return_to(&mut self, visit: Visit) {
+        self.review = None;
+        match visit {
+            Visit::List => self.beginning = false,
+            Visit::Begin => self.beginning = true,
+            Visit::Draft(_, importing, kept) => {
+                if self.draft.is_none() {
+                    self.draft = kept.map(|draft| *draft);
+                }
+                if let Some(draft) = &mut self.draft {
+                    draft.import(importing);
+                }
+            }
+            Visit::Preview(pack, origin) => self.preview(pack, origin),
+        }
     }
 
     /// Back to the list. An unfinished draft stays.
@@ -608,7 +708,7 @@ impl App {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
         if publish {
-            self.publish(pack.clone());
+            self.publish((*pack).clone());
             self.library.review = Some(pack);
             return Ok(());
         }
@@ -621,7 +721,7 @@ impl App {
                 return Ok(());
             }
             let saved = self.taken_versions();
-            self.library.draft = Some(Draft::edit(pack).beside(saved).into());
+            self.library.draft = Some(Draft::edit(Arc::unwrap_or_clone(pack)).beside(saved).into());
             return Ok(());
         }
         let done = if save {
@@ -629,7 +729,7 @@ impl App {
         } else if use_pack {
             self.guard_pack(&pack).map(|()| {
                 self.status = None;
-                self.editor.use_pack(pack.clone());
+                self.editor.use_pack((*pack).clone());
                 self.page = Page::New;
             })
         } else {
@@ -638,7 +738,7 @@ impl App {
         if !back {
             self.library.review = Some(pack);
         }
-        if back && self.library.origin == Origin::Marketplace {
+        if back && self.library.origin != Origin::File {
             self.page = Page::Marketplace;
         }
         done

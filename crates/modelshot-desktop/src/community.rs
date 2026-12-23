@@ -61,6 +61,15 @@ impl View {
     }
 }
 
+/// A page of the account, for whoever comes back to it.
+pub(super) struct Visit {
+    pub view: View,
+    /// Where its sign-in leads.
+    next: Option<View>,
+    /// The number of the form that publishes.
+    form: Option<usize>,
+}
+
 /// What a worker is doing. A second click on the same thing starts nothing.
 #[derive(Clone, PartialEq, Debug)]
 pub(super) enum Task {
@@ -183,6 +192,8 @@ struct Complaint {
 /// A benchmark on its way to the marketplace.
 #[derive(Default)]
 pub(super) struct Form {
+    /// Tells it from every other form of this window.
+    number: usize,
     /// Whose form it is, once someone has signed in.
     login: String,
     /// The benchmark as the library keeps it, and the file it was chosen from.
@@ -226,7 +237,9 @@ impl Form {
     }
 
     pub fn new(pack: Pack, file: Option<PathBuf>, login: &str) -> Self {
+        static FORMS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         Self {
+            number: FORMS.fetch_add(1, Ordering::Relaxed),
             login: login.into(),
             listing: Some(Self::blank(&pack, login)),
             remarks: Listing::new(pack.clone()).remarks(),
@@ -247,6 +260,11 @@ impl Form {
     #[cfg(test)]
     pub fn confirm(&mut self, terms: &str) {
         (self.rights, self.accepted) = (true, Some(terms.into()));
+    }
+
+    #[cfg(test)]
+    pub fn confirmed(&self) -> bool {
+        self.rights || self.accepted.is_some()
     }
 
     #[cfg(test)]
@@ -287,6 +305,11 @@ impl Form {
         if let Some(manifest) = manifest.filter(|m| m.author.is_empty()) {
             manifest.author = login.into();
         }
+    }
+
+    /// Its number, once a benchmark was chosen.
+    fn chosen(&self) -> Option<usize> {
+        self.pack.as_ref().map(|_| self.number)
     }
 
     fn is(&self, name: &str, version: &str) -> bool {
@@ -493,6 +516,52 @@ impl Desk {
         } else {
             self.next = Some(view);
             self.view = Some(View::SignIn);
+        }
+    }
+
+    /// What the page shows, unless it is the marketplace itself.
+    pub fn visit(&self) -> Option<Visit> {
+        let form = self
+            .form
+            .as_ref()
+            .filter(|_| self.view == Some(View::Publish));
+        Some(Visit {
+            view: self.view?,
+            next: self.next,
+            form: form.and_then(Form::chosen),
+        })
+    }
+
+    /// Whether that page still has something to show. Nobody signs in twice, and
+    /// what was published has no form any more.
+    pub fn shows(&self, visit: &Visit) -> bool {
+        let signed_in = self.session.is_some();
+        let mut forms = self.form.iter().chain(&self.kept).filter_map(Form::chosen);
+        self.service.is_some()
+            && signed_in == (visit.view != View::SignIn)
+            && (visit.view != View::Moderation || self.profile.as_ref().is_none_or(|p| p.moderator))
+            && visit
+                .form
+                .is_none_or(|form| forms.any(|number| number == form))
+    }
+
+    pub fn moderates(&self) -> bool {
+        self.profile.as_ref().is_some_and(|p| p.moderator)
+    }
+
+    /// Show that page again. What was confirmed in a form is asked again.
+    pub fn return_to(&mut self, visit: &Visit, home: &Home) {
+        if visit.form.is_some() && self.form.as_ref().and_then(Form::chosen) != visit.form {
+            let known = self.kept.iter().position(|f| f.chosen() == visit.form);
+            let form = known.map(|i| self.kept.swap_remove(i));
+            let before = std::mem::replace(&mut self.form, form);
+            self.kept.extend(before.filter(|f| f.pack.is_some()));
+        }
+        if self.view != Some(visit.view) {
+            self.open(visit.next.unwrap_or(visit.view), home);
+            self.next = visit.next;
+        } else if let Some(form) = &mut self.form {
+            form.doubt();
         }
     }
 
@@ -900,7 +969,7 @@ impl App {
                 if desk.view == Some(View::Moderation) && self.page == Page::Marketplace {
                     desk.read.push(file);
                     self.guard_pack(&listing.pack)?;
-                    self.library.preview(listing.pack, Origin::Marketplace);
+                    self.library.preview(listing.pack, Origin::Moderation);
                     self.page = Page::Library;
                 }
             }

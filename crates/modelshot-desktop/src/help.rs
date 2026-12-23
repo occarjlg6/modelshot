@@ -45,6 +45,7 @@ macro_rules! topics {
 
 topics! {
     Window "interface-overview",
+    Visits "back-and-forward",
     Search "search",
     Tour "guided-tour",
     FirstSteps "first-steps",

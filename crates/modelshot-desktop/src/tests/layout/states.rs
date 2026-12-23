@@ -1178,7 +1178,7 @@ fn lists_and_menus() -> Vec<Screen> {
             pack.manifest.as_mut().unwrap().ids = ids;
             pack.seal().unwrap();
             app.page = Page::Library;
-            app.library.review = Some(pack);
+            app.library.review = Some(pack.into());
             press(app, ctx, "Edit");
         }),
         screen("benchmarks, saved ones", "New benchmark", |_, app, _| {

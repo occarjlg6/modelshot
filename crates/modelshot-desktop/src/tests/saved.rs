@@ -866,6 +866,8 @@ fn a_choice_made_over_a_review_goes_into_the_form_that_was_reviewed() {
             app.navigate(Page::Snapshots);
             assert_eq!(app.editor.name, "mine", "{case}");
             assert_eq!(app.editor.request().max_requests, None, "{case}");
+            // Seen elsewhere, the reader gets a new form the next time.
+            frame(&mut app, &ctx, vec![]);
         }
     }
 
@@ -976,7 +978,12 @@ fn an_exported_benchmark_is_offered_a_name_that_is_free() {
     let w = Workspace::new("pack-names");
     let mut app = w.app();
     let ctx = test_context();
-    app.library.review = Some(modelshot_engine::draft::Draft::example().pack().unwrap());
+    app.library.review = Some(
+        modelshot_engine::draft::Draft::example()
+            .pack()
+            .unwrap()
+            .into(),
+    );
     let folder = app.home.exports().unwrap();
     for name in [
         "Everyday-questions-1.modelshot-pack",

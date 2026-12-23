@@ -730,7 +730,8 @@ impl App {
                 let deleted = new.is_none().then(|| Deleted::Profile(old.clone()));
                 let kept = new.clone();
                 self.shelf.data = self.home.change_saved(|s| s.change_profile(&old, new))?;
-                for form in std::iter::once(&mut self.editor).chain(&mut self.draft) {
+                let forms = std::iter::once(&mut self.editor).chain(&mut self.draft);
+                for form in forms.chain(self.visits.forms()) {
                     form.profile_changed(&old, kept.as_ref());
                 }
                 self.shelf.profile = None;

@@ -41,6 +41,14 @@ The owner asked for the application, the website and the marketplace in English 
 
 **Known limits.** **No native speaker has read the translations.** One model translated each language, a second one read every text beside the English and on the painted screens, and a third compared the texts about money, permission, privacy and deletion once more. Read them with somebody who speaks the language before calling a language finished. Texts that people wrote, such as a benchmark or its description in the marketplace, stay as they were written.
 
+## Back and forward
+
+The owner asked for a local history like the one of a web page. The branch `claude/project-thread-sg2fwt` adds it, as described in [ADR 067](DECISIONS.md#adr-067--go-back-and-forward-by-watching-the-screen). The side buttons of the mouse, Alt with the arrow keys (Command on a Mac) and two arrows beside the name lead to the last 50 screens, with their tab, filter, answer and form. No permission returns, and no run starts or is repeated.
+
+**Verification.** Linux x86-64 passed 1060 Rust tests including 499 desktop tests, strict Clippy, formatting, the website tests and the offline demo. One test walks at random through the window and checks that as many steps forward as back show the same screens again, that no draft is lost, no permission returns and no run starts. It walks 6 ways of 60 actions each, and 500 of them passed (`MODELSHOT_WALKS=500`). In the real window under Xvfb, xdotool pressed the two side buttons, the keys and the arrows. The same answer behind the same filter came back, and the screens differed only in the arrows. A review of the code found 29 problems and a second one refuted one of them. Most were ways to lose the text of a form or to be sent to and fro between two pages. The others are corrected.
+
+**Known limits.** The history ends when the app closes. The strip of icons has no arrows. The side buttons were tried on Linux with X11 only, and not with a real mouse. For Wayland, macOS and Windows the toolkit reports the same two buttons, read in its source code and not tried.
+
 ## First use of the desktop
 
 The branch `claude/project-thread-fyjevl` answers the first reports from people who tried the desktop on Linux: small text, no explanation of the screens, and a benchmark editor with too many choices. [ADR 037](DECISIONS.md#adr-037--keep-interface-settings-apart-and-help-before-asking) explains the decisions. File formats, scoring and the CLI did not change.

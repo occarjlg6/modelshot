@@ -127,6 +127,8 @@ La barra laterale contiene, dall’alto verso il basso:
 | **Impostazioni** | Dimensione del testo, colori e altro. Vedi [Pagina Impostazioni](#settings-page). |
 | **Strumenti** | Un piccolo menu per i file, il tour e altre azioni. Vedi [Menu Strumenti](#tools-menu). |
 
+Le frecce accanto al nome Modelshot portano [indietro e avanti](#back-and-forward) tra le schermate.
+
 In **Recenti**, scegli uno snapshot per aprirlo. Quello aperto compare per primo se è meno recente o se il suo file è in un’altra cartella. Un segnalibro contrassegna lo [snapshot di riferimento](#baseline). A destra è indicata l’età, per esempio **ora**, **5 min** per i minuti, **3 h** per le ore, **2 g** per i giorni o **1 a** per gli anni. Passa il puntatore su una riga per vedere il benchmark, il provider e l’ora esatta in UTC.
 
 In una finestra stretta la barra laterale si riduce a una striscia di icone. Succede quando la finestra, senza contare questa guida accanto alla pagina, è più stretta di 940 punti. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Passa il puntatore su un’icona per leggerne il nome e la scorciatoia. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Quando mostra i nomi, puoi anche ridurla tu, con il pulsante accanto al nome Modelshot o con Ctrl e B. Vedi [Barra laterale](#sidebar).
@@ -141,6 +143,27 @@ I messaggi hanno una posizione fissa:
 Un’esecuzione avviata da te prende il posto della pagina. Finché non termina, nella barra laterale funzionano solo **Guida** e il pulsante che la riduce, e anche la maggior parte delle scorciatoie è sospesa. Vedi [Avanzamento dell’esecuzione](#run-progress). Un’esecuzione pianificata procede in background e lascia la pagina com’è.
 
 Nel terminale, scrivi `modelshot --help` per l’elenco dei comandi. Leggono e scrivono gli stessi file dell’app.
+
+### Indietro e avanti
+
+Torna alla schermata precedente o va avanti alla successiva. I risultati si aprono nella stessa scheda, con lo stesso filtro e la stessa risposta, e un modulo conserva ciò che hai scritto.
+
+| Mezzo | Indietro | Avanti |
+| --- | --- | --- |
+| Frecce accanto al nome Modelshot | Freccia sinistra | Freccia destra |
+| Tasti | Alt e Freccia sinistra | Alt e Freccia destra |
+| Mouse con pulsanti laterali | Pulsante laterale posteriore | Pulsante laterale anteriore |
+
+Su un Mac, premi Comando invece di Alt. Mentre scrivi in un campo, questi tasti spostano il cursore. I pulsanti del mouse e le frecce funzionano comunque, così come i tasti Indietro e Avanti presenti su alcune tastiere.
+
+- Un’altra pagina, un altro snapshot, un altro benchmark, un’altra scheda o un’altra sezione della guida è un passo. Un filtro, una risposta o una ricerca non lo è.
+- Tornare indietro non avvia né ripete mai un’esecuzione e non ripristina mai un’autorizzazione. Un modulo che ricompare richiede di nuovo le autorizzazioni, e il controllo prima di un’esecuzione non è un passo.
+- Una bozza di benchmark modificata resta aperta finché non la salvi o la elimini.
+- Sopra la guida, accanto a una pagina o davanti a essa, i pulsanti laterali portano alla sezione precedente e a quella successiva della guida, anche durante un’esecuzione.
+- Negli altri casi non succede nulla durante un’esecuzione che hai avviato o mentre è aperta una finestra di dialogo o un altro pannello.
+- Gli ultimi 50 passi restano disponibili finché non chiudi l’app.
+
+Nel terminale non ci sono pagine, né un comando corrispondente.
 
 ### Ricerca
 
@@ -3406,6 +3429,7 @@ Con **Automatica**, occupano spazio anche una [dimensione del testo](#text-size)
 Quando ci sono solo le icone:
 
 - Passa il puntatore su un’icona per leggerne il nome.
+- Le frecce per andare [indietro e avanti](#back-and-forward) non compaiono. I tasti e i pulsanti del mouse funzionano comunque.
 - L’elenco **Recenti** degli ultimi snapshot si riduce a quello aperto. La [pagina Snapshot](#snapshots-page) li contiene sempre tutti.
 - Una [pianificazione](#active-schedule) attiva è indicata da un punto sull’icona.
 
@@ -3516,6 +3540,7 @@ Per vedere l’elenco nell’app, scegli **Strumenti** e **Scorciatoie da tastie
 | Pianificazione | Ctrl e 3 |
 | Marketplace | Ctrl e 4 |
 | Aprire un file di snapshot | Ctrl e O |
+| Indietro, avanti | Alt e Freccia sinistra, Alt e Freccia destra |
 
 | Lettura dei risultati | Tasti |
 | --- | --- |
@@ -3549,6 +3574,7 @@ Tieni inoltre presente che:
 
 - I tasti 1, 2, 3, J e K non hanno effetto mentre scrivi in un campo. Freccia su e Freccia giù spostano comunque la selezione nell’elenco delle risposte mentre fai una ricerca.
 - Anche la linea tra l’elenco delle risposte e la risposta è un controllo. Raggiungila con Tab, poi premi Freccia sinistra o Freccia destra per cambiare la larghezza dell’elenco. Puoi anche trascinarla. Un doppio clic ripristina la larghezza iniziale.
+- Per andare [indietro e avanti](#back-and-forward) su un Mac, premi Comando e un tasto freccia. In un campo questi tasti spostano il cursore.
 - Su un Mac, Comando e W chiudono la finestra, e Comando e M la riducono nel Dock.
 - I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, sono sospesi durante un’esecuzione che hai avviato. Lo sono anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un altro pannello, e mentre questa guida copre la pagina. Ctrl e B sono sospesi negli stessi casi, tranne durante un’esecuzione.
 - Una scorciatoia dipende dal carattere che il tasto scrive, qualunque sia il layout della tastiera. Su una tastiera spagnola, Ctrl e `/` equivale a Ctrl, Maiusc e 7. Con un altro alfabeto, come il greco o il russo, conta il tasto nella stessa posizione di una tastiera statunitense.

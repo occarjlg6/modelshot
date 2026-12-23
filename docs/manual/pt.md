@@ -127,6 +127,8 @@ A barra lateral contém, de cima para baixo:
 | **Configurações** | Tamanho do texto, cores e outras opções. Veja [Página Configurações](#settings-page). |
 | **Ferramentas** | Um menu para arquivos, o tour e outras ações. Veja [Menu Ferramentas](#tools-menu). |
 
+As setas ao lado do nome Modelshot servem para [voltar e avançar](#back-and-forward) entre as telas.
+
 Em **Recentes**, selecione um snapshot para abri-lo. O que está aberto aparece em primeiro lugar quando é mais antigo ou quando seu arquivo está em outra pasta. Um marcador indica a [referência](#baseline). A idade fica à direita, como **agora**, **5 min** para minutos, **3 h** para horas, **2 d** para dias ou **1 a** para anos. Pare o ponteiro sobre uma linha para ver o benchmark, o provedor e a hora exata em UTC.
 
 Em uma janela estreita, a barra lateral vira uma faixa de ícones. Isso acontece quando sobram menos de 940 pontos para a janela, sem contar este manual ao lado da página. Um ponto é uma unidade que cresce com o tamanho do texto, por isso um texto maior exige uma janela mais larga. Pare o ponteiro sobre um ícone para ver o nome e o atalho dele. Uma bolinha indica um agendamento ativo, e dos snapshots recentes só aparece o que está aberto. Quando ela mostra os nomes, você também pode recolhê-la, com o botão ao lado do nome Modelshot ou com Ctrl+B. Veja [Barra lateral](#sidebar).
@@ -141,6 +143,27 @@ As mensagens aparecem em lugares fixos:
 Uma execução que você inicia ocupa o lugar da página. Até ela terminar, só **Manual** e o botão que recolhe a barra funcionam na barra lateral, e a maioria dos atalhos fica desativada. Veja [Andamento da execução](#run-progress). Uma execução agendada ocorre em segundo plano, sem mudar a página em que você está.
 
 No terminal, `modelshot --help` lista os comandos. Eles usam os mesmos arquivos que o aplicativo.
+
+### Voltar e avançar
+
+Volta à tela anterior ou avança de novo para a seguinte. Os resultados abrem na mesma aba, com o mesmo filtro e a mesma resposta, e um formulário mantém o que você digitou.
+
+| Meio | Voltar | Avançar |
+| --- | --- | --- |
+| Setas ao lado do nome Modelshot | Seta para a esquerda | Seta para a direita |
+| Teclas | Alt+seta para a esquerda | Alt+seta para a direita |
+| Mouse com botões laterais | Botão lateral traseiro | Botão lateral dianteiro |
+
+Em um Mac, use Command em vez de Alt. Enquanto você digita em um campo, essas teclas movem o cursor. Os botões do mouse e as setas continuam funcionando, assim como as teclas Voltar e Avançar que alguns teclados têm.
+
+- Outra página, outro snapshot, outro benchmark, outra aba ou outra seção do manual é um passo. Um filtro, uma resposta ou uma pesquisa não é.
+- Voltar nunca inicia nem repete uma execução e nunca restaura uma autorização. Um formulário que reaparece precisa das autorizações de novo, e a revisão antes de uma execução não é um passo.
+- Um rascunho de benchmark com alterações continua aberto até você salvar ou descartar.
+- Sobre o manual, ao lado de uma página ou por cima dela, os botões laterais levam à seção anterior e à seguinte do manual, também durante uma execução.
+- Fora isso, nada acontece durante uma execução iniciada por você nem enquanto uma caixa de diálogo ou outro painel está aberto.
+- Os últimos 50 passos são mantidos até você fechar o aplicativo.
+
+No terminal, não há páginas nem um comando para isso.
 
 ### Pesquisa
 
@@ -3406,6 +3429,7 @@ Com **Automático**, um [tamanho do texto](#text-size) maior e este manual ao la
 Quando só os ícones aparecem:
 
 - Pare o ponteiro sobre um ícone para ler o nome dele.
+- As setas para [voltar e avançar](#back-and-forward) não aparecem. As teclas e os botões do mouse continuam funcionando.
 - A lista **Recentes**, com seus últimos snapshots, se reduz ao snapshot que está aberto. A [Página Snapshots](#snapshots-page) ainda mostra todos.
 - Um [agendamento](#active-schedule) ativo aparece como um ponto no ícone dele.
 
@@ -3516,6 +3540,7 @@ Para ver a lista no aplicativo, selecione **Ferramentas** e **Atalhos de teclado
 | Agendamento | Ctrl+3 |
 | Marketplace | Ctrl+4 |
 | Abrir arquivo de snapshot | Ctrl+O |
+| Voltar, avançar | Alt+seta para a esquerda, Alt+seta para a direita |
 
 | Leitura dos resultados | Teclas |
 | --- | --- |
@@ -3549,6 +3574,7 @@ Outros detalhes:
 
 - As teclas 1, 2, 3, J e K não têm efeito enquanto você digita em um campo. As setas para cima e para baixo ainda percorrem a lista de respostas enquanto você pesquisa nela.
 - A linha entre a lista de respostas e a resposta também é um controle. Vá até ela com Tab e pressione a seta para a esquerda ou para a direita para mudar a largura da lista. Você também pode arrastá-la. Um clique duplo restaura a largura original.
+- Para [voltar e avançar](#back-and-forward) em um Mac, use Command e uma seta. Em um campo, essas teclas movem o cursor.
 - Em um Mac, Command+W fecha a janela e Command+M a minimiza.
 - As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página. Ctrl+B fica sem efeito nos mesmos casos, exceto durante uma execução.
 - Um atalho segue o caractere que a tecla digita, seja qual for o layout do teclado. Em um teclado espanhol, Ctrl+`/` é Ctrl, Shift e 7. Com outro alfabeto, como o grego ou o russo, vale a tecla que está na mesma posição em um teclado americano.

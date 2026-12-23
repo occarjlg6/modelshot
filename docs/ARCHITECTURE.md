@@ -64,6 +64,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-cli/src/setup.rs`, `reference.rs` | Preparing this computer, and the reference of all commands |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
 | `modelshot-desktop/src/keyboard.rs` | Which key a shortcut means on keyboards that type other characters. See [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) |
+| `modelshot-desktop/src/visits.rs` | Back and forward: what counts as a step, what it keeps, and the keys and mouse buttons |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
 | `modelshot-desktop/src/find.rs` | Quick find: the text match, the table of settings and where they are, and the highlight on arrival |

@@ -49,6 +49,12 @@ control, add its command and a line here.
 | `Dismiss` | Window only: a message in a terminal needs no button. |
 | Show in folder | Window only: a command prints the path of the file that it saved. |
 
+## [Back and forward](MANUAL.md#back-and-forward)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Go back` `Go forward` | Window only: the terminal has no pages. |
+
 ## [Search](MANUAL.md#search)
 
 | In the window | In the terminal |

@@ -28,6 +28,7 @@ pub enum Icon {
     Tools,
     Settings,
     Back,
+    Previous,
     Forward,
     Search,
     Copy,
@@ -196,6 +197,10 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             }
         }
         Icon::Back => line(&[(9.8, 3.8), (5.6, 8.), (9.8, 12.2)]),
+        Icon::Previous => {
+            line(&[(13.2, 8.), (3.2, 8.)]);
+            line(&[(6.8, 4.4), (3.1, 8.), (6.8, 11.6)]);
+        }
         Icon::Forward => {
             line(&[(2.8, 8.), (12.8, 8.)]);
             line(&[(9.2, 4.4), (12.9, 8.), (9.2, 11.6)]);

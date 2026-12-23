@@ -35,6 +35,7 @@ mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
+mod visits;
 mod widgets;
 mod window;
 mod writer;
@@ -476,6 +477,7 @@ struct App {
     filter: String,
     reading: results::Reading,
     shell: shell::Shell,
+    visits: visits::Visits,
     redact: bool,
     include_history: bool,
     every: String,
@@ -555,6 +557,7 @@ impl App {
             filter: String::new(),
             reading: Default::default(),
             shell: Default::default(),
+            visits: Default::default(),
             redact: false,
             include_history: false,
             every: "24h".into(),
@@ -607,7 +610,8 @@ impl App {
     /// Leave a recheck or schedule form as if it had not been opened.
     fn restore_draft(&mut self) {
         if let Some(editor) = self.draft.take() {
-            self.editor = editor;
+            let form = std::mem::replace(&mut self.editor, editor);
+            self.visits.put_away(form, self.baseline.clone());
         }
         if let Some(baseline) = self.replaced.take() {
             self.baseline = baseline;
@@ -755,7 +759,7 @@ impl App {
         // Its own page already says it. Said twice it reads as two problems.
         if self.page == Page::Schedule {
             // At the top of the form, which may have been left scrolled.
-            self.shell.forms += 1;
+            self.shell.open_form();
         } else {
             self.status = Some((why(), failed));
         }
@@ -1018,7 +1022,7 @@ impl App {
                     // exported. It can be edited, and never replaces a file.
                     Picker::Export => report_name(&destination, now_ms()?)?,
                     Picker::ExportPack => {
-                        let pack = self.library.review.as_ref();
+                        let pack = self.library.review.as_deref();
                         let pack = pack.ok_or(t!("Open a benchmark before exporting it."))?;
                         free_name(
                             &destination,
@@ -1077,7 +1081,7 @@ impl App {
                 let pack = self
                     .library
                     .review
-                    .as_ref()
+                    .as_deref()
                     .ok_or(t!("Open a benchmark before exporting it."))?;
                 self.guard_pack(pack)?;
                 modelshot_engine::storage::save_pack(&path, pack)?;
@@ -1379,6 +1383,7 @@ impl App {
                 let before = self.baseline.replace(base);
                 self.replaced.get_or_insert(before);
                 self.page = Page::New;
+                self.go_on();
                 self.update_comparison();
             }
             Action::Capture => {
@@ -1900,5 +1905,6 @@ impl App {
             self.editor.clear_permissions();
             self.connections.leave();
         }
+        self.note_visit(ctx);
     }
 }

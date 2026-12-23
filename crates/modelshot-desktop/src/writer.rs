@@ -373,6 +373,29 @@ impl Writing {
         paste.open = true;
     }
 
+    /// Tells it from every other draft of this window.
+    pub fn number(&self) -> usize {
+        self.view.token
+    }
+
+    /// Whether the spreadsheet page is on the screen.
+    pub fn importing(&self) -> bool {
+        self.view.paste.as_ref().is_some_and(|paste| paste.open)
+    }
+
+    /// Whether there is a spreadsheet page to go back to.
+    pub fn can_import(&self) -> bool {
+        self.view.paste.is_some()
+    }
+
+    /// Show that page again, or the questions. The text on it stays.
+    pub fn import(&mut self, open: bool) {
+        self.view.leaving = false;
+        if let Some(paste) = &mut self.view.paste {
+            paste.open = open;
+        }
+    }
+
     /// Whether leaving would lose anything.
     pub fn changed(&self) -> bool {
         self.typed() || self.written()

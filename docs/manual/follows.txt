@@ -6,7 +6,8 @@ overview 47a79743e684b0b2
 quickstart f7cd3e6b41c8106c
 guided-tour 73b906d34a587175
 first-steps ac107dcaa67328f0
-interface-overview db1b0c0195fc4a78
+interface-overview 4c8645d5046cdcaf
+back-and-forward 81c75e330f1e5964
 search fd172c224c8397e2
 contextual-help d88a3cfbd9f9197a
 closing-modelshot 50f635e228dddcb9
@@ -123,13 +124,13 @@ settings-page 3a9e7d772895833a
 language 91285bdc73e2e0d4
 text-size 805d0e03e675094e
 theme c0a35bb86270d947
-sidebar 39fca4a1d23a4c12
+sidebar af550ee53dfd7151
 reduce-motion 5cf597ce5bd543f3
 startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
 restore-defaults 8dd4c5085659c197
 tools-menu dc34e310f060884b
-keyboard-shortcuts eda082c9bc4dc138
+keyboard-shortcuts f34566261c4550ff
 rebuild-index 2faf5dd4d52cad15
 files-and-privacy 78c271fce4a35311
 data-folder 88971f89125de8d8

@@ -70,7 +70,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     let saved = app.library.review.clone().unwrap();
     click(&mut app, &ctx, "Edit");
     assert_eq!(draft(&app).content.version, "3");
-    let mut other = modelshot_engine::draft::Draft::edit(saved);
+    let mut other = modelshot_engine::draft::Draft::edit((*saved).clone());
     other.content.version = "3".into();
     other.content.questions.pop();
     app.home.add_pack(&other.pack().unwrap()).unwrap();

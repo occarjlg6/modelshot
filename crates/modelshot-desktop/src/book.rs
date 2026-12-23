@@ -8,6 +8,7 @@ use super::*;
 use crate::help::{self, Topic, manual as text};
 use crate::icons::Icon;
 use crate::shell::{Edges, page_bar};
+use crate::visits::Way;
 use eframe::egui::{
     self, Align, CornerRadius, Id, Key, Margin, Modifiers, Order, Rect, Response, Role, ScrollArea,
     Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2, WidgetInfo, pos2,
@@ -46,6 +47,24 @@ pub(super) enum Shape {
     Page,
 }
 
+/// What somebody reads in the place of the page, to come back to it.
+pub(super) struct Visit {
+    /// The section that was asked for, and the one in view.
+    asked: Place,
+    seen: Place,
+    /// How far that section was read.
+    at: (Option<usize>, f32),
+    back: Vec<Place>,
+}
+
+impl Visit {
+    /// Whether the manual still shows what was asked for then. Its own Back
+    /// leads to the section that was in view.
+    pub fn is(&self, now: &Self) -> bool {
+        now.asked == self.asked || now.asked == self.seen
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Book {
     view: Option<View>,
@@ -55,6 +74,8 @@ pub(super) struct Book {
     /// When a section was opened, to show where the eye should go.
     arrived: Option<f64>,
     back: Vec<Place>,
+    /// What was left with Back, until another section is opened.
+    ahead: Vec<Place>,
     pub query: String,
     /// What was found, with the words it was found for.
     found: (String, Vec<Hit>),
@@ -88,11 +109,14 @@ pub(super) struct Book {
     /// The manual has just said something at the bottom of the window, which
     /// lies in front for as many frames as the manual needs to come back.
     pub told: u8,
+    /// Somebody closed the manual in the place of a page, or went back in it.
+    pub returned: bool,
 }
 
 enum Step {
     Go(Place),
     Back,
+    Forward,
     Contents,
     Widen,
     Narrow,
@@ -120,6 +144,7 @@ impl Book {
         if self.view.is_some() && self.place != place && !self.contents {
             self.back.push(self.here());
         }
+        self.ahead.clear();
         self.view.get_or_insert(View::Beside);
         self.place = place;
         self.passing = None;
@@ -150,8 +175,30 @@ impl Book {
         self.contents = false;
     }
 
+    pub fn visit(&self) -> Visit {
+        Visit {
+            asked: self.place,
+            seen: self.here(),
+            at: (self.passing, self.read),
+            back: self.back.clone(),
+        }
+    }
+
+    /// Open the book again where somebody read.
+    pub fn return_to(&mut self, visit: Visit) {
+        self.close();
+        self.open_page();
+        self.place = visit.seen;
+        self.back = visit.back;
+        (self.passing, self.read) = visit.at;
+        if self.passing.is_some() {
+            (self.arrive, self.hold) = (0, 3);
+        }
+    }
+
     pub fn toggle_page(&mut self) {
         if self.is_page() {
+            self.returned = true;
             self.close();
         } else {
             self.open_page();
@@ -171,6 +218,7 @@ impl Book {
     pub fn close(&mut self) {
         self.view = None;
         self.back.clear();
+        self.ahead.clear();
         self.query.clear();
         self.focus = None;
         self.back_from_dialog = false;
@@ -336,16 +384,40 @@ impl App {
             // Tab goes on from the page, and not from the manual that is gone.
             self.shell.go_on_from(left);
         }
+        self.shell.book.returned = self.shell.book.is_page();
         self.shell.book.close();
         self.shell.book.focus = focus;
+    }
+
+    /// Go back or forward in the manual, as far as it was read. True if there was
+    /// a way.
+    pub(super) fn turn_book(&mut self, ctx: &egui::Context, way: Way) -> bool {
+        let book = &self.shell.book;
+        let (stops, step) = match way {
+            Way::Back => (&book.back, Step::Back),
+            Way::Forward => (&book.ahead, Step::Forward),
+        };
+        let known = !stops.is_empty();
+        if known {
+            self.book_step(ctx, step);
+        }
+        known
     }
 
     fn book_step(&mut self, ctx: &egui::Context, step: Step) {
         let book = &mut self.shell.book;
         match step {
             Step::Go(place) => book.read(place),
-            Step::Back => {
-                if let Some(place) = book.back.pop() {
+            Step::Back | Step::Forward => {
+                let here = book.here();
+                let (from, to) = match step {
+                    Step::Back => (&mut book.back, &mut book.ahead),
+                    _ => (&mut book.ahead, &mut book.back),
+                };
+                if let Some(place) = from.pop() {
+                    to.push(here);
+                    book.returned = book.is_page();
+                    book.query.clear();
                     book.contents = false;
                     book.place = place;
                     book.passing = None;

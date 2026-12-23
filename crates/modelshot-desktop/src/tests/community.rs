@@ -16,7 +16,7 @@ use std::sync::{Mutex, atomic::AtomicUsize};
 /// What was asked: method and path, the session, and the body.
 type Asked = (String, Option<String>, String);
 /// The status and the body. The connection ends without an answer after 0.
-type Answers = Box<dyn Fn(&str, &str) -> (u16, String) + Send>;
+pub type Answers = Box<dyn Fn(&str, &str) -> (u16, String) + Send>;
 
 pub struct Place {
     pub source: Source,
@@ -25,7 +25,7 @@ pub struct Place {
 }
 
 impl Place {
-    fn new(answers: Answers) -> Self {
+    pub fn new(answers: Answers) -> Self {
         let socket = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}/v1", socket.local_addr().unwrap());
         socket.set_nonblocking(true).unwrap();
@@ -99,7 +99,7 @@ pub fn session(login: &str) -> Session {
     serde_json::from_value(json!({ "login": login, "token": token })).unwrap()
 }
 
-fn profile_of(login: &str) -> Value {
+pub fn profile_of(login: &str) -> Value {
     json!({
         "id": 7, "login": login, "since": "2020-01-01T00:00:00Z", "trusted": false,
         "banned": false, "moderator": false, "terms": "2026-12-22", "listings": [],
@@ -108,7 +108,7 @@ fn profile_of(login: &str) -> Value {
 }
 
 /// The list of this repository as a marketplace with accounts gives it.
-fn index(publisher: &str) -> String {
+pub fn index(publisher: &str) -> String {
     let folder = include_str!("../../../../catalog/index.json");
     let mut index: Value = serde_json::from_str(folder).unwrap();
     index["accounts"] = true.into();
@@ -119,7 +119,7 @@ fn index(publisher: &str) -> String {
     index.to_string()
 }
 
-fn visit(place: &Place, w: &Workspace, ctx: &Context) -> App {
+pub fn visit(place: &Place, w: &Workspace, ctx: &Context) -> App {
     let mut app = w.app();
     app.market.source = Some(place.source.clone());
     app.navigate(Page::Marketplace);

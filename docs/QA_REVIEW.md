@@ -84,6 +84,7 @@ Use an empty personal folder and a new process with no provider credentials. Kee
 | 20, 22, 23 | Confirm two tasks per level per Quick track. Compare a recheck, expand the operation mix and check repeated-attempt coverage by skill. Verify a generator 1 record and its original strict grades. |
 | 17, 18, 19 | Export an individual snapshot and a comparison. Check that the change filters require pairs and disappear on Fresh. Expand a category and jump to a skill. Run `python3 scripts/check_reports.py target/debug/modelshot` with optional Playwright and Chromium. |
 | 02 | Change the text size with the wheel, the keys and Settings. Look for cut text at 200% in a small window, and check that Tab still reaches every control. |
+| 01 | Open an answer behind a filter, go to Settings and back with the side button of the mouse, with Alt and Left and with the arrow. The same answer should be open. Fill in a new snapshot, allow it, leave and come back. The text should be there and the permission should not. |
 | 21, 24 | Create a benchmark, save one with several versions of each question, and exchange one and ten selected problems between data folders. Use the BBEH pilot offline with mock answers. Check the selection hash, previous version, missing Fresh track and rejection of altered data. |
 | 10 | Verify the extracted package and compare all four downloaded archives against the candidate revision as described in [release preparation](RELEASE.md#download-verification-for-maintainers). |
 

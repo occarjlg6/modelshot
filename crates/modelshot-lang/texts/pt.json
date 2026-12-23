@@ -502,6 +502,8 @@
   "Give it a title without spaces at its ends or invisible characters. Type it again if you see none.": "Informe um título sem espaços no início ou no fim e sem caracteres invisíveis. Se você não vir nenhum, digite o título de novo.",
   "Give it a version, such as 1.": "Informe uma versão, como 1.",
   "Give the benchmark a name.": "Dê um nome ao benchmark.",
+  "Go back": "Voltar",
+  "Go forward": "Avançar",
   "Go to": "Ir para",
   "Go to problem": "Ir para o problema",
   "Go to this section": "Ir para esta seção",
