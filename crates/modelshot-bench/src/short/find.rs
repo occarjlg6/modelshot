@@ -1,7 +1,7 @@
 //! Where a reply gives its final answer.
 use super::{
     clean::BOX,
-    same::{chosen, mentions, option, repeats, sentence, short, unmarked},
+    same::{chosen, mentions, option, reasoned, repeats, sentence, short, unmarked},
 };
 use crate::number::Number;
 use std::ops::Range;
@@ -11,6 +11,9 @@ struct Words {
     /// What can stand before the noun, as in "Final answer: 42".
     before: &'static [&'static str],
     nouns: &'static [&'static str],
+    /// Nouns that announce one only as in "the correct option is B" and "the
+    /// final result is 42". Any other result can be a step on the way.
+    others: &'static [&'static str],
     /// What can stand after it, as in "La respuesta final es 42".
     after: &'static [&'static str],
     verbs: &'static [&'static str],
@@ -21,15 +24,17 @@ struct Words {
 
 const LANGUAGES: [Words; 6] = [
     Words {
-        before: &["the", "my", "final", "correct", "right", "short"],
+        before: &["the", "my", "final", "correct", "right", "best", "short"],
         nouns: &["answer", "answers"],
+        others: &["option", "choice", "result", "solution"],
         after: &["to", "the", "this", "question", "should", "would", "must"],
         verbs: &["is", "are", "be"],
         leads: &["here", "is", "s", "this", "so", "thus", "therefore"],
     },
     Words {
-        before: &["la", "las", "mi"],
+        before: &["la", "las", "el", "mi", "mejor"],
         nouns: &["respuesta", "respuestas"],
+        others: &["opción", "alternativa", "resultado", "solución"],
         after: &[
             "a",
             "la",
@@ -38,6 +43,7 @@ const LANGUAGES: [Words; 6] = [
             "finales",
             "correcta",
             "correctas",
+            "correcto",
             "corta",
             "debe",
             "debería",
@@ -46,14 +52,26 @@ const LANGUAGES: [Words; 6] = [
         leads: &["aquí", "está", "tienes", "esta", "es", "entonces"],
     },
     Words {
-        before: &["la", "les", "ma", "bonne", "bonnes"],
+        before: &[
+            "la",
+            "les",
+            "le",
+            "ma",
+            "bonne",
+            "bonnes",
+            "bon",
+            "meilleure",
+        ],
         nouns: &["réponse", "réponses"],
+        others: &["option", "choix", "résultat", "solution"],
         after: &[
             "à",
             "la",
             "question",
+            "final",
             "finale",
             "finales",
+            "correct",
             "correcte",
             "correctes",
             "courte",
@@ -66,39 +84,76 @@ const LANGUAGES: [Words; 6] = [
     Words {
         before: &[
             "die",
+            "das",
             "meine",
             "finale",
             "endgültige",
             "richtige",
             "korrekte",
+            "beste",
             "kurze",
         ],
-        nouns: &["antwort", "antworten", "endantwort"],
+        nouns: &["antwort", "antworten", "endantwort", "endergebnis"],
+        others: &["option", "ergebnis", "lösung"],
         after: &["auf", "die", "frage"],
         verbs: &["ist", "sind", "lautet", "lauten", "wäre"],
         leads: &["hier", "ist", "das", "also"],
     },
     Words {
-        before: &["a", "as", "minha"],
+        before: &["a", "as", "o", "minha", "melhor"],
         nouns: &["resposta", "respostas"],
+        others: &["opção", "alternativa", "resultado", "solução"],
         after: &[
-            "à", "a", "para", "pergunta", "final", "finais", "correta", "corretas", "curta",
-            "deve", "deveria",
+            "à", "a", "para", "pergunta", "final", "finais", "correta", "corretas", "correto",
+            "certa", "curta", "deve", "deveria",
         ],
         verbs: &["é", "são", "ser", "seria"],
         leads: &["aqui", "está", "esta", "é", "então"],
     },
     Words {
-        before: &["la", "le", "mia"],
+        before: &["la", "le", "il", "mia", "migliore"],
         nouns: &["risposta", "risposte"],
+        others: &["opzione", "alternativa", "risultato", "soluzione"],
         after: &[
-            "alla", "domanda", "finale", "finali", "corretta", "corrette", "breve", "deve",
-            "dovrebbe",
+            "alla", "domanda", "finale", "finali", "corretta", "corrette", "corretto", "giusta",
+            "breve", "deve", "dovrebbe",
         ],
         verbs: &["è", "sono", "essere", "sarebbe"],
         leads: &["ecco", "questa", "è", "quindi"],
     },
 ];
+
+/// What makes an option or a result the answer.
+const QUALITIES: [&str; 25] = [
+    "final",
+    "finale",
+    "correct",
+    "right",
+    "best",
+    "correcta",
+    "correcto",
+    "mejor",
+    "bonne",
+    "bon",
+    "correcte",
+    "meilleure",
+    "richtige",
+    "korrekte",
+    "beste",
+    "endgültige",
+    "correta",
+    "correto",
+    "certa",
+    "melhor",
+    "corretta",
+    "corretto",
+    "giusta",
+    "migliore",
+    "finales",
+];
+
+/// Words that deny what stands after them.
+const DENY: [&str; 6] = ["not", "no", "nicht", "pas", "non", "não"];
 
 /// What begins a sentence that takes the answer before it back, or adds
 /// another one, as in "The answer is 42. Actually, 41."
@@ -163,6 +218,10 @@ const LONG: usize = 1024;
 /// How many places of one line can announce an answer. The last ones count.
 const PLACES: usize = 8;
 
+/// How many words can stand from "answer" to "is" in "The answer in whole
+/// minutes is 85".
+const WORDS: usize = 8;
+
 /// The words of `line`, in small letters and with their places.
 fn words(line: &str) -> Vec<(Range<usize>, String)> {
     let mut found = Vec::new();
@@ -211,65 +270,134 @@ struct Phrase {
     field: bool,
 }
 
+/// Whether only marks stand between two words of a line.
+fn joined(line: &str, one: &Range<usize>, next: &Range<usize>) -> bool {
+    let gap = &line[one.end..next.start];
+    !gap.is_empty() && gap.chars().all(|c| MARKS.contains(&c))
+}
+
 fn phrases(line: &str) -> Vec<Phrase> {
     let words = words(line);
-    let is = |at: usize, list: &[&str]| words.get(at).is_some_and(|(_, w)| list.contains(&&**w));
-    // Whether only marks stand between a word and the next one.
-    let joined = |at: usize| {
-        let gap = &line[words[at].0.end..words[at + 1].0.start];
-        !gap.is_empty() && gap.chars().all(|c| MARKS.contains(&c))
-    };
     let mut found = Vec::new();
-    for (i, (_, word)) in words.iter().enumerate() {
-        let Some(language) = LANGUAGES.iter().find(|l| l.nouns.contains(&&**word)) else {
-            continue;
-        };
-        let (mut first, mut last) = (i, i);
-        while is(last + 1, language.after) && joined(last) {
-            last += 1;
-        }
-        let verb = is(last + 1, language.verbs) && joined(last);
-        last += usize::from(verb);
-        while first > 0 && is(first - 1, language.before) && joined(first - 1) {
-            first -= 1;
-        }
-        let end = words[last].0.end;
-        let (before, after) = (&line[..words[first].0.start], &line[end..]);
-        // Some models write <answer>42</answer>.
-        let tag = before.ends_with('<') && after.starts_with('>');
-        let field = before.ends_with('"') && after.starts_with('"');
-        while first > 0 && is(first - 1, language.leads) && joined(first - 1) {
-            first -= 1;
-        }
-        let start = words[first].0.start;
-        let sentence = line[..start].trim_end_matches(|c: char| !c.is_alphanumeric());
-        let gap = &line[sentence.len()..start];
-        let opens = sentence.is_empty() || gap.contains(['.', '!', '?', ':', ';', ',', ')']);
-        let colon = colon(after);
-        // "## Final answer" stands above the answer.
-        let heading =
-            found.is_empty() && !gap.ends_with('/') && !after.contains(char::is_alphanumeric);
-        let gives = match verb {
-            true => colon.is_some(),
-            false => tag || (opens || field) && (colon.is_some() || heading),
-        };
-        if !verb && !gives {
-            continue;
-        }
-        let mut end = end + if tag { 1 } else { colon.unwrap_or(0) };
-        // Past the marks that close here, as in `**Answer:** 42`.
-        while let Some(mark) = ["**", "__", "*", "_", "`", "\"", "'"].iter().find(|mark| {
-            line[end..].starts_with(**mark) && line[..end].matches(**mark).count() % 2 == 1
-        }) {
-            end += mark.len();
-        }
-        found.push(Phrase {
-            place: start..end,
-            gives,
-            field,
-        });
+    for at in 0..words.len() {
+        let first = found.is_empty();
+        let mut languages = LANGUAGES.iter();
+        found.extend(languages.find_map(|language| phrase(line, &words, at, language, first)));
     }
     found.split_off(found.len().saturating_sub(PLACES))
+}
+
+/// The phrase around the noun at a place of a line, if it is one.
+fn phrase(
+    line: &str,
+    words: &[(Range<usize>, String)],
+    noun: usize,
+    language: &Words,
+    only: bool,
+) -> Option<Phrase> {
+    let is = |at: usize, list: &[&str]| words.get(at).is_some_and(|(_, w)| list.contains(&&**w));
+    let joined = |at: usize| joined(line, &words[at].0, &words[at + 1].0);
+    let other = is(noun, language.others);
+    if !other && !is(noun, language.nouns) {
+        return None;
+    }
+    let (mut first, mut last) = (noun, noun);
+    while is(last + 1, language.after) && joined(last) {
+        last += 1;
+    }
+    while first > 0 && is(first - 1, language.before) && joined(first - 1) {
+        first -= 1;
+    }
+    if other && !(first..=last).any(|at| is(at, &QUALITIES)) {
+        return None;
+    }
+    let verb = is(last + 1, language.verbs) && joined(last);
+    last += usize::from(verb);
+    let end = words[last].0.end;
+    let (before, after) = (&line[..words[first].0.start], &line[end..]);
+    // Some models write <answer>42</answer>.
+    let tag = before.ends_with('<') && after.starts_with('>');
+    let field = before.ends_with('"') && after.starts_with('"');
+    let own = first;
+    while first > 0 && is(first - 1, language.leads) && joined(first - 1) {
+        first -= 1;
+    }
+    let start = words[first].0.start;
+    let sentence = line[..start].trim_end_matches(|c: char| !c.is_alphanumeric());
+    let gap = &line[sentence.len()..start];
+    let opens = sentence.is_empty() || gap.contains(['.', '!', '?', ':', ';', ',', ')']);
+    let colon = colon(after);
+    // "## Final answer" and "Here is the answer" stand above it. "B is the
+    // answer" does not.
+    let heading = only
+        && !gap.ends_with('/')
+        && (sentence.is_empty() || first == own)
+        && !after.contains(|c: char| c.is_alphanumeric() || ".!?".contains(c));
+    let gives = match verb {
+        true => colon.is_some(),
+        false => tag || (opens || field) && (colon.is_some() || heading),
+    };
+    if !verb && !gives {
+        return None;
+    }
+    let mut end = end + if tag { 1 } else { colon.unwrap_or(0) };
+    // Past the marks that close here, as in `**Answer:** 42`.
+    while let Some(mark) = ["**", "__", "*", "_", "`", "\"", "'"].iter().find(|mark| {
+        line[end..].starts_with(**mark) && line[..end].matches(**mark).count() % 2 == 1
+    }) {
+        end += mark.len();
+    }
+    Some(Phrase {
+        place: start..end,
+        gives,
+        field,
+    })
+}
+
+/// Where the answer begins in a line that announces it in words of its own, as
+/// "The answer in minutes is 85" does.
+fn loosely(line: &str) -> Option<usize> {
+    let words = words(line);
+    let noun = |language: &Words, at: usize| language.nouns.contains(&&*words[at].1);
+    (0..words.len()).rev().find_map(|at| {
+        let language = LANGUAGES.iter().find(|language| noun(language, at))?;
+        let near = &words[at..words.len().min(at + WORDS)];
+        let joined = near
+            .windows(2)
+            .take_while(|w| joined(line, &w[0].0, &w[1].0));
+        let last = joined.count();
+        let mut near = near[..=last].iter();
+        let ends = near.clone().find_map(|(place, _)| {
+            let skip = colon(&line[place.end..])?;
+            Some(place.end + skip)
+        });
+        // In "The answer you are looking for is 85" the last verb counts.
+        let verb = |(_, word): &&(_, String)| language.verbs.contains(&&**word);
+        ends.or_else(|| near.rfind(verb).map(|(place, _)| place.end))
+    })
+}
+
+/// Whether a text denies what follows it, as "The answer is not" and "This is
+/// not the answer:" do.
+fn denies(text: &str) -> bool {
+    let words = words(text);
+    let known = |word: &str| {
+        LANGUAGES.iter().any(|l| {
+            let lists = [l.before, l.nouns, l.others, l.after, l.verbs];
+            lists.iter().any(|list| list.contains(&word))
+        })
+    };
+    let Some((place, _)) = words.last() else {
+        return false;
+    };
+    let ended = text[place.end..].contains(['.', '!', '?']);
+    let last = words.iter().rposition(|(_, word)| !known(word));
+    !ended
+        && last.is_some_and(|at| {
+            // In "isn't" the last word is a t.
+            let short = at > 0 && words[at].1 == "t" && words[at - 1].1.ends_with('n');
+            short || DENY.contains(&&*words[at].1)
+        })
 }
 
 /// The places of `line` in a box.
@@ -522,6 +650,23 @@ fn content(
     (!blank(&text[place.clone()])).then_some((place, under))
 }
 
+/// Whether a text begins with "not" and goes on, as in "The answer is not 42".
+fn denied(text: &str) -> bool {
+    let mut words = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty());
+    let first = words.next().map(str::to_lowercase);
+    first.is_some_and(|word| ["not", "nicht"].contains(&&*word)) && words.next().is_some()
+}
+
+/// The answer of a reply whose last line announces it in words of its own.
+fn loose(text: &str, line: &Range<usize>) -> Option<Cue> {
+    let from = line.start + loosely(&text[line.clone()])?;
+    let (answer, _) = content(text, from, line, false, None)?;
+    let given = alone(reasoned(&text[answer.clone()])) && !denies(&text[line.start..answer.start]);
+    given.then(|| Cue::new(answer, Force::Said))
+}
+
 /// The answers that the first of these lines announces.
 fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
     let line = &lines[0];
@@ -534,6 +679,7 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
         .map_or(words.len(), |first| first.place.start);
     if let [first, .., last] | [first @ last] = &boxed[..]
         && first.start <= opening
+        && !denies(&words[..first.start])
     {
         // Two boxes in a line are one answer.
         let place = line.start + first.start..line.start + last.end;
@@ -550,11 +696,7 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
             continue;
         };
         let given = &text[answer.clone()];
-        let first = text[from..line.end]
-            .split_whitespace()
-            .next()
-            .unwrap_or_default();
-        if !phrase.gives && ["not", "nicht"].contains(&&*first.to_lowercase()) {
+        if denies(&text[from..answer.start]) || !phrase.gives && denied(&text[from..line.end]) {
             continue;
         }
         let marked = given.starts_with(|c: char| MARKS.contains(&c) || c == '$');
@@ -653,7 +795,8 @@ pub(super) fn find(text: &str) -> Option<Found> {
                 .is_some_and(|l| text[l.clone()].starts_with("```"))
         };
         let block = at > 0 && fence(at - 1) && fence(at + 1);
-        let stands = block || alone(line(last)) && !rivals(line(last - 1), line(last));
+        let stands = (block || alone(line(last)) && !rivals(line(last - 1), line(last)))
+            && !denies(line(last - 1));
         let clear = block
             || stressed(line(last))
             || [Kind::Number, Kind::Letter].contains(&kind(line(last)));
@@ -672,6 +815,11 @@ pub(super) fn find(text: &str) -> Option<Found> {
             best.rival = Some(lines[last].clone());
         }
     }
+    let sure = best.as_ref().is_some_and(|best| best.force > Force::Remark);
+    let best = match sure {
+        true => best,
+        false => loose(text, &lines[last]).or(best),
+    };
     let Some(best) = best.or_else(|| (!listed).then(|| whole(0, Force::Said))) else {
         return Some(Found::Two([lines[0].clone(), lines[1].clone()]));
     };

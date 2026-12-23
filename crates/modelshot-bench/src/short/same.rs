@@ -52,7 +52,7 @@ pub(super) fn sentence(text: &str) -> &str {
 }
 
 /// An answer without the reason that follows it.
-fn reasoned(text: &str) -> &str {
+pub(super) fn reasoned(text: &str) -> &str {
     let ends = REASONS.iter().filter_map(|reason| text.find(reason));
     ends.min().map_or(text, |at| &text[..at])
 }
