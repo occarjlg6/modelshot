@@ -21,7 +21,7 @@ It writes these files, all in your home directory:
 | `~/.local/bin/modelshot` and `modelshot-desktop` | Links to the two programs |
 | `~/.local/share/applications` | Menu entry |
 | `~/.local/share/icons` | Icon |
-| Your shell profile | One line that adds `~/.local/bin` to `PATH`, only if it is missing |
+| Your shell profile | One line that adds `~/.local/bin` to `PATH`, only if it is missing. With Bash, a login profile that does not load `~/.bashrc` gets the line too |
 
 Pass options after `sh -s --`:
 

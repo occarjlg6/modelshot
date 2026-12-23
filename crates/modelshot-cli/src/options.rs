@@ -1,5 +1,5 @@
 use crate::{
-    common::Result,
+    common::{Result, not_text},
     key::{self, KeyFrom},
     saved::add_again,
 };
@@ -12,7 +12,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error, SessionKey, asking,
     display::{path as shown, typed_option},
-    key_name, keys, names, numbers,
+    key_name, keys, library, names, numbers,
     saved::{Profile, SavedModel, raised},
     storage::{Home, Preferences},
     vault,
@@ -695,7 +695,7 @@ impl Target {
                 shown(file)
             )
         })?;
-        let text = String::from_utf8(bytes).map_err(|_| "system prompt is not UTF-8")?;
+        let text = library::exact(bytes).ok_or_else(|| not_text(&shown(file)))?;
         no_key_inside("the text of --system-file", &text)?;
         Ok(Some(text))
     }

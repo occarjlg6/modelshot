@@ -60,7 +60,7 @@ impl App {
                 if row.simulated {
                     t!("None. Simulated answers are never billed.").into()
                 } else {
-                    overview::spending(&summary.operations)
+                    overview::spending(&summary.operations, record.run().model.provider)
                 },
             ),
             (

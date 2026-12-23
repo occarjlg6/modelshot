@@ -524,14 +524,31 @@ fn day_of(seconds: i64) -> Option<String> {
 pub(crate) mod tests {
     use super::*;
     use serde_json::json;
-    use std::io::{BufRead, BufReader, Write};
-    use std::net::TcpListener;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::{TcpListener, TcpStream};
     use std::thread::JoinHandle;
 
     const KEY: &str = "synthetic-key-for-a-loopback-test";
 
     /// Answer one request after another and return what was asked, in lower
     /// case and one line per header.
+    /// Read one request, its head and its body. A connection that is closed
+    /// before everything was read can lose the reply.
+    pub(crate) fn request(stream: &TcpStream) -> (String, Vec<u8>) {
+        let (mut head, mut length) = (String::new(), 0);
+        let mut reader = BufReader::new(stream);
+        while !head.ends_with("\r\n\r\n") {
+            let start = head.len();
+            assert!(reader.read_line(&mut head).unwrap() > 0);
+            if let Some(n) = head[start..].to_lowercase().strip_prefix("content-length:") {
+                length = n.trim().parse().unwrap();
+            }
+        }
+        let mut body = vec![0; length];
+        reader.read_exact(&mut body).unwrap();
+        (head, body)
+    }
+
     pub(crate) fn serve(replies: Vec<(&str, String)>) -> (String, JoinHandle<Vec<String>>) {
         let socket = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", socket.local_addr().unwrap());
@@ -545,12 +562,7 @@ pub(crate) mod tests {
                 let (stream, _) = socket.accept().unwrap();
                 let wait = Some(Duration::from_secs(5));
                 stream.set_read_timeout(wait).unwrap();
-                let mut head = String::new();
-                let mut reader = BufReader::new(&stream);
-                while !head.ends_with("\r\n\r\n") {
-                    assert!(reader.read_line(&mut head).unwrap() > 0);
-                }
-                asked.push(head);
+                asked.push(request(&stream).0);
                 let length = body.len();
                 // The client may stop reading a body that is too long.
                 let _ = write!(

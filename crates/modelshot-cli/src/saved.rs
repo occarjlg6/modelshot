@@ -1,6 +1,6 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
-    common::{Result, escaped, plain, study},
+    common::{Result, escaped, not_text, plain, study},
     options::{
         USUAL, contradiction, count, decimal, model_id, no_key, no_key_inside, provider, unset,
     },
@@ -12,7 +12,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     display::{counted, path as shown, settings, typed, typed_option},
-    names,
+    library, names,
     saved::{Profile, SavedModel},
     sendable,
     storage::Home,
@@ -438,7 +438,7 @@ fn prompt(file: &Path) -> Result<String> {
             shown(file)
         )
     })?;
-    let text = String::from_utf8(bytes).map_err(|_| "the system prompt is not UTF-8 text")?;
+    let text = library::exact(bytes).ok_or_else(|| not_text(&shown(file)))?;
     no_key_inside("the text of --system-file", &text)?;
     Ok(text)
 }

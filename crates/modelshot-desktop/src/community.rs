@@ -405,8 +405,7 @@ impl Desk {
         if self.session.is_none()
             && let Some(session) = self.kept_session(home)
         {
-            self.told = Some(signed_in(&session));
-            self.adopt(session);
+            self.told = Some(self.adopt_and_tell(session));
         }
     }
 
@@ -620,6 +619,23 @@ impl Desk {
         self.drop_words();
     }
 
+    /// Whether words of someone else would not outlast a sign-in as `login`.
+    fn others(&self, login: &str) -> bool {
+        let written = |c: &Complaint| !c.detail.trim().is_empty();
+        let foreign = |name: &str| !name.is_empty() && name != login;
+        let mut forms = self.form.iter().chain(&self.kept);
+        if forms.any(|f| foreign(&f.login)) {
+            // Then everything goes.
+            return !self.unsent().is_empty();
+        }
+        let mut opinions = self.opinions.iter();
+        let mut complaints = self.complaints.values();
+        let mut refusals = self.refusals.iter();
+        opinions.any(|o| o.begun() && o.login != login)
+            || complaints.any(|c| written(c) && foreign(&c.login))
+            || refusals.any(|r| r.begun() && r.author != login)
+    }
+
     fn drop_words(&mut self) {
         self.form = None;
         self.kept.clear();
@@ -630,9 +646,8 @@ impl Desk {
 
     /// Go on as whoever has signed in, on the page that needed it.
     fn enter(&mut self, session: Session, home: &Home) -> String {
-        let told = signed_in(&session);
+        let told = self.adopt_and_tell(session);
         self.code = None;
-        self.adopt(session);
         self.view = None;
         if let Some(next) = self.next.take() {
             self.open(next, home);
@@ -640,7 +655,21 @@ impl Desk {
         told
     }
 
-    /// Someone has signed in.
+    /// Someone has signed in, here or in the terminal. Nothing goes out under a
+    /// name that nobody was told, and no word is lost in silence.
+    fn adopt_and_tell(&mut self, session: Session) -> String {
+        let told = signed_in(&session);
+        let lost = self.others(&session.login);
+        self.adopt(session);
+        match lost {
+            true => format!(
+                "{told} {}",
+                t!("What the other account had not sent yet was discarded.")
+            ),
+            false => told,
+        }
+    }
+
     pub fn adopt(&mut self, session: Session) {
         let mut forms = self.form.iter().chain(&self.kept);
         if forms.any(|f| !f.login.is_empty() && f.login != session.login) {
@@ -800,19 +829,27 @@ impl App {
         // Whoever signs in again goes on with the words they had.
         desk.forget();
         desk.refusals.iter_mut().for_each(|r| r.sent = false);
+        let mut left = false;
         if let Some(service) = &desk.service {
+            left = service.session(&self.home).is_none();
             let _ = service.forget(&self.home, &ended);
         }
         // Someone may have signed in again from the terminal.
         let text = if let Some(newer) = desk.kept_session(&self.home) {
-            desk.adopt(newer);
+            let other = newer.login != ended.login;
+            let told = desk.adopt_and_tell(newer);
+            if other {
+                self.status = Some((told, true));
+                return;
+            }
             t!("You signed in again on this computer. Try once more.")
         } else {
             if let Some(view) = desk.view {
                 desk.open(view, &self.home);
             }
-            if desk.gone {
-                // The page that signs in says what that would do now.
+            if desk.gone || left {
+                // The page that signs in says what that would do now. The
+                // terminal may have deleted the account.
                 t!("Your session has ended.")
             } else {
                 t!("Your session has ended. Sign in again.")

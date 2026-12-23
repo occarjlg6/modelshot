@@ -218,6 +218,10 @@ def add_mac_app(add, source, version):
             "CFBundleVersion": version,
             "CFBundleShortVersionString": version,
             "NSHighResolutionCapable": True,
+            # macOS shows these when the app first looks into one of the folders.
+            **{f"NS{folder}FolderUsageDescription":
+               "Modelshot opens and saves only the files that you choose."
+               for folder in ("Desktop", "Documents", "Downloads")},
         }
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
         icon = ROOT / "crates/modelshot-desktop/assets/modelshot-1024.png"

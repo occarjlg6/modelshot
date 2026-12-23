@@ -71,6 +71,14 @@ fn response(text: &str) -> String {
     serde_json::json!({"model":"fixture-1","choices":[{"message":{"content":text},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":4}}).to_string()
 }
 
+/// An answer that ended after this many tokens and before its end.
+fn cut(text: &str, tokens: u32) -> String {
+    response(text).replace("\"stop\"", "\"length\"").replace(
+        "\"completion_tokens\":4",
+        &format!("\"completion_tokens\":{tokens}"),
+    )
+}
+
 #[test]
 fn retry_uses_budget_and_never_sends_hidden_data() {
     let (url, handle) = server(vec![
@@ -232,15 +240,15 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
 
     // A judge that reasons can use up its tokens before it writes anything.
-    let cut = response("").replace("\"stop\"", "\"length\"");
-    let (url, handle) = server(vec![(200, cut)]);
+    let (url, handle) = server(vec![(200, cut("", 512))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
     let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
     handle.join().unwrap();
     let (_, obs) = revised.run().find("replay-007", 1).unwrap();
+    let judged = &obs.failed_judgments[0].judge.model;
     let cut = &obs.failed_judgments[0].judge.response;
-    let why = modelshot_engine::unanswered(Provider::Compatible, cut, false);
+    let why = modelshot_engine::unanswered(judged, cut, false);
     assert!(why.contains("output token cap"), "{why}");
 
     // The settings are checked before anything else, consent included.
@@ -429,9 +437,12 @@ fn a_failed_run_names_its_own_reason() {
         handle.join().unwrap();
         modelshot_engine::failure(&record)
     };
-    let cut = response("half an ans").replace("\"stop\"", "\"length\"");
     for (reply, words) in [
-        ((200, cut), "output token cap"),
+        ((200, cut("half an ans", 512)), "output token cap"),
+        (
+            (200, cut("half an ans", 40)),
+            "the context of the model was full. Start the local server with a longer context.",
+        ),
         ((404, String::new()), "HTTP 404"),
         (
             (401, String::new()),
@@ -455,7 +466,8 @@ fn a_failed_run_names_its_own_reason() {
     let hosted = |code: &str| {
         let mut response = Response::unavailable(Status::ProviderError);
         response.finish_reason = Some(code.into());
-        modelshot_engine::unanswered(Provider::Openai, &response, false)
+        let model = Model::new(Provider::Openai, "m".into());
+        modelshot_engine::unanswered(&model, &response, false)
     };
     assert!(hosted("HTTP 401").contains("a new one at https://platform.openai.com/api-keys "));
     assert!(hosted("HTTP 503").ends_with("Try again later."));

@@ -333,6 +333,7 @@ incompatible snapshots for a paired report
 local storage error: {detail}
 could not save {what_detail}: {detail}
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
+Windows cannot give a file the name "{name}". Choose another one, for example with only letters and digits
 {detail}. Nothing was sent
 this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
 the snapshot could not be saved in the file you named, so it is in your history, at {path}. {detail}
@@ -384,6 +385,7 @@ it is larger than the limit of {limit} MiB
 There is no file with this name. Check the name and the folder
 
 # crates/modelshot-engine/src/lib.rs, read_input (detail of Error::Input)
+It is not UTF-8 text. Save it as UTF-8 in your editor
 unknown field "{field}" at line {line}, column {column}
 missing field "{field}" at line {line}, column {column}
 duplicate field "{field}" at line {line}, column {column}
@@ -394,6 +396,8 @@ invalid JSON or unexpected field type at line {line}, column {column}
 No answer could be graded. {detail}
 It was stopped before the request was sent.
 The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
+The answers were cut off because the context of the model was full. Choose a model with a longer context.
+The answers were cut off because the context of the model was full. Start the local server with a longer context.
 The answers were cut off at the output token cap. Raise it to give the model room.
 The provider reported a refusal instead of an answer.
 The provider’s rate limit rejected the request. Wait, or check the quota of the account.
@@ -403,6 +407,9 @@ The local server did not answer. Check that it is running and its address.
 The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
 The provider requires payment ({code}). Check the credit of the account.
 The model or the address was not found ({code}). Check the model identifier.
+The question and its answer do not fit in the context of the model. Choose a model with a longer context, or lower the output token cap.
+The question and its answer do not fit in the context of the model. Choose a model with a longer context.
+The question and its answer do not fit in the context of the model. Start the local server with a longer context, or lower the output token cap.
 The provider refused this question ({code}). It may be too long for the model.
 The provider returned an error ({code}). Try again later.
 The provider returned an error ({code}). Check the output of the local server.
@@ -447,7 +454,7 @@ OpenRouter reports per-request USD via usage.cost or generation data.total_cost.
 Exact spending unavailable. Organization billing totals cannot be attributed to individual inference requests.
 Exact spending unavailable. This Gemini endpoint reports usage without a per-request charge.
 Exact spending unavailable. Manual import has no provider billing endpoint.
-Exact spending unavailable. This local protocol has no supported per-request billing endpoint.
+The local server reports no charge.
 
 # crates/modelshot-engine/src/budget.rs, Estimate::coverage (only shown when the limit is below the plan)
 PARTIAL · At most {reachable}/{tasks} tasks ({replay} Replay + {fresh} Fresh), {calls}/{attempts} attempts. Retries consume requests. A request cap does not cap cost.
@@ -480,7 +487,8 @@ The provider’s rate limit rejected the request.
 The request failed before an answer arrived.
 The provider returned an error.
 The provider reported a refusal.
-The answer was cut off at the output limit.
+The answer was cut off at the output token cap, or where the context of the model ended.
+The question and its answer do not fit in the context of the model.
 Over the limit
 Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.
 The run was stopped before this question.
@@ -571,6 +579,7 @@ The password store stayed locked.
 Your saved key could not be read.
 The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it.
 The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it.
+Another program saved a newer key, so nothing was deleted.
 
 # crates/modelshot-engine/src/lookup.rs, enum Lost
 there are no snapshots yet. Take one with modelshot snapshot

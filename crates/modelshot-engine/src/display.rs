@@ -1,11 +1,11 @@
 //! Shared human-readable labels. Quote untrusted text to make control
 //! characters and exact answer boundaries visible on both clients.
 
-use crate::asking;
+use crate::{asking, provider::TOO_LONG};
 use modelshot_core::{
     analysis::Operations,
     listing::unseen,
-    study::{ChargeSource, Model, Response, Status, Subject},
+    study::{ChargeSource, Model, Provider, Response, Status, Subject},
 };
 use std::{
     ffi::{OsStr, OsString},
@@ -240,9 +240,13 @@ pub fn statuses(op: &Operations) -> String {
         .join(" · ")
 }
 
-pub fn amount(op: &Operations) -> String {
+pub fn amount(op: &Operations, provider: Provider) -> String {
     let Some(usd) = op.known_usd else {
-        return "Exact spending unavailable".into();
+        return if provider.local() {
+            "The local server reports no charge".into()
+        } else {
+            "Exact spending unavailable".into()
+        };
     };
     let mut reasons = Vec::new();
     if op.unreported != 0 {
@@ -311,7 +315,10 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::ProviderError => ("Provider error", "The provider returned an error."),
         Status::Refused => ("Refused", "The provider reported a refusal."),
-        Status::Truncated => ("Truncated", "The answer was cut off at the output limit."),
+        Status::Truncated => (
+            "Truncated",
+            "The answer was cut off at the output token cap, or where the context of the model ended.",
+        ),
         Status::BudgetSkipped => (
             "Over the limit",
             "Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.",
@@ -338,6 +345,15 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
             "The provider's reply could not be read as an answer, or it was longer than 32 KiB.",
         ),
     }
+}
+
+/// The sentence of `outcome` for one response, which can know more than its
+/// status.
+pub fn unfinished(response: &Response) -> &'static str {
+    if response.finish_reason.as_deref() == Some(TOO_LONG) {
+        return "The question and its answer do not fit in the context of the model.";
+    }
+    outcome(response.status).1
 }
 
 #[cfg(test)]

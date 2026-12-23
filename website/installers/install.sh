@@ -150,34 +150,70 @@ link() {
     fi
 }
 
+# A login shell of bash reads the first of these that exists and nothing else.
+bash_login_file() {
+    for file in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$file" ]; then
+            say "$file"
+            return
+        fi
+    done
+}
+
+# The file that a new terminal reads. On macOS each one is a login shell. On
+# Linux it is not, and the profile only counts after the next login.
 profile() {
+    system=$(uname -s)
     case "$(basename "${SHELL:-sh}")" in
-    zsh) say "${ZDOTDIR:-$HOME}/.zprofile" ;;
-    bash) if [ -f "$HOME/.bash_profile" ] || [ "$(uname -s)" = Darwin ]; then say "$HOME/.bash_profile"; else say "$HOME/.profile"; fi ;;
+    zsh) if [ "$system" = Darwin ]; then say "${ZDOTDIR:-$HOME}/.zprofile"; else say "${ZDOTDIR:-$HOME}/.zshrc"; fi ;;
+    bash)
+        if [ "$system" = Darwin ]; then
+            login=$(bash_login_file)
+            # A new file here would hide one of the others from bash.
+            say "${login:-$HOME/.bash_profile}"
+        else
+            say "$HOME/.bashrc"
+        fi
+        ;;
     fish) say "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/modelshot.fish" ;;
     sh | dash) say "$HOME/.profile" ;;
     esac
 }
 
+# Some systems have a login profile that leaves .bashrc out.
+login_profile() {
+    [ "$(profile)" = "$HOME/.bashrc" ] || return 0
+    login=$(bash_login_file)
+    [ -z "$login" ] || grep -qF bashrc "$login" || say "$login"
+}
+
+# Adds the line to a profile once. One that cannot be written does not end the
+# installation.
+add_line() {
+    if grep -qF "$MARK" "$1" 2>/dev/null; then return 0; fi
+    case "$1" in
+    *.fish) line='fish_add_path "$HOME/.local/bin"' ;;
+    *) line='export PATH="$HOME/.local/bin:$PATH"' ;;
+    esac
+    mkdir -p "$(dirname "$1")" 2>/dev/null || true
+    if (printf '\n%s %s\n' "$line" "$MARK" >>"$1") 2>/dev/null; then
+        say "Added ~/.local/bin to the PATH in $1."
+    else
+        say "The file $1 could not be changed. Add ~/.local/bin to the PATH yourself."
+    fi
+}
+
 add_to_path() {
     case ":$PATH:" in *":$BIN:"*) return ;; esac
     file=$(profile)
+    say ""
     if [ -z "$file" ] || [ "$CHANGE_PATH" = no ]; then
-        say ""
         say "Add $BIN to your PATH to use the command \`modelshot\`."
         return
     fi
-    if ! grep -qF "$MARK" "$file" 2>/dev/null; then
-        mkdir -p "$(dirname "$file")"
-        case "$file" in
-        *.fish) printf 'fish_add_path "$HOME/.local/bin" %s\n' "$MARK" >>"$file" ;;
-        *) printf '\nexport PATH="$HOME/.local/bin:$PATH" %s\n' "$MARK" >>"$file" ;;
-        esac
-        say ""
-        say "Added ~/.local/bin to the PATH in $file."
-    else
-        say ""
-    fi
+    add_line "$file"
+    login=$(login_profile)
+    [ -z "$login" ] || add_line "$login"
     say "Open a new terminal to use the command \`modelshot\`."
 }
 
@@ -215,16 +251,17 @@ missing_libraries() {
 }
 
 remove_line() {
-    file=$(profile)
-    [ -n "$file" ] && [ -f "$file" ] && grep -qF "$MARK" "$file" || return 0
-    case "$file" in
-    */modelshot.fish) rm -f "$file" ;;
-    *)
-        # Written through the file, so a profile that is a link stays one.
-        kept=$(grep -vF "$MARK" "$file" || true)
-        printf '%s\n' "$kept" >"$file"
-        ;;
+    [ -n "$1" ] && [ -f "$1" ] && grep -qF "$MARK" "$1" || return 0
+    # Read as bytes, because grep leaves out what is no text in this language.
+    case "$1" in
+    */modelshot.fish) kept="" ;;
+    *) kept=$(LC_ALL=C grep -avF "$MARK" "$1" || true) ;;
     esac
+    # An empty profile is one that the installation made. A profile that is a
+    # link stays one.
+    if [ -z "$kept" ] && [ ! -L "$1" ] && rm -f "$1" 2>/dev/null; then return 0; fi
+    (printf '%s\n' "$kept" >"$1") 2>/dev/null ||
+        say "The file $1 could not be changed. Take out the line with \"$MARK\" yourself."
 }
 
 uninstall() {
@@ -247,7 +284,12 @@ uninstall() {
         data="$share/modelshot"
         rm -f "$share/applications/$APP_ID.desktop" "$share/icons/hicolor/scalable/apps/$APP_ID.svg"
     fi
-    remove_line
+    # The shell can be another one than when Modelshot was installed.
+    for file in "$(profile)" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" \
+        "${ZDOTDIR:-$HOME}/.zprofile" "${ZDOTDIR:-$HOME}/.zshrc" \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/modelshot.fish"; do
+        remove_line "$file"
+    done
     if [ "$found" = no ]; then
         say "This installer had not installed Modelshot here."
         return

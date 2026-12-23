@@ -7,7 +7,7 @@ use modelshot_core::{
     study::{Error as Study, Record},
 };
 use modelshot_engine::{
-    Error,
+    Error, NOT_TEXT,
     display::{path as shown, typed_path},
     library::{KINDS, kind},
     load_pack,
@@ -18,6 +18,11 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// A prompt, a reply or a verdict that is not in letters every program reads.
+pub fn not_text(name: &str) -> String {
+    format!("cannot read {name}. {NOT_TEXT}")
+}
 
 /// Five percentage points, as the methodology explains.
 pub const DEFAULT_THRESHOLD: f64 = 0.05;

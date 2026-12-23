@@ -10,7 +10,7 @@ use egui::Ui;
 use modelshot_core::bench::{Pack, Preset, Rubric};
 pub(super) use modelshot_engine::library::{EXAMPLE, KINDS, PACK, kind};
 use modelshot_engine::{
-    draft::{Draft, Grading},
+    draft::{Draft, Grading, Pasted},
     library::{Apart, Saved, example as public_example, questions, taken},
     names::first_line,
 };
@@ -496,6 +496,81 @@ impl App {
             }
         }
         Ok(())
+    }
+
+    /// Keep what is being written, unless its author has just answered a
+    /// question about it.
+    pub(super) fn leave_draft(&self) {
+        if self.checking || matches!(self.shell.closing, Some(Closing::Sure | Closing::Now)) {
+            return;
+        }
+        if let Some(draft) = self.library.draft.as_ref().filter(|d| d.changed()) {
+            // A key among the pasted text costs that text, not the questions.
+            // Its empty place says so to the next window.
+            let place = |pasted: Pasted| Pasted {
+                text: String::new(),
+                name: String::new(),
+                ..pasted
+            };
+            for pasted in [draft.waits(), draft.waits().map(place)] {
+                let all = format!("{:?}{pasted:?}", draft.content);
+                if self.free_of_keys(|key| key.check(&all)).is_ok()
+                    && self.home.leave_draft(draft, pasted).is_ok()
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Go on with a benchmark that the last window had to leave.
+    pub(super) fn take_up_draft(&mut self) {
+        let told = self.status.take();
+        match self.home.left_draft() {
+            None => {}
+            Some(Err(error)) => self.fail(&error),
+            Some(Ok((mut draft, pasted))) => {
+                draft.look_again(self.taken_versions());
+                let mut draft = Writing::from(draft);
+                let mut news: String =
+                    t!("Modelshot closed before you saved this benchmark. Here it is again.")
+                        .into();
+                if let Some(pasted) = pasted {
+                    if pasted.text.is_empty() {
+                        news.push(' ');
+                        news.push_str(t!(
+                            "The pasted text was not kept, because it may hold an API key."
+                        ));
+                    }
+                    draft.waits_again(pasted);
+                }
+                self.library.draft = Some(draft);
+                self.page = Page::Library;
+                self.status = Some((news, false));
+            }
+        }
+        // Both are said only once.
+        self.status = match (told, self.status.take()) {
+            (Some((first, bad)), Some((second, worse))) => {
+                Some((format!("{first} {second}"), bad || worse))
+            }
+            (told, now) => now.or(told),
+        };
+        self.tell_of_drafts();
+    }
+
+    /// Say that a benchmark of an earlier window still waits.
+    pub(super) fn tell_of_drafts(&mut self) {
+        if self.home.first_left().is_none() {
+            return;
+        }
+        let more = t!(
+            "There is also an unsaved benchmark. It opens the next time you start Modelshot without a file."
+        );
+        self.status = Some(match self.status.take() {
+            Some((before, bad)) => (format!("{before} {more}"), bad),
+            None => (more.into(), false),
+        });
     }
 
     fn keep_pack(&mut self, pack: &Pack) -> Result<()> {

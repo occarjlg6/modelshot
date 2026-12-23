@@ -1062,7 +1062,7 @@ impl App {
                     if app.editor.provider.local() {
                         callout(
                             ui,
-                            Tone::Warn,
+                            Tone::Neutral,
                             &say(modelshot_engine::billing_note(app.editor.provider)),
                         );
                     }
@@ -1750,7 +1750,7 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
                 rows.push((
                     t!("Input"),
                     t!(
-                        "about {tokens} tokens at 4 bytes per token, before wrappers",
+                        "about {tokens} tokens, an estimate",
                         tokens = whole(e.estimated_input_tokens)
                     ),
                 ));

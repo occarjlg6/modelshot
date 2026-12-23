@@ -192,12 +192,70 @@ def check_unix(tmp, env, text, home):
     code, out = run("--uninstall")
     expect(code == 0 and not command.is_symlink() and not folder.exists(), "removes the program", out)
     expect((data / "mine.modelshot").read_text() == "keep" and str(data) in out, "keeps the data and says where it is", out)
-    expect(b"Modelshot" not in (profiles[0].read_bytes() if profiles[0].exists() else b""), "takes its line out of the profile")
+    expect(not profiles[0].exists(), "takes its line out, and the profile that it had made")
     if MAC:
         expect(not app.exists(), "removes the application")
     command.write_text("someone else's")
     code, out = run()
     expect(code != 0 and command.read_text() == "someone else's", "does not replace a command it does not own", out)
+    command.unlink()
+    if MAC and env["SHELL"].endswith("bash"):
+        # A new .bash_profile would hide this one from every terminal.
+        own = home / ".profile"
+        own.write_text("export MINE=kept\n")
+        code, out = run()
+        done = subprocess.run(["/bin/bash", "-lc", "modelshot --version && echo $MINE"], env={**env, "PATH": "/usr/bin:/bin"},
+                              cwd=tmp, capture_output=True, text=True)
+        expect(code == 0 and done.stdout.endswith("kept\n") and not (home / ".bash_profile").exists(),
+               "uses the login profile that is there", out + done.stdout + done.stderr)
+        run("--uninstall")
+        expect(own.read_text().strip() == "export MINE=kept", "leaves that profile as it was")
+    if env["SHELL"].endswith("fish"):
+        run()
+        env["SHELL"] = "/bin/sh"
+        run("--uninstall")
+        expect(not profiles[0].exists(), "takes the line of fish out from another shell too")
+    if not MAC and env["SHELL"].endswith("bash"):
+        # Read by a login shell instead of .bashrc. One name is not in UTF-8.
+        own = b"export NAME='A\xf1o'\nalias ll='ls -l'\n"
+        both = [home / ".bashrc", home / ".bash_profile"]
+        for file in both:
+            file.write_bytes(own)
+        run()
+        login = {**env, "PATH": "/usr/bin:/bin"}
+        done = subprocess.run(["bash", "-lc", "modelshot --version"], env=login, cwd=tmp, capture_output=True, text=True)
+        expect(done.returncode == 0, "is found in a login shell with a profile of its own", done.stdout + done.stderr)
+        run("--uninstall")
+        kept = [file.read_bytes().strip() for file in both]
+        expect(kept == [own.strip()] * 2, "leaves the other lines of the profiles as they were", str(kept))
+
+        found = lambda: subprocess.run(["bash", "-lc", "modelshot --version"], env=login, cwd=tmp,  # noqa: E731
+                                       capture_output=True).returncode == 0
+        both[1].unlink()
+        run()
+        both[1].write_bytes(own)
+        code, out = run()
+        expect(code == 0 and found() and str(both[1]) in out, "adds its line to a login profile that came later", out)
+        run("--uninstall")
+        both[1].rename(home / ".profile")
+        code, out = run()
+        expect(code == 0 and found(), "knows the third file of a login shell", out)
+        run("--uninstall")
+        expect((home / ".profile").read_bytes().strip() == own.strip(), "leaves that file as it was too")
+        (home / ".profile").chmod(0o444)
+        # The administrator can write it all the same.
+        if not os.access(home / ".profile", os.W_OK):
+            code, out = run()
+            expect(code == 0 and ".profile could not be changed" in out and "Open a new terminal" in out,
+                   "goes on when a profile cannot be written", out)
+            run("--uninstall")
+            (home / ".profile").chmod(0o644)
+            run()
+            (home / ".profile").chmod(0o444)
+            code, out = run("--uninstall")
+            # Its folder can be written, but a profile with other lines stays.
+            expect(code == 0 and ".profile could not be changed" in out and "Modelshot was removed" in out
+                   and b"Modelshot" not in both[0].read_bytes(), "removes the program when a profile cannot be written", out)
 
 
 def check_windows(tmp, env, text, shell):
@@ -249,12 +307,19 @@ def check_windows(tmp, env, text, shell):
     code, out = run("9.9.9")
     expect(code != 0 and version() == "1.11.0", "keeps the installed copy when a download fails", out)
     command = os.path.expandvars(user(uninstall, "UninstallString")[0])
-    done = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # The window that Settings opens waits for Enter, so that it can be read.
+    done = subprocess.run(command, env=env, input=b"\r\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     out = done.stdout.decode("utf-8", "replace")
     expect(done.returncode == 0 and not folder.exists() and not menu.exists(), "removes itself as Settings does it", out)
+    expect("Press Enter" in out and str(data) in out, "says where the data is before its window closes", out)
     expect(user("Environment", "Path")[0] == r"%USERPROFILE%\my tools", "takes its folder out of the PATH")
     expect(user(uninstall, "DisplayName")[0] is None, "disappears from Settings > Apps")
     expect((data / "mine.modelshot").read_text() == "keep", "keeps the data")
+    run()
+    done = subprocess.run(os.path.expandvars(user(uninstall, "QuietUninstallString")[0]), env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    expect(done.returncode == 0 and not folder.exists(), "removes itself without a question for other programs",
+           done.stdout.decode("utf-8", "replace"))
 
 
 if __name__ == "__main__":

@@ -164,6 +164,20 @@ fn steps(ctx: &egui::Context, wheel: &mut f32) -> i32 {
     })
 }
 
+/// What Command does with W and M in every window of a Mac. Elsewhere the
+/// window takes these keys, but the menu that comes with ours has neither.
+pub(super) fn mac_keys(ctx: &egui::Context) {
+    for (key, command) in [
+        (egui::Key::W, ViewportCommand::Close),
+        (egui::Key::M, ViewportCommand::Minimized(true)),
+    ] {
+        let shortcut = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, key);
+        if ctx.input_mut(|i| i.consume_shortcut(&shortcut)) {
+            ctx.send_viewport_cmd(command);
+        }
+    }
+}
+
 impl App {
     /// The size of text and controls in percent.
     pub(super) fn text_size(&self) -> u16 {
@@ -181,6 +195,9 @@ impl App {
             return;
         }
         self.resize_text(ctx);
+        if cfg!(target_os = "macos") {
+            mac_keys(ctx);
+        }
         // The system was asked about the display before a new zoom took hold.
         let scale = ctx.zoom_factor();
         let scale = self.window.scale.replace(scale).unwrap_or(scale);
@@ -318,6 +335,24 @@ impl App {
         }
         self.window.maximizing = left - 1;
         ctx.request_repaint();
+    }
+
+    /// Every choice goes back, also one that another window saved meanwhile.
+    pub(super) fn restore_interface(&mut self) {
+        let Interface {
+            window,
+            tour_taken,
+            benchmark_written,
+            ..
+        } = self.window.saved;
+        self.window.saved = Interface {
+            window,
+            tour_taken,
+            benchmark_written,
+            ..self.home.interface()
+        };
+        self.interface.reset();
+        self.window.changed = Some(Instant::now());
     }
 
     /// Notice how the window was left, and write what changed once it rests.

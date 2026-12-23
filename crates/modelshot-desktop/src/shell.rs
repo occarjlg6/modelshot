@@ -99,6 +99,8 @@ pub(super) struct Shell {
     pub closing: Option<Closing>,
     /// The page of a schedule offers its choice of snapshots again.
     pub choosing: bool,
+    /// The file that a message is about, and that message.
+    pub written: Option<(String, PathBuf)>,
     /// The last message above the page that is a caution, not a failure.
     pub caution: Option<&'static str>,
     /// When the run on screen started, for the elapsed time.
@@ -1466,7 +1468,9 @@ impl App {
         let Some((text, false)) = &self.status else {
             return;
         };
-        let mut close = false;
+        let (mut close, mut show) = (false, false);
+        let written = self.shell.written.as_ref();
+        let written = written.filter(|(said, _)| said == text).map(|(_, p)| p);
         let toast = Id::unique("toast");
         // A new message lies in front, also when the manual was opened later
         // than the message before it. The manual can say the same twice.
@@ -1512,6 +1516,12 @@ impl App {
                                 ui.set_width(galley.size().x.max(60.));
                                 ui.add_space(7.);
                                 selectable(ui, |ui| ui.label(galley));
+                                if written.is_some() {
+                                    ui.add_space(4.);
+                                    show = action(ui, t!("Show in folder"))
+                                        .about(ui, Topic::Window)
+                                        .clicked();
+                                }
                                 ui.add_space(7.);
                             });
                             close = icon_button(ui, Icon::Close, t!("Dismiss"))
@@ -1520,6 +1530,18 @@ impl App {
                         });
                     });
             });
+        if show && let Some(path) = written {
+            let path = path.clone();
+            if let Err(e) = folder::show(&path) {
+                let folder = path.parent().unwrap_or(&path);
+                let text = t!(
+                    "Could not open the folder {folder}. {reason}",
+                    folder = display::path(folder),
+                    reason = sentence(&say(&e.to_string()))
+                );
+                self.status = Some((text, true));
+            }
+        }
         if close {
             self.status = None;
         }

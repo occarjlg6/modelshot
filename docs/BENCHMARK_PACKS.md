@@ -17,7 +17,7 @@
 
 3. **More options** holds the version, the credits and license, and **Write several versions of each question**. With several versions, a snapshot repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a benchmark has Replay only. Each question has its own options for topic, skill, difficulty and grading.
 4. Saving writes an immutable copy to `benchmarks/`. **Edit** starts a new version and leaves the earlier one. Its checkboxes take only some of the questions. **Use in new snapshot** opens the form with the benchmark chosen, and **Your own** in that form lists all of them. Start with **Simulation** and **All correct** to check the workflow without spending money.
-5. **Share a copy → Export benchmark…** saves one file. Deliver it by a channel you choose. On another computer, **Import benchmark…** or dropping the file on the window checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another benchmark.
+5. **Share a copy → Export benchmark…** saves one file. Deliver it by a channel you choose. On another computer, **Import benchmark…** or dropping the file on the window (not in a Wayland session) checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another benchmark.
 
 ### Import from a spreadsheet
 

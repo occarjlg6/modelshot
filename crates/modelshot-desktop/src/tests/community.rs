@@ -1128,6 +1128,16 @@ fn an_ended_session_keeps_the_words_and_a_newer_one_goes_on() {
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("Question 3 has a wrong answer."), "{page}");
     assert!(page.contains("You can send it without an account."));
+
+    // Someone else signs in from the terminal. The words do not go out under
+    // that name, and they do not disappear in silence.
+    service.keep(&app.home, &session("grace")).unwrap();
+    app.market.desk.open(View::Account, &app.home);
+    assert_eq!(app.market.desk.session, Some(session("grace")));
+    assert!(app.market.desk.unsent().is_empty());
+    let told = "You are signed in as grace. What the other account had not sent yet was discarded.";
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.status, Some((told.into(), false)));
 }
 
 #[test]

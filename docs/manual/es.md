@@ -137,7 +137,7 @@ Para ampliar o reducir toda la interfaz, mantén pulsada la tecla Ctrl y pulsa `
 
 Los mensajes aparecen siempre en el mismo lugar:
 
-- Los problemas y los avisos aparecen encima de la página, y las confirmaciones en la esquina inferior derecha. Permanecen hasta que eliges la cruz, **Cerrar**, o haces otra cosa.
+- Los problemas y los avisos aparecen encima de la página, y las confirmaciones en la esquina inferior derecha. Permanecen hasta que eliges la cruz, **Cerrar**, o haces otra cosa. Después de guardar un archivo, **Mostrar en su carpeta**, en la confirmación, abre la carpeta que lo contiene.
 - Si no se pueden leer tus preferencias al iniciar la aplicación, un aviso ofrece **Conservar archivo antiguo y restablecer valores**. Consulta [Preferencias dañadas](#damaged-preferences).
 
 Una ejecución iniciada por ti ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funcionan **Manual** y el botón que la contrae, y la mayoría de los atajos tampoco están disponibles. Consulta [Progreso de la ejecución](#run-progress). Una ejecución programada se realiza en segundo plano y no cambia la página en la que estás.
@@ -241,6 +241,8 @@ El cuadro de diálogo **¿Cerrar Modelshot?** indica todo lo que terminaría o s
 
 - **Mantener abierto** vuelve a la página en la que estabas, sin cambios. Esc hace lo mismo.
 - **Cerrar** descarta lo que indica el cuadro de diálogo y cierra la ventana. Cerrar la ventana por segunda vez hace lo mismo, cuando la pregunta lleva ya dos segundos y medio en la pantalla. No valen como respuesta un doble clic en la cruz ni una tecla que se mantiene pulsada.
+
+En un Mac, **Salir** y Comando con Q cierran Modelshot sin esta pregunta, y también cerrar la sesión. Un benchmark sin guardar vuelve a abrirse la próxima vez que inicies Modelshot sin un archivo, y las respuestas que había recibido una ejecución se pueden [recuperar](#interrupted-damaged-and-duplicate-files). Lo demás se pierde.
 
 **Una programación activa.** Una programación solo funciona mientras Modelshot está abierto. El cuadro de diálogo indica cuánto queda, por ejemplo **Al cerrar termina la programación. Quedan 7 ejecuciones.** Las instantáneas que ya ha creado se conservan. Para continuar otro día, vuelve a definir la [programación](#schedule).
 
@@ -371,7 +373,7 @@ Puedes abrir un archivo de estas formas:
 
 - **Abrir instantánea…** en **Herramientas**, o Ctrl y O. En un Mac, pulsa Comando y O.
 - El icono de la carpeta en la [página de instantáneas](#snapshots-page), o **Abrir un archivo de instantánea…** en la página de bienvenida.
-- Soltar el archivo en la ventana. Si sueltas varios, solo se abre el primero.
+- Soltar el archivo en la ventana. Si sueltas varios, solo se abre el primero. En una sesión de Wayland, en Linux, la ventana no recibe los archivos que sueltas.
 - Iniciar la aplicación con la ruta del archivo, como en esta línea para una terminal.
 
 ```sh
@@ -590,7 +592,7 @@ Los proveedores del grupo **En la nube** son servicios en línea. El formulario 
 **En este ordenador** contiene cuatro opciones que no necesitan clave de API:
 
 - **Simulación** genera respuestas predefinidas. No se consulta ningún modelo. Consulta [Respuestas simuladas](#simulated-responses).
-- **Ollama** es un programa independiente que ejecuta modelos en tu ordenador. Instálalo, descarga un modelo e inícialo antes de usarlo. La instantánea guarda la suma de verificación del archivo del modelo y su cuantización, si Ollama indica el mismo archivo antes y después de una respuesta.
+- **Ollama** es un programa independiente que ejecuta modelos en tu ordenador. Instálalo, descarga un modelo e inícialo antes de usarlo. La instantánea guarda la suma de verificación del archivo del modelo y su cuantización, si Ollama indica el mismo archivo antes y después de una respuesta. Una pregunta larga y su respuesta necesitan más contexto del que Ollama suele dar a un modelo. Modelshot le pide entonces uno más largo, y el modelo ocupa más memoria mientras está cargado.
 - **Servidor local** es cualquier otro programa de este ordenador que ofrezca un endpoint compatible con OpenAI. Modelshot nunca le envía una clave, así que no se puede usar un servidor que la exija.
 - **Importación de respuestas** sirve para respuestas que recoges tú, por ejemplo de la ventana de un chat. Consulta [Importación de respuestas](#manual-import).
 
@@ -705,6 +707,7 @@ Mensajes que pueden aparecer debajo de la casilla:
 - **Nada indica que tu almacén de contraseñas vaya a cifrar la clave, así que no se ha guardado. Modelshot solo puede verificar GNOME Keyring.** Probablemente usas otro almacén.
 - **Tu almacén de contraseñas ya no tiene contraseña, así que esta clave se puede leer en su archivo. Desmarca la casilla para eliminarla.** La contraseña se quitó más tarde. Valora también sustituir la clave en tu proveedor.
 - **No se ha podido eliminar la copia guardada.** El resto del texto indica dónde eliminarla a mano.
+- **Otro programa ha guardado una clave más reciente, así que no se ha eliminado nada.** Una terminal u otra ventana de Modelshot ha sustituido la clave. Para eliminar la más reciente, elige **Eliminarla**.
 
 El archivo `kept-keys.json` de tu [carpeta de datos](#data-folder) enumera los proveedores para los que has marcado la casilla. No contiene ninguna clave.
 
@@ -831,11 +834,11 @@ Define el número de preguntas de la ejecución. Los benchmarks más grandes tar
 
 | Opción | Preguntas | Entrada aproximada |
 | --- | --- | --- |
-| **Rápido** | 6 repetidas y 6 nuevas | 6000 tokens |
-| **Estándar** | 25 repetidas y 25 nuevas | 39.000 tokens |
-| **Exhaustivo** | 50 repetidas y 50 nuevas | 98.000 tokens |
+| **Rápido** | 6 repetidas y 6 nuevas | 14.000 tokens |
+| **Estándar** | 25 repetidas y 25 nuevas | 95.000 tokens |
+| **Exhaustivo** | 50 repetidas y 50 nuevas | 240.000 tokens |
 
-Las preguntas repetidas se mantienen en todas las comprobaciones, y las nuevas son distintas cada vez. La estimación supone cuatro caracteres por token, dificultad mixta y un intento, sin contar las respuestas. Las [tareas adicionales](#extra-tasks) se suman al número de la opción.
+Las preguntas repetidas se mantienen en todas las comprobaciones, y las nuevas son distintas cada vez. La estimación supone dificultad mixta y un intento, sin contar las respuestas. Las [tareas adicionales](#extra-tasks) se suman al número de la opción.
 
 Usa **Rápido** para verificar que una conexión funciona, y un tamaño mayor para seguir un modelo a lo largo del tiempo. Con suficientes preguntas, una comparación muestra también un intervalo de incertidumbre. Con dificultad **Mixta**, **Estándar** puede darlo para las preguntas repetidas y **Exhaustivo** también para las nuevas. **Rápido** no da ninguno. Consulta [Cómo interpretar los cambios de puntuación](#interpreting-score-changes).
 
@@ -908,9 +911,9 @@ En la terminal, añade `--code`, `--writing` o `--repository` a `modelshot snaps
 Define la dificultad de las preguntas de un benchmark integrado, de 1 a 3. Los niveles más altos usan listas más largas, más reglas y documentos más largos.
 
 - **Mixta** alterna los tres niveles. **Rápido** tiene entonces dos preguntas de cada nivel entre las repetidas y dos entre las nuevas. Mantenla si no tienes un motivo para cambiarla.
-- **1** usa textos cortos. Todas las preguntas de **Rápido** juntas ocupan unos 1400 tokens.
-- **2** es intermedio, con unos 5900 tokens.
-- **3** contiene textos largos en los que hay que buscar. Todas las preguntas de **Rápido** juntas ocupan unos 26.000 tokens, y una sola puede tener 12.000. Tarda más, cuesta más con un proveedor de pago y tiene que caber en la ventana de contexto del modelo.
+- **1** usa textos cortos. Todas las preguntas de **Rápido** juntas ocupan unos 2500 tokens.
+- **2** es intermedio, con unos 14.000 tokens.
+- **3** contiene textos largos en los que hay que buscar. Todas las preguntas de **Rápido** juntas ocupan unos 64.000 tokens, y una sola puede tener 32.000. Tarda más, cuesta más con un proveedor de pago y tiene que caber en la ventana de contexto del modelo.
 
 Elige un nivel fijo si un modelo resuelve todo con **Mixta**, o casi nada. Una puntuación que siempre es del 100 % o del 0 % no puede mostrar un cambio.
 
@@ -1003,7 +1006,7 @@ El campo **Dirección del servidor en este ordenador** aparece con **Ollama** y 
 - `http://127.0.0.1:11434` para Ollama
 - `http://127.0.0.1:8080` para Servidor local
 
-El número del final es el puerto. El servidor suele mostrarlo al iniciarse. Si el tuyo indica 1234, escribe `http://127.0.0.1:1234`.
+El número del final es el puerto. El servidor suele mostrarlo al iniciarse. Si el tuyo indica 1234, escribe `http://127.0.0.1:1234`. El servidor de llama.cpp usa el 9931 desde su versión 0.7.0, LM Studio usa el 1234 y vLLM el 8000.
 
 Se admiten tres formatos. Sustituye `PORT` por un número de 1 a 65535:
 
@@ -1055,7 +1058,7 @@ Usa 1 o 2 con una conexión o un proveedor que falla de vez en cuando. Deja 0 si
 
 Los reintentos también cuentan para el [Máximo de solicitudes](#max-requests).
 
-Después de tres fallos idénticos seguidos, contando todas las preguntas, la ejecución se detiene y las restantes figuran como **No enviada**. Los reintentos también cuentan. No cuentan las respuestas no válidas o cortadas ni las negativas. Con 2 o 3 reintentos, una sola pregunta que falla siempre de la misma manera termina la ejecución.
+Después de tres fallos idénticos seguidos, contando todas las preguntas, la ejecución se detiene y las restantes figuran como **No enviada**. Los reintentos también cuentan. No cuentan las respuestas no válidas o cortadas ni las negativas. Cuando ya ha llegado alguna respuesta, tampoco cuenta una pregunta demasiado larga para el modelo o para la memoria de tu ordenador. Con 2 o 3 reintentos, una sola pregunta que falla siempre de la misma manera termina la ejecución.
 
 Un valor en [Detener al llegar a este coste comunicado (USD)](#stop-after-reported-usd) desactiva los reintentos.
 
@@ -1255,7 +1258,7 @@ Otras solicitudes no contienen ninguna pregunta:
 
 - **Cargar modelos** pide a un proveedor o a un servidor local su lista de modelos. A un proveedor en la nube le envía tu clave. Consulta [Lista de modelos](#model-list).
 - Con **OpenRouter**, Modelshot puede hacer una segunda consulta para obtener el coste de una solicitud.
-- Con **Ollama**, pide la lista de modelos instalados antes y después de una pregunta.
+- Con **Ollama**, pide la lista de modelos instalados antes y después de una pregunta. Al empezar una ejecución, y después de una pregunta o una respuesta que no ha cabido, pide también el contexto que tiene el modelo cargado.
 - El [Marketplace](#marketplace-page) carga su lista pública, y un benchmark cuando lo lees o lo descargas allí. No se envía ninguna clave.
 - Con una [cuenta del marketplace](#marketplace-account), lo que publicas, valoras o escribes, y los avisos de problemas, se envían allí cuando pulsas el botón correspondiente. Un benchmark publicado es público, con todas sus preguntas y respuestas.
 
@@ -1353,7 +1356,7 @@ Debajo del modelo y su proveedor aparecen tres cantidades. Con **Rápido** son:
 
 - **12 solicitudes como máximo** es el número de preguntas multiplicado por los intentos. Cada reintento que permitas suma otra vez el mismo número, así que con 1 reintento son 24. El [Máximo de solicitudes](#max-requests) puede reducirlo.
 - **6144 tokens de salida como máximo** es ese número multiplicado por el [límite de tokens de salida](#output-token-cap). La mayoría de las respuestas son mucho más cortas.
-- **tokens de entrada** es una estimación de lo que se envía, con el prompt del sistema y todos los reintentos posibles. Cuenta cuatro bytes de texto, unas cuatro letras en inglés, como un token. El número real puede ser distinto, sobre todo con código y con otros idiomas. Un límite de solicitudes no reduce este número.
+- **tokens de entrada** es una estimación de lo que se envía, con el prompt del sistema y todos los reintentos posibles. Cuenta un token por cada cifra o signo, uno por cada seis letras de una palabra y uno por cada dos letras de un código. El número real suele ser algo menor. La diferencia es mayor con código y con idiomas distintos del inglés. Un límite de solicitudes no reduce este número.
 
 Una programación muestra el número de ejecuciones, las solicitudes de todas ellas y los tokens de salida de una. La entrada estimada de una ejecución está en **Detalles de la solicitud y preguntas**. Una programación simulada muestra **0 solicitudes**, porque no se envía nada.
 
@@ -1369,7 +1372,7 @@ El resto de la página:
 El panel lateral depende del proveedor:
 
 - **Autorizar** aparece con los proveedores en la nube. Pide la clave y tu consentimiento. Consulta [Autorizar una ejecución](#authorize-a-run).
-- **Preparada** aparece con los servidores locales y las simulaciones. Indica adónde van las preguntas. Con un servidor local indica también **Gasto exacto no disponible.** Modelshot no puede detectar si ese servidor reenvía las preguntas a un servicio de pago.
+- **Preparada** aparece con los servidores locales y las simulaciones. Indica adónde van las preguntas. Con un servidor local indica también **El servidor local no indica ningún cargo.** Modelshot no puede detectar si ese servidor reenvía las preguntas a un servicio de pago.
 - **Ejecución de código** aparece si el benchmark contiene programas. Consulta [Ejecución de código](#code-execution).
 
 **Crear instantánea** inicia la ejecución, e **Iniciar programación** inicia una programación. Si un recuadro rojo explica un problema, el panel dice **Corrige el problema que se indica junto a este panel para continuar.** Corrige el límite en esta página, o elige **Atrás** y corrige el formulario.
@@ -1484,7 +1487,7 @@ Si cierras la ventana, Modelshot pide confirmación. **Cerrar** detiene la ejecu
 
 Una ejecución también termina antes de tiempo automáticamente:
 
-- después de tres fallos iguales seguidos, si son **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** o **Error del proveedor**. Cada reintento también cuenta.
+- después de tres fallos iguales seguidos, si son **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** o **Error del proveedor**. Cada reintento también cuenta. Cuando ya ha llegado alguna respuesta, no cuenta una pregunta demasiado larga.
 - cuando el proveedor rechaza la clave, o una respuesta la contiene
 - cuando el proveedor pide una pausa de más de 30 segundos, o más larga que tu tiempo de espera
 - al llegar al límite de [Máximo de solicitudes](#max-requests) o de [Detener al llegar a este coste comunicado (USD)](#stop-after-reported-usd)
@@ -1701,7 +1704,7 @@ La primera línea de **Resumen** es la conclusión, por ejemplo **3 de 12 respue
 
 Debajo están las dos puntuaciones, la de las [repetidas](#replay-score) y la de las [nuevas](#fresh-score), y después **Esta ejecución** y el [mapa de respuestas](#answer-map).
 
-**Esta ejecución** indica el **Benchmark**, el número de **Preguntas** y el **Gasto**. En las ejecuciones simuladas, el gasto es **Ninguno, simulación**. Solo OpenRouter comunica lo que ha costado una solicitud. Con cualquier otro proveedor aparece **Gasto exacto no disponible**. Si es un proveedor en la nube, eso no significa que la ejecución haya sido gratuita. Consulta allí tu cuenta.
+**Esta ejecución** indica el **Benchmark**, el número de **Preguntas** y el **Gasto**. En las ejecuciones simuladas, el gasto es **Ninguno, simulación**. Solo OpenRouter comunica lo que ha costado una solicitud. Con cualquier otro proveedor en la nube aparece **Gasto exacto no disponible**. Eso no significa que la ejecución haya sido gratuita, así que consulta allí tu cuenta. Con un servidor de este ordenador aparece **El servidor local no indica ningún cargo**.
 
 En una comparación, [Prueba exacta](#interpreting-score-changes) ocupa el lugar de **Esta ejecución**, y la página añade [Advertencias](#caveats). **Volver a comprobar** y el marcador usan entonces la última instantánea.
 
@@ -2011,7 +2014,7 @@ El resultado de cada solicitud y el motivo por el que una respuesta puede no ten
 | **Error de conexión** | La solicitud ha fallado por el camino. | Comprueba la red o tu servidor local. |
 | **Error del proveedor** | El proveedor ha devuelto un error. | Lee su código, como `HTTP 500`, en **Metadatos de la respuesta**. |
 | **Negativa a responder** | El proveedor ha comunicado una negativa o un filtro. | Lee el texto, si lo hay. |
-| **Cortada** | Se ha cortado en el límite de salida, o en el tamaño que admite el modelo. | Aumenta el [Límite de tokens de salida](#output-token-cap). |
+| **Cortada** | Se ha cortado en el límite de salida, o en el tamaño que admite el modelo. | Aumenta el [Límite de tokens de salida](#output-token-cap). Si han llegado menos tokens que ese límite, el modelo necesita un contexto más largo. |
 | **Límite de la ejecución** | No se ha enviado. La ejecución ha llegado a un límite establecido por ti. | Aumenta el [Máximo de solicitudes](#max-requests) o el [límite en USD](#stop-after-reported-usd). |
 | **Cancelada** | La ejecución se ha detenido antes de esta pregunta. | Deja que termine la próxima ejecución. |
 | **Interrumpida** | La ejecución ha terminado antes de que se guardara la respuesta. | Repite la ejecución. |
@@ -2024,7 +2027,7 @@ Un límite en USD también detiene la ejecución después de una solicitud cuyo 
 
 El detalle de una respuesta, **Metadatos de la respuesta** y el [Datos del archivo](#record) usan un nombre más largo para cuatro de ellos: **Omitida por el límite de solicitudes o la parada por gasto**, **No enviada tras fallos anteriores**, **Repetía una credencial (respuesta descartada)** y **Motivo de finalización desconocido (sin confirmar que esté completa)**.
 
-La ejecución se detiene después de una clave rechazada, una respuesta descartada o tres fallos iguales seguidos. Solo cuentan como fallos de este tipo **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** y **Error del proveedor**. Después de **Respuesta no válida**, **Cortada** o **Negativa a responder** continúa con la pregunta siguiente. También se detiene cuando el proveedor pide una espera de más de 30 segundos, o mayor que tu tiempo de espera. Las preguntas restantes pasan a **No enviada**, también cuando la causa ha sido un límite de solicitudes.
+La ejecución se detiene después de una clave rechazada, una respuesta descartada o tres fallos iguales seguidos. Solo cuentan como fallos de este tipo **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** y **Error del proveedor**. Después de **Respuesta no válida**, **Cortada** o **Negativa a responder** continúa con la pregunta siguiente. Cuando ya ha llegado alguna respuesta, continúa también después de una pregunta que no cabe en el contexto del modelo, o para la que al ordenador le falta memoria. También se detiene cuando el proveedor pide una espera de más de 30 segundos, o mayor que tu tiempo de espera. Las preguntas restantes pasan a **No enviada**, también cuando la causa ha sido un límite de solicitudes.
 
 > Una solicitud que ha fallado puede haberse cobrado de todos modos. Esto se aplica sobre todo a **Tiempo agotado** e **Interrumpida**.
 
@@ -2110,7 +2113,7 @@ Metadatos de la instantánea: modelo, fecha, número de solicitudes y coste cono
 
 **Plan** muestra el número de preguntas. En **6 repetidas (2/2/2)**, los tres números son las preguntas de nivel 1, 2 y 3. **sin nuevas · benchmark fijo** significa que el benchmark no tiene preguntas nuevas.
 
-**Gasto** muestra **Gasto exacto no disponible** si no se ha comunicado nada. Solo OpenRouter comunica lo que ha costado una solicitud, por ejemplo **Coste comunicado por OpenRouter para 2 respuestas: 0,0024 USD**. El importe puede ser una suma parcial. **total no disponible** significa que algunos intentos no tenían un cargo comunicado, o que una cuenta vinculada puede cobrar aparte. En una ejecución simulada muestra **Ninguno. Las respuestas simuladas no se cobran nunca.**
+**Gasto** muestra **Gasto exacto no disponible** si un proveedor en la nube no ha comunicado nada, y **El servidor local no indica ningún cargo** con un servidor de este ordenador. Solo OpenRouter comunica lo que ha costado una solicitud, por ejemplo **Coste comunicado por OpenRouter para 2 respuestas: 0,0024 USD**. El importe puede ser una suma parcial. **total no disponible** significa que algunos intentos no tenían un cargo comunicado, o que una cuenta vinculada puede cobrar aparte. En una ejecución simulada muestra **Ninguno. Las respuestas simuladas no se cobran nunca.**
 
 **Tipo** es uno de estos:
 
@@ -2490,7 +2493,7 @@ En la terminal, `modelshot benchmark list` muestra la biblioteca y `modelshot be
 
 Abre un archivo de benchmark o un archivo CSV con preguntas. Se muestra el contenido antes de guardar nada, y no se ejecuta ningún código.
 
-1. En la página **Benchmarks**, elige **Importar benchmark…**. También puedes escribir `import` en la [Búsqueda](#search) y pulsar Intro. O suelta el archivo sobre la ventana y sigue en el paso 3.
+1. En la página **Benchmarks**, elige **Importar benchmark…**. También puedes escribir `import` en la [Búsqueda](#search) y pulsar Intro. O suelta el archivo sobre la ventana y sigue en el paso 3, salvo en una sesión de Wayland en Linux.
 2. La ventana **Importar benchmark** se abre en tu carpeta de descargas o, si no existe, en tu carpeta personal. Después de la primera vez, se abre en la última carpeta que has usado, hasta que cierras Modelshot. Selecciona el archivo y elige **Abrir**.
 3. Revisa lo que se abre y decide ahí si quieres conservarlo.
 
@@ -2520,7 +2523,7 @@ BIG-Bench Extra Hard, o BBEH, es una colección pública de preguntas difíciles
 
 Antes de ejecutarlo con un modelo real, ten en cuenta:
 
-- Las preguntas son largas. Una ejecución envía unos 27.000 [tokens](#glossary) de texto, sin contar las respuestas. Es una estimación de cuatro letras por token. Un proveedor de pago los cobra.
+- Las preguntas son largas. Una ejecución envía entre 32.000 y 36.000 [tokens](#glossary) de texto, sin contar las respuestas. El número depende del modelo. Un proveedor de pago los cobra.
 - Un modelo puede necesitar una respuesta larga para resolver una pregunta. Una respuesta cortada no recibe calificación. Si ocurre, aumenta el [límite de tokens de salida](#output-token-cap).
 - Las preguntas no piden una línea que diga `The answer is:`, pero la calificación busca exactamente esas palabras, sin negrita. Sin ellas, solo puede ser correcta una respuesta cuya primera línea sea el resultado y nada más. Escribe `End your reply with one line in this form: The answer is: X` en el [prompt del sistema](#system-prompt) y mantenlo igual en todas las ejecuciones.
 - Las preguntas son públicas. Un modelo puede haberlas visto durante su entrenamiento, así que una puntuación alta puede deberse a la memoria.
@@ -3000,7 +3003,7 @@ Un benchmark admite hasta 50 preguntas. Al llegar a 50, desaparecen los botones 
 
 ¿Cuántas necesitas? Todas las preguntas tienen el mismo peso, así que con 2 preguntas un fallo cuesta la mitad de la puntuación, y con 20 cuesta 5 puntos de 100. Cuando [comparas dos instantáneas](#interpreting-score-changes), menos de 6 preguntas nunca pueden mostrar que un cambio es poco probable por azar. Un intervalo para el cambio requiere al menos 12. Prevé, por tanto, 12 o más.
 
-> Un borrador no se guarda hasta que guardas el benchmark. Se mantiene si visitas otras páginas, pero se pierde al cerrar Modelshot. Si eliges **Atrás** con cambios sin guardar, aparece **¿Descartar los cambios sin guardar?** Elige **Seguir editando** para continuar, o **Descartar borrador** para abandonarlo. Al cerrar la ventana también se pide confirmación. Consulta [Cerrar Modelshot](#closing-modelshot).
+> Un borrador no se guarda hasta que guardas el benchmark. Se mantiene si visitas otras páginas. Si eliges **Atrás** con cambios sin guardar, aparece **¿Descartar los cambios sin guardar?** Elige **Seguir editando** para continuar, o **Descartar borrador** para abandonarlo. Al cerrar la ventana también se pide confirmación. Consulta [Cerrar Modelshot](#closing-modelshot).
 
 En la terminal, `modelshot benchmark edit NAME --out quiz.json` escribe las preguntas en una hoja para modificarlas en tu propio editor, y `modelshot benchmark save quiz.json` lo guarda.
 
@@ -3572,6 +3575,7 @@ Ten en cuenta también:
 - Las teclas 1, 2, 3, J y K no hacen nada mientras escribes en un campo. Las flechas hacia arriba y hacia abajo siguen moviendo la lista de respuestas mientras buscas en ella.
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic recupera su ancho inicial.
 - Para ir [atrás y adelante](#back-and-forward) en un Mac, pulsa Comando y una flecha. En un campo, estas teclas mueven el cursor.
+- En un Mac, Comando y W cierran la ventana, y Comando y M la minimizan.
 - Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
 - Un atajo depende del carácter que escribe la tecla, sea cual sea la distribución del teclado. En un teclado español, Ctrl y `/` son Ctrl, Mayús y 7. Con otro alfabeto, como el griego o el ruso, cuenta la tecla que ocupa el mismo lugar que en un teclado estadounidense.
 - Las teclas 1 a 4 y 0 cuentan como números aunque necesiten Mayús para escribirlos, como en Francia. Si una de ellas escribe `+`, `-` o `/`, como en Chequia, usa el teclado numérico para ese signo.
@@ -3632,12 +3636,13 @@ En Linux, la variable `XDG_DATA_HOME` puede cambiar su ubicación. En Windows y 
 | `interface.json` | Las opciones de la [página de ajustes](#settings-page) y el tamaño de la ventana. |
 | `kept-keys.json` | Los nombres de los proveedores cuya clave guarda tu sistema. Nunca contiene una clave. |
 | `baseline.id` | Qué instantánea es la [referencia](#baseline) fijada. |
+| `unsaved-benchmark.json` | El benchmark que estabas escribiendo cuando Modelshot se cerró sin preguntar. Se abre la próxima vez que inicies Modelshot sin otro archivo, y entonces este desaparece. |
 | `history.sqlite3` | El [índice](#rebuild-index), una lista que se puede volver a crear. |
 | `.lock` | Un archivo vacío. Sirve para que la aplicación y la terminal se turnen cuando las dos cambian algo. |
 
 Las carpetas y los archivos se crean cuando hacen falta por primera vez, así que puede que en la tuya haya menos.
 
-Los nombres que empiezan por `preferences-before-reset`, `saved-before-reset`, `interface-damaged` o `history-damaged` son archivos antiguos que no se han podido leer. Modelshot los conserva en lugar de eliminarlos. Lo mismo ocurre con un archivo de `benchmarks` que termina en `.damaged`. Puedes eliminarlos cuando no necesites su contenido.
+Los nombres que empiezan por `preferences-before-reset`, `saved-before-reset`, `interface-damaged`, `history-damaged` o `unreadable-benchmark` son archivos antiguos que no se han podido leer. Modelshot los conserva en lugar de eliminarlos. Lo mismo ocurre con un archivo de `benchmarks` que termina en `.damaged`. Puedes eliminarlos cuando no necesites su contenido.
 
 En Linux y macOS, Modelshot crea sus carpetas y archivos de forma que solo tu cuenta de usuario pueda leerlos. En Windows se aplican los permisos de la carpeta que la contiene.
 
@@ -3862,6 +3867,8 @@ Ctrl y C termina una ejecución después de la solicitud en curso y guarda las r
 - **The snapshot is saved in** y un archivo. La ejecución ya había terminado, y la instantánea está guardada en él.
 
 Si pasas la salida a otro programa, como `head`, y ese programa se cierra, la ejecución termina como después del primer Ctrl y C. En Windows, una ejecución solo lo detecta antes de su primera solicitud.
+
+En Windows, cerrar la ventana de la terminal termina la ejecución en el acto. Después, `modelshot recover` guarda las respuestas que habían llegado.
 
 Para que un `watch` largo continúe después de cerrar la terminal, inícialo con `nohup` en Linux y macOS. En Linux, el comando `kill` con el número del proceso lo detiene y guarda las respuestas. En macOS, el proceso termina inmediatamente, y `modelshot recover` guarda las respuestas.
 
@@ -4553,7 +4560,7 @@ Inicia la aplicación desde una terminal y lee la última línea. Indica qué fa
 modelshot-desktop
 ```
 
-Si tienes la aplicación como paquete, abre la terminal en su carpeta. En Linux escribe `./modelshot-desktop`, y en un Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. La línea empieza por `Modelshot desktop`. En Windows la aplicación no muestra nada en la terminal, así que ejecuta `.\modelshot.exe init` en PowerShell. Ese comando muestra los mensajes sobre la carpeta de datos.
+Si tienes la aplicación como paquete, abre la terminal en su carpeta. En Linux escribe `./modelshot-desktop`, y en un Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. La línea empieza por `Modelshot desktop`. En Windows, escribe `.\modelshot-desktop.exe 2>&1 | ForEach-Object { "$_" }` en PowerShell. Sin la última parte, la aplicación no muestra nada ahí.
 
 | La línea contiene | Qué hacer |
 | --- | --- |
@@ -4583,6 +4590,7 @@ Si la ventana se abre con un mensaje, la aplicación funciona:
 
 - **La instantánea fijada falta o ha cambiado, así que ahora no hay ninguna fijada. Elige una referencia en «Instantáneas».** El archivo se ha movido, eliminado o modificado. Fija otra [referencia](#baseline).
 - **No se ha podido leer preferences.json. Modelshot se ha iniciado con los valores predeterminados sin conexión.** Consulta [Preferencias dañadas](#damaged-preferences).
+- **Modelshot se cerró antes de que guardaras este benchmark. Aquí lo tienes de nuevo.** El borrador está abierto en **Benchmarks**. Guárdalo o descártalo. También vuelve el texto que habías pegado desde una hoja de cálculo sin añadirlo todavía. Si puede contener una clave API, Modelshot lo deja fuera y lo indica.
 - **No se ha podido abrir**, seguido del nombre de un archivo que has abierto junto con la aplicación. Consulta [El archivo no se abre](#a-file-does-not-open).
 
 ### La ejecución no empieza
@@ -4624,7 +4632,7 @@ Si no aparece la lista de modelos, puedes iniciar la ejecución de todos modos. 
 | Mensaje | Qué hacer |
 | --- | --- |
 | **Ningún servidor ha respondido en http://127.0.0.1:8080. Inicia el servidor o cambia la dirección en «Ajustes avanzados».** | El [servidor](#server-address) de este ordenador no está en marcha, o usa otro puerto. |
-| **No se ha podido conectar con OpenAI. Comprueba la conexión a internet y vuelve a intentarlo.** | Comprueba tu conexión, y el cortafuegos o el proxy si los tienes. |
+| **No se ha podido conectar con OpenAI. Comprueba la conexión a internet y vuelve a intentarlo.** | Comprueba tu conexión, y el cortafuegos o el proxy si los tienes. Modelshot usa el proxy indicado en `HTTPS_PROXY` o, si no lo hay, el que se ha escrito a mano en Windows o macOS. No lee un script de configuración. Si tu red usa uno, define tú la variable, por ejemplo con `http://proxy.example:8080`. |
 | **OpenAI está limitando las solicitudes. Espera un momento y vuelve a intentarlo.** | Espera, o escribe el nombre. |
 | **OpenAI no permite consultar la lista de modelos con esta clave. Aun así, puedes escribir el ID exacto.** | La clave tiene permisos limitados. Puede que aun así funcione para una ejecución. |
 | **Tu servidor local pide una clave, y Modelshot no envía ninguna a los servidores locales.** | Desactiva la clave en los ajustes de ese servidor. |
@@ -4677,10 +4685,12 @@ Si no ha llegado completa ninguna respuesta, el mensaje empieza por **No se ha p
 | **El proveedor ha rechazado la solicitud por su límite de frecuencia.** | Es el código HTTP 429. Has enviado demasiadas solicitudes en poco tiempo, o se ha agotado la cuota o el saldo de tu cuenta. Espera, o comprueba tu cuenta. |
 | **No se ha encontrado el modelo o la dirección (HTTP 404).** | Comprueba letra por letra el [identificador del modelo](#model-identifier). |
 | **El proveedor ha devuelto un error (HTTP 500).** | Los números a partir de 500 indican un problema del proveedor. Vuelve a intentarlo más tarde. Si es un servidor de este ordenador, comprueba qué indica el propio servidor. El número 400 significa que el modelo no existe con este nombre, o que no admite una opción, como la [temperatura](#temperature) o el [esfuerzo de razonamiento](#reasoning-effort). Corrige el [identificador](#model-identifier), o deja vacía la opción. |
+| **La pregunta y su respuesta no caben en el contexto del modelo.** | El contexto es lo que un modelo puede abarcar de una vez. Elige un modelo con uno más largo. Modelshot pide a Ollama el contexto necesario. Si usas otro servidor en este ordenador, inícialo con un contexto más largo. Con dificultad **Mixta**, una pregunta y su respuesta necesitan hasta 8000 tokens en **Rápido** y 35.000 en **Estándar** y **Exhaustivo**. En el nivel 3, todos los tamaños necesitan 35.000. Un límite de tokens de salida superior a 512 se suma a esas cifras. |
 | **No se ha podido conectar con el proveedor.** | Comprueba tu conexión a internet. |
 | **El servidor local no ha respondido.** | Inicia el servidor en este ordenador y compara su puerto con la [dirección del servidor](#server-address). |
 | **El modelo no ha respondido a tiempo.** | Aumenta el [Tiempo de espera](#timeout), o comprueba que el servidor no esté sobrecargado. |
 | **Las respuestas se han cortado al llegar al límite de tokens de salida.** | Aumenta el [límite de tokens de salida](#output-token-cap). Un modelo que razona antes de responder necesita más espacio. |
+| **Las respuestas se han cortado porque el contexto del modelo estaba lleno.** | La pregunta ha dejado muy poco espacio para la respuesta. Elige un modelo con un contexto más largo o inicia el servidor local con uno. Aumentar el límite de tokens de salida no sirve de nada. |
 | **El proveedor ha comunicado una negativa en lugar de una respuesta.** | El modelo o un filtro se ha negado a responder. Puede que otro modelo responda. |
 | **Lo recibido no se ha podido leer como una respuesta, o supera los 32 KiB.** | Comprueba que has elegido el proveedor adecuado para este servidor. Si la respuesta era demasiado larga, baja el [límite de tokens de salida](#output-token-cap). |
 | **El proveedor no ha confirmado que su respuesta estuviera completa.** | Lee las respuestas en **Respuestas**. El servidor las termina de una forma poco habitual. |
@@ -4694,7 +4704,7 @@ La ejecución se detiene antes de tiempo cuando enviar más solicitudes solo aum
 
 - después de HTTP 401, 403 o 400 API_KEY_INVALID
 - después de una respuesta que repite tu clave
-- después del mismo fallo tres veces seguidas, si es **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** o **Error del proveedor**
+- después del mismo fallo tres veces seguidas, si es **Tiempo agotado**, **Límite del proveedor**, **Error de conexión** o **Error del proveedor** (una pregunta demasiado larga no cuenta cuando otra ya tiene respuesta)
 - si el proveedor pide una espera de más de 30 segundos o superior a tu tiempo de espera
 
 Las respuestas que han llegado antes del fallo se conservan en la instantánea. Resuelve el problema y crea una nueva instantánea, o [vuelve a comprobar](#recheck) la misma referencia. Con [Reintentos](#retries), una solicitud se repite automáticamente después de un fallo breve, pero cada intento puede cobrarse.
@@ -4764,7 +4774,7 @@ Otro tipo de archivo es la hoja de respuestas, el archivo que rellenas para una 
 
 Si no puedes corregir la hoja, prepara otra. La misma [semilla](#seed) y los mismos ajustes dan las mismas preguntas, así que puedes copiar en ella tus respuestas.
 
-Cuando guardas un archivo, **ya existe. Elige otro nombre de archivo para conservar el original** o **El informe ya existe. Elige otro nombre de archivo.** significa que el nombre está ocupado. Modelshot nunca sustituye un archivo existente por un resultado. **No se ha podido guardar el informe** va seguido del motivo.
+Cuando guardas un archivo, **ya existe. Elige otro nombre de archivo para conservar el original** o **El informe ya existe. Elige otro nombre de archivo.** significa que el nombre está ocupado. Modelshot nunca sustituye un archivo existente por un resultado. **No se ha podido guardar el informe** va seguido del motivo. En Windows, **Windows no puede dar a un archivo el nombre** significa que el nombre contiene un carácter como `:` o `?`, o que es uno reservado, como `CON`. Elige otro.
 
 ### Las instantáneas no se pueden comparar
 

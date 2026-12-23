@@ -168,6 +168,8 @@ pub enum Notice {
         "The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it."
     )]
     NotDeleted,
+    #[error("Another program saved a newer key, so nothing was deleted.")]
+    Replaced,
 }
 
 /// Why a key was not kept.
@@ -245,6 +247,12 @@ pub fn find(
         let _ = home.note_key(provider, false);
     }
     Ok(found)
+}
+
+/// Tells whether two keys are the same without keeping a copy of either.
+pub fn mark(key: &str) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(key.trim()).into()
 }
 
 /// Delete a kept key.

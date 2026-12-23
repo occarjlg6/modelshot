@@ -73,6 +73,9 @@ pub enum Error {
     /// No file can be made in this folder.
     #[error("cannot save a file in the folder {path}. {1}. Check its permissions and the free space, or choose another folder", path = display::path(.0))]
     Folder(PathBuf, std::io::Error),
+    /// Only Windows refuses names that others take.
+    #[error("Windows cannot give a file the name {name}. Choose another one, for example with only letters and digits", name = display::path(.0))]
+    Name(PathBuf),
     /// A run or a judge that ended before its first request.
     #[error("{0}. Nothing was sent")]
     Unsent(Box<Self>),
@@ -265,12 +268,15 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     })
 }
 
+/// What to do with a file in the letters of one country.
+pub const NOT_TEXT: &str = "It is not UTF-8 text. Save it as UTF-8 in your editor";
+
 /// Errors may include field names, but never arbitrary JSON values or raw text.
 fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
     let bytes = read_file(path, limit)?;
-    // Some editors put a mark in front of the text.
-    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
-    serde_json::from_slice(text).map_err(|e| {
+    // Some editors put a mark in front of the text, or write UTF-16.
+    let text = library::exact(bytes).ok_or_else(|| Error::Input(path.into(), NOT_TEXT.into()))?;
+    serde_json::from_str(&text).map_err(|e| {
         let text = e.to_string();
         // The value of a rule or a provider comes from a fixed list, which a
         // newer version can make longer.
@@ -310,6 +316,7 @@ pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
 }
 
 pub fn require_new(path: &Path) -> Result<(), Error> {
+    study::fit_name(path).map_err(|e| storage::unwritable(path, e.into()))?;
     match path.symlink_metadata() {
         Ok(_) => Err(Error::Exists(path.into())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -691,7 +698,7 @@ pub fn failure(record: &Record) -> Option<String> {
         )
     };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
-    let why = unanswered(run.model.provider, first, false);
+    let why = unanswered(&run.model, first, false);
     Some(format!("No answer could be graded. {why}"))
 }
 
@@ -718,7 +725,7 @@ pub fn gave_up(record: &Record) -> Option<String> {
     let charge = last.usage.charge;
     let linked = charge.is_some_and(|charge| charge.upstream_byok == Some(true));
     let unknown = linked || charge.is_none();
-    let cause = unanswered(run.model.provider, last, !no_completions(record));
+    let cause = unanswered(&run.model, last, !no_completions(record));
     let (why, help) = if !limited(&run.observations[first]) {
         ("The run stopped after earlier failures", cause)
     } else if money && unknown && failed {
@@ -752,13 +759,28 @@ pub fn gave_up(record: &Record) -> Option<String> {
     ))
 }
 
+/// Whether an answer ended because no room was left, and not at the output
+/// token cap. A local server gives one reason for both.
+fn context_was_full(model: &Model, cut: &Response) -> bool {
+    cut.finish_reason.as_deref() == Some(provider::CONTEXT_FULL)
+        || model.provider.local() && provider::ended_below_the_cap(model, cut)
+}
+
 /// Why one request brought no complete answer, and what to check. If the same
 /// model answered other questions of the run, its name and options are right.
-pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> String {
+pub fn unanswered(model: &Model, first: &Response, answered: bool) -> String {
+    let provider = model.provider;
     let remote = provider.remote();
+    let longer = match provider {
+        Provider::Compatible => "Start the local server with a longer context",
+        _ => "Choose a model with a longer context",
+    };
     // The recorded reason is "HTTP 404" for an answer that was an error.
     let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
     match first.status {
+        Status::Truncated if context_was_full(model, first) => format!(
+            "The answers were cut off because the context of the model was full. {longer}."
+        ),
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -776,6 +798,14 @@ pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> Strin
         }
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
+        }
+        Status::ProviderError if http == provider::TOO_LONG => {
+            // Ollama only looks at the question.
+            let less = match provider {
+                Provider::Ollama => "",
+                _ => ", or lower the output token cap",
+            };
+            format!("The question and its answer do not fit in the context of the model. {longer}{less}.")
         }
         Status::ProviderError if remote && provider::KEY_REFUSED.contains(&http) => {
             format!(

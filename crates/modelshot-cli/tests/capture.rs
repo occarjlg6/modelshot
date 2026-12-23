@@ -839,7 +839,7 @@ fn a_dry_run_shows_the_very_questions_and_what_is_still_missing() {
         &told,
         &[
             "Goes to Anthropic, a cloud service that may charge your account.",
-            " input tokens (an estimate) and 6,144 output tokens.",
+            " input tokens (an estimate) and at most 6,144 output tokens.",
             "Anthropic bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page",
             "Key · none yet. Save one with modelshot key save anthropic, or set ANTHROPIC_API_KEY",
             "nothing was sent or saved. A real run needs --allow-remote too.",
@@ -1232,10 +1232,10 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
         &told,
         &[
             "7 runs, one every 6h · first ",
-            " input tokens (an estimate) and 43,008 output tokens · stops after USD 2 reported by all runs together",
+            " input tokens (an estimate) and at most 43,008 output tokens · stops after USD 2 reported by all runs together",
             "All runs · at most 84 requests · about ",
             "multiply both numbers of all runs by the prices on its page",
-            "Each run · at most about ",
+            "Each run · about ",
             "replay-006",
             "Fresh questions are generated when a run starts",
             "Key · none yet.",

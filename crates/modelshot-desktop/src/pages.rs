@@ -110,7 +110,9 @@ impl App {
             {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            small(ui, t!("or drop one on this window."));
+            if !crate::wayland() {
+                small(ui, t!("or drop one on this window."));
+            }
             if overview::link(ui, t!("Write your own questions"))
                 .about(ui, Topic::NewBenchmark)
                 .clicked()

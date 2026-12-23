@@ -2,7 +2,7 @@
 //! their own, the rows of a spreadsheet, and the way into the library. What
 //! is missing or refused is decided by the draft that the application uses.
 use super::{called, keep, line, place, short, show, size, used};
-use crate::common::{Result, folder, plain, preflight_kind};
+use crate::common::{Result, folder, not_text, plain, preflight_kind};
 use crate::options::no_key;
 use clap::Args;
 use modelshot_core::{
@@ -925,7 +925,11 @@ impl Try {
                 format!("cannot read {}. {why}", shown(path))
             })?
         };
-        let mut text = String::from_utf8(bytes).map_err(|_| "the reply is not UTF-8 text")?;
+        let name = match path.as_os_str() == "-" {
+            true => "the reply".to_owned(),
+            false => shown(path),
+        };
+        let mut text = library::exact(bytes).ok_or_else(|| not_text(&name))?;
         if text.ends_with('\n') {
             text.pop();
             if text.ends_with('\r') {

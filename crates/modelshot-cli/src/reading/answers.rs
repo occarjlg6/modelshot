@@ -12,7 +12,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     diff::{self, Step},
-    display::{counted, metadata, number, outcome, settings, value},
+    display::{counted, metadata, number, settings, unfinished, value},
     names::readable,
     storage::utc,
     told,
@@ -261,7 +261,7 @@ impl<'a> Reading<'a> {
     ) -> Result<()> {
         match o.response.raw.as_deref() {
             Some(raw) => block(out, heading, raw)?,
-            None => writeln!(out, "\n{heading}\n{}", outcome(o.response.status).1)?,
+            None => writeln!(out, "\n{heading}\n{}", unfinished(&o.response))?,
         }
         self.reasons(out, task, o)
     }
@@ -269,7 +269,7 @@ impl<'a> Reading<'a> {
     /// The points and why some were lost, or why an answer has none.
     fn reasons(&self, out: &mut impl Write, task: &Task, o: &Observation) -> Result<()> {
         if o.response.raw.is_some() && o.response.status != Status::Complete {
-            let what = outcome(o.response.status).1;
+            let what = unfinished(&o.response);
             writeln!(out, "{what} It is left out of the score.")?;
         }
         let Some(g) = o.effective(task, self.method) else {
@@ -357,12 +357,7 @@ impl<'a> Reading<'a> {
         let (task, before, after) = self.answer(row);
         let answer = |o: &'a Observation| {
             let text = o.response.raw.as_deref();
-            text.ok_or_else(|| {
-                format!(
-                    "there is no answer to print. {}",
-                    outcome(o.response.status).1
-                )
-            })
+            text.ok_or_else(|| format!("there is no answer to print. {}", unfinished(&o.response)))
         };
         let text = match part {
             Field::Question => &task.prompt,
@@ -639,7 +634,7 @@ fn reason_in_words<'a>(task: &Task, o: &Observation, reason: &'a str) -> &'a str
             "No rule can grade a written answer, so a person or a judge did."
         }
         Status::Complete => reason,
-        status => outcome(status).1,
+        _ => unfinished(&o.response),
     }
 }
 
@@ -727,7 +722,7 @@ fn difference(out: &mut impl Write, before: &Observation, after: &Observation) -
     let texts = [before, after].map(|o| o.response.raw.as_deref());
     for (which, o) in [("Earlier", before), ("Later", after)] {
         if o.response.raw.is_none() {
-            let why = outcome(o.response.status).1;
+            let why = unfinished(&o.response);
             writeln!(out, "{which} snapshot · {why}")?;
         }
     }
