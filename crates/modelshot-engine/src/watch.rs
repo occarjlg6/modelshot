@@ -30,6 +30,8 @@ pub struct Sight {
     pub pending: Vec<PathBuf>,
     /// The saved models and profiles, which are one file.
     pub saved: Seen,
+    /// The ID of the baseline.
+    pub pinned: Option<String>,
 }
 
 pub enum News {
@@ -94,6 +96,7 @@ impl Home {
             snapshots,
             pending,
             saved: Seen(saved.map(|m| [(path.into_os_string(), mark(&m))].into())),
+            pinned: self.pinned_id(),
         }
     }
 }

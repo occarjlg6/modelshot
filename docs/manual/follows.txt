@@ -15,7 +15,7 @@ saved-snapshots 616f91f616c9007d
 snapshots-page 1fd8175a551a7f66
 open-a-snapshot-file 64e20143a8d5b54a
 score-history 23f3dd0ef00bc2e3
-baseline 3c595acac889b5fc
+baseline 28c44d429889dd62
 simulated-and-partial-tags 31547ba1b6f93b19
 interrupted-damaged-and-duplicate-files 4c3fcdb1ebf25641
 take-a-snapshot d0e86a8febc6208f

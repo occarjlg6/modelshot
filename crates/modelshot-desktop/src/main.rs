@@ -552,6 +552,7 @@ impl App {
                 ));
             }
         }
+        app.note_pin(app.home.pinned_id());
         if let Some(path) = startup {
             let pin = app.status.take();
             match app.dropped(path) {
@@ -798,7 +799,7 @@ impl App {
                 // It served as the baseline, so it is remembered like one. The
                 // example and outside files leave the saved pin alone.
                 if self.in_history(&base.entry.id) {
-                    pinned = self.home.pin(Some(&base.entry.id));
+                    pinned = self.pin(Some(&base.entry.id));
                 }
                 self.baseline = Some(base);
                 self.replaced = None;
@@ -927,11 +928,14 @@ impl App {
         };
         // Presentation only: a named dialog in the middle of the window.
         self.file_dialog = FileDialog::with_file_system(Arc::new(files::Files))
+            // Resolving a path waits for every drive, also for a server that
+            // is gone, and turns drive letters into names nobody can paste.
+            .canonicalize_paths(false)
             .title(title)
             .labels(dialog_labels())
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
-            .initial_directory(destination.clone())
+            .initial_directory(files::whole(destination.clone()))
             .allow_file_overwrite(false)
             .add_quick_access(same!("Modelshot"), |places| {
                 for (name, folder) in [
@@ -994,6 +998,7 @@ impl App {
     }
 
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
+        let path = files::whole(path);
         if matches!(picker, Picker::ImportPack | Picker::SelectPack) {
             self.folder = path.parent().map(Into::into);
         }
@@ -1171,8 +1176,13 @@ impl App {
             }
             Action::Pin(path) => {
                 let old = Arc::new(Opened::load(path)?);
-                let in_history = self.in_history(&old.entry.id);
-                self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
+                let mut in_history = self.in_history(&old.entry.id);
+                if !in_history {
+                    // The terminal can have saved it a moment ago.
+                    self.read_history(false)?;
+                    in_history = self.in_history(&old.entry.id);
+                }
+                self.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.gaps();
                 // Selecting a file for comparison must not silently adopt its
                 // model, system prompt, private pack or endpoint for a new run.
@@ -1206,7 +1216,7 @@ impl App {
                 self.status = Some((message.into(), partial));
             }
             Action::Unpin => {
-                self.home.pin(None)?;
+                self.unpin()?;
                 self.baseline = None;
                 self.replaced = None;
                 self.editor.paired = false;

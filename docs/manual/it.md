@@ -426,10 +426,11 @@ Messaggi sullo snapshot di riferimento:
 | **Riferimento impostato per questa sessione. Al riavvio vengono ripristinati solo i riferimenti scelti tra i tuoi snapshot.** | Il file non è nell’elenco salvato, quindi fa da riferimento solo finché non chiudi l’app. All’avvio successivo non ce n’è nessuno. |
 | **Riferimento INCOMPLETO impostato. Le risposte mancanti possono falsare i confronti.** | Alcune risposte non hanno una valutazione. È preferibile uno snapshot completo. |
 | **Lo snapshot di riferimento manca o è stato modificato, quindi ora non è impostato nessun riferimento. Scegline uno in Snapshot.** | Dopo l’ultimo avvio il file è stato spostato, eliminato o modificato. Imposta un altro riferimento. |
+| **Il riferimento è stato modificato nel terminale o in un’altra finestra.** | È il riferimento anche in questa finestra. Un modulo per un nuovo snapshot o per una pianificazione mantiene quello precedente finché non lo chiudi. |
 
 Un file della prima versione di Modelshot si può impostare come riferimento, ma le sue domande non si possono porre di nuovo. Per ripetere un test o pianificarlo, scegli uno snapshot più recente.
 
-Nel terminale, `modelshot baseline SNAPSHOT` imposta il riferimento, `modelshot baseline` lo mostra e `modelshot baseline --clear` lo rimuove. È lo stesso dell’app.
+Nel terminale, `modelshot baseline SNAPSHOT` imposta il riferimento, `modelshot baseline` lo mostra e `modelshot baseline --clear` lo rimuove. È lo stesso dell’app, e una finestra aperta si aggiorna da sola.
 
 ### Etichette Simulato e Incompleto
 

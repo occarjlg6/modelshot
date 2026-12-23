@@ -9,9 +9,11 @@ The owner downloaded a benchmark in a terminal on Windows with the window open. 
 - Benchmarks, snapshots, interrupted runs, saved models and profiles that the terminal or another window changes appear about a second later, without **Refresh** or **Rebuild index**.
 - The file dialog on Windows leaves out what Windows marks as hidden and as part of the system. A folder without permission says so in words.
 - `modelshot marketplace get` says that the benchmark is in the library and where the window shows it. It no longer prints a path that looks like a file to import.
+- A baseline that the terminal or another window pins becomes the baseline of the window, which says so. The window used to go on with the earlier one, so both gave different comparisons. A pin or an unpin in the window no longer deletes the one that another program saved.
+- In the file dialog on Windows, the button `C:` leads to the drive and not to the folder where the program was started. A network drive that is gone no longer holds up the window, and its folders keep their usual names. On Linux, the list of devices names this computer and mounted disks only.
 - Two windows that read the history at the same moment no longer say that the index is unavailable.
 
-**Local verification.** Linux passed 976 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. In the real window under Xvfb, a benchmark downloaded in the terminal, one moved away and back, a snapshot, a run that was killed and its recovery appeared without a click, and two open windows stayed in step. A test on the Windows runner makes such a link, looks at the painted dialog and lists the real folder of its user.
+**Local verification.** Linux passed 980 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. In the real window under Xvfb, a benchmark downloaded in the terminal, one moved away and back, a snapshot, a run that was killed and its recovery appeared without a click, and two open windows stayed in step. A test on the Windows runner makes such a link, looks at the painted dialog and lists the real folder of its user.
 
 **Known limits.** The defaults of a form, keys saved in the terminal and the account of the marketplace do not follow, on purpose. The correction of the dialog was not seen on a Windows desktop used by a person.
 

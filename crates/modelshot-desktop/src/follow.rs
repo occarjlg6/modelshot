@@ -15,6 +15,12 @@ pub(super) struct Follower {
     saved: Seen,
     /// When the snapshots in the window were read.
     read: Option<Instant>,
+    /// The saved baseline that the window took over, and the one that the last
+    /// look found.
+    pinned: Option<String>,
+    elsewhere: Option<String>,
+    /// When the window itself saved or read it.
+    pinned_at: Option<Instant>,
 }
 
 impl Follower {
@@ -51,7 +57,8 @@ impl App {
                 News::Snapshots(seen, list) => self.follower.history = Some((at, seen, list)),
             }
         }
-        if self.follower.waiting.is_none() && self.follower.history.is_none() {
+        let other = self.follower.elsewhere != self.follower.pinned;
+        if self.follower.waiting.is_none() && self.follower.history.is_none() && !other {
             return;
         }
         // The search and the open lists count their rows, and Enter must take
@@ -68,9 +75,13 @@ impl App {
             self.follower.snapshots = seen;
             self.follower.read = Some(at);
         }
-        let Some((at, now)) = self.follower.waiting.take() else {
-            return;
-        };
+        if let Some((at, now)) = self.follower.waiting.take() {
+            self.take_in(at, now);
+        }
+        self.follow_baseline();
+    }
+
+    fn take_in(&mut self, at: Instant, now: Sight) {
         if now.benchmarks != self.follower.benchmarks {
             self.library.reread();
         }
@@ -78,7 +89,10 @@ impl App {
             self.shelf.refresh(&self.home);
             self.follower.saved = now.saved;
         }
-        // A look from before the snapshots were read knows less than the list.
+        // A look from before a change in this window knows less than it does.
+        if Some(at) >= self.follower.pinned_at {
+            self.follower.elsewhere = now.pinned;
+        }
         if Some(at) < self.follower.read {
             return;
         }
@@ -90,6 +104,74 @@ impl App {
                 None => drop(self.read_history(false)),
             }
         }
+    }
+
+    /// Compare with what the terminal or another window pinned. A form that
+    /// repeats the baseline keeps the one that it shows, and so do the tour and
+    /// the report whose name is being chosen.
+    fn follow_baseline(&mut self) {
+        let form = matches!(self.page, Page::New | Page::Schedule | Page::Confirm { .. });
+        if self.follower.elsewhere == self.follower.pinned
+            || form
+            || self.shell.tour.is_some()
+            || self.picker.is_some()
+            || self.job.is_some()
+        {
+            return;
+        }
+        let next = match &self.follower.elsewhere {
+            None => None,
+            Some(id) => {
+                // It can be newer than the list, which is on its way.
+                let Some(entry) = self.history.entries.iter().find(|e| e.id == *id) else {
+                    return;
+                };
+                let opened = Opened::load(entry.path.clone()).ok();
+                opened.filter(|o| o.entry.id == *id).map(Arc::new)
+            }
+        };
+        self.follower.pinned.clone_from(&self.follower.elsewhere);
+        if next.is_none() && self.follower.pinned.is_some() {
+            // Its file was damaged. The next start says so.
+            return;
+        }
+        // The example and the form of a recheck have a baseline of their own,
+        // and the saved one comes back after them.
+        if let Some(own) = &mut self.replaced {
+            *own = next;
+            return;
+        }
+        self.baseline = next;
+        self.editor.paired = false;
+        self.editor.clear_permissions();
+        self.update_comparison();
+        let text = t!("The baseline was changed in the terminal or in another window.");
+        self.status = Some((text.into(), false));
+    }
+
+    /// Save the ID of the baseline, or that there is none.
+    pub(super) fn pin(&mut self, id: Option<&str>) -> Result<()> {
+        self.home.pin(id)?;
+        self.note_pin(id.map(Into::into));
+        Ok(())
+    }
+
+    /// The saved baseline that the window has from now on.
+    pub(super) fn note_pin(&mut self, id: Option<String>) {
+        self.follower.pinned.clone_from(&id);
+        self.follower.elsewhere = id;
+        self.follower.pinned_at = Some(Instant::now());
+    }
+
+    /// Let go of the baseline of this window. What another program pinned
+    /// since then stays, and the window takes it over.
+    pub(super) fn unpin(&mut self) -> Result<()> {
+        let saved = self.home.pinned_id();
+        if saved == self.follower.pinned {
+            return self.pin(None);
+        }
+        self.follower.elsewhere = saved;
+        Ok(())
     }
 
     /// A run of this window has let go of its answers a moment before their

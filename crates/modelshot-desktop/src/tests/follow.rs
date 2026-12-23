@@ -152,6 +152,81 @@ fn models_saved_in_the_terminal_reach_the_form() {
     assert_eq!(app.shelf.data.profiles().len(), 1);
 }
 
+#[test]
+fn the_baseline_of_the_terminal_reaches_the_window() {
+    let w = Workspace::new("follow-baseline");
+    let terminal = Home(w.0.clone());
+    let (a, b) = modelshot_engine::example(42).unwrap();
+    let path = terminal.save(&a, None).unwrap();
+    terminal.save(&b, None).unwrap();
+    let mut app = w.app();
+    let ctx = test_context();
+    let shown = |app: &App| app.baseline.as_ref().map(|b| b.entry.id.clone());
+    let own = |app: &App| Some(app.replaced.as_ref()?.as_ref()?.entry.id.clone());
+    app.perform(Action::Pin(path.clone())).unwrap();
+    app.status = None;
+
+    let look = |app: &mut App| {
+        app.follower.tell(&terminal);
+        app.keep_up(&ctx);
+    };
+    terminal.pin(Some(b.id())).unwrap();
+    look(&mut app);
+    assert_eq!(shown(&app).as_deref(), Some(b.id()));
+    let text = "The baseline was changed in the terminal or in another window.";
+    assert_eq!(app.status, Some((text.into(), false)));
+
+    // A form goes on with what it shows until somebody leaves it.
+    app.page = Page::New;
+    terminal.pin(Some(a.id())).unwrap();
+    look(&mut app);
+    assert_eq!(shown(&app).as_deref(), Some(b.id()));
+    app.page = Page::Snapshots;
+    app.keep_up(&ctx);
+    assert_eq!(shown(&app).as_deref(), Some(a.id()));
+
+    // The example has a baseline of its own, and the saved one waits.
+    app.perform(Action::Demo).unwrap();
+    let example = shown(&app);
+    terminal.pin(Some(b.id())).unwrap();
+    look(&mut app);
+    assert_eq!(shown(&app), example);
+    assert_eq!(own(&app).as_deref(), Some(b.id()));
+    app.restore_draft();
+    assert_eq!(shown(&app).as_deref(), Some(b.id()));
+
+    // A look from before a choice in this window does not undo it.
+    app.follower.tell(&terminal);
+    app.perform(Action::Pin(path)).unwrap();
+    app.keep_up(&ctx);
+    assert_eq!(shown(&app).as_deref(), Some(a.id()));
+    terminal.pin(None).unwrap();
+    look(&mut app);
+    assert_eq!(shown(&app), None);
+}
+
+#[test]
+fn a_choice_in_the_window_keeps_what_the_terminal_did_a_moment_ago() {
+    let w = Workspace::new("follow-pins");
+    let terminal = Home(w.0.clone());
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(42).unwrap();
+    let first = terminal.save(&a, None).unwrap();
+    let second = terminal.save(&b, None).unwrap();
+    // The list of the window does not have them yet.
+    app.perform(Action::Pin(first)).unwrap();
+    assert_eq!(terminal.pinned_id().as_deref(), Some(a.id()));
+    // Unpin is meant for the one that the window shows.
+    terminal.pin(Some(b.id())).unwrap();
+    app.perform(Action::Unpin).unwrap();
+    assert_eq!(terminal.pinned_id().as_deref(), Some(b.id()));
+    app.keep_up(&ctx);
+    assert_eq!(app.baseline.as_ref().unwrap().entry.path, second);
+    app.perform(Action::Unpin).unwrap();
+    assert_eq!(terminal.pinned_id(), None);
+}
+
 /// The names in the file dialog that opens in this folder.
 fn listed(app: &mut App, folder: &std::path::Path, known: &str) -> String {
     let ctx = test_context();
@@ -179,6 +254,74 @@ fn a_folder_that_stays_closed_says_so_in_words() {
     assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
     fs::create_dir(w.0.join("Shared files")).unwrap();
     listed(&mut w.app(), &w.0, "Shared files");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_file_dialog_names_the_places_where_people_have_files() {
+    let mounts = r"/dev/vda1 / ext4 rw 0 0
+/dev/vda15 /boot/efi vfat rw 0 0
+overlay /var/lib/docker/overlay2/1f/merged overlay rw 0 0
+/dev/sdb1 /run/media/ana/My\040disk vfat rw 0 0
+C:\134 /mnt/c 9p rw 0 0
+none /mnt/wslg tmpfs rw 0 0
+/dev/vda1 /mnt/wslg/distro ext4 ro 0 0
+server:/files /mnt/Pr\303\274fung\0401 nfs rw 0 0
+damaged";
+    let place = |name: &str, path: &str, stick| (name.to_owned(), PathBuf::from(path), stick);
+    let expected = [
+        place("Computer", "/", false),
+        place("Prüfung 1", "/mnt/Prüfung 1", false),
+        place("c", "/mnt/c", false),
+        place("My disk", "/run/media/ana/My disk", true),
+    ];
+    assert_eq!(files::places(mounts.as_bytes()), expected);
+    let w = Workspace::new("dialog-places");
+    fs::create_dir(w.0.join("Shared files")).unwrap();
+    let shown = listed(&mut w.app(), &w.0, "Shared files");
+    assert!(shown.contains("Computer"), "{shown}");
+}
+
+#[test]
+fn a_picked_path_is_a_whole_one() {
+    let here = std::env::current_dir().unwrap();
+    assert_eq!(files::whole("report.html".into()), here.join("report.html"));
+    let whole = here.join("a.html");
+    assert_eq!(files::whole(whole.clone()), whole);
+}
+
+/// "C:" is the folder where the program was started, and "C:\" the drive.
+#[cfg(windows)]
+#[test]
+fn a_drive_without_a_folder_is_its_top() {
+    for (path, whole) in [
+        (r"C:", r"C:\"),
+        (r"C:report.html", r"C:\report.html"),
+        (r"C:\a\b", r"C:\a\b"),
+        (r"\\server\share\a", r"\\server\share\a"),
+        (r"a\b", r"a\b"),
+    ] {
+        assert_eq!(files::rooted(path.as_ref()), PathBuf::from(whole));
+    }
+    assert_eq!(
+        files::whole("C:report.html".into()),
+        PathBuf::from(r"C:\report.html")
+    );
+    let top = Files.read_dir(r"C:\".as_ref()).unwrap();
+    assert!(top.contains(&PathBuf::from(r"C:\Windows")), "{top:?}");
+    assert_eq!(Files.read_dir("C:".as_ref()).unwrap(), top);
+
+    // The first button of the path in the dialog.
+    let w = Workspace::new("dialog-drive");
+    let mut app = w.app();
+    let ctx = test_context();
+    listed(&mut app, r"C:\Windows".as_ref(), "System32");
+    click(&mut app, &ctx, "C:");
+    let end = Instant::now() + Duration::from_secs(30);
+    while !visible(&mut app, &ctx).contains("Program Files") {
+        assert!(Instant::now() < end, "{}", visible(&mut app, &ctx));
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// Windows keeps the folder names of Windows XP as links that are hidden, that

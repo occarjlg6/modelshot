@@ -426,10 +426,11 @@ Messages relatifs à la référence :
 | **Référence épinglée pour cette session. Au redémarrage, seuls vos propres instantanés sont de nouveau épinglés.** | Le fichier ne figure pas parmi vos instantanés enregistrés. Il n’est la référence que jusqu’à la fermeture de l’application. Au prochain démarrage, il n’y en a aucune. |
 | **Référence PARTIELLE épinglée. Les réponses manquantes peuvent fausser les comparaisons.** | Certaines réponses n’ont pas de note. Préférez un instantané complet. |
 | **L’instantané épinglé est introuvable ou a changé : plus aucune référence n’est épinglée. Choisissez-en une dans Instantanés.** | Le fichier a été déplacé, supprimé ou modifié depuis le dernier démarrage. Épinglez-en un autre. |
+| **La référence a été modifiée dans le terminal ou dans une autre fenêtre.** | C’est aussi la référence dans cette fenêtre. Un formulaire de nouvel instantané ou de planification garde la précédente jusqu’à ce que vous le quittiez. |
 
 Un fichier de la première version de Modelshot peut être épinglé, mais ses questions ne peuvent pas être reposées. Pour retester ou planifier, choisissez un instantané plus récent.
 
-Dans le terminal, `modelshot baseline SNAPSHOT` épingle un instantané, `modelshot baseline` affiche la référence et `modelshot baseline --clear` la désépingle. La référence est la même que dans l’application.
+Dans le terminal, `modelshot baseline SNAPSHOT` épingle un instantané, `modelshot baseline` affiche la référence et `modelshot baseline --clear` la désépingle. La référence est la même que dans l’application, et une fenêtre ouverte se met à jour toute seule.
 
 ### Étiquettes Simulé et Partiel
 
