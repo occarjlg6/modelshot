@@ -1,7 +1,7 @@
 //! The size of text, the window and the settings that outlive it.
 use super::*;
 use egui::{Modifiers, MouseWheelUnit, ViewportCommand, ViewportId};
-use modelshot_engine::interface::{Sidebar, Theme, Window};
+use modelshot_engine::interface::{Sidebar, TextSize, Theme, Window};
 use modelshot_lang::{Language, current, speak_here, t};
 
 /// A window on a display, both in points of the display.
@@ -78,40 +78,64 @@ fn percent(ctx: &Context) -> u16 {
 }
 
 #[test]
-fn text_starts_at_a_size_that_suits_the_display_with_room_around_it() {
-    for (display, size, window) in [
-        (vec2(1366., 768.), 110, vec2(1276., 653.)),
-        (vec2(1920., 1080.), 120, vec2(1392., 918.)),
-        (vec2(2560., 1440.), 140, vec2(1624., 1141.)),
-        (vec2(3840., 2160.), 160, vec2(1856., 1304.)),
+fn text_starts_at_one_size_and_automatic_follows_the_display() {
+    // The window of a first start at the usual size, and with Automatic.
+    for (display, usual, suited, roomy) in [
+        (vec2(1280., 720.), vec2(1203., 612.), 110, vec2(1203., 612.)),
+        (vec2(1366., 768.), vec2(1276., 653.), 110, vec2(1276., 653.)),
+        (
+            vec2(1920., 1080.),
+            vec2(1276., 897.),
+            120,
+            vec2(1392., 918.),
+        ),
+        (
+            vec2(2560., 1440.),
+            vec2(1276., 897.),
+            140,
+            vec2(1624., 1141.),
+        ),
+        (
+            vec2(3840., 2160.),
+            vec2(1276., 897.),
+            160,
+            vec2(1856., 1304.),
+        ),
     ] {
-        let w = Workspace::new("display");
-        let mut app = w.app();
-        let ctx = test_context();
-        let desk = Desk {
-            display: Some(display),
-            ..Desk::new(window::OPENING)
-        };
-        let commands = desk.frame(&mut app, &ctx, vec![]);
-        // The first picture is thrown away until the size is right.
-        assert_eq!(percent(&ctx), size, "{display:?}");
-        let scale = f32::from(size) / 100.;
-        let asked = commands.iter().find_map(|c| match c {
-            ViewportCommand::InnerSize(points) => Some((*points * scale).round()),
-            _ => None,
-        });
-        assert_eq!(asked, Some(window), "{display:?}");
-        assert!(
-            commands
-                .iter()
-                .any(|c| matches!(c, ViewportCommand::MinInnerSize(_)))
-        );
-        assert!(
-            desk.frame(&mut app, &ctx, vec![]).is_empty(),
-            "asked only once"
-        );
-        assert!(desk.frame(&mut app, &ctx, vec![]).is_empty());
-        assert_eq!(app.interface.text_size, None, "nobody chose a size yet");
+        for (chosen, size, window) in [
+            (None, 110, usual),
+            (Some(TextSize::Automatic), suited, roomy),
+        ] {
+            let w = Workspace::new("display");
+            let mut app = w.app();
+            assert_eq!(app.interface.text_size, None, "nobody chose a size yet");
+            app.interface.text_size = chosen;
+            let ctx = test_context();
+            let desk = Desk {
+                display: Some(display),
+                ..Desk::new(window::OPENING)
+            };
+            let commands = desk.frame(&mut app, &ctx, vec![]);
+            // The first picture is thrown away until the size is right.
+            assert_eq!(percent(&ctx), size, "{display:?}");
+            let scale = f32::from(size) / 100.;
+            let asked = commands.iter().find_map(|c| match c {
+                ViewportCommand::InnerSize(points) => Some((*points * scale).round()),
+                _ => None,
+            });
+            assert_eq!(asked, Some(window), "{display:?}");
+            assert!(
+                commands
+                    .iter()
+                    .any(|c| matches!(c, ViewportCommand::MinInnerSize(_)))
+            );
+            assert!(
+                desk.frame(&mut app, &ctx, vec![]).is_empty(),
+                "asked only once"
+            );
+            assert!(desk.frame(&mut app, &ctx, vec![]).is_empty());
+            assert_eq!(app.interface.text_size, chosen);
+        }
     }
     assert_eq!(window::suited(None), 120);
 }
@@ -130,31 +154,41 @@ fn the_wheel_with_control_and_the_keyboard_change_the_size_of_text() {
         desk.frame(app, &ctx, vec![]);
         percent(&ctx)
     };
-    assert_eq!(after(&mut app, vec![wheel(1., line, control)]), 150);
-    assert_eq!(after(&mut app, vec![wheel(-2., line, control)]), 130);
+    assert_eq!(after(&mut app, vec![wheel(1., line, control)]), 120);
+    assert_eq!(after(&mut app, vec![wheel(-2., line, control)]), 100);
     // Without the key the wheel scrolls.
-    assert_eq!(after(&mut app, vec![wheel(5., line, Modifiers::NONE)]), 130);
+    assert_eq!(after(&mut app, vec![wheel(5., line, Modifiers::NONE)]), 100);
     // A touchpad sends many small distances. They add up.
     let touch = |n: usize| vec![wheel(10., MouseWheelUnit::Point, control); n];
-    assert_eq!(after(&mut app, touch(3)), 130);
-    assert_eq!(after(&mut app, touch(1)), 140);
+    assert_eq!(after(&mut app, touch(3)), 100);
+    assert_eq!(after(&mut app, touch(1)), 110);
     assert_eq!(
         after(&mut app, vec![press(egui::Key::Plus, control)]),
-        150,
+        120,
         "keyboard"
     );
     assert_eq!(
         after(&mut app, vec![press(egui::Key::Minus, control)]),
-        140,
+        110,
         "keyboard"
     );
     assert_eq!(after(&mut app, vec![wheel(50., line, control)]), 200);
     assert_eq!(after(&mut app, vec![wheel(-50., line, control)]), 80);
-    assert_eq!(app.interface.text_size, Some(80));
+    assert_eq!(app.interface.text_size, Some(TextSize::Percent(80)));
     let shown = texts(frame(&mut app, &ctx, vec![])).join("\n");
     assert!(shown.contains("Text size 80%"), "{shown}");
-    assert_eq!(after(&mut app, vec![press(egui::Key::Num0, control)]), 140);
+    assert!(shown.contains("for 110%"), "{shown}");
+    assert_eq!(after(&mut app, vec![press(egui::Key::Num0, control)]), 110);
     assert_eq!(app.interface.text_size, None);
+    let shown = texts(frame(&mut app, &ctx, vec![])).join("\n");
+    assert!(shown.contains("Text size 110%"), "{shown}");
+    assert!(!shown.contains("for 110%"), "{shown}");
+    // From the size of this display to a number, and not back to the display.
+    app.interface.text_size = Some(TextSize::Automatic);
+    assert_eq!(after(&mut app, vec![]), 140);
+    assert_eq!(after(&mut app, vec![wheel(1., line, control)]), 150);
+    assert_eq!(app.interface.text_size, Some(TextSize::Percent(150)));
+    assert_eq!(after(&mut app, vec![press(egui::Key::Num0, control)]), 110);
 }
 
 #[test]
@@ -203,7 +237,7 @@ fn what_was_changed_is_there_after_a_restart() {
     app.interface.theme = Theme::Dark;
     app.interface.sidebar = Sidebar::Compact;
     app.interface.start = Start::Benchmarks;
-    app.interface.text_size = Some(130);
+    app.interface.text_size = Some(TextSize::Percent(130));
     app.interface.answer_list = Some(300);
     app.interface.reduce_motion = true;
     // Still changing. Closing does not wait for it to rest.
@@ -282,12 +316,17 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
     click(&mut app, &ctx, "Dark");
     click(&mut app, &ctx, "Icons only");
     click(&mut app, &ctx, "Benchmarks");
+    app.interface.text_size = Some(TextSize::Percent(150));
     click(&mut app, &ctx, "Automatic");
     let changed = app.interface.clone();
     assert_eq!(changed.theme, Theme::Dark);
     assert_eq!(changed.sidebar, Sidebar::Compact);
     assert_eq!(changed.start, Start::Benchmarks);
-    assert_eq!(changed.text_size, Some(120), "the size on screen is kept");
+    assert_eq!(changed.text_size, Some(TextSize::Automatic));
+    click(&mut app, &ctx, "Automatic");
+    // The size on screen is kept.
+    assert_eq!(app.interface.text_size, Some(TextSize::Percent(120)));
+    app.interface.text_size = Some(TextSize::Automatic);
     app.interface.tour_taken = true;
     click(&mut app, &ctx, "Restore defaults");
     assert_eq!(app.interface.theme, Theme::System);
@@ -391,7 +430,7 @@ fn the_least_window_is_told_again_for_another_size_or_display() {
     let commands = desk.frame(&mut app, &ctx, vec![]);
     assert_eq!(least(&commands), Some(window::LEAST));
     // Another size of text, on the same display.
-    app.interface.text_size = Some(200);
+    app.interface.text_size = Some(TextSize::Percent(200));
     desk.frame(&mut app, &ctx, vec![]);
     let commands = desk.frame(&mut app, &ctx, vec![]);
     assert_eq!(least(&commands), Some(window::LEAST));
@@ -476,7 +515,7 @@ fn a_check_of_the_window_neither_applies_nor_keeps_anything() {
     let ctx = test_context();
     app.checking = true;
     app.interface.theme = Theme::Dark;
-    app.interface.text_size = Some(200);
+    app.interface.text_size = Some(TextSize::Percent(200));
     let scale = ctx.zoom_factor();
     let mut desk = Desk::new(vec2(1200., 800.));
     for closing in [false, false, true] {
@@ -559,7 +598,7 @@ fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
         ),
     ];
     for (open, written) in cases {
-        app.interface.text_size = Some(110);
+        app.interface.text_size = Some(TextSize::Percent(110));
         open(&mut app, &ctx);
         for _ in 0..3 {
             desk.frame(&mut app, &ctx, vec![]);

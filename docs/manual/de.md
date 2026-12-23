@@ -3326,13 +3326,13 @@ Im Terminal ist alles auf Englisch, damit ein Skript auf jedem Computer dieselbe
 
 ### Textgröße
 
-Vergrößert oder verkleinert Text und Bedienelemente von 80 % bis 200 %. Die automatische Einstellung wählt eine Größe nach der Höhe des Bildschirms.
+Vergrößert oder verkleinert Text und Bedienelemente von 80 % bis 200 %. Der Standardwert ist 110 %.
 
 Vergrößern Sie die Schrift, wenn Sie sich zum Lesen vorbeugen müssen. Alles andere wächst mit.
 
 Sie wählen die Größe unter **Darstellung** in den **Einstellungen**:
 
-- **Automatisch** ist standardmäßig eingeschaltet. Entfernen Sie das Häkchen, bleibt die Größe bei der angezeigten Zahl.
+- **Automatisch** wählt eine Größe nach der Höhe des Bildschirms und ist standardmäßig ausgeschaltet. Entfernen Sie das Häkchen, bleibt die Größe bei der angezeigten Zahl.
 - Die Schaltflächen mit Minus und Plus ändern die Größe auf die nächste Stufe von 10 %. Sie schalten auch **Automatisch** aus.
 
 Sie können die Größe auf jeder Seite ändern, auch während eines Durchlaufs:
@@ -3342,7 +3342,7 @@ Sie können die Größe auf jeder Seite ändern, auch während eines Durchlaufs:
 | Die Größe Stufe für Stufe ändern | Strg halten und das Mausrad drehen, oder auf einem Touchpad zwei Finger auseinander- oder zusammenziehen |
 | Text vergrößern | Strg und `+` |
 | Text verkleinern | Strg und `-` |
-| Zu **Automatisch** zurückkehren | Strg und `0` |
+| Zu 110 % zurückkehren | Strg und `0` |
 
 Auf einem Mac drücken Sie statt Strg die Befehlstaste. Nach jeder dieser Änderungen steht die neue Größe kurz oben im Fenster.
 
@@ -3451,7 +3451,7 @@ Die Schaltfläche steht oben rechts in den **Einstellungen**. Sie wirkt sofort u
 | Wird zurückgesetzt | Wert |
 | --- | --- |
 | [Sprache](#language) | Englisch |
-| [Textgröße](#text-size) | **Automatisch** |
+| [Textgröße](#text-size) | 110 % |
 | [Design](#theme) | **System** |
 | [Seitenleiste](#sidebar) | **Automatisch** |
 | [Bewegung reduzieren](#reduce-motion) | Aus |
@@ -3522,7 +3522,7 @@ Um die Liste in der App zu sehen, wählen Sie **Extras** und **Tastenkombination
 | Vorheriges Bedienelement | Umschalttaste und Tabulatortaste |
 | Das markierte Bedienelement verwenden | Leertaste |
 | Seite scrollen | Bild auf, Bild ab, Pos1 oder Ende |
-| Text größer, kleiner oder automatisch | Strg und `+`, `-` oder `0` |
+| Text größer, kleiner oder Standardgröße | Strg und `+`, `-` oder `0` |
 | Text größer oder kleiner | Strg und das Mausrad |
 | Seitenleiste ein- oder ausklappen | Strg+B |
 | Einstellungen | Strg+`,` |
@@ -4546,7 +4546,7 @@ Unter Windows braucht die App Direct3D 12. Erscheint dort kein Fenster, aktualis
 
 Meldet das System, dass das Programm nicht ausgeführt werden kann, ist das Paket möglicherweise für einen anderen Prozessor oder ein anderes System. Nehmen Sie das für Ihres. Die Pakete sind nicht von einem überprüften Herausgeber signiert, deshalb kann Ihr System Sie warnen. Lassen Sie seinen Schutz eingeschaltet, und übergehen Sie nie eine Warnung, dass die App beschädigt oder schädlich ist. Vergleichen Sie das Paket mit seiner Prüfsumme auf der [Seite mit den Versionen](https://github.com/occarjlg6/modelshot/releases), oder kompilieren Sie die App aus dem Quellcode.
 
-Öffnet sich das Fenster, aber mit zu großem oder zu kleinem Text, drücken Sie Strg und `0`. Siehe [Textgröße](#text-size). Um das ganze Aussehen auf die Anfangswerte zurückzusetzen, verwenden Sie [Standard wiederherstellen](#restore-defaults).
+Ist der Text zu groß oder zu klein, halten Sie Strg gedrückt und drücken Sie `-` oder `+`. Strg und `0` stellt die Standardgröße wieder her. Siehe [Textgröße](#text-size). Um das ganze Aussehen auf die Anfangswerte zurückzusetzen, verwenden Sie [Standard wiederherstellen](#restore-defaults).
 
 Öffnet sich das Fenster mit einer Meldung, funktioniert die App:
 

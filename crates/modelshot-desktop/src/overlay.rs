@@ -1015,7 +1015,7 @@ fn keys(ui: &mut Ui) {
             vec![
                 (t!("Move between controls"), words(same!("Tab then Space"))),
                 (t!("Scroll a page"), words(same!("PgUp PgDn Home End"))),
-                (t!("Text larger, smaller or automatic"), with("+ − 0")),
+                (t!("Text larger, smaller or default"), with("+ − 0")),
                 (t!("Text larger or smaller"), with("wheel")),
                 (
                     t!("Collapse or expand the sidebar"),
