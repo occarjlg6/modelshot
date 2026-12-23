@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
-    canvas::{Said, Type},
-    draw::{Fit, MARGIN, SMALL, WIDTH as WIDE, along, apart, arrange, reach},
+    canvas::{Canvas, Said, Type},
+    draw::{Fit, MARGIN, SMALL, WIDTH as WIDE, along, apart, arrange, paint, reach},
     font::{Weight, balanced, broken, fitted, width, wrapped},
 };
 
@@ -382,6 +382,22 @@ fn every_word_and_sign_can_be_told_from_what_is_behind_it() {
             assert!(ratio >= 3., "{ink:06X} on {behind:06X} at {ratio:.1}");
         }
     }
+}
+
+#[test]
+fn a_right_answer_in_the_wrong_format_is_marked_with_lines_of_text() {
+    let mut page = Canvas::default();
+    let area = vello_cpu::kurbo::Rect::new(0., 0., 60., 60.);
+    paint(&mut page, Sign::Format, area, &LIGHT);
+    let (width, _, pixels) = page.paint((60., 60.), 1., LIGHT.page);
+    let drawn = |y: usize| {
+        let at = (y * usize::from(width) + 24) * 4;
+        let ink = Ink::from_be_bytes([0, pixels[at], pixels[at + 1], pixels[at + 2]]);
+        contrast(ink, LIGHT.warn_soft) > 2.
+    };
+    // Two would be the sign for equal, which the answer map does not have.
+    let lines = (5..55).filter(|y| drawn(*y) && !drawn(y - 1)).count();
+    assert_eq!(lines, 3);
 }
 
 #[test]

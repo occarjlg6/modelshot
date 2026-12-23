@@ -47,6 +47,8 @@ modelshot regrade latest.modelshot --offline --out new-grade.modelshot
 
 An independent Rust verifier can decode the typed run, serialize it with `serde_json::to_writer` in declaration order without pretty-printing, hash those bytes with SHA-256 and compare them to the enclosing ID. Decimal USD is serialized as a string. Float round-tripping matters for sampling controls. The format does not claim general-purpose canonical JSON.
 
+A newer version can add a grading rule, a provider or a field that an older one cannot decode. The older one then hashes the text of `run` without the spaces between its parts. If that is the enclosing ID, the file is as it was saved, and the message is that a newer version wrote it. Otherwise the file counts as damaged.
+
 For the two synthetic files from the [user guide](USAGE.md#first-captures), a [standalone checker](../examples/check_pair.py) uses the Python 3.11+ standard library.
 
 ```sh

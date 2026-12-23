@@ -249,10 +249,9 @@ impl Demo {
                 std::process::id()
             ))
         });
-        let [first, last] = new_pair(&dir, |[first, last]| {
-            a.save(first).map_err(|e| unwritable(first, e))?;
-            b.save(last).map_err(|e| unwritable(last, e))?;
-            Ok(())
+        let [first, last] = new_pair(&dir, |i, file| {
+            let saved = [&a, &b][i].save(file);
+            Ok(saved.map_err(|e| unwritable(file, e))?)
         })?;
         let (a, b) = (study(&first)?, study(&last)?);
         writeln!(

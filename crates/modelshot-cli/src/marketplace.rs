@@ -303,14 +303,15 @@ impl List {
             topics: self.topic.iter().flat_map(|t| topics(t)).collect(),
         };
         let all = reading.catalog.latest();
-        if !reading.catalog.accounts && !matches!(self.sort, Sort::Newest) {
+        let mut found: Vec<&Entry> = all.iter().filter(|e| filter.keeps(e)).copied().collect();
+        found.sort_by_key(|e| std::cmp::Reverse(self.sort.order().score(e)));
+        let listed = !self.topics && !found.is_empty();
+        if listed && !reading.catalog.accounts && !matches!(self.sort, Sort::Newest) {
             writeln!(
                 io::stderr(),
                 "modelshot: this marketplace counts no downloads or ratings, so the newest benchmarks come first."
             )?;
         }
-        let mut found: Vec<&Entry> = all.iter().filter(|e| filter.keeps(e)).copied().collect();
-        found.sort_by_key(|e| std::cmp::Reverse(self.sort.order().score(e)));
         if self.json {
             let value = if self.topics {
                 tallies(&found)

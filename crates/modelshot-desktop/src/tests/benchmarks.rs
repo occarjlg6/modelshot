@@ -214,8 +214,11 @@ fn a_question_removed_with_the_keyboard_comes_back_with_it() {
     frame(&mut app, &ctx, vec![]);
     let undo = place(&mut app, &ctx, "Undo");
     assert!(forms::cursor_at(&ctx, undo));
+    // Pressed twice, it does not reach the button that takes its place.
+    key(&mut app, &ctx, egui::Key::Enter);
     key(&mut app, &ctx, egui::Key::Enter);
     assert_eq!(draft(&app).content, before);
+    assert!(!visible(&mut app, &ctx).contains("Import from a spreadsheet"));
     // The button is gone, and Tab goes on beside it, not at the top.
     for _ in 0..3 {
         frame(&mut app, &ctx, vec![]);
@@ -225,6 +228,58 @@ fn a_question_removed_with_the_keyboard_comes_back_with_it() {
     let id = ctx.memory(|m| m.focused()).unwrap();
     let next = ctx.read_response(id).unwrap().rect.center();
     assert!((next.y - undo.y).abs() < 120., "{next} {undo}");
+}
+
+#[test]
+fn the_cursor_stays_near_a_question_or_a_version_that_was_removed() {
+    let w = Workspace::new("keyboard-cut");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Written answers");
+    // The only question takes the whole list with it.
+    let press = |app: &mut App, spot: Pos2| {
+        // The button and not the row below it.
+        let on_it = || {
+            let control = ctx
+                .memory(|m| m.focused())
+                .and_then(|id| ctx.read_response(id));
+            control.is_some_and(|c| c.interact_rect.contains(spot) && c.rect.width() < 160.)
+        };
+        for _ in 0..60 {
+            if on_it() {
+                break;
+            }
+            key(app, &ctx, egui::Key::Tab);
+        }
+        assert!(on_it());
+        key(app, &ctx, egui::Key::Enter);
+        for _ in 0..3 {
+            frame(app, &ctx, vec![]);
+        }
+    };
+    let row = at(&mut app, &ctx, "New question");
+    let remove = last_in_line(&ctx, row);
+    press(&mut app, remove);
+    assert!(draft(&app).content.questions.is_empty());
+    let undo = place(&mut app, &ctx, "Undo");
+    assert!(forms::cursor_at(&ctx, undo));
+    key(&mut app, &ctx, egui::Key::Enter);
+
+    let content = &mut app.library.draft.as_mut().unwrap().content;
+    content.rotating = true;
+    while content.questions[0].versions.len() < 4 {
+        content.questions[0].add_version();
+    }
+    for (i, version) in content.questions[0].versions.iter_mut().enumerate() {
+        version.prompt = format!("V{i}");
+    }
+    let remove = place(&mut app, &ctx, "Remove version");
+    press(&mut app, remove);
+    frame(&mut app, &ctx, vec![Input::Text("!".into())]);
+    let left = draft(&app).content.questions[0].versions.iter();
+    let left: Vec<_> = left.map(|version| version.prompt.as_str()).collect();
+    assert_eq!(left, ["V1!", "V2", "V3"]);
 }
 
 /// The control at the end of the line that a text is in.
@@ -867,6 +922,25 @@ fn an_answer_that_can_mean_thousands_is_explained() {
         let page = visible(&mut app, &ctx);
         assert_eq!(page.contains(note), explained, "{answer}: {page}");
     }
+}
+
+#[test]
+fn a_pasted_reply_of_several_lines_is_graded_as_it_came() {
+    let w = Workspace::new("pasted-reply");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Short answers");
+    let question = &mut app.library.draft.as_mut().unwrap().content.questions[0];
+    question.versions[0].prompt = "Which city lies on the Seine?".into();
+    question.versions[0].reference = "Paris".into();
+    click(&mut app, &ctx, "Example of a model’s answer");
+    let reply = "The Seine crosses three large cities.\n\nParis";
+    frame(&mut app, &ctx, vec![Input::Paste(reply.into())]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Correct. Full credit."), "{page}");
+    let question = &app.library.draft.as_ref().unwrap().content.questions[0];
+    assert_eq!(question.trial, reply);
 }
 
 #[test]

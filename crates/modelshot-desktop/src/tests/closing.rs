@@ -658,6 +658,26 @@ fn an_open_form_comes_back_after_the_question() {
     form(&mut app, "Carefully");
     frame(&mut app, &ctx, vec![Input::Text(" done".into())]);
     form(&mut app, "Carefully done");
+    // The manual lay over it.
+    key(&mut app, &ctx, Key::F1);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.shell.book.over && app.floating(&ctx));
+    key(&mut app, &ctx, Key::Tab);
+    assert!(stays(&mut app, &ctx));
+    click(&mut app, &ctx, "Keep it open");
+    form(&mut app, "Carefully done");
+    frame(&mut app, &ctx, vec![Input::Text(" now".into())]);
+    form(&mut app, "Carefully done now");
+    // It is closed again before the question comes.
+    key(&mut app, &ctx, Key::F1);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Escape);
+    form(&mut app, "Carefully done now");
+    assert!(stays(&mut app, &ctx));
+    click(&mut app, &ctx, "Keep it open");
+    form(&mut app, "Carefully done now");
+    frame(&mut app, &ctx, vec![Input::Text(" too".into())]);
+    form(&mut app, "Carefully done now too");
     // The question can also end by itself, with a schedule that fails.
     arm(&mut app);
     let (worker, _) = busy(&mut app, true);
@@ -667,7 +687,9 @@ fn an_open_form_comes_back_after_the_question() {
     worker.send(failure).unwrap();
     step(&mut app, &ctx);
     assert!(app.shell.closing.is_none());
-    form(&mut app, "Carefully done");
+    form(&mut app, "Carefully done now too");
+    frame(&mut app, &ctx, vec![Input::Text(" then".into())]);
+    form(&mut app, "Carefully done now too then");
 }
 
 #[test]

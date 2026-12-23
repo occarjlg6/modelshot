@@ -21,7 +21,8 @@ pub const MAX_REPEATS: u8 = 10;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
-    #[error("unsupported benchmark version")]
+    /// A later schema or generator than the ones of this version.
+    #[error("this benchmark needs a newer version of Modelshot")]
     Version,
     #[error("invalid benchmark settings, repetitions or difficulty")]
     Settings,

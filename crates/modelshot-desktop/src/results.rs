@@ -13,6 +13,7 @@ use eframe::egui::{
 };
 use modelshot_core::bench::Plan;
 use modelshot_engine::storage::utc;
+use modelshot_engine::told::rubrics;
 use modelshot_engine::view::{Filter, Row, View};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
@@ -933,6 +934,18 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
             ),
         }
     };
+    // The version of the rules, and which ones the questions use when that differs.
+    let rules = [p, q].map(|plan| {
+        let rubrics = rubrics(plan).into_iter();
+        let mut names: Vec<_> = rubrics.map(library::rubric_name).collect();
+        names.sort_unstable();
+        names.join(", ")
+    });
+    let alike = rules[0] == rules[1];
+    let graded = |grader: &str, rules: &str| match alike {
+        true => grader.to_owned(),
+        false => format!("{grader} · {rules}"),
+    };
     let rows = [
         (
             t!("Answers"),
@@ -960,9 +973,9 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
         ),
         (
             t!("Grader"),
-            left.grader.clone(),
-            right.grader.clone(),
-            left.grader == right.grader,
+            graded(&left.grader, &rules[0]),
+            graded(&right.grader, &rules[1]),
+            left.grader == right.grader && alike,
         ),
     ];
     let width = ui.available_width();

@@ -1100,4 +1100,19 @@ fn tab_enters_the_manual_at_the_section_that_was_asked_for() {
         press(&mut app, size, Key::Tab);
         assert_ne!(ctx.memory(|m| m.focused()), Some(at), "{size} {page}");
     }
+
+    // Over a dialog, it leaves the place on the page below as it was.
+    press(&mut app, wide, Key::Tab);
+    let at = ctx.memory(|m| m.focused()).unwrap();
+    ctx.memory_mut(|m| m.stop_text_input());
+    frame_at(&mut app, &ctx, wide, vec![]);
+    app.shell.dialog = Some(crate::overlay::Dialog::About);
+    for code in [Key::Tab, Key::F1, Key::Escape, Key::Escape] {
+        press(&mut app, wide, code);
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, wide, vec![]);
+        }
+    }
+    assert!(!app.shell.book.is_open() && app.shell.dialog.is_none());
+    assert_eq!(app.shell.left(), Some(at));
 }

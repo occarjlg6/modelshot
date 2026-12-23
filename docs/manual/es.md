@@ -3095,7 +3095,7 @@ No pruebes solo la respuesta perfecta. Por ejemplo:
 
 Si una buena respuesta no obtiene puntos, cambia la pregunta para que pida un formato más claro, o elige otro método de calificación.
 
-El campo admite una sola línea. Los saltos de línea de un texto pegado se convierten en espacios. Por eso, una respuesta que continúa en una línea nueva después del resultado puede fallar aquí y ser correcta en una ejecución. En un benchmark con [variantes](#question-versions), tu respuesta se compara con la de **Variante 1**.
+El campo admite una respuesta de varias líneas, así que puedes pegarla tal como la escribió el modelo. En un benchmark con [variantes](#question-versions), tu respuesta se compara con la de **Variante 1**.
 
 En la terminal, usa `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -4699,8 +4699,8 @@ El mensaje empieza por **No se ha podido abrir** y el nombre del archivo. En una
 | **Ese archivo no existe.** | Se ha movido, ha cambiado de nombre o se ha eliminado. Si la lista todavía lo muestra, elige **Reconstruir índice** en **Herramientas**. |
 | **El SHA-256 de la instantánea no coincide.** | El contenido ha cambiado después de guardarse, porque se ha modificado o porque la copia está dañada. Vuelve a copiar el archivo desde su origen. |
 | **El archivo no es una instantánea o está dañado.** | Es otro tipo de archivo, o le falta una parte. |
-| **JSON de la instantánea no válido** | Hay partes del archivo que faltan o que no se reconocen. Puede proceder de una versión más reciente de Modelshot. |
-| **Esquema o versión de las reglas de calificación no admitidos.** o **Versión del benchmark no admitida.** | El archivo se ha creado con una versión más reciente. Actualiza Modelshot. |
+| **JSON de la instantánea no válido** | Hay partes del archivo que faltan o que no se reconocen, así que se ha modificado o está dañado. Vuelve a copiarlo desde su origen. |
+| **Este archivo es de una versión más reciente de Modelshot. Actualiza Modelshot.** | Instala la versión más reciente. El archivo no está dañado. |
 | **Datos guardados, casos de ejecución, configuración o puntuación incoherentes.** | Las partes del archivo no concuerdan entre sí. No te fíes de sus puntuaciones. |
 | **Las preguntas guardadas no coinciden con las del generador.** | Las preguntas no son las que genera esta semilla. No te fíes de sus puntuaciones. |
 | **La instantánea supera el límite de 64 MiB.** | El archivo es demasiado grande para abrirlo. |
@@ -4747,7 +4747,7 @@ La página muestra entonces **Estas instantáneas no se pueden emparejar, porque
 | **Benchmark** | El benchmark y su versión, el tamaño, el nivel y las tareas adicionales |
 | **Semilla de las repetidas** | El número. Determina qué preguntas se hacen. |
 | **Intentos** | El número de intentos por pregunta |
-| **Reglas de calificación** | La versión de las reglas que dan los puntos |
+| **Reglas de calificación** | La misma versión de las reglas que dan los puntos y los mismos [métodos de calificación](#grading-method) |
 
 Qué hacer:
 
@@ -4810,7 +4810,8 @@ Con un archivo de benchmark, el mensaje indica el archivo, seguido de **benchmar
 | Mensaje | Qué significa |
 | --- | --- |
 | **indica un nombre, una versión y de 1 a 50 preguntas** | El nombre o la versión falta, tiene más de 64 caracteres o contiene caracteres que no son letras, cifras, `-`, `_` ni `.`, o el número de preguntas es incorrecto. En la terminal, cada pregunta con sus variantes se llama familia. |
-| **se esperaba el esquema 1 y un identificador único para cada pregunta** | Dos preguntas tienen el mismo ID, o el archivo se ha creado con una versión más reciente de Modelshot. |
+| **se esperaba el esquema 1 y un identificador único para cada pregunta** | Dos preguntas tienen el mismo ID. |
+| **este benchmark necesita una versión más reciente de Modelshot.** | El archivo tiene un formato posterior que esta versión no conoce. Instala la versión más reciente. |
 | **indica autor, licencia, fuente y selección, cada uno en una sola línea** | Un crédito está vacío o contiene un salto de línea. |
 | **prompt duplicado, o campo vacío o demasiado grande** | Dos preguntas son iguales, un campo está vacío o un texto es demasiado largo. |
 | **la dificultad debe ser 1, 2 o 3** y mensajes parecidos sobre la categoría, la habilidad o las variantes | Falta una etiqueta o no está permitida. Usa de 1 a 64 letras, cifras, guiones, guiones bajos o puntos. Todas las preguntas tienen una sola variante, o todas tienen de 3 a 128. |
@@ -4823,7 +4824,7 @@ Con un archivo de benchmark, el mensaje indica el archivo, seguido de **benchmar
 | **el SHA-256 del archivo de benchmark de la comunidad no coincide** | El archivo ha cambiado después de guardarse. Vuelve a obtener el original. |
 | **Supera el límite de 4 MiB** | El archivo es demasiado grande. Divídelo en dos benchmarks. |
 
-Un texto como **campo desconocido**, **falta el campo** o **JSON no válido o tipo de campo inesperado** va acompañado de una línea y una columna. Señala un error de escritura en el archivo. También se rechaza un archivo que contiene tu clave de API.
+Un texto como **campo desconocido**, **falta el campo** o **JSON no válido o tipo de campo inesperado** va acompañado de una línea y una columna. Señala un error de escritura en el archivo. **Valor desconocido** también puede significar que el archivo es de una versión más reciente de Modelshot, con una regla de calificación que la tuya no conoce. También se rechaza un archivo que contiene tu clave de API.
 
 En tu biblioteca y en el marketplace:
 

@@ -271,23 +271,31 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
     let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
     serde_json::from_slice(text).map_err(|e| {
         let text = e.to_string();
-        let kind = ["unknown field", "missing field", "duplicate field"]
-            .into_iter()
-            .find(|k| text.starts_with(k));
+        // The value of a rule or a provider comes from a fixed list, which a
+        // newer version can make longer.
+        let kinds = [
+            ("unknown field", "unknown field", ""),
+            ("missing field", "missing field", ""),
+            ("duplicate field", "duplicate field", ""),
+            (
+                "unknown variant",
+                "unknown value",
+                ". Check its spelling, or update Modelshot",
+            ),
+        ];
+        let kind = kinds.into_iter().find(|(k, ..)| text.starts_with(k));
         let field = text.split('\x60').nth(1).filter(|s| {
             s.len() <= 64
                 && s.bytes()
                     .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
                 && ensure_private(s).is_ok()
         });
-        let detail = match (kind, field) {
-            (Some(k), Some(name)) => format!("{k} {name:?}"),
-            _ => "invalid JSON or unexpected field type".into(),
+        let (detail, help) = match (kind, field) {
+            (Some((_, k, help)), Some(name)) => (format!("{k} {name:?}"), help),
+            _ => ("invalid JSON or unexpected field type".into(), ""),
         };
-        Error::Input(
-            path.into(),
-            format!("{detail} at line {}, column {}", e.line(), e.column()),
-        )
+        let place = format!("line {}, column {}", e.line(), e.column());
+        Error::Input(path.into(), format!("{detail} at {place}{help}"))
     })
 }
 

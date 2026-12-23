@@ -38,18 +38,35 @@ pub fn load(name: &Path) -> Result<Document> {
 }
 
 /// Save the two snapshots of an example in a new folder. When one cannot be
-/// saved, the folder goes away again, so the next try can have its name.
-pub fn new_pair(
-    folder: &Path,
-    save: impl FnOnce([&Path; 2]) -> Result<()>,
-) -> Result<[PathBuf; 2]> {
-    new_private_directory(folder)?;
+/// saved, everything that was made for them goes away again, so the next try
+/// can have the name. `save` gets the place of a snapshot and its file.
+pub fn new_pair(folder: &Path, save: impl Fn(usize, &Path) -> Result<()>) -> Result<[PathBuf; 2]> {
     let files = ["baseline.modelshot", "latest.modelshot"].map(|name| folder.join(name));
-    if let Err(e) = save([&files[0], &files[1]]) {
-        for file in &files {
+    // Only what was really made here, because the rest belongs to somebody.
+    let (mut folders, mut saved) = (Vec::new(), 0);
+    let mut make = || -> Result<()> {
+        let mut above: Vec<_> = folder.ancestors().skip(1).collect();
+        above.retain(|above| !above.as_os_str().is_empty());
+        for above in above.into_iter().rev().filter(|above| !above.exists()) {
+            new_private_directory(above)?;
+            folders.push(above);
+        }
+        new_private_directory(folder)?;
+        folders.push(folder);
+        for (i, file) in files.iter().enumerate() {
+            save(i, file)?;
+            saved += 1;
+        }
+        Ok(())
+    };
+    if let Err(e) = make() {
+        for file in &files[..saved] {
             let _ = fs::remove_file(file);
         }
-        let _ = fs::remove_dir(folder);
+        // Only an empty folder can be removed like this.
+        for folder in folders.into_iter().rev() {
+            let _ = fs::remove_dir(folder);
+        }
         return Err(e);
     }
     Ok(files)
@@ -254,22 +271,44 @@ mod tests {
     #[test]
     fn an_example_that_cannot_be_saved_leaves_its_name_free() {
         let name = format!("modelshot-pair-{}", std::process::id());
-        let folder = std::env::temp_dir().join(name);
+        let top = std::env::temp_dir().join(name);
+        let folder = top.join("one/two");
         for full in [true, false] {
-            let saved = new_pair(&folder, |files| {
-                fs::write(files[0], "one")?;
-                if full {
+            let saved = new_pair(&folder, |i, file| {
+                if full && i == 1 {
                     return Err("The disk is full.".into());
                 }
-                fs::write(files[1], "two")?;
-                Ok(())
+                Ok(fs::write(file, "one")?)
             });
             assert_eq!(saved.is_err(), full);
-            assert_eq!(folder.exists(), !full);
+            assert_eq!((folder.exists(), top.exists()), (!full, !full));
         }
         // What is there already stays as it is.
-        assert!(new_pair(&folder, |_| Ok(())).is_err());
+        assert!(new_pair(&folder, |_, _| Ok(())).is_err());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
-        fs::remove_dir_all(folder).unwrap();
+        // So does a file that another program saves in the new folder, however
+        // early this one fails, and the folder with it.
+        for fails in [0, 1] {
+            let folder = top.join("three").join(fails.to_string());
+            let saved = new_pair(&folder, |i, file| {
+                if i == fails {
+                    fs::write(folder.join("latest.modelshot"), "of somebody else")?;
+                    return Err("The disk is full.".into());
+                }
+                Ok(fs::write(file, "one")?)
+            });
+            assert!(saved.is_err());
+            assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+            assert!(folder.join("latest.modelshot").exists());
+        }
+        // An empty folder of somebody that only a new one leads to, and a name
+        // that no folder can have.
+        let mine = top.join("mine");
+        fs::create_dir(&mine).unwrap();
+        let fail = |_, _: &Path| Err("The disk is full.".into());
+        assert!(new_pair(&top.join("new/../mine/pair"), fail).is_err());
+        assert!(new_pair(&top.join("new").join("x".repeat(300)), fail).is_err());
+        assert_eq!((mine.exists(), top.join("new").exists()), (true, false));
+        fs::remove_dir_all(top).unwrap();
     }
 }

@@ -23,7 +23,7 @@ pub enum Error {
         "the server address must be http://, then 127.0.0.1, localhost or [::1], then a port and nothing after it, such as http://127.0.0.1:8080"
     )]
     Endpoint,
-    #[error("unsupported schema or grading version")]
+    #[error("a newer version of Modelshot wrote this file. Update Modelshot")]
     Version,
     #[error("invalid snapshot JSON")]
     Json(#[from] serde_json::Error),

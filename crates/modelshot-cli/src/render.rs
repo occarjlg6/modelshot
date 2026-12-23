@@ -386,7 +386,7 @@ pub fn compared(
                 (true, _) => format!("\n  {} · the same · {before}", part.name),
                 (false, false) => format!("\n  {} · differs · {before} → {after}", part.name),
                 (false, true) => format!(
-                    "\n  {} · differs · {before} in both, with other questions or notes",
+                    "\n  {} · differs · {before} in both, with other questions, notes or grading methods",
                     part.name
                 ),
             };
@@ -633,7 +633,7 @@ fn one_reason(cmp: &Comparison, track: Track) -> Option<&'static str> {
 pub fn basis(d: &Delta) -> String {
     let alike = if ungraded(d) { "" } else { " the same way" };
     match d.matched_attempts {
-        None => format!("on the skills graded{alike} in both runs"),
+        None => "on the skills graded the same way in both runs".into(),
         Some(matched) => {
             let (matched, planned) = match d.several_attempts() {
                 true => (matched, counted(d.before_coverage.total, "attempt")),
