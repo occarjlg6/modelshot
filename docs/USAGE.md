@@ -30,7 +30,7 @@ The sidebar holds **New snapshot**, **Search…**, the four destinations **Snaps
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
 | **Page Up**, **Page Down**, **Home**, **End** | Scroll a long page |
 | Ctrl with the mouse wheel | Larger or smaller text |
-| Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the size that suits the display |
+| Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the default size |
 | Ctrl or Cmd with **B** | Collapse or expand the sidebar |
 | Ctrl or Cmd with **,** | Settings |
 | Ctrl or Cmd with **/** | Show every shortcut |
@@ -52,7 +52,7 @@ The manual opens beside the page and leaves the form, a typed key and a given pe
 **Settings** holds the choices about the interface. They apply at once and are still there after a restart.
 
 - **Language** changes the window and its manual to Spanish, French, German, Portuguese or Italian. Modelshot always starts in English. The welcome page has the same choice. Questions, prompts, snapshots, exports and the terminal stay as they are, so results remain comparable. See [the languages of the interface](TRANSLATION.md).
-- **Text size** goes from 80% to 200%. **Automatic** chooses a size from the height of your display. Text, controls and spacing grow together, and the window grows when a page would no longer fit in it. On a display that is too small for that, the page scrolls.
+- **Text size** goes from 80% to 200% and starts at 110%. **Automatic** chooses a size from the height of your display. Text, controls and spacing grow together, and the window grows when a page would no longer fit in it. On a display that is too small for that, the page scrolls.
 - **Theme** follows the system or stays light or dark. **Sidebar** can show icons only. **Reduce motion** stops fading and sliding.
 - **Startup page** opens Snapshots, New snapshot or Benchmarks. **Restore window size** opens with the last size, and maximized if you left it so. The width of the answer list is kept as well.
 - **Restore defaults** undoes these choices. It leaves snapshots, benchmarks and the defaults of a capture alone.

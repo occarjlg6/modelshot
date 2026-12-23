@@ -3326,13 +3326,13 @@ Nel terminale tutto è in inglese, così uno script legge le stesse parole su og
 
 ### Dimensione testo
 
-Ridimensiona testo e controlli dall’80% al 200%. L’impostazione automatica sceglie una dimensione in base all’altezza dello schermo.
+Ridimensiona testo e controlli dall’80% al 200%. Il valore predefinito è 110%.
 
 Ingrandisci il testo se devi avvicinarti allo schermo per leggerlo. Tutto il resto si ingrandisce in proporzione.
 
 L’opzione si trova in **Aspetto** in **Impostazioni**:
 
-- **Automatica** è attiva per impostazione predefinita. Se togli la spunta, la dimensione resta sul valore mostrato.
+- **Automatica** sceglie una dimensione in base all’altezza dello schermo. È disattivata per impostazione predefinita. Se togli la spunta, la dimensione resta sul valore mostrato.
 - I pulsanti meno e più cambiano la dimensione di un passo del 10%. Disattivano anche **Automatica**.
 
 Puoi cambiare la dimensione in ogni pagina, anche durante un’esecuzione:
@@ -3342,7 +3342,7 @@ Puoi cambiare la dimensione in ogni pagina, anche durante un’esecuzione:
 | Cambiare la dimensione un passo alla volta | Tieni premuto Ctrl e gira la rotellina del mouse, oppure pizzica il touchpad |
 | Ingrandire il testo | Ctrl e `+` |
 | Rimpicciolire il testo | Ctrl e `-` |
-| Tornare ad **Automatica** | Ctrl e `0` |
+| Tornare al 110% | Ctrl e `0` |
 
 Su un Mac, premi Comando invece di Ctrl. Dopo ogni modifica, la nuova dimensione compare per un momento in alto nella finestra.
 
@@ -3451,7 +3451,7 @@ Il pulsante si trova in alto a destra in **Impostazioni**. Ha effetto subito, se
 | Torna allo stato iniziale | Valore |
 | --- | --- |
 | [Lingua](#language) | Inglese |
-| [Dimensione testo](#text-size) | **Automatica** |
+| [Dimensione testo](#text-size) | 110% |
 | [Tema](#theme) | **Sistema** |
 | [Barra laterale](#sidebar) | **Automatica** |
 | [Riduci movimento](#reduce-motion) | Disattivato |
@@ -3522,7 +3522,7 @@ Per vedere l’elenco nell’app, scegli **Strumenti** e **Scorciatoie da tastie
 | Controllo precedente | Maiusc e Tab |
 | Usare il controllo evidenziato | Spazio |
 | Scorrere una pagina | PagSu, PagGiù, Home o Fine |
-| Testo più grande, più piccolo o automatico | Ctrl e `+`, `-` o `0` |
+| Testo più grande, più piccolo o predefinito | Ctrl e `+`, `-` o `0` |
 | Testo più grande o più piccolo | Ctrl e la rotellina del mouse |
 | Ridurre o espandere la barra laterale | Ctrl e B |
 | Impostazioni | Ctrl e `,` |
@@ -4546,7 +4546,7 @@ In Windows l’app richiede Direct3D 12. Se non compare nessuna finestra, aggior
 
 Se il sistema segnala che il programma non si può eseguire, il pacchetto può essere per un altro processore o sistema. Scarica quello adatto al tuo. I pacchetti non sono firmati da un editore verificato, quindi il sistema può mostrare un avviso. Lascia attiva la protezione del sistema, e non ignorare mai un avviso secondo cui l’app è danneggiata o dannosa. Confronta il pacchetto con il suo checksum nella [pagina Releases](https://github.com/occarjlg6/modelshot/releases), oppure compila l’app dal codice sorgente.
 
-Se la finestra si apre ma ha un aspetto sbagliato, con un testo troppo grande o troppo piccolo, premi Ctrl e `0`. Vedi [Dimensione testo](#text-size). Per riportare tutto l’aspetto allo stato iniziale, usa [Ripristina predefinite](#restore-defaults).
+Se il testo è troppo grande o troppo piccolo, tieni premuto Ctrl e premi `-` o `+`. Ctrl e `0` ripristina la dimensione predefinita. Vedi [Dimensione testo](#text-size). Per riportare tutto l’aspetto allo stato iniziale, usa [Ripristina predefinite](#restore-defaults).
 
 Se la finestra si apre con un messaggio, l’app funziona:
 

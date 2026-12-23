@@ -3326,13 +3326,13 @@ En la terminal, todo está en inglés, para que un script lea las mismas palabra
 
 ### Tamaño del texto
 
-Ajusta el tamaño del texto y de los controles entre el 80 % y el 200 %. El modo automático elige un tamaño según la altura de la pantalla.
+Ajusta el tamaño del texto y de los controles entre el 80 % y el 200 %. El valor predeterminado es el 110 %.
 
 Aumenta el tamaño si tienes que acercarte a la pantalla para leer. Todo lo demás crece en proporción.
 
 Se elige en **Apariencia**, dentro de **Ajustes**:
 
-- **Automático** está activado de forma predeterminada. Si desmarcas la casilla, el tamaño se queda en el número que se muestra.
+- **Automático** elige un tamaño según la altura de la pantalla. Está desactivado de forma predeterminada. Si desmarcas la casilla, el tamaño se queda en el número que se muestra.
 - Los botones menos y más cambian el tamaño al siguiente paso del 10 %. También desactivan **Automático**.
 
 Puedes cambiar el tamaño en todas las páginas, también durante una ejecución:
@@ -3342,7 +3342,7 @@ Puedes cambiar el tamaño en todas las páginas, también durante una ejecución
 | Cambiar el tamaño paso a paso | Mantén pulsada la tecla Ctrl y gira la rueda del ratón, o pellizca en un panel táctil |
 | Aumentar el texto | Ctrl y `+` |
 | Reducir el texto | Ctrl y `-` |
-| Volver a **Automático** | Ctrl y `0` |
+| Volver al 110 % | Ctrl y `0` |
 
 En un Mac, pulsa Comando en lugar de Ctrl. Después de cada uno de estos cambios, el nuevo tamaño aparece un momento en la parte superior de la ventana.
 
@@ -3451,7 +3451,7 @@ El botón está en la parte superior derecha de **Ajustes**. Se aplica inmediata
 | Vuelve a su estado inicial | Valor |
 | --- | --- |
 | [Idioma](#language) | Inglés |
-| [Tamaño del texto](#text-size) | **Automático** |
+| [Tamaño del texto](#text-size) | 110 % |
 | [Tema](#theme) | **Sistema** |
 | [Barra lateral](#sidebar) | **Automático** |
 | [Reducir movimiento](#reduce-motion) | Desactivado |
@@ -3522,7 +3522,7 @@ Para ver la lista en la aplicación, elige **Herramientas** y **Atajos de teclad
 | Control anterior | Mayús y Tab |
 | Usar el control marcado | Espacio |
 | Desplazarse por una página | Re Pág, Av Pág, Inicio o Fin |
-| Texto más grande, más pequeño o automático | Ctrl y `+`, `-` o `0` |
+| Texto más grande, más pequeño o predeterminado | Ctrl y `+`, `-` o `0` |
 | Texto más grande o más pequeño | Ctrl y la rueda del ratón |
 | Contraer o expandir la barra lateral | Ctrl y B |
 | Ajustes | Ctrl y `,` |
@@ -4546,7 +4546,7 @@ En Windows, la aplicación necesita Direct3D 12. Si no aparece ninguna ventana, 
 
 Si el sistema indica que el programa no se puede ejecutar, es posible que el paquete sea para otro procesador u otro sistema. Descarga el que corresponde al tuyo. Los paquetes no están firmados por un editor verificado, así que tu sistema puede mostrar una advertencia. Mantén activada su protección, y nunca ignores una advertencia de que la aplicación está dañada o es dañina. Compara el paquete con su suma de verificación en la [página de versiones publicadas](https://github.com/occarjlg6/modelshot/releases), o compila la aplicación desde el código fuente.
 
-Si la ventana se abre pero no se ve bien, con el texto demasiado grande o demasiado pequeño, pulsa Ctrl y `0`. Consulta [Tamaño del texto](#text-size). Para devolver toda la interfaz a su aspecto inicial, usa [Restablecer ajustes](#restore-defaults).
+Si el texto es demasiado grande o demasiado pequeño, mantén pulsada la tecla Ctrl y pulsa `-` o `+`. Ctrl y `0` restablece el tamaño predeterminado. Consulta [Tamaño del texto](#text-size). Para devolver toda la interfaz a su aspecto inicial, usa [Restablecer ajustes](#restore-defaults).
 
 Si la ventana se abre con un mensaje, la aplicación funciona:
 
