@@ -29,7 +29,11 @@ A draft pull request gets quick checks on Linux, a ready one the complete checks
 
 The numbers of before are from three pull requests of 23 December 2026, the others from one run each on the same day. The machines of GitHub differ: another run on Linux that compiled everything anew took 9 minutes. The window check of a manual or nightly run is left out. The quick checks take about half a minute less than the complete ones on Linux. The number of tests is the same on each system: 1,071 on Linux, 1,062 on macOS and 1,045 on Windows. The part that does not come from stored dependencies comes from leaving out debug information and from no longer compiling again for the password store and the clipboard.
 
-**Not tried yet.** The issue that a failed night opens, and a draft release made by the package workflow. Their scripts ran only against a stand-in for GitHub.
+The first complete run on `main` failed on macOS and opened [an issue](https://github.com/occarjlg6/modelshot/issues/53). A test could not make its temporary folder, because the system said that a new name was taken. The reason is not known. Such a test now takes another name. The next run passed and closed the issue.
+
+**Not tried yet.** A draft release made by the package workflow. Its script ran only against a stand-in for GitHub.
+
+**Next step for the owner.** Require **Ready to merge** in a branch rule for `main`. Until then GitHub does not stop a merge.
 
 ## Website
 
