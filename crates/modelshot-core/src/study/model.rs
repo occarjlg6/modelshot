@@ -290,10 +290,20 @@ pub struct Response {
     pub serving_provider: Option<String>,
     /// For local Ollama only, when both tag lookups agree.
     pub local_digest: Option<String>,
+    /// How the weights with that digest are compressed, in the words of Ollama.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantization: Option<String>,
     pub finish_reason: Option<String>,
     pub latency_ms: Option<u64>,
     pub usage: Usage,
     pub prior_failures: Vec<Status>,
+}
+
+/// Whether a text can name a kind of compression, such as `Q4_K_M`. It comes
+/// from the file of a model, and pictures and reports show it.
+pub fn is_quantization(text: &str) -> bool {
+    let sign = |b: u8| b.is_ascii_alphanumeric() || b"_-.".contains(&b);
+    (1..=32).contains(&text.len()) && text.bytes().all(sign)
 }
 
 impl Response {
@@ -307,6 +317,7 @@ impl Response {
             system_fingerprint: None,
             serving_provider: None,
             local_digest: None,
+            quantization: None,
             finish_reason: None,
             latency_ms: None,
             usage: Usage::default(),
@@ -340,7 +351,11 @@ impl Response {
                 || !id.strip_prefix("sha256:").is_some_and(|hash| {
                     hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
                 })
-        }) {
+        }) || self
+            .quantization
+            .as_deref()
+            .is_some_and(|level| self.local_digest.is_none() || !is_quantization(level))
+        {
             return Err(Error::Inconsistent);
         }
         if self.raw.as_ref().is_some_and(|r| r.len() > MAX_RESPONSE)

@@ -566,7 +566,7 @@ The service or local program that runs the model. The provider determines where 
 **On this computer** holds four choices that need no API key:
 
 - **Simulation** produces scripted answers. No model is asked. See [Simulated responses](#simulated-responses).
-- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, if Ollama reports the same one before and after an answer.
+- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, and the quantization, if Ollama reports the same model file before and after an answer.
 - **Local server** is any other program on this computer that offers an address in the format of OpenAI, called an OpenAI-compatible endpoint. Modelshot never sends a key to it, so a server that demands one cannot be used.
 - **Manual import** is for answers that you collect yourself, for example from a chat window. See [Manual import](#manual-import).
 
@@ -2213,6 +2213,7 @@ A benchmark from a file adds **Benchmark**, and if the file has them **Author**,
 | **Model**, **Version**, **Host** | The model that answered, its version and the service that ran it, in the words of the provider. |
 | **Fingerprint** | A code some providers send for their current setup. |
 | **Local digest** | The checksum of a model file in Ollama. |
+| **Quantization** | How the model file is compressed, such as `Q4_K_M`. Only Ollama reports it. |
 | **Latency** | The time per answer in milliseconds. |
 | **Retries used** | Requests that had to be repeated. |
 | **Input tokens**, **Output tokens**, **Reasoning tokens** | The pieces of text the provider counted, and in how many responses. |
@@ -2365,13 +2366,15 @@ Image posts on websites such as Reddit start from a file, so save the image ther
 
 | Part of the image | What it tells |
 | --- | --- |
-| Sentence at the top | How many answers earned full credit. For a comparison, the result of the test. It says **No clear difference** when the [exact test](#interpreting-score-changes) finds none, **Same score** when no question gained or lost credit, and **not tested** when each question was asked several times. |
+| Sentence at the top | How many answers earned full credit, and below it how many more were [right in the wrong format](#right-answers-in-the-wrong-format) or have no grade. For a comparison, the result of the test. It says **No clear difference** when the [exact test](#interpreting-score-changes) finds none, **Same score** when no question gained or lost credit, and **not tested** when each question was asked several times. |
 | Score | The average, with the number of graded answers. For one snapshot with ungraded answers it is a range, such as 64 to 100%, because those could be right or wrong. A comparison counts only the answers that both runs graded alike, and says how many, such as **16 of 25 questions graded alike in both runs**. |
 | Scale | The change and its 95% interval, for a comparison with at least 12 compared questions whose changes vary. |
 | Squares | One for each answer, with the signs of the [answer map](#answer-map). A comparison shows only the repeated questions, and a dashed square is an answer that was left out because the two runs did not grade it alike. |
-| Lines at the bottom | The benchmark, for one snapshot the number of questions, the attempts, whether a rule, an AI judge or a person graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. For a comparison, also the scores of the new questions and what else changed between the runs, such as the system prompt or the AI judge. |
+| Lines at the bottom | The benchmark, for one snapshot the number of questions, the attempts, whether a rule, an AI judge or a person graded, the provider, the settings of the model, the model version that the server reported, the version of Modelshot, and the date and time in UTC. For a comparison, also the right answers in the wrong format in each run, counted apart for repeated and new questions, the scores of the new questions and what else changed between the runs, such as the system prompt or the AI judge. |
 
-The number of questions and the interval cannot be hidden, because an image is often seen without the post. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date is the one of the new grades and reads **graded** before it.
+The number of questions and the interval cannot be hidden, because an image is often seen without the post. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date and time are those of the new grades, with **graded** before them.
+
+**Reported model version** tells apart two models that have the same name. For Ollama it is the start of the digest, which `ollama list` shows as the ID, and the quantization. For other servers it is the name that came back with the answers. The line is missing if a server reports no version, or only the name that you requested. In a comparison, **not recorded** stands for a run without it.
 
 The image never contains questions, answers, the text of a system prompt, server addresses, folders, seeds, costs or the name of a reviewer or AI judge. If a model is named by its file, only the name of the file is shown. Characters that the font of the image lacks, such as Chinese or Japanese ones, become **…**, and a model name made only of them reads **Model name not displayable**. The image is in English in every language of Modelshot, like the reports.
 
@@ -2499,7 +2502,7 @@ Know this before you run it with a real model:
 - The questions are public. A model may have seen them in training, so a high score can be memory.
 - The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
 
-The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. That text asks to keep the questions out of training data.
+The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. The spatial reasoning questions contain text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, under the [MIT License](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). The benchmark does not include that license, so add its text to a copy that you pass on. The text about the source asks to keep the questions out of training data.
 
 In the terminal, `modelshot benchmark show example` describes it, and `modelshot snapshot --pack example` uses it.
 
@@ -3482,7 +3485,7 @@ Choose **Tools** at the bottom of the sidebar.
 | **Rebuild index** | Reads every saved snapshot again and makes a fresh list. See [Rebuild index](#rebuild-index). |
 | **System**, **Light**, **Dark** | Choose the colors. See [Theme](#theme). |
 | **Keyboard shortcuts** | Shows the list of keys. See [Keyboard shortcuts](#keyboard-shortcuts). |
-| **About Modelshot** | Shows the version. **Typeface license** opens the license of the letters on the screen. |
+| **About Modelshot** | Shows the version, the copyright and the license of Modelshot. **Typeface license** opens the license of the letters on the screen. |
 
 **Run offline example** requires no account, API key or network connection. Its two snapshots have 12 questions each. The first has only correct answers, the second has some wrong ones, so you can see what a loss looks like. The questions are the same each time.
 
@@ -3788,7 +3791,7 @@ modelshot history
 | `key`, `models`, `saved` | [Key and model commands](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Study design commands](#study-design-commands) |
 
-`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
+`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version and the license.
 
 Words in capital letters are placeholders for values. Write decimals as `0.7` or `0,7`, and whole numbers as `1000` or `1,000`. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
 

@@ -566,7 +566,7 @@ I provider **Cloud** sono servizi online. Il modulo li contrassegna con **può a
 **Su questo computer** contiene quattro scelte che non richiedono una chiave API:
 
 - **Simulazione** produce risposte prestabilite. Non viene interrogato nessun modello. Vedi [Risposte simulate](#simulated-responses).
-- **Ollama** è un programma separato che esegue i modelli sul tuo computer. Prima installalo, scarica un modello e avvialo. Lo snapshot registra il digest, un’impronta del file del modello, se Ollama comunica lo stesso prima e dopo una risposta.
+- **Ollama** è un programma separato che esegue i modelli sul tuo computer. Prima installalo, scarica un modello e avvialo. Lo snapshot registra il digest, un’impronta del file del modello, e la quantizzazione, se Ollama indica lo stesso file prima e dopo una risposta.
 - **Server locale** è qualsiasi altro programma su questo computer con un endpoint compatibile con OpenAI. Modelshot non gli invia mai una chiave, quindi un server che ne richiede una non si può usare.
 - **Importazione manuale** serve per le risposte che raccogli tu, per esempio da una chat. Vedi [Importazione manuale](#manual-import).
 
@@ -2213,6 +2213,7 @@ Un benchmark che proviene da un file aggiunge **Benchmark** e, se il file li con
 | **Modello**, **Versione**, **Host** | Il modello che ha risposto, la sua versione e il servizio che l’ha eseguito, come li indica il provider. |
 | **Impronta** | Un codice che alcuni provider inviano per la configurazione in uso. |
 | **Digest locale** | Il checksum del file di un modello in Ollama. |
+| **Quantizzazione** | Come è compresso il file del modello, per esempio `Q4_K_M`. La comunica solo Ollama. |
 | **Latenza** | Il tempo per ogni risposta in millisecondi. |
 | **Nuovi tentativi fatti** | Le richieste che è stato necessario ripetere. |
 | **Token di input**, **Token di output**, **Token di ragionamento** | Le parti di testo contate dal provider, e in quante risposte. |
@@ -2365,13 +2366,15 @@ Nei siti come Reddit un post con immagine parte da un file, quindi salva l’imm
 
 | Parte dell’immagine | Contenuto |
 | --- | --- |
-| Frase in alto | Quante risposte hanno ottenuto il punteggio pieno. Per un confronto, il risultato del test. Dice **No clear difference** (nessuna differenza netta) quando il [test esatto](#interpreting-score-changes) non ne trova, **Same score** (stesso punteggio) quando nessuna domanda ha guadagnato o perso punti, e **not tested** (non verificato) quando ogni domanda è stata posta più volte. |
+| Frase in alto | Quante risposte hanno ottenuto il punteggio pieno e, sotto, quante altre erano [giuste nel formato sbagliato](#right-answers-in-the-wrong-format) o non hanno una valutazione. Per un confronto, il risultato del test. Dice **No clear difference** (nessuna differenza netta) quando il [test esatto](#interpreting-score-changes) non ne trova, **Same score** (stesso punteggio) quando nessuna domanda ha guadagnato o perso punti, e **not tested** (non verificato) quando ogni domanda è stata posta più volte. |
 | Punteggio | La media, con il numero di risposte valutate. Per un solo snapshot con risposte non valutate è un intervallo, per esempio da 64 a 100%, perché quelle potrebbero essere giuste o sbagliate. Un confronto conta solo le risposte valutate allo stesso modo in entrambe le esecuzioni e ne indica il numero, per esempio **16 of 25 questions graded alike in both runs** (16 domande su 25). |
 | Scala | La variazione e il suo intervallo al 95%, per un confronto con almeno 12 domande confrontate le cui variazioni non sono tutte uguali. |
 | Quadrati | Uno per ogni risposta, con i segni della [mappa delle risposte](#answer-map). Un confronto mostra solo le domande ripetute, e un quadrato tratteggiato è una risposta esclusa perché non è stata valutata allo stesso modo nelle due esecuzioni. |
-| Righe in basso | Il benchmark, per un solo snapshot il numero di domande, le prove, se ha valutato una regola, un giudice IA o una persona, il provider, le impostazioni del modello, la versione di Modelshot e la data in UTC. Per un confronto, anche i punteggi delle domande nuove e che cos’altro è cambiato tra le due esecuzioni, per esempio il prompt di sistema o il giudice IA. |
+| Righe in basso | Il benchmark, per un solo snapshot il numero di domande, le prove, se ha valutato una regola, un giudice IA o una persona, il provider, le impostazioni del modello, la versione del modello comunicata dal server, la versione di Modelshot, la data e l’ora in UTC. Per un confronto, anche le risposte giuste nel formato sbagliato di ciascuna esecuzione, contate a parte per le domande ripetute e per quelle nuove, i punteggi delle domande nuove e che cos’altro è cambiato tra le due esecuzioni, per esempio il prompt di sistema o il giudice IA. |
 
-Il numero di domande e l’intervallo non si possono nascondere, perché un’immagine circola spesso senza il post. Le risposte simulate hanno sempre l’etichetta **SIMULATED, NO REAL MODEL**. Se una persona o un giudice ha valutato le risposte di uno snapshot, o se lo hai rivalutato offline, la data è quella delle nuove valutazioni ed è preceduta da **graded**.
+Il numero di domande e l’intervallo non si possono nascondere, perché un’immagine circola spesso senza il post. Le risposte simulate hanno sempre l’etichetta **SIMULATED, NO REAL MODEL**. Se una persona o un giudice ha valutato le risposte di uno snapshot, o se lo hai rivalutato offline, la data e l’ora sono quelle delle nuove valutazioni e sono precedute da **graded**.
+
+**Reported model version** (versione del modello comunicata) distingue due modelli con lo stesso nome. Per Ollama è l’inizio del digest, che `ollama list` mostra come ID, e la quantizzazione. Per gli altri server è il nome che arriva con le risposte. La riga manca se il server non comunica una versione o ripete solo il nome richiesto. In un confronto, **not recorded** (non registrata) sta al posto della versione che manca.
 
 L’immagine non contiene mai domande, risposte, il testo di un prompt di sistema, indirizzi di server, cartelle, seed, costi o il nome di un valutatore o di un giudice IA. Se il nome di un modello è quello del suo file, compare solo il nome del file. I caratteri che mancano nel font dell’immagine, come quelli cinesi o giapponesi, sono sostituiti da **…**, e un nome di modello composto solo da questi diventa **Model name not displayable**. L’immagine è in inglese in tutte le lingue di Modelshot, come i report.
 
@@ -2499,7 +2502,7 @@ Prima di eseguirlo con un modello reale, tieni presente che:
 - Le domande sono pubbliche. Un modello può averle viste durante l’addestramento, quindi un punteggio alto può dipendere dalla memoria.
 - La selezione è piccola e non ufficiale. Non confrontare il punteggio con risultati pubblicati, e non considerarlo una misura delle capacità generali.
 
-Le domande appartengono ai loro autori e sono condivise con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se modifichi una copia o la cedi ad altri, conserva l’autore, la licenza e il testo sulla fonte. Quel testo chiede di tenere le domande fuori dai dati di addestramento.
+Le domande appartengono ai loro autori e sono condivise con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se modifichi una copia o la cedi ad altri, conserva l’autore, la licenza e il testo sulla fonte. Le domande di ragionamento spaziale contengono testo di [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, con [licenza MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Il benchmark non include questa licenza: aggiungi il suo testo alla copia che cedi. Il testo sulla fonte chiede di tenere le domande fuori dai dati di addestramento.
 
 Nel terminale, `modelshot benchmark show example` lo descrive, e `modelshot snapshot --pack example` lo usa.
 
@@ -3482,7 +3485,7 @@ Scegli **Strumenti** in fondo alla barra laterale.
 | **Ricostruisci indice** | Legge di nuovo tutti gli snapshot salvati e ricrea l’elenco. Vedi [Ricostruisci indice](#rebuild-index). |
 | **Sistema**, **Chiaro**, **Scuro** | Impostano i colori. Vedi [Tema](#theme). |
 | **Scorciatoie da tastiera** | Mostra l’elenco delle scorciatoie. Vedi [Scorciatoie da tastiera](#keyboard-shortcuts). |
-| **Informazioni su Modelshot** | Mostra la versione. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
+| **Informazioni su Modelshot** | Mostra la versione, il copyright e la licenza di Modelshot. **Licenza del carattere** apre la licenza del carattere usato dall’app. |
 
 **Esegui esempio offline** non richiede un account, una chiave API né una connessione di rete. I due snapshot hanno 12 domande ciascuno. Il primo contiene solo risposte corrette, il secondo alcune sbagliate, così puoi vedere come appare un calo. Le domande sono sempre le stesse.
 
@@ -3788,7 +3791,7 @@ modelshot history
 | `key`, `models`, `saved` | [Comandi per chiavi e modelli](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Comandi per progettare uno studio](#study-design-commands) |
 
-`modelshot help` e `modelshot --help` elencano tutti i comandi in gruppi, con le variabili e i codici di uscita descritti più avanti. `modelshot snapshot --help` spiega le opzioni di un comando, e `modelshot --version` mostra la versione.
+`modelshot help` e `modelshot --help` elencano tutti i comandi in gruppi, con le variabili e i codici di uscita descritti più avanti. `modelshot snapshot --help` spiega le opzioni di un comando, e `modelshot --version` mostra la versione e la licenza.
 
 Le parole in maiuscolo indicano valori da sostituire. Scrivi i decimali come `0.7` o `0,7`, e i numeri interi come `1000` o `1,000`. Un `\` alla fine di una riga significa che il comando continua nella riga successiva. In PowerShell omettilo, e scrivi l’intero comando su una sola riga.
 

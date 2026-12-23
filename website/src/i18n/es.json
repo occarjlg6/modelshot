@@ -97,8 +97,8 @@
       "filesText": "Las instantáneas y los benchmarks son archivos normales de tu ordenador. Puedes copiarlos, moverlos o eliminarlos.",
       "account": "Sin telemetría",
       "accountText": "Modelshot no recopila datos de uso ni exige una cuenta. Tus preguntas solo se envían al proveedor que selecciones.",
-      "code": "Código fuente público",
-      "codeText": "El código fuente y las reglas de calificación están disponibles en GitHub.",
+      "code": "Código abierto",
+      "codeText": "El código fuente y las reglas de calificación están en GitHub, con la licencia Apache 2.0.",
       "link": "Datos guardados y acceso a la red"
     },
     "end": {
@@ -364,6 +364,7 @@
     "first": "Inicio rápido",
     "problems": "Solución de problemas",
     "releases": "Versiones",
+    "licenses": "Licencias",
     "issues": "Informar de un problema",
     "security": "Seguridad",
     "contact": "Contacto",

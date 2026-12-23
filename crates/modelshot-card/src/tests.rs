@@ -43,7 +43,7 @@ fn single(names: &[&str], each: usize) -> Card {
         names: names.iter().map(|name| (*name).into()).collect(),
         simulated: true,
         title: "148 of 300 answers earned full credit".into(),
-        detail: "54 answers have no grade.".into(),
+        detail: "5 more were right, but in the wrong format. 54 answers have no grade.".into(),
         columns: vec![
             column("Fixed questions", "64–100%", "100% on the 96 graded answers. The other 54 could be right or wrong."),
             column("New questions", "66.7%", "150 answers graded"),
@@ -61,9 +61,10 @@ fn single(names: &[&str], each: usize) -> Card {
         ],
         facts: vec![
             "Modelshot Thorough benchmark · level 3 · 100 questions · 3 attempts each · graded automatically and by an AI judge · partial credit counts".into(),
-            "OpenRouter (3 hosts) · temperature 0.7 · top-p 0.95 · reasoning high · up to 32 768 tokens · own system prompt".into(),
+            "OpenRouter (3 hosts) · temperature 0.7 · top-p 0.95 · reasoning high · output limit 32 768 tokens · own system prompt".into(),
+            "Reported model version: example-lab/very-long-model-f…1-quantized-q4-k-m:extended".into(),
         ],
-        date: "22 Dec 2026".into(),
+        date: "graded 22 Dec 2026, 16:40 UTC".into(),
         version: "0.3.0".into(),
     }
 }
@@ -103,11 +104,13 @@ fn pair(names: &[&str], way: Way, own: bool, each: usize) -> Card {
             (Open, "2 left out, not graded alike".into()),
         ],
         facts: vec![
-            "Also asked: 100 new questions in each run, 84% → 76%, not tested".into(),
+            "Right answers in the wrong format: 5 → 17 on the same questions".into(),
+            "Also asked: 100 new questions in each run, 84% → 76%, not tested. Right in the wrong format: 3 → 12".into(),
             "Before: Ollama · temperature 0".into(),
             "After: LM Studio · temperature 0".into(),
+            "Reported model version: f38aa0c53da5 → 17052f91a42e · quantization MXFP4 → Q4_K_M".into(),
         ],
-        date: "2 Dec 2026 → 22 Dec 2026".into(),
+        date: "2 Dec 2026, 09:05 → 22 Dec 2026, 16:40 UTC".into(),
         version: "0.3.0".into(),
     }
 }
@@ -122,7 +125,8 @@ fn all() -> Vec<(String, Card)> {
         ("one long", &["qwen3:8b", LONG]),
     ] {
         for each in [1, 9, 30, 150] {
-            let mut card = single(names, each);
+            // One snapshot has one model.
+            let mut card = single(&names[names.len() - 1..], each);
             cards.push((format!("{what}, one of {each}"), card.clone()));
             card.simulated = false;
             card.columns.truncate(1);
@@ -139,7 +143,7 @@ fn all() -> Vec<(String, Card)> {
                         card.clone(),
                     ));
                     card.simulated = true;
-                    card.date = "graded 21 Dec 2026 → graded 22 Dec 2026".into();
+                    card.date = "graded 21 Dec 2026, 09:05 → graded 22 Dec 2026, 16:40 UTC".into();
                     card.version = "0.3.0 → 0.3.1".into();
                     card.detail.clear();
                     card.change = None;

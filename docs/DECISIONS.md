@@ -362,6 +362,15 @@ The owner expects many readers of Reddit among the users and asked for a button 
 
 On Linux the program that copied an image hands it over each time it is pasted. The window therefore keeps the clipboard open and asks people to paste before they close it, and `modelshot share --copy` leaves a small process behind that ends when something else is copied.
 
+**Added after the first use with a real model.** The owner shared a run of `gpt-oss:20b` with 11 of 12 answers right and asked whether the image was useful. It had a date and no time, one name for weights that Ollama can replace under that name, a cross for an answer that was right apart from its spaces, and "up to 5,530 tokens", which nobody could place. Four things changed.
+
+1. The time stands beside the date, in UTC. Two runs on one day say the day once.
+2. **Reported model version** has the first twelve digits of the digest, as `ollama list` shows them, and the quantization. Snapshots keep the quantization from now on. Other servers report a name, and it is shown when it is not the requested one. Nothing is derived from the name that was asked for. A file name loses its folders, as in the title, and a name that holds an address or a path is left out, because nobody typed it. With two different versions the line shows both, and the sentence about what changed does not repeat it.
+3. Below the title stands how many more answers were right in the wrong format, and a comparison gives the count of both runs, for the answers that it compares and apart from them for the new questions. The count is the one of [ADR 062](#adr-062--count-right-answers-in-the-wrong-format-beside-the-strict-score). The score and the signs stay strict.
+4. The setting is called **output limit**.
+
+Tokens per second stay out, because they depend on the computer and not on the model.
+
 ## ADR 057 — Read shortcuts by character, with the digits by place
 
 The owner asked for a button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. Ctrl+B and Command+B were chosen because VS Code uses them for the same thing and B is a letter key in every Latin layout. The button writes the setting that was already there, so there is one choice and it is kept. When fewer than 940 points are left, not counting the manual beside the page, there is no room for the names. The button is absent then. The shortcut can only ask for the names there, so it chooses **Automatic** and says what is needed. Both work during a run, because the sidebar is on the screen then as well.
@@ -429,3 +438,14 @@ The owner chose to keep the score strict and to show the format beside it. A tol
 3. **Nothing is stored.** Both counts are derived when a snapshot is read. Grades, checksums and older files stay as they were, and a better reader improves older snapshots too. The rows of the history index hold the counts, so their stamp has a new version.
 
 The count stands below the score of each track, in the comparison for both runs, and in the terminal, the report and the table by skill for each category.
+
+## ADR 064 — License the repository under Apache 2.0
+
+The repository was public without a license, so nobody had permission to use, change or pass on the code. The owner chose the Apache License 2.0 on 2026-12-23. MIT, AGPL and the Functional Source License were considered. MIT is shorter and does not mention patents. AGPL would make a hosted copy publish its changes, and many companies do not accept it. The Functional Source License is not open source until two years after each version.
+
+1. **One license for the code.** It covers the application, the command line, the website and the documentation. Every crate declares it. A contribution is under the same terms, as section 5 of the license says, and there is no contributor agreement.
+2. **Third-party material and the shared benchmarks keep their terms.** The license section of the [README](../README.md#license) lists them, because it makes the grant. `NOTICE` only carries the attributions that a copy has to keep. The owner's benchmarks stay under CC BY 4.0. The examples `dispatch.json` and `human-review.json` and the built-in generators are under Apache 2.0 like the code.
+3. **A package carries its licenses.** `scripts/package.py` stops without `LICENSE` or `NOTICE`. The notices of the dependencies include the material that no crate names, and the terms that a crate keeps inside a source file.
+4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
+
+Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as its section 6 says. This decision replaces the sentence of ADR 019 that a package implies no license grant.

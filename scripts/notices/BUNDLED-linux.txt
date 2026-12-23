@@ -1,0 +1,11 @@
+wayland-protocols-plasma, only in the desktop program, contributes code
+generated from blur.xml of plasma-wayland-protocols, Copyright 2015 Martin
+Gräßlin and Marco Martin, under the GNU Lesser General Public License 2.1 or
+later. The text of that license is below, and the source is in the crate linked
+from the inventory. The programs can be rebuilt with a changed version from the
+public source of Modelshot.
+
+webbrowser, only in the desktop program, contains a PowerShell script adapted by
+its authors from https://stackoverflow.com/a/60972216, under the Creative
+Commons Attribution-ShareAlike 4.0 International license
+(https://creativecommons.org/licenses/by-sa/4.0/). That page names its author.

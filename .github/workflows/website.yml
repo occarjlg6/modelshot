@@ -10,6 +10,7 @@ on:
       - docs/manual/**
       - docs/COMMANDS.md
       - docs/PARITY.md
+      - LICENSE
       - crates/modelshot-desktop/assets/modelshot.svg
       - .github/workflows/website*.yml
 
