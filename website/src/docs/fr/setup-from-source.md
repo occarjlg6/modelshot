@@ -59,6 +59,8 @@ modelshot-desktop
 
 ## Mettre à jour ou désinstaller
 
+Sur Windows, fermez d’abord Modelshot. Cargo ne peut ni remplacer ni supprimer un programme en cours d’exécution et s’arrête avec [`Access is denied. (os error 5)`](page:setup-problems#access-is-denied-os-error-5).
+
 Pour mettre à jour, exécutez dans le dossier du dépôt :
 
 ```sh

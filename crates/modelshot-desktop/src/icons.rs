@@ -36,6 +36,8 @@ pub enum Icon {
     Share,
     Recheck,
     Cloud,
+    Key,
+    Lock,
     Computer,
     Simulation,
     Sheet,
@@ -239,6 +241,15 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             arc(8.6, 7., 3.6, 0.56, 0.97);
             arc(11.4, 9.8, 2.6, -0.2, 0.25);
             line(&[(5.2, 12.4), (11.4, 12.4)]);
+        }
+        Icon::Key => {
+            painter.circle_stroke(at(5.3, 10.7), 3. * unit, stroke);
+            line(&[(7.5, 8.5), (13.2, 2.8)]);
+            line(&[(10.4, 5.6), (12.6, 7.8)]);
+        }
+        Icon::Lock => {
+            frame(3.4, 7.2, 12.6, 13.6, 1.6);
+            arc(8., 7., 2.9, 0.5, 1.);
         }
         Icon::Computer => {
             frame(2.2, 3., 13.8, 10.8, 1.6);

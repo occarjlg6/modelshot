@@ -31,7 +31,7 @@ Nach einer manuellen Installation entpacken Sie das neue Paket in einen neuen Or
 modelshot --version
 ```
 
-Wählen Sie in der App **Tools → About Modelshot**. Die Änderungen jeder Version stehen auf der [Seite mit den Versionen]({repo}/releases).
+Wählen Sie in der App **Extras → Über Modelshot**. Die Änderungen jeder Version stehen auf der [Seite mit den Versionen]({repo}/releases).
 
 ## Ältere Version installieren
 

@@ -572,6 +572,8 @@ Les fournisseurs **Cloud** sont des services en ligne. Le formulaire les signale
 
 Survolez une tuile pour lire sa description. Dans un nouveau test, dans une planification et pendant une exécution, **Simulation** s’appelle **Simulation (hors ligne)**. En dehors des tuiles, **Serveur local** s’appelle **Local, compatible avec OpenAI**.
 
+Une clé à la fin d’une tuile indique que Modelshot dispose d’une [clé API](#api-key) pour ce fournisseur. Un cadenas indique que la clé est enregistrée, mais qu’elle ne peut pas encore être lue, par exemple parce que le trousseau de mots de passe est verrouillé. Aucun des deux ne signifie que le fournisseur a accepté la clé.
+
 Modelshot n’envoie que du texte et n’active aucun outil : un modèle ne peut ni chercher sur le web ni exécuter de programmes par son intermédiaire.
 
 Quand vous changez de fournisseur, certains éléments sont conservés et d’autres non :
@@ -613,7 +615,7 @@ Traitement de la clé :
 
 Saisir ou coller une clé n’envoie rien. Si vous la changez ou la retirez, vous devez de nouveau autoriser l’exécution. Une planification prend sa propre copie de la clé à son démarrage et la garde en mémoire jusqu’à sa fin, même si vous retirez la clé du champ. Les copies dans le presse-papiers échappent au contrôle de Modelshot.
 
-Vous pouvez aussi définir une variable d’environnement avant de démarrer Modelshot. Le champ indique alors, par exemple, **Variable d’environnement OPENAI_API_KEY utilisée**. Une valeur qui contient un espace, ou qui commence comme la clé d’un autre fournisseur, n’est jamais utilisée, et la ligne sous le champ le signale.
+Vous pouvez aussi définir une variable d’environnement avant de démarrer Modelshot. Le champ affiche alors des points, et la ligne en dessous indique, par exemple, **Variable d’environnement OPENAI_API_KEY utilisée**. **Changer** permet de coller une autre clé pour cette session. Une valeur qui contient un espace, ou qui commence comme la clé d’un autre fournisseur, n’est jamais utilisée, et la ligne le signale.
 
 | Fournisseur | Variable d’environnement |
 | --- | --- |
@@ -626,9 +628,9 @@ Une clé dans le champ l’emporte sur la variable. Après avoir changé une var
 
 La ligne sous le champ indique l’état de la clé :
 
-- **Conservée en mémoire jusqu’à la fermeture de Modelshot.** La clé n’a pas encore été testée. Cette ligne s’affiche aussi quand le champ est vide.
-- **Anthropic a accepté cette clé.** Le fournisseur a envoyé sa liste de modèles. Cela ne prouve pas que votre compte dispose de crédits.
-- **Votre clé enregistrée. Elle n’est envoyée qu’à ce fournisseur.** La clé provient du trousseau de mots de passe de votre système.
+- **Pas encore de clé.** Une exécution avec ce fournisseur en exige une.
+- **Clé prête** : une exécution utiliserait cette clé. Modelshot n’a pas encore chargé la liste des modèles avec elle. La ligne peut préciser d’où elle vient : une variable d’environnement, le trousseau de mots de passe ou cette session.
+- **Clé acceptée** : le fournisseur a envoyé sa liste de modèles. Cela ne prouve pas que votre compte dispose de crédits.
 - **La clé est incomplète ou contient des espaces. Copiez-la de nouveau.** Elle a moins de 8 caractères ou contient un espace.
 - **Cette clé semble destinée à Anthropic, pas à OpenAI.** Choisissez l’autre fournisseur ou collez l’autre clé.
 - **OpenAI n’a pas accepté cette clé. Copiez-la de nouveau ou créez-en une autre.** Le fournisseur l’a refusée.

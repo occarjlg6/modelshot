@@ -572,6 +572,8 @@ The service or local program that runs the model. The provider determines where 
 
 Rest the pointer on a tile to read what it means. On a recheck, on a schedule and during a run, **Simulation** is called **Simulation (offline)**. Away from the tiles, **Local server** is called **Local OpenAI-compatible**.
 
+A key at the end of a tile means that Modelshot has an [API key](#api-key) for that provider. A padlock means that the key is saved, but cannot be read yet, for example because the password store is locked. Neither means that the provider accepted the key.
+
 Modelshot sends text only. It turns no tools on, so a model cannot search the web or run programs through it.
 
 When you choose another provider, some entries go and others stay:
@@ -613,7 +615,7 @@ What happens to the key:
 
 Typing or pasting a key sends nothing. If you change or remove it, you give your consent to a run again. A schedule takes its own copy of the key when it starts and keeps it in memory until it ends, even if you remove the key from the field. Copies in the clipboard are outside the control of Modelshot.
 
-You can also set an environment variable before you start Modelshot. The field then says, for example, **Using OPENAI_API_KEY from the environment**. A value with a space inside, or one that begins like the key of another provider, is never used, and the line below the field says so.
+You can also set an environment variable before you start Modelshot. The field then shows dots, and the line below it says, for example, **Using OPENAI_API_KEY from the environment**. **Change** lets you paste another key for this session. A value with a space inside, or one that begins like the key of another provider, is never used, and the line says so.
 
 | Provider | Environment variable |
 | --- | --- |
@@ -626,9 +628,9 @@ A key in the field wins over the variable. If you change a variable, restart Mod
 
 The line below the field tells you how things stand:
 
-- **Kept in memory until you close Modelshot.** The key has not been tested yet. The line is also there while the field is empty.
-- **Anthropic accepted this key.** The provider sent its list of models. This does not prove that your account has credit.
-- **Your saved key. It is sent to this provider only.** The key comes from the password store of your system.
+- **No key yet.** A run with this provider needs a key.
+- **Key ready**: a run would use this key. Modelshot has not loaded the list of models with it yet. The line can add where it comes from: an environment variable, the password store or this session.
+- **Key accepted**: the provider sent its list of models. This does not prove that your account has credit.
 - **The key is incomplete or contains spaces. Copy it again.** It is shorter than 8 characters or contains a space.
 - **This looks like a key for Anthropic, not for OpenAI.** Choose the other provider or paste the other key.
 - **OpenAI did not accept this key. Copy it again or create a new one.** The provider refused it.

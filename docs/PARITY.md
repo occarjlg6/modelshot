@@ -126,6 +126,7 @@ control, add its command and a line here.
 | --- | --- |
 | `field` | `modelshot snapshot --key-from ask`, or the variable of the provider such as `ANTHROPIC_API_KEY` |
 | `Get a key` | `modelshot key list` shows the page of each provider |
+| `Change` | `modelshot snapshot --key-from ask`, instead of the variable |
 | `Remove key` | Window only: a key typed in the terminal is forgotten when the command ends. |
 | `Remove and delete` | `modelshot key forget PROVIDER` |
 

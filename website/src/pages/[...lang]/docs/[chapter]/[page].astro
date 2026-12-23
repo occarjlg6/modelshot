@@ -62,8 +62,8 @@ const near = (other: typeof doc) => (titleLanguage(other) ? title(other, code) :
     </article>
     <div class="toc no-print">
       {sections.length > 1 && (
-        <nav data-toc aria-labelledby="on-page">
-          <h2 id="on-page">{t.docs.onPage}</h2>
+        <nav data-toc aria-labelledby="site-on-page">
+          <h2 id="site-on-page">{t.docs.onPage}</h2>
           <ul role="list" lang={untranslated ? 'en' : undefined}>{sections.map((s) => <li><a class="plain" href={`#${s.id}`}>{s.title}</a></li>)}</ul>
         </nav>
       )}

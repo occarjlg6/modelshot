@@ -886,6 +886,29 @@ fn forms_and_plans() -> Vec<Screen> {
             app.page = Page::Confirm { schedule: false };
             app.connections.keep(Provider::Openrouter, State::Readable);
         }),
+        screen(
+            "new, keys of the environment",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                hosted(app);
+                app.connections.environment = vec![
+                    Provider::Anthropic,
+                    Provider::Openai,
+                    Provider::Gemini,
+                    Provider::Openrouter,
+                ];
+            },
+        ),
+        screen(
+            "review, key of the environment",
+            "Capture snapshot",
+            |_, app, _| {
+                hosted(app);
+                app.page = Page::Confirm { schedule: false };
+                app.connections.environment = vec![Provider::Openrouter];
+            },
+        ),
         screen("review, locked store", "Capture snapshot", |_, app, _| {
             hosted(app);
             app.page = Page::Confirm { schedule: false };

@@ -31,7 +31,7 @@ Dopo un’installazione manuale, estrai il nuovo pacchetto in un’altra cartell
 modelshot --version
 ```
 
-Nell’app, seleziona **Tools → About Modelshot**. Le novità di ogni versione sono nella [pagina delle versioni]({repo}/releases).
+Nell’app, seleziona **Strumenti → Informazioni su Modelshot**. Le novità di ogni versione sono nella [pagina delle versioni]({repo}/releases).
 
 ## Installa una versione precedente
 
