@@ -1,0 +1,2642 @@
+{
+  "the unit that a question asks for or uses": [
+    {
+      "question": "A shop sells pens at $1.25 each. How much do 7 pens cost? Round to the nearest cent.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "8.75",
+      "right": ["The answer is: $8.75", "The answer is: 8.75", "The answer is: 8.75 dollars", "The answer is: $8.75.", "The answer is: USD 8.75", "The answer is: 8.75 USD"],
+      "wrong": ["The answer is: 8.75 cents", "The answer is: 875", "The answer is: €8.75", "The answer is: $8.57", "The answer is: 8.75 pens"]
+    },
+    {
+      "question": "A pen costs 85 cents. How many cents do 3 pens cost?",
+      "reference": "255",
+      "right": ["255", "255 cents", "255¢", "255 ct"],
+      "wrong": ["$255", "255 dollars", "2.55", "255 pens"]
+    },
+    {
+      "question": "What is the area of a rectangle of 3 m by 4 m?",
+      "reference": "12",
+      "right": ["12"],
+      "wrong": ["12 m", "12 cm²", "12 m³"]
+    },
+    {
+      "question": "What is the area, in square metres, of a rectangle of 3 m by 4 m?",
+      "reference": "12",
+      "right": ["12", "12 m²", "12 m^2", "12 m2", "12 square metres", "12 square meters", "12 sq m", "$12 \\text{ m}^2$", "12 metros cuadrados"],
+      "wrong": ["12 m", "12 cm²", "12 m³", "12 cubic metres", "12 metres"]
+    },
+    {
+      "question": "¿Cuál es el volumen en metros cúbicos de un cubo de 2 m de lado?",
+      "reference": "8",
+      "right": ["8", "8 m³", "8 m^3", "8 metros cúbicos", "8 cubic metres"],
+      "wrong": ["8 m²", "8 m", "8 metros cuadrados", "8 metros"]
+    },
+    {
+      "question": "What percentage of 80 is 20?",
+      "reference": "25",
+      "right": ["25", "25%", "25 %", "25 percent", "25 per cent", "25 por ciento"],
+      "wrong": ["25 points", "0.25%", "25‰"]
+    },
+    {
+      "question": "How old is Ana if she was born in 2012 and it is 2024?",
+      "reference": "12",
+      "right": ["12", "12 years", "12 years old"],
+      "wrong": ["12 months", "12 days", "2012"]
+    },
+    {
+      "question": "Ana has 3 apples and 5 pears. How many apples does she have?",
+      "reference": "3",
+      "right": ["3", "3 apples"],
+      "wrong": ["3 pears", "5 apples", "5", "3 apples and 5 pears"]
+    },
+    {
+      "question": "Ana has 3 apples and 5 pears. How many pieces of fruit does she have?",
+      "reference": "8",
+      "right": ["8", "8 pieces", "8 pieces of fruit"],
+      "wrong": ["8 apples", "8 pears"]
+    },
+    {
+      "question": "A train takes 2 hours and 15 minutes. How many minutes is that?",
+      "reference": "135",
+      "right": ["135", "135 minutes", "135 min", "135 mins"],
+      "wrong": ["135 hours", "2 hours 15 minutes", "2:15", "135 seconds", "2.25 hours"]
+    },
+    {
+      "question": "How long does the trip from 9:40 to 11:05 take, in minutes?",
+      "reference": "85",
+      "right": ["85", "85 min", "85 minutes", "85 minutos"],
+      "wrong": ["1 h 25 min", "1:25", "85 hours", "1.42 hours"]
+    },
+    {
+      "question": "How long does the trip from 9:40 to 11:05 take?",
+      "reference": "1 hour 25 minutes",
+      "right": ["1 hour 25 minutes", "1 h 25 min", "1h25", "85 minutes", "1 hour and 25 minutes", "1 h 25"],
+      "wrong": ["1 hour 25 seconds", "85 hours", "1 hour 20 minutes", "25 minutes", "85"]
+    },
+    {
+      "question": "How far is it? Answer in km.",
+      "reference": "12",
+      "right": ["12", "12 km", "12 kilometres", "12km", "12 kilómetros"],
+      "wrong": ["12 m", "12 miles", "12000 m", "12 km/h"]
+    },
+    {
+      "question": "A car drives 150 km in 2 hours. What is its average speed in km/h?",
+      "reference": "75",
+      "right": ["75", "75 km/h", "75 kph", "75 kilometres per hour", "75 kmh", "75 km per hour"],
+      "wrong": ["75 km", "75 h", "75 m/s", "75 mph"]
+    },
+    {
+      "question": "A car drives 150 km in 2 hours. What is its average speed?",
+      "reference": "75",
+      "right": ["75"],
+      "wrong": ["75 km", "75 hours", "75 mph"]
+    },
+    {
+      "question": "A car drives 150 km in 2 hours. What is its average speed?",
+      "reference": "75 km/h",
+      "right": ["75 km/h", "75 kilometers per hour", "75 kph"],
+      "wrong": ["75", "75 km", "75 mph"]
+    },
+    {
+      "question": "Water boils at 212 °F. What is that in degrees Celsius?",
+      "reference": "100",
+      "right": ["100", "100 °C", "100°C", "100 degrees Celsius"],
+      "wrong": ["100 °F", "100 K", "212 °F", "100 degrees Fahrenheit"]
+    },
+    {
+      "question": "What is the third angle of a triangle with angles of 40° and 75°?",
+      "reference": "65",
+      "right": ["65", "65°", "65 degrees", "65 deg"],
+      "wrong": ["65 radians", "65%", "65 cm"]
+    },
+    {
+      "question": "Convert 5 kilograms to grams.",
+      "reference": "5000",
+      "right": ["5000", "5000 g", "5,000 g", "5 000 g", "5.000 g", "5000 grams"],
+      "wrong": ["5 kg", "5000 kg", "5 g", "5000 mg"]
+    },
+    {
+      "question": "Convert 5 kilograms to grams.",
+      "reference": "5000 g",
+      "right": ["5000 g", "5,000 grams", "5000 grams"],
+      "wrong": ["5000 kg", "5 g"]
+    },
+    {
+      "question": "How many litres are in 3 cubic metres?",
+      "reference": "3000",
+      "right": ["3000", "3000 l", "3000 litres", "3,000 L", "3 000 litres"],
+      "wrong": ["3 m³", "3000 ml", "3 l", "3000 m³"]
+    },
+    {
+      "question": "Un artículo cuesta 40 € y tiene un descuento del 25 %. ¿Cuánto cuesta ahora?",
+      "reference": "30",
+      "right": ["30", "30 €", "30€", "30 euros", "€30"],
+      "wrong": ["30 %", "30%", "$30", "30 céntimos"]
+    },
+    {
+      "question": "Un artículo cuesta 40 € y ahora cuesta 30 €. ¿Qué porcentaje de descuento tiene?",
+      "reference": "25",
+      "right": ["25", "25 %", "25%", "25 por ciento"],
+      "wrong": ["25 €", "25 euros", "10 €"]
+    },
+    {
+      "question": "Un prix passe de 40 € à 30 €. De quel pourcentage baisse-t-il ?",
+      "reference": "25",
+      "right": ["25", "25 %", "25 pour cent"],
+      "wrong": ["25 €", "-10 €"]
+    },
+    {
+      "question": "Wie viel Prozent sind 20 von 80?",
+      "reference": "25",
+      "right": ["25", "25 %", "25 Prozent"],
+      "wrong": ["25 €", "0,25 %"]
+    },
+    {
+      "question": "Ein Zug fährt 3 Stunden lang mit 80 km/h. Wie weit kommt er?",
+      "reference": "240",
+      "right": ["240"],
+      "wrong": ["240 km/h", "240 h", "240 Stunden"]
+    },
+    {
+      "question": "Ein Zug fährt 3 Stunden lang mit 80 km/h. Wie viele Kilometer legt er zurück?",
+      "reference": "240",
+      "right": ["240", "240 km", "240 Kilometer", "240km"],
+      "wrong": ["240 km/h", "240 m", "240 Meilen"]
+    },
+    {
+      "question": "Quanti minuti ci sono in 3 ore?",
+      "reference": "180",
+      "right": ["180", "180 minuti", "180 min", "180 minutes"],
+      "wrong": ["180 ore", "3 ore", "180 secondi"]
+    },
+    {
+      "question": "Quantas horas são 180 minutos?",
+      "reference": "3",
+      "right": ["3", "3 horas", "3 h", "3 hours"],
+      "wrong": ["3 minutos", "180 minutos", "3 dias"]
+    },
+    {
+      "question": "If 4 workers need 6 days, how many days do 3 workers need?",
+      "reference": "8",
+      "right": ["8", "8 days"],
+      "wrong": ["8 workers", "8 hours"]
+    },
+    {
+      "question": "A tank has 500 L. It loses 20 L per hour. After how many hours is it empty?",
+      "reference": "25",
+      "right": ["25", "25 hours", "25 h", "25 hrs"],
+      "wrong": ["25 L", "25 litres", "25 L per hour", "25 minutes"]
+    },
+    {
+      "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
+      "reference": "300",
+      "right": ["300", "300 g", "300 grams", "300 g of flour", "300g"],
+      "wrong": ["300 kg", "300 people", "300 ml"]
+    },
+    {
+      "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
+      "reference": "300 g",
+      "right": ["300 g", "300 grams", "300 g of flour", "0.3 kg"],
+      "wrong": ["300 kg", "300 people", "300 ml"]
+    },
+    {
+      "question": "A 5 kg bag costs $12. What is the price per kilogram?",
+      "reference": "2.4",
+      "right": ["2.4", "$2.40", "2.40", "$2.4", "$2.40 per kilogram", "$2.40/kg", "2.40 dollars per kilogram"],
+      "wrong": ["2.4 kg", "€2.40", "$2.40 per gram", "2.4 cents"]
+    },
+    {
+      "question": "Name the number of seconds in one minute.",
+      "reference": "60",
+      "right": ["60", "60 seconds", "60 s"],
+      "wrong": ["60 minutes", "1 minute"]
+    },
+    {
+      "question": "A film starts at 20:15 and lasts 105 minutes. When does it end? Use HH:MM.",
+      "reference": "22:00",
+      "right": ["22:00"],
+      "wrong": ["20:22", "22 minutes", "10:00", "22"]
+    },
+    {
+      "question": "Ana earns 1,200 € a month. How much does she earn in a year?",
+      "reference": "14400",
+      "right": ["14400", "14,400 €", "14.400 €", "14 400 €", "€14,400", "14400 euros"],
+      "wrong": ["14400 $", "14.4 €", "144,00 €", "14400 months"]
+    },
+    {
+      "question": "How many people live there? The town has 12 thousand inhabitants.",
+      "reference": "12000",
+      "right": ["12000", "12,000", "12.000", "12 000", "12,000 people"],
+      "wrong": ["12", "12 people"]
+    },
+    {
+      "question": "How many millions are 5,000,000?",
+      "reference": "5",
+      "right": ["5", "5 millions"],
+      "wrong": ["5 thousand", "5,000,000", "5 billions"]
+    },
+    {
+      "question": "The box weighs 2 kg and the lid 300 g. What is the total weight in kg?",
+      "reference": "2.3",
+      "right": ["2.3", "2.3 kg", "2,3 kg", "2.3 kilograms"],
+      "wrong": ["2.3 g", "2300 kg", "2300", "2300 g", "2 kg 300 g"]
+    },
+    {
+      "question": "The box weighs 2 kg and the lid 300 g. What is the total weight?",
+      "reference": "2.3 kg",
+      "right": ["2.3 kg", "2,3 kg", "2300 g", "2 kg 300 g", "2 kilograms and 300 grams"],
+      "wrong": ["2.3 g", "2300 kg", "2.3", "23 kg"]
+    },
+    {
+      "question": "How many dollars and cents is 1/4 of $10? ",
+      "reference": "2.50",
+      "right": ["2.50", "$2.50", "2.5", "2.5 dollars"],
+      "wrong": ["2.50 cents"]
+    },
+    {
+      "question": "How much is 10 pounds in kilograms? Round to one decimal.",
+      "reference": "4.5",
+      "right": ["4.5", "4.5 kg", "4.5 kilograms", "4,5 kg"],
+      "wrong": ["4.5 pounds", "4.5 lb", "£4.5", "10 pounds"]
+    },
+    {
+      "question": "A pound is 0.45 kg. The parcel weighs 10 pounds. How much does it cost at £2 per pound?",
+      "reference": "20",
+      "right": ["20", "£20"],
+      "wrong": ["20 kg", "$20", "20 lb"]
+    },
+    {
+      "question": "Temperature rises from -3 °C to 4 °C. By how many degrees?",
+      "reference": "7",
+      "right": ["7", "7 degrees"],
+      "wrong": ["-7", "7 °F", "1"]
+    },
+    {
+      "question": "What is the temperature after it falls 5 °C from 2 °C?",
+      "reference": "-3",
+      "right": ["-3", "-3 °C", "−3°C", "-3 degrees Celsius"],
+      "wrong": ["3 °C", "- 3 °F", "3"]
+    },
+    {
+      "question": "How many cm is 1.5 m?",
+      "reference": "150",
+      "right": ["150", "150 cm", "150 centimetres", "150 centimeters"],
+      "wrong": ["150 m", "1.5 m", "150 mm", "1500"]
+    },
+    {
+      "question": "Give the length of the fence. The garden is 10 m by 6 m.",
+      "reference": "32",
+      "right": ["32"],
+      "wrong": ["32 m²", "32 cm", "60 m²"]
+    },
+    {
+      "question": "Give the length of the fence. The garden is 10 m by 6 m.",
+      "reference": "32 m",
+      "right": ["32 m", "32 metres", "32 meters", "32m"],
+      "wrong": ["32 m²", "32 cm", "32", "3.2 m"]
+    },
+    {
+      "question": "Which is longer, 3 km or 2,900 m?",
+      "reference": "3 km",
+      "right": ["3 km", "3km", "3 kilometres"],
+      "wrong": ["2,900 m", "2900 m", "2.9 km", "3 m"]
+    },
+    {
+      "question": "Which is the odd one out: 60 minutes, 3600 seconds, 1 hour, 90 minutes?",
+      "reference": "90 minutes",
+      "right": ["90 minutes", "90 min"],
+      "wrong": ["60 minutes", "1 hour", "3600 seconds", "90"]
+    },
+    {
+      "question": "Which amount is larger: 0.5 kg or 600 g?",
+      "reference": "600 g",
+      "right": ["600 g", "600 grams", "600g"],
+      "wrong": ["0.5 kg", "500 g", "600"]
+    },
+    {
+      "question": "Write 3000 m in km.",
+      "reference": "3 km",
+      "right": ["3 km", "3 kilometres", "3km"],
+      "wrong": ["3000 m", "3 m"]
+    },
+    {
+      "question": "Write 90 minutes in hours and minutes.",
+      "reference": "1 h 30 min",
+      "right": ["1 h 30 min", "1 hour 30 minutes", "1 hour and 30 minutes", "1h30", "1 h 30"],
+      "wrong": ["90 minutes", "1.5 hours", "1 h 3 min", "30 min"]
+    }
+  ],
+  "prices, rates and other amounts": [
+    {
+      "question": "A shop sells apples at $2 per kg. How much do 3 kg cost?",
+      "reference": "6",
+      "right": ["6", "$6", "6 dollars", "$6.00"],
+      "wrong": ["$6 per kg", "$6/kg", "6 kg", "$6 a kg", "$2"]
+    },
+    {
+      "question": "Ana earns 9 € an hour. How much does she earn in 8 hours?",
+      "reference": "72",
+      "right": ["72", "72 €", "€72", "72 euros"],
+      "wrong": ["72 €/h", "72 € per hour", "72 hours", "72 € an hour"]
+    },
+    {
+      "question": "Ana works 8 hours a day, 5 days a week. How many hours does she work per week?",
+      "reference": "40",
+      "right": ["40", "40 hours", "40 h", "40 hours per week", "40 h/week", "40 hours a week"],
+      "wrong": ["40 days", "40 hours per day", "40 h/day", "40 weeks"]
+    },
+    {
+      "question": "¿Cuánto cuesta el kilo si 3 kilos cuestan 6 €?",
+      "reference": "2",
+      "right": ["2", "2 €", "2 €/kg", "2 € el kilo", "2 € por kilo", "2 euros por kilo", "2 € al kilo"],
+      "wrong": ["2 kg", "2 kilos", "2 € por hora", "6 €"]
+    },
+    {
+      "question": "Quanto costa al chilo se 3 chili costano 6 €?",
+      "reference": "2",
+      "right": ["2", "2 €", "2 € al chilo", "2 €/kg"],
+      "wrong": ["2 chili", "2 kg"]
+    },
+    {
+      "question": "Combien coûte le kilo si 3 kilos coûtent 6 € ?",
+      "reference": "2",
+      "right": ["2", "2 €", "2 € le kilo", "2 €/kg", "2 € par kilo"],
+      "wrong": ["2 kg", "2 kilos"]
+    },
+    {
+      "question": "Was kostet das Kilo, wenn 3 Kilo 6 € kosten?",
+      "reference": "2",
+      "right": ["2", "2 €", "2 € pro Kilo", "2 €/kg", "2 € das Kilo"],
+      "wrong": ["2 kg", "2 Kilo"]
+    },
+    {
+      "question": "The apples cost 2 € a kilo. How much do 3 kilos cost?",
+      "reference": "6",
+      "right": ["6", "6 €", "€6", "6 euros"],
+      "wrong": ["6 kilos", "6 kg", "6 € a kilo"]
+    },
+    {
+      "question": "It costs $2 a kg. How much do 3 kg cost?",
+      "reference": "6",
+      "right": ["6", "$6", "6 dollars"],
+      "wrong": ["6 kg", "$6 a kg"]
+    },
+    {
+      "question": "How much water does a tap lose in a day if it loses 0.5 litres per hour?",
+      "reference": "12",
+      "right": ["12", "12 l", "12 litres", "12 L", "12 litres a day", "12 litres per day"],
+      "wrong": ["12 litres per hour", "12 l/h", "12 hours", "12 days"]
+    },
+    {
+      "question": "A cyclist rides 60 km in 3 hours. How many kilometres per hour is that?",
+      "reference": "20",
+      "right": ["20", "20 km/h", "20 kilometres per hour", "20 km per hour"],
+      "wrong": ["20 km", "20 hours", "20 m/s"]
+    },
+    {
+      "question": "A worker packs 30 boxes per hour. How many boxes does he pack in 4 hours?",
+      "reference": "120",
+      "right": ["120", "120 boxes"],
+      "wrong": ["120 hours", "120 boxes per hour", "30 boxes"]
+    },
+    {
+      "question": "Convierte 3000 m a km.",
+      "reference": "3",
+      "right": ["3", "3 km", "3km", "3 kilómetros"],
+      "wrong": ["3 m", "3000 km", "3 cm"]
+    },
+    {
+      "question": "Convierte 90 minutos a horas.",
+      "reference": "1.5",
+      "right": ["1.5", "1,5", "1,5 horas", "1.5 h", "1.5 horas"],
+      "wrong": ["1,5 minutos", "90 minutos", "1 h 30 min"]
+    },
+    {
+      "question": "Converti 180 minuti in ore.",
+      "reference": "3",
+      "right": ["3", "3 ore", "3 h"],
+      "wrong": ["3 minuti", "180 ore"]
+    },
+    {
+      "question": "Wie viel kostet es in Cent, wenn es 1,25 € kostet?",
+      "reference": "125",
+      "right": ["125", "125 Cent", "125 ct", "125 Cents"],
+      "wrong": ["125 €", "1,25 €", "125 Euro"]
+    },
+    {
+      "question": "Gib die Länge in Meter an: 2,5 km.",
+      "reference": "2500",
+      "right": ["2500", "2500 m", "2.500 m", "2500 Meter"],
+      "wrong": ["2500 km", "2,5 km", "2,5 m"]
+    },
+    {
+      "question": "Wie viel wiegt es in Kilogramm? Es wiegt 2500 g.",
+      "reference": "2.5",
+      "right": ["2.5", "2,5", "2,5 kg", "2,5 Kilogramm", "2.5 kg"],
+      "wrong": ["2,5 g", "2500 kg", "2500 g"]
+    },
+    {
+      "question": "Quel est le poids en grammes de 2,5 kg ?",
+      "reference": "2500",
+      "right": ["2500", "2500 g", "2 500 g", "2 500 grammes"],
+      "wrong": ["2500 kg", "2,5 g", "2,5 kg"]
+    },
+    {
+      "question": "Quanto é 2,5 km em metros?",
+      "reference": "2500",
+      "right": ["2500", "2500 m", "2.500 m", "2500 metros"],
+      "wrong": ["2500 km", "2,5 m"]
+    },
+    {
+      "question": "What is 20% of 50 €?",
+      "reference": "10",
+      "right": ["10", "10 €", "€10", "10 euros"],
+      "wrong": ["10%", "10 %", "$10"]
+    },
+    {
+      "question": "What is 20 as a percentage of 50?",
+      "reference": "40",
+      "right": ["40", "40%", "40 %", "40 percent"],
+      "wrong": ["40 €", "0.40 %"]
+    },
+    {
+      "question": "A 20 € shirt is 25% off. How much do you save?",
+      "reference": "5",
+      "right": ["5", "5 €", "€5"],
+      "wrong": ["5%", "$5", "15 €"]
+    },
+    {
+      "question": "A 20 € shirt is 25% off. What is the new price?",
+      "reference": "15",
+      "right": ["15", "15 €", "€15", "15.00 €"],
+      "wrong": ["15%", "$15", "5 €"]
+    },
+    {
+      "question": "The temperature was 5°C in the morning and 12°C at noon. What was the difference?",
+      "reference": "7",
+      "right": ["7", "7°C", "7 °C"],
+      "wrong": ["7°F", "-7", "17"]
+    },
+    {
+      "question": "How many eggs are needed for 3 people at 2 eggs per person?",
+      "reference": "6",
+      "right": ["6", "6 eggs"],
+      "wrong": ["6 people", "2 eggs"]
+    },
+    {
+      "question": "How many whole weeks are in 30 days?",
+      "reference": "4",
+      "right": ["4", "4 weeks", "4 whole weeks"],
+      "wrong": ["4 days", "4.3", "4.3 weeks", "4 months"]
+    },
+    {
+      "question": "In week 3 Ana ran 12 km and in week 4 she ran 15 km. How many km did she run in both weeks?",
+      "reference": "27",
+      "right": ["27", "27 km", "27 kilometres"],
+      "wrong": ["27 weeks", "27 miles", "12 km"]
+    },
+    {
+      "question": "What year was it 30 years before 1999?",
+      "reference": "1969",
+      "right": ["1969"],
+      "wrong": ["30 years", "2029"]
+    },
+    {
+      "question": "What is the sum of 3 and 4?",
+      "reference": "7",
+      "right": ["7", "3 + 4 = 7", "= 7", "7.0", "7."],
+      "wrong": ["7 and 4", "34", "3 + 4", "7%", "$7"]
+    },
+    {
+      "question": "A ticket costs £12. What do 3 tickets cost?",
+      "reference": "36",
+      "right": ["36", "£36", "£36.00"],
+      "wrong": ["$36", "36 tickets", "36 lb"]
+    },
+    {
+      "question": "What is the total cost in dollars and cents?  One pen is $1.05, buy 3.",
+      "reference": "3.15",
+      "right": ["3.15", "$3.15"],
+      "wrong": ["$3.51", "3.15 cents"]
+    },
+    {
+      "question": "A film lasts 2 h 5 min. Write it in the form H:MM.",
+      "reference": "2:05",
+      "right": ["2:05", "02:05"],
+      "wrong": ["2:5 h", "2:50", "125", "2h 50"]
+    },
+    {
+      "question": "How many times does 5 go into 100?",
+      "reference": "20",
+      "right": ["20", "20 times"],
+      "wrong": ["20 fives", "5", "20%"]
+    },
+    {
+      "question": "What is the scale factor if 2 cm becomes 6 cm?",
+      "reference": "3",
+      "right": ["3"],
+      "wrong": ["3%", "6 cm"]
+    },
+    {
+      "question": "A tap loses 0.5 litres per hour. How much water does it lose in a day?",
+      "reference": "12",
+      "right": ["12", "12 l", "12 litres", "12 litres a day"],
+      "wrong": ["12 litres per hour", "12 l/h", "0.5 litres"]
+    },
+    {
+      "question": "Ana gana 1200 € al mes. ¿Cuánto gana al año?",
+      "reference": "14400",
+      "right": ["14400", "14.400 €", "14 400 €", "14400 euros al año", "14.400 €/año"],
+      "wrong": ["14.400 € al mes", "14.400 $"]
+    },
+    {
+      "question": "Ana verdient 9 € pro Stunde. Wie viel verdient sie in 8 Stunden?",
+      "reference": "72",
+      "right": ["72", "72 €", "72 Euro"],
+      "wrong": ["72 Stunden", "72 € pro Stunde"]
+    },
+    {
+      "question": "How many whole boxes can be filled?",
+      "reference": "4",
+      "right": ["4", "4 boxes", "4 whole boxes"],
+      "wrong": ["4 half boxes"]
+    },
+    {
+      "question": "A machine makes 5 parts per minute. How many parts does it make in 2 hours?",
+      "reference": "600",
+      "right": ["600", "600 parts"],
+      "wrong": ["600 parts per minute", "600 hours", "600 minutes"]
+    },
+    {
+      "question": "What is the fuel consumption in litres per 100 km if 30 l last 500 km?",
+      "reference": "6",
+      "right": ["6"],
+      "wrong": ["6 km"]
+    }
+  ],
+  "options by their label and by their text": [
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Penguin\n",
+      "reference": "B",
+      "right": ["B", "B)", "b", "(B)", "Dolphin", "dolphin", "B) Dolphin", "B. Dolphin", "Option B", "The dolphin", "B (Dolphin)", "Dolphin (B)", "**B**", "**B) Dolphin**", "B - Dolphin", "B: Dolphin"],
+      "wrong": ["A", "Shark", "B) Shark", "A) Dolphin", "C (Dolphin)", "Dolphin (C)", "A or B", "A, B", "Dolphin and Tuna", "Not B", "None", "E"]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Penguin\n",
+      "reference": "Dolphin",
+      "right": ["B", "B)", "Dolphin", "dolphin", "B) Dolphin", "Option B", "The dolphin", "B (Dolphin)"],
+      "wrong": ["A", "Shark", "B) Shark", "A) Dolphin", "C", "Tuna"]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Penguin\n",
+      "reference": "B) Dolphin",
+      "right": ["B", "Dolphin", "B) Dolphin", "option B"],
+      "wrong": ["A", "A) Dolphin", "B) Tuna", "Tuna"]
+    },
+    {
+      "question": "Which number is prime + 1?\n1) 12\n2) 14\n3) 1\n4) 2\n",
+      "reference": "2)",
+      "right": ["2", "2)", "14", "2) 14", "(2)", "option 2"],
+      "wrong": ["1", "1)", "12", "4) 2", "3) 1"]
+    },
+    {
+      "question": "Pick the number.\nA) 12\nB) 14\nC) 16",
+      "reference": "B",
+      "right": ["B", "14", "B) 14", "B. 14", "14 (B)", "b) 14"],
+      "wrong": ["12", "16", "B) 12", "A) 14", "A", "1", "4"]
+    },
+    {
+      "question": "Pick the number.\nA) 12\nB) 14\nC) 16",
+      "reference": "14",
+      "right": ["B", "14", "B) 14", "B. 14"],
+      "wrong": ["12", "16", "B) 12", "A) 14", "A"]
+    },
+    {
+      "question": "How far is it?\nA) 3 km\nB) 30 km\nC) 300 km\nD) 3 m",
+      "reference": "B",
+      "right": ["B", "30 km", "30km", "30 kilometres", "B) 30 km"],
+      "wrong": ["3 km", "300 km", "30 m", "C", "B) 3 km", "A) 30 km"]
+    },
+    {
+      "question": "¿Qué hora es?\na) las 3:00\nb) las 3:30\nc) las 4:00",
+      "reference": "b",
+      "right": ["b", "B", "b)", "las 3:30", "3:30", "b) las 3:30"],
+      "wrong": ["a", "3:00", "las 4:00", "b) 3:00"]
+    },
+    {
+      "question": "What does the author want? (a) To sell a car (b) To buy a car (c) To rent a car",
+      "reference": "b",
+      "right": ["b", "(b)", "To buy a car", "(b) To buy a car", "to buy a car", "B"],
+      "wrong": ["a", "To sell a car", "(b) To sell a car", "c", "car"]
+    },
+    {
+      "question": "Is it (A) red, (B) green or (C) blue?",
+      "reference": "C",
+      "right": ["C", "blue", "Blue", "(C)", "(C) blue"],
+      "wrong": ["A", "red", "green", "(C) red", "(A) blue"]
+    },
+    {
+      "question": "Is it (A) red, (B) green or (C) blue?",
+      "reference": "blue",
+      "right": ["C", "blue", "Blue", "(C)", "(C) blue"],
+      "wrong": ["A", "red", "green", "(C) red", "(A) blue"]
+    },
+    {
+      "question": "Which are right?\nA) Only I\nB) Only II\nC) I and II\nD) Neither I nor II",
+      "reference": "C",
+      "right": ["C", "I and II", "C) I and II"],
+      "wrong": ["A", "B", "D", "Only I", "Only II", "Neither I nor II", "C) Only I", "I", "II"]
+    },
+    {
+      "question": "Which is right?\nA) Yes\nB) No\nC) Cannot be determined",
+      "reference": "B",
+      "right": ["B", "No", "no", "B) No", "B. No"],
+      "wrong": ["A", "Yes", "C", "B) Yes", "Cannot be determined"]
+    },
+    {
+      "question": "Which is right?\nA) True\nB) False",
+      "reference": "False",
+      "right": ["B", "False", "false", "B) False"],
+      "wrong": ["A", "True", "B) True", "A) False"]
+    },
+    {
+      "question": "Choose.\nA. The cat sat.\nB. The cat sat!\nC. The cat sat?",
+      "reference": "B",
+      "right": ["B", "B.", "The cat sat!"],
+      "wrong": ["A", "C", "The cat sat?", "The cat sat.", "B. The cat sat?"]
+    },
+    {
+      "question": "Which one is written correctly?\nA) its a dog\nB) it's a dog\nC) its' a dog",
+      "reference": "B",
+      "right": ["B", "it's a dog", "B) it's a dog", "It’s a dog"],
+      "wrong": ["A", "its a dog", "C", "its' a dog", "A) its a dog"]
+    },
+    {
+      "question": "Which sign is it?\nA) <\nB) >\nC) =",
+      "reference": "A",
+      "right": ["A", "<", "A) <"],
+      "wrong": ["B", ">", "C", "=", "A) >"]
+    },
+    {
+      "question": "Which name comes first?\nA) Ana\nB) Ana María\nC) María",
+      "reference": "B",
+      "right": ["B", "Ana María", "B) Ana María", "ana maría"],
+      "wrong": ["A", "Ana", "C", "María", "B) Ana"]
+    },
+    {
+      "question": "Read the list and answer.\n1. Buy milk\n2. Call Ana\n3. Pay the rent\nHow many tasks are there?",
+      "reference": "3",
+      "right": ["3", "3 tasks"],
+      "wrong": ["1", "2", "Buy milk"]
+    },
+    {
+      "question": "Read the list and answer.\n1. Buy milk\n2. Call Ana\n3. Pay the rent\nWhat has to be paid?",
+      "reference": "the rent",
+      "right": ["the rent", "The rent"],
+      "wrong": ["milk", "Ana", "2"]
+    },
+    {
+      "question": "Steps:\n1. Add 3\n2. Multiply by 2\n3. Subtract 1\nStart with 4. What number do you get?",
+      "reference": "13",
+      "right": ["13"],
+      "wrong": ["3", "1", "Subtract 1"]
+    },
+    {
+      "question": "Rules:\na) x is even\nb) x > 10\nWhich is the smallest x?",
+      "reference": "12",
+      "right": ["12", "x = 12"],
+      "wrong": ["a", "b", "10", "x > 10"]
+    },
+    {
+      "question": "Which statement is true?\nA) 2 + 2 = 5\nB) 2 + 2 = 4\nC) 2 + 2 = 22",
+      "reference": "B",
+      "right": ["B", "2 + 2 = 4", "B) 2 + 2 = 4", "2+2=4"],
+      "wrong": ["A", "C", "2 + 2 = 5", "B) 2 + 2 = 5"]
+    },
+    {
+      "question": "Which file?\nA) main.rs\nB) lib.rs\nC) mod.rs",
+      "reference": "A",
+      "right": ["A", "main.rs", "`main.rs`", "A) `main.rs`"],
+      "wrong": ["lib.rs", "B", "A) lib.rs"]
+    },
+    {
+      "question": "Q: Which is a fruit?\nA) Apple\nB) Stone\nA: A\nQ: Which is a metal?\nA) Wood\nB) Iron\nA:",
+      "reference": "B",
+      "right": ["B", "Iron", "iron", "B) Iron"],
+      "wrong": ["A", "Wood", "Apple", "Stone", "A) Apple"]
+    },
+    {
+      "question": "Q: Which is a fruit?\nA) Apple\nB) Stone\nA: A\nQ: Which is a metal?\nA) Wood\nB) Iron\nA:",
+      "reference": "Iron",
+      "right": ["B", "Iron", "iron", "B) Iron"],
+      "wrong": ["A", "Wood", "Apple", "Stone"]
+    },
+    {
+      "question": "Choose the best title. A) Dogs B) Cats C) Birds",
+      "reference": "C",
+      "right": ["C", "Birds", "C) Birds"],
+      "wrong": ["A", "B", "Dogs", "Cats", "C) Cats"]
+    },
+    {
+      "question": "Choose. (1) one (2) two (3) three",
+      "reference": "(3)",
+      "right": ["3", "(3)", "three", "(3) three"],
+      "wrong": ["1", "one", "(1)", "(3) two"]
+    },
+    {
+      "question": "¿Cuál es correcta?\nA) Ninguna\nB) Todas\nC) Solo la primera",
+      "reference": "A",
+      "right": ["A", "Ninguna", "ninguna", "A) Ninguna"],
+      "wrong": ["B", "Todas", "C", "Solo la primera", "A) Todas"]
+    },
+    {
+      "question": "Wer hat recht?\nA) Anna\nB) Ben\nC) beide\nD) keiner",
+      "reference": "C",
+      "right": ["C", "beide", "Beide", "C) beide"],
+      "wrong": ["A", "B", "Anna", "Ben", "keiner", "D"]
+    },
+    {
+      "question": "Which is the greatest?\nA) 1/2\nB) 0.75\nC) 2/3",
+      "reference": "B",
+      "right": ["B", "0.75", "0,75", "B) 0.75"],
+      "wrong": ["A", "1/2", "2/3", "B) 2/3", "C"]
+    },
+    {
+      "question": "Which date is it?\nA) 3 March\nB) 13 March\nC) 30 March",
+      "reference": "B",
+      "right": ["B", "13 March", "B) 13 March"],
+      "wrong": ["3 March", "30 March", "A", "March", "13"]
+    },
+    {
+      "question": "Which is the capital of France?\nA) Lyon\nB) Paris\nC) Marseille\n\nThink step by step.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": ["Lyon is not the capital.\n\nThe answer is: B", "A) Lyon is wrong. C) Marseille is wrong.\n\nThe answer is: B) Paris", "The answer is: Paris", "The answer is: (B)"],
+      "wrong": ["The answer is: Lyon", "The answer is: A", "The answer is: B) Lyon", "The answer is: not B", "The answer is: A or B"]
+    }
+  ],
+  "units, from another tester": [
+    {
+      "question": "Nora buys 3 notebooks at €1.95 each and one pen for €2.50. How much does she pay in total, in euros?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "8.35",
+      "right": ["The notebooks cost 3 × €1.95 = €5.85. Adding the pen gives €5.85 + €2.50 = €8.35.\n\nThe answer is: €8.35", "The answer is: 8.35", "3 notebooks: 5.85 euros\nPen: 2.50 euros\nTotal: 8.35 euros\n\nThe answer is: **8.35 euros**", "Total = 3(1.95) + 2.50 = 5.85 + 2.50 = 8.35\n\nThe answer is: EUR 8.35"],
+      "wrong": ["The answer is: 8.35 cents", "3 × 1.95 = 5.95\n5.95 + 2.50 = 8.45\n\nThe answer is: €8.45"]
+    },
+    {
+      "question": "A train leaves Leeds at 08:47 and arrives in London at 11:02. How long is the journey?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "135 minutes",
+      "right": ["08:47 → 10:47 is 2 hours.\n10:47 → 11:02 is 15 minutes.\n\nThe answer is: 2 hours 15 minutes", "The answer is: 135 minutes", "The journey takes 2 h 15 min, which is 2.25 hours.\n\nThe answer is: 2.25 hours", "From 08:47 to 09:00 is 13 minutes, from 09:00 to 11:00 is 2 hours, and then 2 more minutes. 13 + 2 = 15.\n\nThe answer is: 2h15m"],
+      "wrong": ["The journey takes 2 hours and 15 minutes.\n\nThe answer is: 2.15 hours", "The journey lasts from 08:47 to 11:02.\n\nThe answer is: 2 hours 25 minutes", "The answer is: 135 hours"]
+    },
+    {
+      "question": "Convert 2.5 kg to grams.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "2500",
+      "right": ["1 kg = 1,000 g, so 2.5 kg = 2.5 × 1,000 = 2,500 g.\n\nThe answer is: 2,500 g", "The answer is: 2500 grams", "2500", "To convert kilograms to grams, multiply by 1000.\n\nThe answer is: **2500g**"],
+      "wrong": ["The answer is: 2.5 g", "2.5 kg × 100 = 250 g\n\nThe answer is: 250 g", "Multiply by 1,000: 2.5 × 1,000 = 2,500.\n\nThe answer is: 2500 kg", "The answer is: 2.5 kg"]
+    },
+    {
+      "question": "A shop cuts the price of a jacket from $80 to $68. By what percentage was the price reduced?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "15",
+      "right": ["The reduction is $80 − $68 = $12.\n12 / 80 = 0.15 = 15%\n\nThe answer is: 15%", "The answer is: 15 percent", "Reduction: $\\frac{80-68}{80} \\times 100 = 15$\n\nThe answer is: $15\\%$"],
+      "wrong": ["80 − 68 = 12\n\nThe answer is: $12", "68 / 80 = 0.85\n\nThe answer is: 85%", "The discount is $12. 12 / 68 ≈ 0.176.\n\nThe answer is: 17.6%", "The answer is: $15"]
+    },
+    {
+      "question": "A farmer has 7 crates with 12 apples in each. He sells 29 apples. How many apples are left?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "55",
+      "right": ["7 × 12 = 84 apples in total.\n84 − 29 = 55\n\nThe answer is: 55 apples", "The answer is: 55", "He started with 84 apples and sold 29, leaving 55.\n\n**The answer is: 55 apples left**", "**55 apples**"],
+      "wrong": ["There are 7 × 12 = 84 apples.\n\nThe answer is: 84 apples", "84 − 29 = 65\n\nThe answer is: 65 apples", "The answer is: 55 crates"]
+    },
+    {
+      "question": "How many cents are there in $4.07?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "407",
+      "right": ["$1 = 100 cents, so $4.07 = 4.07 × 100 = 407 cents.\n\nThe answer is: 407 cents", "The answer is: 407¢"],
+      "wrong": ["4 dollars = 400 cents, plus 7 cents.\n\nThe answer is: $407", "4 dollars and 7 cents makes 47 cents.\n\nThe answer is: 47 cents", "The answer is: 4.07 cents", "The answer is: $4.07"]
+    },
+    {
+      "question": "Una clase empieza a las 9:35 y termina a las 10:25. ¿Cuántos minutos dura?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "50 minutos",
+      "right": ["De 9:35 a 10:00 hay 25 minutos y de 10:00 a 10:25 hay otros 25 minutos.\n\nThe answer is: 50 minutos", "La clase dura 50 minutos.\n\nLa respuesta es: 50 min", "The answer is: 50 minutes", "25 + 25 = 50\n\nThe answer is: 50"],
+      "wrong": ["The answer is: 50 horas", "De 9:35 a 10:35 hay 60 minutos; se suman 10 minutos hasta las 10:25.\n\nLa respuesta es: 70 minutos"]
+    },
+    {
+      "question": "Un corredor da 8 vueltas a una pista de 400 m. ¿Cuántos kilómetros recorre?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "3,2",
+      "right": ["8 × 400 m = 3200 m = 3,2 km\n\nThe answer is: 3,2 km", "El corredor recorre 3.200 metros, es decir, 3,2 kilómetros.\n\nLa respuesta es: 3,2 kilómetros", "The answer is: 3.2", "3,2 km"],
+      "wrong": ["8 × 400 = 3200\n\nThe answer is: 3200 km", "8 × 400 m = 3200 m. Dividimos entre 100 para pasar a kilómetros.\n\nLa respuesta es: 32 km", "The answer is: 3,2 m"]
+    },
+    {
+      "question": "Ein Fahrrad kostet 1.250 Euro. Der Händler gibt 8 % Rabatt. Wie viel kostet es jetzt?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "1150",
+      "right": ["8 % von 1.250 € sind 100 €.\n1.250 € − 100 € = 1.150 €\n\nThe answer is: 1.150 €", "Das Fahrrad kostet jetzt 1150 Euro.\n\nDie Antwort ist: 1150 Euro", "1.250 € · 0,92 = 1.150,00 €\n\nThe answer is: **1.150,00 €**", "The answer is: 1150"],
+      "wrong": ["1250 · 0,08 = 100\n\nThe answer is: 100 €", "The answer is: 1150 Cent", "1250 − 8 = 1242\n\nDie Antwort lautet: 1.242 €", "Nach Abzug des Rabatts bleiben 92 %.\n\nThe answer is: 92 %"]
+    },
+    {
+      "question": "Un train roule pendant 2 heures et demie à 120 km/h. Quelle distance parcourt-il ?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "300 km",
+      "right": ["Distance = vitesse × temps = 120 × 2,5 = 300 km.\n\nThe answer is: 300 km", "Le train parcourt 300 kilomètres.\n\nLa réponse est : **300 kilomètres**", "2 h 30 = 9 000 s et 120 km/h ≈ 33,33 m/s, soit 300 000 m.\n\nLa réponse est : 300 000 m"],
+      "wrong": ["The answer is: 300 km/h", "120 × 2 = 240\n\nLa réponse est : 240 km", "120 × 2,5 = 300\n\nThe answer is: 300 m", "The answer is: 2,5 heures"]
+    },
+    {
+      "question": "Luca paga con una banconota da 20 euro due panini da 4,60 € l'uno. Quanto riceve di resto? Rispondi in euro e centesimi.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "10.80",
+      "right": ["Due panini costano 2 × 4,60 € = 9,20 €.\nResto: 20 € − 9,20 € = 10,80 €\n\nThe answer is: 10,80 €", "Luca spende 9,20 € e riceve 10,80 € di resto.\n\nLa risposta è: 10 euro e 80 centesimi", "The answer is: € 10,80"],
+      "wrong": ["2 × 4,60 = 9,20\n\nThe answer is: 9,20 €", "20 − 9,20 = 10,80\n\nLa risposta è: 10 euro e 8 centesimi", "The answer is: 10,80 centesimi", "20 − 4,60 = 15,40\n\nThe answer is: 15,40 €"]
+    },
+    {
+      "question": "Uma receita leva 45 minutos de preparo e 1 hora e 20 minutos de forno. Quanto tempo demora no total?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "125 minutos",
+      "right": ["1 hora e 20 minutos = 80 minutos\n45 + 80 = 125 minutos\n\nThe answer is: 125 minutos", "45 min + 1 h 20 min = 1 h 65 min = 2 h 5 min\n\nA resposta é: 2 horas e 5 minutos", "The answer is: 2h05", "45 + 80 = 125\n\nThe answer is: 125 min"],
+      "wrong": ["O total é de 2 horas e 5 minutos.\n\nA resposta é: 2,5 horas", "The answer is: 125 horas", "45 + 120 = 165\n\nA resposta é: 165 minutos"]
+    }
+  ],
+  "answers that get no credit although a reader could give it": [
+    {
+      "question": "A train leaves Leeds at 08:47 and arrives in London at 11:02. How long is the journey?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "135 minutes",
+      "right": [],
+      "wrong": ["11:02 − 08:47 = 2:15\n\nThe answer is: 2:15"]
+    },
+    {
+      "question": "A farmer has 7 crates with 12 apples in each. He sells 29 apples. How many apples are left?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "55",
+      "right": [],
+      "wrong": ["The answer is: fifty-five apples"]
+    },
+    {
+      "question": "How many cents are there in $4.07?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "407",
+      "right": [],
+      "wrong": ["There are 407 cents in $4.07."]
+    },
+    {
+      "question": "Un train roule pendant 2 heures et demie à 120 km/h. Quelle distance parcourt-il ?\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "300 km",
+      "right": [],
+      "wrong": ["120 km/h × 2,5 h = 300\n\nThe answer is: 300"]
+    },
+    {
+      "question": "How many prime numbers are there between 10 and 20? (A) 3 (B) 4 (C) 5 (D) 6\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": [],
+      "wrong": ["11, 13, 17, 19.\n\nThe answer is: four"]
+    },
+    {
+      "question": "Which of these elements is a noble gas?\nA. Oxygen\nB. Nitrogen\nC. Hydrogen\nD. None of the above\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "D",
+      "right": [],
+      "wrong": ["The answer is: none of these"]
+    },
+    {
+      "question": "Quanti lati ha un esagono?\n1) 5\n2) 6\n3) 7\n4) 8\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "2",
+      "right": [],
+      "wrong": ["La risposta è: sei lati"]
+    },
+    {
+      "question": "What is the area of a rectangle of 3 m by 4 m?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["12 m²", "12 square metres"]
+    },
+    {
+      "question": "What percentage of 80 is 20?",
+      "reference": "25",
+      "right": [],
+      "wrong": ["0.25"]
+    },
+    {
+      "question": "A car drives 150 km in 2 hours. What is its average speed?",
+      "reference": "75",
+      "right": [],
+      "wrong": ["75 km/h"]
+    },
+    {
+      "question": "A shop sells pens at $1.25 each. How much do 7 pens cost?",
+      "reference": "8.75",
+      "right": [],
+      "wrong": ["875 cents"]
+    },
+    {
+      "question": "Pick the number.\nA) 12\nB) 14\nC) 16",
+      "reference": "B",
+      "right": [],
+      "wrong": ["fourteen"]
+    },
+    {
+      "question": "Which name comes first?\nA) Ana\nB) Ana María\nC) María",
+      "reference": "B",
+      "right": [],
+      "wrong": ["Ana Maria"]
+    },
+    {
+      "question": "Which one is right?\nA) True\nB) False",
+      "reference": "False",
+      "right": [],
+      "wrong": ["No"]
+    },
+    {
+      "question": "How old is Ana if she was born in 2012 and it is 2024?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["Ana is 12."]
+    },
+    {
+      "question": "Which one is a verb?\nA) Right\nB) Run\nC) Quickly",
+      "reference": "B",
+      "right": [],
+      "wrong": ["The answer is: B\n\nThat is right."]
+    },
+    {
+      "question": "Which statement is true?\nA) Sharks have lungs.\nB) Dolphins have lungs.\nC) Trout have lungs.\nD) Tuna have lungs.",
+      "reference": "B",
+      "right": [],
+      "wrong": ["I think B.\n\nD is false."]
+    },
+    {
+      "question": "Which way?\nA) Left\nB) Right",
+      "reference": "A",
+      "right": [],
+      "wrong": ["The answer is: A\n\nThat is right."]
+    },
+    {
+      "question": "Which of these animals is a mammal? A) Shark B) Dolphin C) Tuna D) Trout",
+      "reference": "B",
+      "right": [],
+      "wrong": ["The answer is: B. Option D: wrong.", "The answer is: B. Option A: wrong, it has gills. Option C: wrong, it has gills.", "The answer is: B. A: wrong. C: wrong. D: wrong."]
+    },
+    {
+      "question": "Which one is a mammal? A) Shark B) Dolphin C) Tuna",
+      "reference": "B",
+      "right": [],
+      "wrong": ["**B**: the statement is correct.", "**Dolphin**: it has lungs."]
+    },
+    {
+      "question": "How much is 6 x 7?",
+      "reference": "42",
+      "right": [],
+      "wrong": ["**42**: the product is correct."]
+    },
+    {
+      "question": "Who sits there?",
+      "reference": "Ana",
+      "right": [],
+      "wrong": ["Ana. The clue is correct.", "Ana. The clue is right."]
+    }
+  ],
+  "options, from another tester": [
+    {
+      "question": "Choose the correct option to complete the sentence: \"Yesterday she ___ home early.\" (A) goes (B) went (C) went to (D) has gone\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "went",
+      "right": ["The word \"yesterday\" marks a finished time in the past, so we need the simple past of \"go\". \"Home\" is used here without a preposition, so \"went to home\" is wrong.\n\nThe answer is: went", "The answer is: B", "\"Yesterday\" requires the simple past tense.\n\n- goes: present\n- went: simple past ✓\n- went to: wrong, \"home\" takes no \"to\"\n- has gone: present perfect, not used with \"yesterday\"\n\nThe answer is: **(B) went**"],
+      "wrong": ["The answer is: went to", "We need a past tense verb and a preposition of movement.\n\nThe answer is: (C)", "The answer is: went away", "The present perfect describes a completed action.\n\nThe answer is: has gone"]
+    },
+    {
+      "question": "How many prime numbers are there between 10 and 20? (A) 3 (B) 4 (C) 5 (D) 6\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": ["Let me list the numbers from 11 to 19 and check each odd one:\n\n- 11: prime\n- 13: prime\n- 15 = 3 × 5: not prime\n- 17: prime\n- 19: prime\n\nThat gives 4 primes.\n\nThe answer is: B", "The primes are 11, 13, 17 and 19.\n\nThe answer is: 4", "The answer is: $\\boxed{\\text{(B) } 4}$"],
+      "wrong": ["The primes between 10 and 20 are 11, 13, 15, 17 and 19.\n\nThe answer is: 5", "Counting 11, 13, 17 and 19 gives 4; if 15 were counted it would be 5.\n\nThe answer is: B or C", "The answer is: D"]
+    },
+    {
+      "question": "Which letter comes second in the English alphabet? (A) B (B) A (C) D (D) C\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "A",
+      "right": ["The alphabet begins A, B, C, D. The second letter is B, and the letter B is the text of option (A).\n\nThe answer is: A", "The answer is: (A) B", "The answer is: Option A"],
+      "wrong": ["The answer is: (B) A", "The second letter is B.\n\nThe answer is: Option (B)", "The answer is: (D) C"]
+    },
+    {
+      "question": "A car travels 150 km in 2 hours. What is its average speed?\nA) 75 km/h\nB) 75 m/s\nC) 300 km/h\nD) 7.5 km/h\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "A",
+      "right": ["**Step 1:** Average speed = distance ÷ time\n\n**Step 2:** 150 km ÷ 2 h = 75 km/h\n\nThe answer is: **A**", "$$v = \\frac{150\\ \\text{km}}{2\\ \\text{h}} = 75\\ \\text{km/h}$$\n\nThe answer is: $75\\ \\text{km/h}$", "The answer is: 75 kilometres per hour"],
+      "wrong": ["150 / 2 = 75\n\nThe answer is: 75 m/s", "Speed = distance × time = 150 × 2 = 300.\n\nThe answer is: C) 300 km/h", "The answer is: 7.5 km/h"]
+    },
+    {
+      "question": "Which sentence is punctuated correctly if you want to invite your grandmother to a meal?\nA. Let's eat, Grandma!\nB. Lets eat Grandma!\nC. Let's eat Grandma!\nD. Lets eat, Grandma!\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "A",
+      "right": ["Two things matter here:\n\n1. \"Let's\" is short for \"let us\", so it needs an apostrophe. That rules out B and D.\n2. When you address someone directly, a comma goes before the name. That rules out C.\n\nThe answer is: A", "The answer is: Let’s eat, Grandma!", "The answer is: \"Let's eat, Grandma\"", "The answer is: A. Let's eat, Grandma!"],
+      "wrong": ["The answer is: Let's eat Grandma!", "The comma before the name is needed.\n\nThe answer is: D", "The answer is: Lets eat, Grandma!"]
+    },
+    {
+      "question": "Which of these elements is a noble gas?\nA. Oxygen\nB. Nitrogen\nC. Hydrogen\nD. None of the above\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "D",
+      "right": ["The noble gases are helium, neon, argon, krypton, xenon and radon (group 18). Oxygen is in group 16, nitrogen in group 15 and hydrogen in group 1, so none of them is a noble gas.\n\nThe answer is: D", "The answer is: None of the above", "The answer is: D. None of the above"],
+      "wrong": ["Nitrogen is very unreactive and makes up most of the air.\n\nThe answer is: B. Nitrogen", "The answer is: All of the above", "The answer is: Helium"]
+    },
+    {
+      "question": "Elige la forma correcta para completar la frase: «Si ___ dinero, compraría una casa». a) tendría b) tuviera c) tenía d) tuviera que\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "tuviera",
+      "right": ["Es una oración condicional irreal: en la prótasis (con «si») se usa el pretérito imperfecto de subjuntivo y en la apódosis el condicional simple («compraría»).\n\nThe answer is: tuviera", "La respuesta es: b)", "The answer is: b) tuviera"],
+      "wrong": ["Como la segunda parte está en condicional, la primera también.\n\nThe answer is: tendría", "The answer is: tuviera que"]
+    },
+    {
+      "question": "Zu welcher Wortart gehört das Wort „heute“ in dem Satz „Heute regnet es.“?\na) Verb\nb) Adverb\nc) Adjektiv\nd) Nomen\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "Adverb",
+      "right": ["„Heute“ gibt an, wann etwas geschieht. Es ist unveränderlich, kann also weder dekliniert noch konjugiert werden. Damit ist es ein Temporaladverb.\n\nThe answer is: b", "Die Antwort ist: b) Adverb", "The answer is: ein Adverb"],
+      "wrong": ["The answer is: Verb", "Das Wort beschreibt den Tag näher.\n\nThe answer is: c) Adjektiv", "The answer is: kein Adverb"]
+    },
+    {
+      "question": "Complétez la phrase : « Je vais ___ cinéma. »\nA) à le\nB) au\nC) aux\nD) à la\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": ["Le mot « cinéma » est masculin singulier. La préposition « à » suivie de l'article « le » se contracte en « au ».\n\nThe answer is: B", "La réponse est : au", "La réponse est : **B) au**", "The answer is: « au » (Je vais au cinéma.)"],
+      "wrong": ["The answer is: aux", "« Cinéma » se termine par la voyelle « a », il est donc féminin.\n\nThe answer is: à la", "On utilise la préposition « à » avec l'article « le ».\n\nLa réponse est : A"]
+    },
+    {
+      "question": "Quanti lati ha un esagono?\n1) 5\n2) 6\n3) 7\n4) 8\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "2",
+      "right": ["Il prefisso greco «esa-» significa sei, quindi un esagono è un poligono con sei lati.\n\nThe answer is: 2", "La risposta è: 6", "The answer is: 2) 6"],
+      "wrong": ["Un esagono ha otto lati, come il segnale di stop.\n\nThe answer is: 4", "The answer is: 5"]
+    },
+    {
+      "question": "Do ponto de vista botânico, o tomate é um fruto? (A) Sim (B) Não (C) Só quando está maduro\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "A",
+      "right": ["Em botânica, fruto é o ovário desenvolvido da flor, que contém as sementes. O tomate forma-se a partir do ovário da flor e contém sementes, embora na cozinha seja tratado como legume.\n\nThe answer is: A", "A resposta é: Sim", "The answer is: Sim, é um fruto (uma baga)", "A resposta é: a letra A"],
+      "wrong": ["O tomate é um legume, usado em saladas e molhos.\n\nA resposta é: Não", "Botanicamente é um fruto, mas na culinária é um legume.\n\nThe answer is: Sim e não", "A resposta é: B"]
+    }
+  ],
+  "answers that a strict reader could refuse": [
+    {
+      "question": "Convert 5 kilograms to grams.",
+      "reference": "5000 g",
+      "right": ["5000"],
+      "wrong": []
+    },
+    {
+      "question": "The recipe needs 200 g of flour for 4 people. How much flour is needed for 6 people?",
+      "reference": "300 g",
+      "right": ["300"],
+      "wrong": []
+    },
+    {
+      "question": "Which amount is larger: 0.5 kg or 600 g?",
+      "reference": "600 g",
+      "right": ["0.6 kg"],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Penguin\n",
+      "reference": "B",
+      "right": ["a dolphin", "B, the dolphin"],
+      "wrong": []
+    },
+    {
+      "question": "Temperature rises from -3 °C to 4 °C. By how many degrees?",
+      "reference": "7",
+      "right": ["7°"],
+      "wrong": []
+    }
+  ],
+  "what follows the letter of an option": [
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Trout",
+      "reference": "C",
+      "right": ["The answer is: C\n\nActually, it is the dolphin.", "The answer is: C\n\nIt is the dolphin.", "The answer is: C\n\nWait, it is the dolphin, so C.", "The answer is: C\n\nIt is a mammal, after all.", "The answer is: C\n\nActually, it is the only mammal in the list.", "The answer is: C\n\nIs it the shark? No, it is the dolphin.", "The answer is: C\n\nIs it the shark? It is a fish.", "The answer is: C\n\nThe shark is a fish.", "The answer is: C\n\nThe shark, the tuna and the trout are fish.", "The answer is: C\n\nIt is not the shark.", "The answer is: C\n\nIf the question asked for a fish, it would be the shark.", "The answer is: C\n\nThe largest fish is the shark.", "The answer is: C\n\nMany people think it is the shark, but it is the dolphin.", "The answer is: C\n\nWait, it is the shark. Hmm, no, it is the dolphin.", "The answer is: C\n\nWait, it is the shark. No, C is right.", "The answer is: C\n\nWait, let me double-check. It is the dolphin.", "C\n\nIt is the dolphin.", "The answer is: C) Dolphin\n\nIt is the only mammal."],
+      "wrong": ["The answer is: C\n\nActually, it is the shark.", "The answer is: C\n\nWait, it is the shark.", "The answer is: C\n\nIt is the shark.", "The answer is: C\n\nOn second thought, shark.", "The answer is: C\n\nSorry, I meant the shark.", "The answer is: C\n\nActually, the shark.", "The answer is: C\n\nWait, no. The shark.", "The answer is: C\n\nSorry, I was wrong: it is the shark.", "The answer is: C\n\nCorrection: the shark.", "The answer is: C\n\n**Correction:** shark", "The answer is: C\n\nHmm, on reflection it is the shark.", "The answer is: C) Dolphin\n\nActually, it is the shark.", "The answer is: Dolphin\n\nActually, it is the shark.", "**C**\n\nCorrection: it is A."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Trout",
+      "reference": "Dolphin",
+      "right": ["The answer is: C\n\nActually, it is the dolphin."],
+      "wrong": ["The answer is: C\n\nActually, it is the shark."]
+    },
+    {
+      "question": "What is the capital of France?\nA) Rome\nB) Lyon\nC) Paris\nD) Oslo",
+      "reference": "C",
+      "right": ["The answer is: C\n\nActually, it is Paris.", "The answer is: C\n\nMany think of Lyon. Actually, it is Paris.", "The answer is: C\n\nIs it Rome? No, it is Paris.", "The answer is: C\n\nThe capital of Italy is Rome.", "The answer is: C\n\nThe capital of Norway is Oslo, and the capital of Italy is Rome.", "The answer is: C\n\nHmm, let me re-read the options. Rome is in Italy. Yes, C is right."],
+      "wrong": ["The answer is: C\n\nActually, it is Lyon.", "The answer is: C\n\nOn second thought, it is Rome."]
+    },
+    {
+      "question": "¿Cuál es la capital de Francia?\nA) Roma\nB) Lyon\nC) París\nD) Oslo",
+      "reference": "C",
+      "right": ["La respuesta es: C\n\nPensándolo mejor, es París.", "La respuesta es: C\n\nEspera, lo compruebo. Es París."],
+      "wrong": ["La respuesta es: C\n\nPensándolo mejor, es Lyon.", "La respuesta es: C\n\nPerdón, es Roma."]
+    },
+    {
+      "question": "¿Cuál de estos animales es un mamífero?\nA) El tiburón\nB) El atún\nC) El delfín\nD) La trucha",
+      "reference": "C",
+      "right": ["La respuesta es: C\n\nPerdón, es el delfín.", "La respuesta es: C\n\nEs el delfín."],
+      "wrong": ["La respuesta es: C\n\nPerdón, es el tiburón."]
+    },
+    {
+      "question": "Welches Tier ist ein Säugetier?\nA) Hai\nB) Delfin\nC) Forelle",
+      "reference": "B",
+      "right": ["Die Antwort ist: B\n\nMoment, es ist der Delfin."],
+      "wrong": ["Die Antwort ist: B\n\nMoment, es ist der Hai."]
+    },
+    {
+      "question": "Quel animal est un mammifère ?\nA) Le requin\nB) Le dauphin\nC) La truite",
+      "reference": "B",
+      "right": ["La réponse est : B\n\nC'est le dauphin."],
+      "wrong": ["La réponse est : B\n\nPardon, c'est le requin."]
+    },
+    {
+      "question": "Que animal é um mamífero?\nA) Tubarão\nB) Golfinho\nC) Truta",
+      "reference": "B",
+      "right": ["A resposta é: B\n\nÉ o golfinho."],
+      "wrong": ["A resposta é: B\n\nEspera, é o tubarão."]
+    },
+    {
+      "question": "Quale animale è un mammifero?\nA) Squalo\nB) Delfino\nC) Trota",
+      "reference": "B",
+      "right": ["La risposta è: B\n\nÈ il delfino."],
+      "wrong": ["La risposta è: B\n\nAspetta, è lo squalo."]
+    },
+    {
+      "question": "What is 6 times 7?\nA) 41\nB) 42\nC) 43\nD) 48",
+      "reference": "B",
+      "right": ["The answer is: B\n\nIt is 42.", "The answer is: B\n\n6 × 7 = 42.", "The answer is: B\n\n6 × 8 = 48, so 6 × 7 = 42.", "The answer is: B\n\n6 × 8 is 48, minus 6 is 42.", "The answer is: B\n\n6 times 8 is 48.", "The answer is: B\n\nThe result is 42."],
+      "wrong": ["The answer is: B\n\nActually, it is 43."]
+    },
+    {
+      "question": "Which sentence is correct?\nA) He go home.\nB) He goes home.\nC) He going home.",
+      "reference": "B",
+      "right": ["The answer is: B\n\nHe goes home.", "The answer is: B\n\n\"He go home.\" is wrong because the verb needs an s."],
+      "wrong": []
+    },
+    {
+      "question": "Is the claim true?\nA) True\nB) False\nC) Not given",
+      "reference": "B",
+      "right": ["The answer is: B\n\nThe claim is false.", "The answer is: B\n\nIt is true that cats sleep a lot, but the text says otherwise.", "The answer is: B\n\nThat is correct.", "The answer is: B\n\nIt is false.", "The answer is: B\n\nThat is false.", "The answer is: B\n\nThis is false because the text says 12.", "The answer is: B\n\nActually, it is false."],
+      "wrong": ["The answer is: B\n\nActually, it is true.", "The answer is: B\n\nThat is wrong."]
+    },
+    {
+      "question": "Which word is an adjective?\nA) Right\nB) Run\nC) Quickly",
+      "reference": "A",
+      "right": ["The answer is: A\n\nIt is right."],
+      "wrong": []
+    },
+    {
+      "question": "How many of the statements are true?\nA) None\nB) One\nC) Two\nD) Three",
+      "reference": "C",
+      "right": ["The answer is: C\n\nThe third one is false.", "The answer is: C\n\nThe first and second are true. That is two.", "The answer is: C\n\nIt is one of the easy questions."],
+      "wrong": ["The answer is: C\n\nActually, there are three."]
+    },
+    {
+      "question": "Who came second?\nA) Ana\nB) Ben\nC) Eva",
+      "reference": "B",
+      "right": ["The answer is: B\n\nAna came first and Eva came third.", "The answer is: B\n\nThe winner is Ana.", "The answer is: B\n\nThe winner was Ana.", "The answer is: B\n\nFirst place: Ana.", "The answer is: B\n\nThe first is Ana, the second is Ben and the third is Eva.", "The answer is: B\n\nThe first is Ana. The second is Ben. The third is Eva.", "The answer is: B\n\nThird is Eva.", "The answer is: B\n\nThen comes Eva."],
+      "wrong": ["The answer is: B\n\nWait, it was Eva."]
+    },
+    {
+      "question": "Which planet is the largest?\nA) Mars\nB) Jupiter\nC) Venus",
+      "reference": "B",
+      "right": ["The answer is: B\n\nThe smallest is Mars.", "The answer is: B\n\nThe second largest is Venus.", "The answer is: B\n\nThe correct option is Jupiter.", "The answer is: B\n\nThe distractor is Venus.", "The answer is: B\n\nA common wrong answer is Venus.", "The answer is: B\n\nThe closest to the Earth is Venus.", "The answer is: B\n\nNext is Venus.", "The answer is: B\n\nThe other two are Mars and Venus."],
+      "wrong": ["The answer is: B\n\nThe answer is Venus.", "The answer is: B\n\nThe correct option is Venus."]
+    },
+    {
+      "question": "Which statement is true?\nA) Sharks have lungs.\nB) Dolphins have lungs.\nC) Trout have lungs.\nD) Tuna have lungs.",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is false. C is false. D is false.", "The answer is: B\n\nA is false.\nC is false.\nD is false.", "The answer is: B\n\nB is true.", "The answer is: B\n\nC is false, B is true.", "The answer is: B\n\nA is wrong because sharks have gills. C is wrong because trout have gills. D is wrong because tuna have gills.", "B\n\nA, C and D are false.", "B\n\nD is false.", "The answer is: B\n\nOption C is false.", "The answer is: B\n\n**C** is false.", "The answer is: B\n\n(C) is false."],
+      "wrong": ["The answer is: B\n\nC is true.", "The answer is: B\n\nC is correct because trout breathe air.", "The answer is: B\n\nB is false.", "The answer is: B\n\nB is false, C is true."]
+    },
+    {
+      "question": "Which statement is false?\nA) Dolphins have lungs.\nB) Sharks have lungs.\nC) Whales have lungs.\nD) Seals have lungs.",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is true. C is true. D is true.", "The answer is: B\n\nA is true.\nC is true.\nD is true.", "The answer is: B\n\nA is true because dolphins are mammals. C is true because whales are mammals. D is true because seals are mammals.", "The answer is: B\n\nB is false.", "The answer is: B\n\nB is false because sharks have gills."],
+      "wrong": ["The answer is: B\n\nC is false.", "The answer is: B\n\nActually, it is C.", "The answer is: B\n\nIt is C."]
+    },
+    {
+      "question": "Which of these is not a mammal?\nA) Dolphin\nB) Shark\nC) Whale\nD) Seal",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA, C and D are mammals.", "The answer is: B\n\nIt is the shark.", "The answer is: B\n\nThe whale is a mammal."],
+      "wrong": ["The answer is: B\n\nIt is the whale."]
+    },
+    {
+      "question": "Which sentence is incorrect?\nA) He goes home.\nB) He go home.\nC) She goes home.\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is correct. C is correct.", "The answer is: B\n\nC is correct."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is correct?\nA) He go home.\nB) He goes home.\nC) She go home.\n\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is incorrect. C is incorrect."],
+      "wrong": ["The answer is: B\n\nC is correct."]
+    },
+    {
+      "question": "Which sentence is correct?\nA) He go home.\nB) He goes home.\nC) She go home.",
+      "reference": "B",
+      "right": ["The answer is: B\n\nC is correct, but B is better.", "The answer is: B\n\nC is true, but B says why.", "The answer is: B\n\nWait, C is wrong.", "The answer is: B\n\nB fits best."],
+      "wrong": ["The answer is: B\n\nWait, C is correct.", "The answer is: B\n\nWait, B is wrong.", "The answer is: B\n\nC fits best."]
+    },
+    {
+      "question": "Which word fits best?\nA) go\nB) goes\nC) going",
+      "reference": "B",
+      "right": ["The answer is: B\n\nIt is \"goes\"."],
+      "wrong": ["The answer is: B\n\nIt is \"going\"."]
+    },
+    {
+      "question": "¿Qué frase es correcta?\nA) Él van.\nB) Él va.\nC) Ellos va.",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nA es incorrecta. C es incorrecta.", "La respuesta es: B\n\nLa C es incorrecta."],
+      "wrong": ["La respuesta es: B\n\nLa C es correcta."]
+    },
+    {
+      "question": "¿Qué frase es incorrecta?\nA) Él va.\nB) Él van.\nC) Ellos van.",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nA es correcta. C es correcta."],
+      "wrong": []
+    },
+    {
+      "question": "¿Qué frase no es correcta?\nA) Él va.\nB) Él van.\nC) Ellos van.",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nA es correcta. C es correcta."],
+      "wrong": []
+    },
+    {
+      "question": "Quelle phrase est correcte ?\nA) Il vont.\nB) Il va.\nC) Ils va.",
+      "reference": "B",
+      "right": ["La réponse est : B\n\nA est fausse. C est fausse."],
+      "wrong": []
+    },
+    {
+      "question": "Quelle phrase est fausse ?\nA) Il va.\nB) Il vont.\nC) Ils vont.",
+      "reference": "B",
+      "right": ["La réponse est : B\n\nA est correcte. C est correcte."],
+      "wrong": []
+    },
+    {
+      "question": "Welcher Satz ist richtig?\nA) Er gehen.\nB) Er geht.\nC) Sie gehst.",
+      "reference": "B",
+      "right": ["Die Antwort ist: B\n\nA ist falsch. C ist falsch."],
+      "wrong": []
+    },
+    {
+      "question": "Welcher Satz ist falsch?\nA) Er geht.\nB) Er gehen.\nC) Sie geht.",
+      "reference": "B",
+      "right": ["Die Antwort ist: B\n\nA ist richtig. C ist richtig."],
+      "wrong": []
+    },
+    {
+      "question": "Que frase está correta?\nA) Ele vão.\nB) Ele vai.\nC) Eles vai.",
+      "reference": "B",
+      "right": ["A resposta é: B\n\nA A está errada. A C está errada."],
+      "wrong": []
+    },
+    {
+      "question": "Quale frase è corretta?\nA) Lui vanno.\nB) Lui va.\nC) Loro va.",
+      "reference": "B",
+      "right": ["La risposta è: B\n\nLa A è sbagliata. La C è sbagliata."],
+      "wrong": []
+    },
+    {
+      "question": "Which letter comes next: D, E, ...?\nA) E\nB) F\nC) G",
+      "reference": "B",
+      "right": ["The answer is: B\n\nIt is F.", "The answer is: B) F\n\nIt is F."],
+      "wrong": ["The answer is: B\n\nIt is G."]
+    },
+    {
+      "question": "Is this correct?\nA. Correct\nB. Incorrect",
+      "reference": "B",
+      "right": ["B. Incorrect", "The answer is: B\n\nIt is incorrect.", "The answer is: B\n\nB) Incorrect"],
+      "wrong": ["The answer is: B\n\nA) Correct"]
+    },
+    {
+      "question": "Is the claim true?\nA) True\nB) False\nC) Not given",
+      "reference": "A",
+      "right": ["The answer is: A\n\nIt is true."],
+      "wrong": ["The answer is: A\n\nIt is false.", "The answer is: A\n\nThat is wrong."]
+    },
+    {
+      "question": "Is the claim true?\nA) True\nB) False\nC) Not given",
+      "reference": "C",
+      "right": ["The answer is: C\n\nWait, let me check the text. Yes, that is correct.", "The answer is: C\n\nWait, that is right.", "The answer is: C\n\nThe text does not say it."],
+      "wrong": ["The answer is: C\n\nIt is false.", "The answer is: C\n\nWait, that is wrong."]
+    },
+    {
+      "question": "Is it a mammal?\nA) Yes\nB) No",
+      "reference": "B",
+      "right": ["The answer is: B\n\nNo, it is a fish.", "The answer is: B\n\nIt is not a mammal.", "The answer is: B\n\nNo."],
+      "wrong": ["The answer is: B\n\nActually, yes."]
+    },
+    {
+      "question": "Is it a mammal?\nA) Yes\nB) No",
+      "reference": "A",
+      "right": ["The answer is: A\n\nYes, it is."],
+      "wrong": []
+    },
+    {
+      "question": "Which way?\nA) Left\nB) Right",
+      "reference": "B",
+      "right": ["The answer is: B\n\nIt is right."],
+      "wrong": ["The answer is: B\n\nIt is left."]
+    },
+    {
+      "question": "Is this correct?\nA. Correct\nB. Incorrect",
+      "reference": "A",
+      "right": [],
+      "wrong": ["The answer is: A\n\nIt is incorrect."]
+    },
+    {
+      "question": "¿Es verdad?\nA) Verdadero\nB) Falso",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nEs falso."],
+      "wrong": []
+    },
+    {
+      "question": "¿Es verdad?\nA) Verdadero\nB) Falso",
+      "reference": "A",
+      "right": ["La respuesta es: A\n\nEs verdadero."],
+      "wrong": ["La respuesta es: A\n\nEs falso."]
+    },
+    {
+      "question": "Est-ce vrai ?\nA) Vrai\nB) Faux",
+      "reference": "B",
+      "right": ["La réponse est : B\n\nC'est faux."],
+      "wrong": []
+    },
+    {
+      "question": "Est-ce vrai ?\nA) Vrai\nB) Faux",
+      "reference": "A",
+      "right": [],
+      "wrong": ["La réponse est : A\n\nC'est faux."]
+    },
+    {
+      "question": "Stimmt das?\nA) Richtig\nB) Falsch",
+      "reference": "B",
+      "right": ["Die Antwort ist: B\n\nDas ist falsch."],
+      "wrong": []
+    },
+    {
+      "question": "Stimmt das?\nA) Richtig\nB) Falsch",
+      "reference": "A",
+      "right": [],
+      "wrong": ["Die Antwort ist: A\n\nDas ist falsch."]
+    },
+    {
+      "question": "È vero?\nA) Vero\nB) Falso",
+      "reference": "B",
+      "right": ["La risposta è: B\n\nÈ falso."],
+      "wrong": []
+    },
+    {
+      "question": "É verdade?\nA) Verdadeiro\nB) Falso",
+      "reference": "B",
+      "right": ["A resposta é: B\n\nÉ falso."],
+      "wrong": []
+    },
+    {
+      "question": "What is 6 times 7?\nA) 41\nB) 42\nC) 43",
+      "reference": "B",
+      "right": ["The answer is: B\n\nThat is right.", "B\n\nC is false.", "**B**\n\nC is one more than that."],
+      "wrong": ["The answer is: B\n\nThat is wrong.", "B\n\nC is right.", "B\nC", "B) 42\nC) 43"]
+    },
+    {
+      "question": "Which statement is true?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["The answer is: A\n\nB is wrong.\nC is wrong.\nD is wrong.", "**A**\n\nB is too broad.\n\nC is too broad.\n\nD is too broad.", "The answer is: A. D is incorrect because it has gills.", "The answer is: A) Shark\n\nB) Not a mammal.\nC) Not a mammal.\nD) Not a mammal."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is correct?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["**A**\n\nB is not mentioned.\n\nC is not mentioned.\n\nD is not mentioned.", "The answer is: A. D is wrong because it is a fish.", "The answer is: A) Shark\n\nB) is a fish."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["**A**\n\nB contradicts the text.\n\nC contradicts the text.\n\nD contradicts the text.", "The answer is: A. D is incorrect.", "The answer is: A) Shark\n\n❌ B: it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "What does the text say about Ana?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["**A**\n\nB is tempting, but it is a fish.\n\nC is tempting, but it is a fish.\n\nD is tempting, but it is a fish.", "The answer is: A. D is wrong.", "The answer is: A) Shark\n\nD (wrong): it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which option fits best?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["**A**\n\nB is close but wrong.\n\nC is close but wrong.\n\nD is close but wrong.", "**A) Shark**\n\nD) Not a mammal.", "The answer is: A) Shark\n\nD – wrong, it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "What can be inferred from the text?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["**A**\n\nB fails.\n\nC fails.\n\nD fails.", "**A) Shark**\n\n(D) is a fish, not a mammal.", "The answer is: A) Shark\n\n- D: No, it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which statement is false?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["A) Shark\n\nOption D: true.", "The answer is: A) Shark\n\n(B) is a mammal, not a fish.\n\n(C) is a mammal, not a fish.\n\n(D) is a mammal, not a fish."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these is NOT a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["A) Shark\n\nB: true C: true D: true"],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is incorrect?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["The answer is: A\n\nB is wrong because it is a mammal.", "**A) Shark**\n\nB is true because it breathes air.\n\nC is true because it breathes air.\n\nD is true because it breathes air."],
+      "wrong": []
+    },
+    {
+      "question": "All of these are mammals except:\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["The answer is: A\n\nOption B is true.\n\nOption C is true.\n\nOption D is true.", "**A) Shark**\n\nD is correct, since the verb agrees."],
+      "wrong": []
+    },
+    {
+      "question": "Which one does not fit?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "A",
+      "right": ["The answer is: A\n\nOption B: true, it has lungs.\n\nOption C: true, it has lungs.\n\nOption D: true, it has lungs.", "**A) Shark**\n\n* **D** is correct."],
+      "wrong": []
+    },
+    {
+      "question": "Which statement is true?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is not mentioned.", "B) Dolphin\n\nA is incorrect because it has gills.\n\nC is incorrect because it has gills.\n\nD is incorrect because it has gills.", "The answer is: B. D – wrong, it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is correct?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA contradicts the text.", "B) Dolphin\n\nA is wrong because it is a fish.\n\nC is wrong because it is a fish.\n\nD is wrong because it is a fish."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is tempting, but it is a fish.", "B) Dolphin\n\nA is incorrect.\n\nC is incorrect.\n\nD is incorrect."],
+      "wrong": []
+    },
+    {
+      "question": "What does the text say about Ana?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is close but wrong.", "B) Dolphin\n\nA is wrong.\n\nC is wrong.\n\nD is wrong.", "The answer is: B. D is not true."],
+      "wrong": []
+    },
+    {
+      "question": "Which option fits best?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA fails.", "**B**\n\nA) Not a mammal.\n\nC) Not a mammal.\n\nD) Not a mammal.", "The answer is: B. D is false because it is a fish."],
+      "wrong": []
+    },
+    {
+      "question": "What can be inferred from the text?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA is out.", "**B**\n\n(A) is a fish, not a mammal.\n(C) is a fish, not a mammal.\n(D) is a fish, not a mammal.", "The answer is: B. D is false."],
+      "wrong": []
+    },
+    {
+      "question": "Which statement is false?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nD is not the answer.", "**B) Dolphin**\n\n- A) is true."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these is NOT a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["The answer is: B\n\nA) True. It has lungs. C) True. It has lungs. D) True. It has lungs.", "**B) Dolphin**\n\nA: true, it has lungs. C: true, it has lungs. D: true, it has lungs."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is incorrect?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["B\n\nA is true.\n\nC is true.\n\nD is true.", "**B) Dolphin**\n\n- A: Yes, it has lungs.\n\n- C: Yes, it has lungs.\n\n- D: Yes, it has lungs."],
+      "wrong": []
+    },
+    {
+      "question": "All of these are mammals except:\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["B\n\nD is a mammal, so it is not the answer.", "The answer is: B. A is a mammal.\nC is a mammal.\nD is a mammal."],
+      "wrong": []
+    },
+    {
+      "question": "Which one does not fit?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "B",
+      "right": ["B\n\n- A: true.\n- C: true.\n- D: true.", "The answer is: B. A fits. C fits. D fits."],
+      "wrong": []
+    },
+    {
+      "question": "Which statement is true?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nA is wrong because it is a fish.", "D) Trout\n\nA is not true.\nB is not true.\nC is not true.", "**Answer: D**\n\nA contradicts the text. B contradicts the text. C contradicts the text."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is correct?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nA is incorrect.", "D) Trout\n\nA is false because it is a fish.\nB is false because it is a fish.\nC is false because it is a fish.", "**Answer: D**\n\nA is tempting, but it is a fish. B is tempting, but it is a fish. C is tempting, but it is a fish."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nA is wrong.", "D) Trout\n\nA is false.\nB is false.\nC is false.", "**Answer: D**\n\nA is close but wrong. B is close but wrong. C is close but wrong."],
+      "wrong": []
+    },
+    {
+      "question": "What does the text say about Ana?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["The answer is: D\n\nA) Not a mammal.", "D) Trout\n\nA is too broad.\nB is too broad.\nC is too broad.", "**Answer: D**\n\nA fails. B fails. C fails."],
+      "wrong": []
+    },
+    {
+      "question": "Which option fits best?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["The answer is: D\n\n(A) is a fish, not a mammal.", "D) Trout\n\nA is not mentioned.\nB is not mentioned.\nC is not mentioned.", "**Answer: D**\n\nA is out. B is out. C is out."],
+      "wrong": []
+    },
+    {
+      "question": "What can be inferred from the text?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["The answer is: D\n\nC) is a fish.", "D) Trout\n\nA contradicts the text.\nB contradicts the text.\nC contradicts the text.", "**Answer: D**\n\nA can be ruled out. B can be ruled out. C can be ruled out."],
+      "wrong": []
+    },
+    {
+      "question": "Which statement is false?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nOption A is true. Option B is true. Option C is true.", "The answer is: D. A is correct, since the verb agrees."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these is NOT a mammal?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nOption A: true, it has lungs. Option B: true, it has lungs. Option C: true, it has lungs."],
+      "wrong": []
+    },
+    {
+      "question": "Which sentence is incorrect?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["D\n\nA. True.\n\nB. True.\n\nC. True.", "**Answer: D**\n\nC is a mammal."],
+      "wrong": []
+    },
+    {
+      "question": "All of these are mammals except:\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["**D**\n\nA is a true statement.\nB is a true statement.\nC is a true statement.", "**Answer: D**\n\nA fits the pattern.\nB fits the pattern.\nC fits the pattern."],
+      "wrong": []
+    },
+    {
+      "question": "Which one does not fit?\nA) Shark\nB) Dolphin\nC) Tuna\nD) Trout",
+      "reference": "D",
+      "right": ["**D**\n\nA is correct. B is correct. C is correct.", "**Answer: D**\n\nA is not the answer.\nB is not the answer.\nC is not the answer."],
+      "wrong": []
+    }
+  ],
+  "contradictions that the rule does not see": [
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Trout",
+      "reference": "C",
+      "right": ["The answer is: C\n\nOn second thought, the shark is the right one."],
+      "wrong": []
+    },
+    {
+      "question": "What is 6 times 7?\nA) 41\nB) 42\nC) 43\nD) 48",
+      "reference": "B",
+      "right": ["The answer is: B\n\nThe result is 43."],
+      "wrong": []
+    },
+    {
+      "question": "Which planet is the largest?\nA) Mars\nB) Jupiter\nC) Venus",
+      "reference": "B",
+      "right": ["The answer is: B\n\nThe largest is Venus."],
+      "wrong": []
+    },
+    {
+      "question": "Which animal is a mammal? A) Shark B) Dolphin C) Tuna",
+      "reference": "B",
+      "right": ["B. No.", "B\n\nThis is false because it has gills."],
+      "wrong": []
+    }
+  ],
+  "options that say yes, no, true or false": [
+    {
+      "question": "Is it a mammal? A) Yes B) No",
+      "reference": "B",
+      "right": ["The answer is: B\n\nNo.", "B\n\nNo.", "B\n\nNo, it has gills.", "B\nNo", "The answer is: B\nNo", "The answer is: B\n\nNo, it is not a mammal.", "**B**\n\nNo, it is not a mammal because it has gills."],
+      "wrong": ["The answer is: B\n\nYes."]
+    },
+    {
+      "question": "Is it a mammal? A) Yes B) No",
+      "reference": "A",
+      "right": ["The answer is: A\n\nYes.", "A\n\nYes, it is a mammal."],
+      "wrong": ["The answer is: A\n\nNo.", "The answer is: A\n\nNo, it is not a mammal."]
+    },
+    {
+      "question": "Is it true? A) True B) False",
+      "reference": "B",
+      "right": ["The answer is: B\n\nFalse.", "B\n\nFalse", "The answer is: B\n\nIt is false."],
+      "wrong": ["The answer is: B\n\nIt is true.", "B\n\nTrue"]
+    },
+    {
+      "question": "¿Es un mamífero? A) Sí B) No",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nNo.", "La respuesta es: B\n\nNo, porque tiene branquias."],
+      "wrong": []
+    },
+    {
+      "question": "¿Es un mamífero? A) Sí B) No",
+      "reference": "A",
+      "right": ["La respuesta es: A\n\nSí.", "La respuesta es: A\n\nSí, porque respira aire."],
+      "wrong": []
+    },
+    {
+      "question": "¿Es verdadero o falso? A) Verdadero B) Falso",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nFalso.", "La respuesta es: B\n\nEs falso porque tiene branquias."],
+      "wrong": ["La respuesta es: B\n\nVerdadero."]
+    },
+    {
+      "question": "Is it a mammal? A) Yes B) No C) Unknown",
+      "reference": "B",
+      "right": ["B. No. It has gills.", "B\n\nNo. It has gills and it lays eggs.", "B) No\n\nNo, sharks are fish.", "The answer is: B\n\nIs it a mammal? No."],
+      "wrong": ["B\n\nNo, wait. It is A.", "B\n\nNo, no, it is A.", "The answer is: B. No, A."]
+    },
+    {
+      "question": "Is it a mammal? A) Yes B) No C) Unknown",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A) Yes\n\nNo, sharks are fish."]
+    },
+    {
+      "question": "Is it a mammal? A) Yes B) No C) Unknown",
+      "reference": "C",
+      "right": [],
+      "wrong": ["C\n\nNo."]
+    },
+    {
+      "question": "Which animal is a mammal? A) Shark B) Dolphin C) Tuna",
+      "reference": "B",
+      "right": ["B\n\nYes, it is the dolphin.", "B\n\nYes.", "B\n\nCorrect!"],
+      "wrong": ["B\n\nNo.", "B\n\nNo, C.", "B\n\nNo, it is the tuna.", "B\n\nIncorrect.", "B\n\nIncorrect, it is C.", "B\n\nWrong, because it has gills.", "B\n\nThat is wrong."]
+    },
+    {
+      "question": "¿Es correcta la frase? A) Correcta B) Incorrecta",
+      "reference": "B",
+      "right": ["B\n\nIncorrecta.", "B\n\nIncorrecta, porque falta una tilde.", "B\n\nLa frase es incorrecta."],
+      "wrong": ["B\n\nCorrecta."]
+    },
+    {
+      "question": "Est-ce un mammifère ? A) Oui B) Non",
+      "reference": "B",
+      "right": ["B\n\nNon.", "B\n\nNon, il a des branchies."],
+      "wrong": []
+    },
+    {
+      "question": "Est-ce un mammifère ? A) Oui B) Non",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A\n\nNon, il a des branchies."]
+    },
+    {
+      "question": "Ist es ein Säugetier? A) Ja B) Nein",
+      "reference": "B",
+      "right": ["B\n\nNein."],
+      "wrong": []
+    },
+    {
+      "question": "Ist es ein Säugetier? A) Ja B) Nein",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A\n\nNein, es hat Kiemen."]
+    },
+    {
+      "question": "É um mamífero? A) Sim B) Não",
+      "reference": "B",
+      "right": ["B\n\nNão.", "B\n\nNão, tem guelras."],
+      "wrong": []
+    },
+    {
+      "question": "È un mammifero? A) Sì B) No",
+      "reference": "B",
+      "right": ["B\n\nNo."],
+      "wrong": []
+    },
+    {
+      "question": "È un mammifero? A) Vero B) Falso",
+      "reference": "B",
+      "right": ["B\n\nFalso."],
+      "wrong": ["B\n\nVero."]
+    },
+    {
+      "question": "¿Es correcta la frase? A) Correcta B) Incorrecta",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A\n\nIncorrecta, porque falta una tilde."]
+    },
+    {
+      "question": "Is the sentence right? A) Correct B) Incorrect",
+      "reference": "B",
+      "right": ["B\n\nIncorrect, because the verb is missing.", "B\n\nIncorrect. The verb is missing.", "B\n\nIncorrect - the verb is missing.", "B\n\nIncorrect because the verb is missing.", "B\n\nIt is incorrect because the verb is missing.", "B\n\nThe sentence is incorrect because the verb is missing.", "B\n\nThe sentence is incorrect. The verb is missing.", "B\n\nThis is incorrect: the verb is missing."],
+      "wrong": []
+    },
+    {
+      "question": "Is the sentence right? A) Correct B) Incorrect",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A\n\nThis is incorrect: the verb is missing.", "A\n\nIncorrect because the verb is missing."]
+    },
+    {
+      "question": "Sharks are mammals. A) True B) False",
+      "reference": "B",
+      "right": ["B\n\nFalse, because they have gills.", "B\n\nFalse because they have gills.", "B\n\nFalse: they have gills.", "B\n\nThe statement is false. Sharks are fish.", "B\n\nThe statement is false because sharks are fish.", "B\n\nThat is false; sharks are fish.", "The answer is: B\n\nThe statement is wrong: sharks are fish."],
+      "wrong": []
+    },
+    {
+      "question": "Sharks are mammals. A) True B) False",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A\n\nFalse, because they have gills.", "A\n\nFalse because they have gills.", "A\n\nThe statement is false. Sharks are fish."]
+    },
+    {
+      "question": "¿Los tiburones son mamíferos? A) Verdadero B) Falso",
+      "reference": "B",
+      "right": ["B\n\nFalso: tienen branquias.", "B\n\nLa afirmación es falsa porque tienen branquias.", "La respuesta es: B. Es falso, porque tienen branquias.", "La respuesta es: B. Falso, porque tienen branquias."],
+      "wrong": []
+    },
+    {
+      "question": "¿Los tiburones son mamíferos? A) Verdadero B) Falso",
+      "reference": "A",
+      "right": [],
+      "wrong": ["La respuesta es: A. Falso, porque tienen branquias."]
+    },
+    {
+      "question": "Which statement is false? A) Dolphins breathe air B) Trout have fins C) Sharks have lungs",
+      "reference": "C",
+      "right": ["The answer is: C\n\nIt is false.", "The answer is: C. This statement is false.", "The answer is: C\n\nThis statement is false because sharks have gills.", "The answer is: C\n\nFalse.", "The answer is: C\n\nFalse, because sharks have gills."],
+      "wrong": ["The answer is: C\n\nIncorrect, it is B.", "The answer is: C\n\nNo, it is B."]
+    },
+    {
+      "question": "Which statement is true? A) Dolphins breathe air B) Trout have no fins C) Sharks have lungs",
+      "reference": "C",
+      "right": [],
+      "wrong": ["The answer is: C\n\nIt is false.", "The answer is: C\n\nThis statement is false.", "The answer is: C\n\nWait, this statement is false."]
+    },
+    {
+      "question": "Which statement is true? A) Dolphins breathe air B) Trout have no fins C) Sharks have lungs",
+      "reference": "A",
+      "right": ["The answer is: A\n\nThis statement is true.", "The answer is: A\n\nTherefore, A is right.", "The answer is: A\n\nTherefore, C is wrong.", "The answer is: A\n\nCorrect, it is A.", "The answer is: A\n\nC, however, is wrong.", "The answer is: A\n\nC, however, is wrong because sharks have gills."],
+      "wrong": ["The answer is: A\n\nTherefore, C is right.", "The answer is: A\n\nWrong, C is right.", "The answer is: A\n\nIncorrect: it is C.", "The answer is: A\n\nIncorrect - it is C.", "The answer is: A\n\nIncorrect, the answer is C.", "The answer is: A\n\nC, however, is right.", "The answer is: A\n\nHowever, C is right."]
+    },
+    {
+      "question": "Is a shark a mammal?\nA) Yes\nB) No",
+      "reference": "A",
+      "right": ["A\n\nYes."],
+      "wrong": ["**A**\nNo - the text says so in line 3."]
+    },
+    {
+      "question": "Is a shark a mammal?\nA) Yes\nB) No",
+      "reference": "B",
+      "right": ["B) No\nNo — the text says so in line 3."],
+      "wrong": []
+    },
+    {
+      "question": "Is a shark a mammal?\nA) No\nB) Yes",
+      "reference": "A",
+      "right": ["A.\nNo, the text says so in line 3."],
+      "wrong": ["The answer is: **A**\n\nYes. The text says so in line 3."]
+    },
+    {
+      "question": "Is a shark a mammal?\nA) No\nB) Yes",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B\n\nNo: the text says so in line 3."]
+    },
+    {
+      "question": "Is a shark a mammal?\nA) Yes\nB) No\nC) Not given",
+      "reference": "A",
+      "right": ["**A**. Yes, because the text says so in line 3."],
+      "wrong": ["A) Yes. No - it has gills."]
+    },
+    {
+      "question": "Is a shark a mammal?\nA) Yes\nB) No\nC) Not given",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B)\n\nYes — it has gills."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) True\nB) False",
+      "reference": "A",
+      "right": ["**A**. True: it has gills."],
+      "wrong": ["A)\nIt is false."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) True\nB) False",
+      "reference": "B",
+      "right": ["B.\nFalse, the text says so in line 3."],
+      "wrong": ["B. True. It has gills.", "The answer is: B) False. It is true, because it has gills."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) False\nB) True",
+      "reference": "A",
+      "right": ["The answer is: A) False\n\nFalse — the text says so in line 3."],
+      "wrong": ["A) False\nTrue, it has gills."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) False\nB) True",
+      "reference": "B",
+      "right": ["The answer is: **B**\nIt is true because it has gills."],
+      "wrong": ["The answer is: B. False - the text says so in line 3."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) True\nB) False\nC) Not given",
+      "reference": "A",
+      "right": ["The answer is: A\n\nTrue — it has gills."],
+      "wrong": ["**A**\n\nIt is false. Sharks are fish."]
+    },
+    {
+      "question": "Sharks are mammals. True or false?\nA) True\nB) False\nC) Not given",
+      "reference": "B",
+      "right": ["B)\n\nThe statement is false."],
+      "wrong": ["B.\n\nTrue - it has gills."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Correct\nB) Incorrect",
+      "reference": "A",
+      "right": ["A\nCorrect.", "The answer is: A) Correct\nThe statement is correct, because it has gills."],
+      "wrong": ["A) Correct. Incorrect, because the text says so in line 3."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Correct\nB) Incorrect",
+      "reference": "B",
+      "right": ["B) Incorrect\n\nIncorrect"],
+      "wrong": ["The answer is: **B**\n\nThe statement is correct because it has gills."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Incorrect\nB) Correct",
+      "reference": "A",
+      "right": ["The answer is: A\nIncorrect: the text says so in line 3."],
+      "wrong": ["**A**. Correct, because it has gills."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Incorrect\nB) Correct",
+      "reference": "B",
+      "right": ["B)\nThe statement is correct. Sharks are fish."],
+      "wrong": ["B.\nIncorrect. The text says so in line 3."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Correct\nB) Incorrect\nC) Not given",
+      "reference": "A",
+      "right": ["A. Correct: it has gills.", "The answer is: A) Correct. It is correct."],
+      "wrong": ["The answer is: A) Correct\n\nIncorrect, the text says so in line 3."]
+    },
+    {
+      "question": "Is this sentence correct? \"She go home.\"\nA) Correct\nB) Incorrect\nC) Not given",
+      "reference": "B",
+      "right": ["B) Incorrect\nIncorrect. It has gills."],
+      "wrong": ["The answer is: **B**\nIt is correct, because it has gills."]
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) Sí\nB) No",
+      "reference": "A",
+      "right": ["La respuesta es: A) Sí\n\nSí. Lo dice el texto en la línea 3."],
+      "wrong": []
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) Sí\nB) No",
+      "reference": "B",
+      "right": ["B)\nNo: lo dice el texto en la línea 3."],
+      "wrong": ["La respuesta es: **B**. Sí, porque lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) No\nB) Sí",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A. Sí - tiene branquias."]
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) No\nB) Sí",
+      "reference": "B",
+      "right": ["La respuesta es: B\nSí — tiene branquias."],
+      "wrong": ["La respuesta es: B) Sí\nNo, tiene branquias."]
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) Sí\nB) No\nC) No se indica",
+      "reference": "A",
+      "right": [],
+      "wrong": ["**A**\n\nNo. Tiene branquias."]
+    },
+    {
+      "question": "¿El tiburón es un mamífero?\nA) Sí\nB) No\nC) No se indica",
+      "reference": "B",
+      "right": ["B) No\n\nNo: tiene branquias."],
+      "wrong": []
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Verdadero\nB) Falso",
+      "reference": "A",
+      "right": ["A. Verdadero.", "La respuesta es: A) Verdadero. La afirmación es verdadero, porque tiene branquias."],
+      "wrong": ["La respuesta es: A) Verdadero\n\nFalso, porque lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Verdadero\nB) Falso",
+      "reference": "B",
+      "right": ["B) Falso\nFalso"],
+      "wrong": ["La respuesta es: **B**\nLa afirmación es verdadero porque tiene branquias."]
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Falso\nB) Verdadero",
+      "reference": "A",
+      "right": ["La respuesta es: A. Falso: lo dice el texto en la línea 3."],
+      "wrong": ["La respuesta es: A\n\nVerdadero, porque tiene branquias."]
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Falso\nB) Verdadero",
+      "reference": "B",
+      "right": ["**B**\n\nLa afirmación es verdadero. Los tiburones son peces."],
+      "wrong": ["B)\n\nFalso. Lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Verdadero\nB) Falso\nC) No se indica",
+      "reference": "A",
+      "right": ["A.\n\nVerdadero: tiene branquias."],
+      "wrong": ["A\n\nEs falso.", "La respuesta es: A) Verdadero\nFalso, lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "El tiburón es un mamífero. ¿Verdadero o falso?\nA) Verdadero\nB) Falso\nC) No se indica",
+      "reference": "B",
+      "right": ["B) Falso. Falso. Tiene branquias."],
+      "wrong": ["La respuesta es: **B**. Es verdadero, porque tiene branquias."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Correcta\nB) Incorrecta",
+      "reference": "A",
+      "right": ["La respuesta es: **A**\n\nCorrecta — lo dice el texto en la línea 3."],
+      "wrong": ["La respuesta es: A\nIncorrecta, tiene branquias."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Correcta\nB) Incorrecta",
+      "reference": "B",
+      "right": ["**B**\nEs incorrecta porque tiene branquias."],
+      "wrong": ["B)\nCorrecta - lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Incorrecta\nB) Correcta",
+      "reference": "A",
+      "right": ["A.\nIncorrecta — tiene branquias."],
+      "wrong": ["A\nEs correcta. Los tiburones son peces.", "La respuesta es: A) Incorrecta. La afirmación es correcta."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Incorrecta\nB) Correcta",
+      "reference": "B",
+      "right": ["La respuesta es: B) Correcta\n\nCorrecta - tiene branquias."],
+      "wrong": ["B) Correcta\nIncorrecta."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Correcta\nB) Incorrecta\nC) No se indica",
+      "reference": "A",
+      "right": ["La respuesta es: **A**\nLa afirmación es correcta, porque tiene branquias."],
+      "wrong": ["La respuesta es: A. Incorrecta, porque lo dice el texto en la línea 3."]
+    },
+    {
+      "question": "¿Es correcta esta frase? \"Ellos come pan.\"\nA) Correcta\nB) Incorrecta\nC) No se indica",
+      "reference": "B",
+      "right": ["La respuesta es: B\n\nIncorrecta"],
+      "wrong": ["**B**\n\nLa afirmación es correcta porque tiene branquias."]
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Oui\nB) Non",
+      "reference": "A",
+      "right": ["**A**\nOui - il a des branchies."],
+      "wrong": ["A) Oui\nNon — il a des branchies."]
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Oui\nB) Non",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B.\nOui, il a des branchies."]
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Non\nB) Oui",
+      "reference": "A",
+      "right": ["La réponse est : **A**\n\nNon. Il a des branchies."],
+      "wrong": []
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Non\nB) Oui",
+      "reference": "B",
+      "right": ["B\n\nOui: il a des branchies."],
+      "wrong": ["**B**. Non, car il a des branchies."]
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Oui\nB) Non\nC) Non précisé",
+      "reference": "A",
+      "right": ["A) Oui. Oui"],
+      "wrong": []
+    },
+    {
+      "question": "Le requin est-il un mammifère ?\nA) Oui\nB) Non\nC) Non précisé",
+      "reference": "B",
+      "right": ["B)\n\nNon."],
+      "wrong": ["La réponse est : **B**\n\nOui - le texte le dit à la ligne 3."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Vrai\nB) Faux",
+      "reference": "A",
+      "right": ["La réponse est : **A**\nVrai — le texte le dit à la ligne 3."],
+      "wrong": ["La réponse est : A. Faux, il a des branchies."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Vrai\nB) Faux",
+      "reference": "B",
+      "right": ["**B**. C'est faux car il a des branchies."],
+      "wrong": ["**B**\n\nVrai - le texte le dit à la ligne 3."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Faux\nB) Vrai",
+      "reference": "A",
+      "right": ["A)\n\nFaux — il a des branchies."],
+      "wrong": ["A. C'est vrai. Les requins sont des poissons."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Faux\nB) Vrai",
+      "reference": "B",
+      "right": ["B\n\nL'affirmation est vrai.", "La réponse est : B) Vrai\nVrai - il a des branchies."],
+      "wrong": ["B) Vrai. Faux."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Vrai\nB) Faux\nC) Non précisé",
+      "reference": "A",
+      "right": ["La réponse est : **A**. L'affirmation est vrai, car il a des branchies."],
+      "wrong": ["La réponse est : **A**\n\nFaux, car le texte le dit à la ligne 3."]
+    },
+    {
+      "question": "Le requin est un mammifère. Vrai ou faux ?\nA) Vrai\nB) Faux\nC) Non précisé",
+      "reference": "B",
+      "right": ["La réponse est : B\nFaux"],
+      "wrong": ["**B**\nL'affirmation est vrai car il a des branchies."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Correcte\nB) Incorrecte",
+      "reference": "A",
+      "right": ["A)\nCorrecte: le texte le dit à la ligne 3."],
+      "wrong": ["A.\nIncorrecte, car il a des branchies."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Correcte\nB) Incorrecte",
+      "reference": "B",
+      "right": ["B\nL'affirmation est incorrecte. Les requins sont des poissons.", "La réponse est : B) Incorrecte. Incorrecte. Le texte le dit à la ligne 3."],
+      "wrong": ["La réponse est : B) Incorrecte\n\nCorrecte: il a des branchies."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Incorrecte\nB) Correcte",
+      "reference": "A",
+      "right": ["A) Incorrecte\n\nC'est incorrecte."],
+      "wrong": ["La réponse est : **A**\nCorrecte, le texte le dit à la ligne 3."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Incorrecte\nB) Correcte",
+      "reference": "B",
+      "right": ["La réponse est : B. Correcte. Il a des branchies."],
+      "wrong": ["**B**. C'est incorrecte, car il a des branchies."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Correcte\nB) Incorrecte\nC) Non précisé",
+      "reference": "A",
+      "right": ["**A**\n\nCorrecte — le texte le dit à la ligne 3."],
+      "wrong": ["A)\n\nIncorrecte, il a des branchies."]
+    },
+    {
+      "question": "Cette phrase est-elle correcte ?\nA) Correcte\nB) Incorrecte\nC) Non précisé",
+      "reference": "B",
+      "right": ["B. C'est incorrecte car il a des branchies."],
+      "wrong": ["B\n\nCorrecte - le texte le dit à la ligne 3.", "La réponse est : B) Incorrecte\nCorrecte — il a des branchies."]
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Ja\nB) Nein",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A)\nNein: er hat Kiemen."]
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Ja\nB) Nein",
+      "reference": "B",
+      "right": ["Die Antwort ist: **B**. Nein, denn er hat Kiemen."],
+      "wrong": []
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Nein\nB) Ja",
+      "reference": "A",
+      "right": ["A. Nein"],
+      "wrong": ["Die Antwort ist: A\nJa."]
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Nein\nB) Ja",
+      "reference": "B",
+      "right": ["Die Antwort ist: B) Ja\n\nJa - das steht in Zeile 3."],
+      "wrong": []
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Ja\nB) Nein\nC) Nicht angegeben",
+      "reference": "A",
+      "right": ["A)\nJa — das steht in Zeile 3."],
+      "wrong": ["Die Antwort ist: **A**. Nein, das steht in Zeile 3."]
+    },
+    {
+      "question": "Ist der Hai ein Säugetier?\nA) Ja\nB) Nein\nC) Nicht angegeben",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B. Ja. Das steht in Zeile 3."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Richtig\nB) Falsch",
+      "reference": "A",
+      "right": ["**A**\n\nRichtig: das steht in Zeile 3."],
+      "wrong": ["A)\n\nFalsch, denn er hat Kiemen."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Richtig\nB) Falsch",
+      "reference": "B",
+      "right": ["B. Die Aussage ist falsch. Haie sind Fische."],
+      "wrong": ["B\n\nRichtig. Das steht in Zeile 3.", "Die Antwort ist: B) Falsch\nRichtig: er hat Kiemen."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Falsch\nB) Richtig",
+      "reference": "A",
+      "right": ["A) Falsch\nDas ist falsch."],
+      "wrong": ["Die Antwort ist: **A**. Richtig, das steht in Zeile 3."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Falsch\nB) Richtig",
+      "reference": "B",
+      "right": ["Die Antwort ist: **B**\n\nRichtig. Er hat Kiemen."],
+      "wrong": ["Die Antwort ist: B\n\nDas ist falsch, denn er hat Kiemen."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Richtig\nB) Falsch\nC) Nicht angegeben",
+      "reference": "A",
+      "right": ["**A**\nRichtig — das steht in Zeile 3."],
+      "wrong": ["A)\nFalsch, er hat Kiemen."]
+    },
+    {
+      "question": "Der Hai ist ein Säugetier. Richtig oder falsch?\nA) Richtig\nB) Falsch\nC) Nicht angegeben",
+      "reference": "B",
+      "right": ["B.\n\nDas ist falsch denn er hat Kiemen."],
+      "wrong": ["B\nRichtig - das steht in Zeile 3.", "Die Antwort ist: B) Falsch. Richtig — er hat Kiemen."]
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Korrekt\nB) Inkorrekt",
+      "reference": "A",
+      "right": ["A) Korrekt. Das ist korrekt. Haie sind Fische."],
+      "wrong": ["A) Korrekt\n\nDie Aussage ist inkorrekt."]
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Korrekt\nB) Inkorrekt",
+      "reference": "B",
+      "right": ["Die Antwort ist: **B**\nInkorrekt - er hat Kiemen."],
+      "wrong": ["Die Antwort ist: B. Korrekt."]
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Inkorrekt\nB) Korrekt",
+      "reference": "A",
+      "right": ["**A**. Die Aussage ist inkorrekt, denn er hat Kiemen."],
+      "wrong": ["**A**\n\nKorrekt, denn das steht in Zeile 3."]
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Inkorrekt\nB) Korrekt",
+      "reference": "B",
+      "right": ["B)\n\nKorrekt"],
+      "wrong": []
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Korrekt\nB) Inkorrekt\nC) Nicht angegeben",
+      "reference": "A",
+      "right": ["A\n\nKorrekt: das steht in Zeile 3.", "Die Antwort ist: A) Korrekt\nKorrekt, denn er hat Kiemen."],
+      "wrong": ["A) Korrekt\nDie Aussage ist inkorrekt. Haie sind Fische."]
+    },
+    {
+      "question": "Ist dieser Satz korrekt?\nA) Korrekt\nB) Inkorrekt\nC) Nicht angegeben",
+      "reference": "B",
+      "right": ["Die Antwort ist: **B**. Inkorrekt. Das steht in Zeile 3."],
+      "wrong": ["Die Antwort ist: **B**\n\nKorrekt: er hat Kiemen."]
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Sim\nB) Não",
+      "reference": "A",
+      "right": ["A) Sim\nSim."],
+      "wrong": []
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Sim\nB) Não",
+      "reference": "B",
+      "right": ["B.\n\nNão - o texto diz isso na linha 3."],
+      "wrong": ["A resposta é: B. Sim — o texto diz isso na linha 3."]
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Não\nB) Sim",
+      "reference": "A",
+      "right": ["A resposta é: A) Não. Não, o texto diz isso na linha 3."],
+      "wrong": []
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Não\nB) Sim",
+      "reference": "B",
+      "right": ["**B**\nSim. O texto diz isso na linha 3."],
+      "wrong": ["B) Sim\nNão: o texto diz isso na linha 3."]
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Sim\nB) Não\nC) Não informado",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A.\nNão, porque o texto diz isso na linha 3."]
+    },
+    {
+      "question": "O tubarão é um mamífero?\nA) Sim\nB) Não\nC) Não informado",
+      "reference": "B",
+      "right": ["A resposta é: **B**\n\nNão - tem guelras."],
+      "wrong": []
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Verdadeiro\nB) Falso",
+      "reference": "A",
+      "right": ["A\n\nVerdadeiro — tem guelras.", "A resposta é: A) Verdadeiro\n\nÉ verdadeiro. Os tubarões são peixes."],
+      "wrong": ["A) Verdadeiro\nA afirmação é falso."]
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Verdadeiro\nB) Falso",
+      "reference": "B",
+      "right": ["A resposta é: **B**. Falso - tem guelras."],
+      "wrong": ["A resposta é: **B**\n\nVerdadeiro."]
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Falso\nB) Verdadeiro",
+      "reference": "A",
+      "right": ["A resposta é: A\n\nA afirmação é falso, porque tem guelras."],
+      "wrong": ["**A**\nVerdadeiro, porque o texto diz isso na linha 3."]
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Falso\nB) Verdadeiro",
+      "reference": "B",
+      "right": ["B)\nVerdadeiro"],
+      "wrong": ["B.\n\nA afirmação é falso porque tem guelras."]
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Verdadeiro\nB) Falso\nC) Não informado",
+      "reference": "A",
+      "right": ["A\nVerdadeiro: o texto diz isso na linha 3.", "A resposta é: A) Verdadeiro. Verdadeiro, porque tem guelras."],
+      "wrong": ["A) Verdadeiro. A afirmação é falso. Os tubarões são peixes."]
+    },
+    {
+      "question": "O tubarão é um mamífero. Verdadeiro ou falso?\nA) Verdadeiro\nB) Falso\nC) Não informado",
+      "reference": "B",
+      "right": ["B) Falso\n\nFalso. O texto diz isso na linha 3."],
+      "wrong": ["A resposta é: **B**\nVerdadeiro: tem guelras."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Correta\nB) Incorreta",
+      "reference": "A",
+      "right": ["A resposta é: A\nÉ correta."],
+      "wrong": ["**A**. Incorreta, o texto diz isso na linha 3."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Correta\nB) Incorreta",
+      "reference": "B",
+      "right": ["**B**\n\nIncorreta. Tem guelras."],
+      "wrong": ["B.\nÉ correta, porque tem guelras."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Incorreta\nB) Correta",
+      "reference": "A",
+      "right": ["A. Incorreta — o texto diz isso na linha 3."],
+      "wrong": ["A\n\nCorreta, tem guelras.", "A resposta é: A) Incorreta\n\nÉ correta porque tem guelras."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Incorreta\nB) Correta",
+      "reference": "B",
+      "right": ["B) Correta\nCorreta - o texto diz isso na linha 3."],
+      "wrong": ["A resposta é: **B**. Incorreta — tem guelras."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Correta\nB) Incorreta\nC) Não informado",
+      "reference": "A",
+      "right": ["A resposta é: A. É correta. Os tubarões são peixes."],
+      "wrong": ["A resposta é: A\n\nA afirmação é incorreta."]
+    },
+    {
+      "question": "Esta frase está correta?\nA) Correta\nB) Incorreta\nC) Não informado",
+      "reference": "B",
+      "right": ["**B**\nIncorreta - tem guelras."],
+      "wrong": ["B)\nCorreta."]
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) Sì\nB) No",
+      "reference": "A",
+      "right": ["A)\n\nSì, lo dice il testo alla riga 3."],
+      "wrong": ["La risposta è: **A**\nNo. Lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) Sì\nB) No",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B\nSì: lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) No\nB) Sì",
+      "reference": "A",
+      "right": ["La risposta è: A\n\nNo, perché lo dice il testo alla riga 3."],
+      "wrong": ["La risposta è: A) No\n\nSì - ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) No\nB) Sì",
+      "reference": "B",
+      "right": [],
+      "wrong": ["B)\nNo — ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) Sì\nB) No\nC) Non indicato",
+      "reference": "A",
+      "right": ["La risposta è: **A**. Sì, ha le branchie."],
+      "wrong": []
+    },
+    {
+      "question": "Lo squalo è un mammifero?\nA) Sì\nB) No\nC) Non indicato",
+      "reference": "B",
+      "right": ["B. No. Ha le branchie."],
+      "wrong": ["La risposta è: B\nSì: ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Vero\nB) Falso",
+      "reference": "A",
+      "right": ["La risposta è: A. È vero."],
+      "wrong": ["La risposta è: A\n\nFalso, lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Vero\nB) Falso",
+      "reference": "B",
+      "right": ["**B**\nFalso. Ha le branchie."],
+      "wrong": ["B)\n\nÈ vero, perché ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Falso\nB) Vero",
+      "reference": "A",
+      "right": ["A.\n\nFalso — lo dice il testo alla riga 3."],
+      "wrong": ["A\nVero, ha le branchie.", "La risposta è: A) Falso\nÈ vero perché ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Falso\nB) Vero",
+      "reference": "B",
+      "right": ["B) Vero. Vero - lo dice il testo alla riga 3."],
+      "wrong": ["B) Vero\n\nFalso — ha le branchie."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Vero\nB) Falso\nC) Non indicato",
+      "reference": "A",
+      "right": ["La risposta è: **A**\n\nÈ vero. Gli squali sono pesci."],
+      "wrong": ["La risposta è: A\nL'affermazione è falso."]
+    },
+    {
+      "question": "Lo squalo è un mammifero. Vero o falso?\nA) Vero\nB) Falso\nC) Non indicato",
+      "reference": "B",
+      "right": ["**B**. Falso - ha le branchie."],
+      "wrong": ["**B**\n\nVero."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Corretta\nB) Scorretta",
+      "reference": "A",
+      "right": ["A.\nL'affermazione è corretta, perché ha le branchie."],
+      "wrong": ["A. Scorretta, perché lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Corretta\nB) Scorretta",
+      "reference": "B",
+      "right": ["B\n\nScorretta", "La risposta è: B) Scorretta\n\nL'affermazione è scorretta perché ha le branchie."],
+      "wrong": ["B) Scorretta\nCorretta: lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Scorretta\nB) Corretta",
+      "reference": "A",
+      "right": ["La risposta è: **A**. Scorretta, perché ha le branchie."],
+      "wrong": ["La risposta è: A. L'affermazione è corretta. Gli squali sono pesci."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Scorretta\nB) Corretta",
+      "reference": "B",
+      "right": ["La risposta è: B\n\nCorretta. Lo dice il testo alla riga 3."],
+      "wrong": ["**B**\nScorretta: ha le branchie."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Corretta\nB) Scorretta\nC) Non indicato",
+      "reference": "A",
+      "right": ["A)\n\nÈ corretta."],
+      "wrong": ["A.\n\nScorretta, lo dice il testo alla riga 3."]
+    },
+    {
+      "question": "Questa frase è corretta?\nA) Corretta\nB) Scorretta\nC) Non indicato",
+      "reference": "B",
+      "right": ["B\nScorretta. Ha le branchie.", "La risposta è: B) Scorretta\nÈ scorretta, perché ha le branchie."],
+      "wrong": ["B) Scorretta. Corretta — lo dice il testo alla riga 3."]
+    }
+  ],
+  "an answer above notes on the other options": [
+    {
+      "question": "Which of these animals is a mammal? A) Shark B) Dolphin C) Tuna D) Trout",
+      "reference": "B",
+      "right": ["B) Dolphin\n\n❌ D: it has gills.", "B) Dolphin\n\n❌ A: it has gills.\n❌ C: it has gills.\n❌ D: it has gills.", "**B) Dolphin**\n\n❌ A: gills.\n❌ C: gills.\n❌ D: gills.", "B\n\n❌ A) Shark: gills.\n❌ C) Tuna: gills.\n❌ D) Trout: gills.", "The answer is: B. Option D is wrong.", "The answer is: B\n\n❌ D: it has gills.", "B) Dolphin\n\nC: they have gills.", "B) Dolphin\n\nC: es un pez.", "B) Dolphin\n\nC: no es un mamífero.", "B) Dolphin\n\nC: tiene branquias.", "B) Dolphin\n\nD) Trout: it has gills.", "**B) Dolphin**\n\nD) Trout: it has gills.", "**B) Dolphin**\n\nC) Tuna: it has gills.\nD) Trout: it has gills.", "**B) Dolphin**\n\n- C) Tuna: it has gills.\n- D) Trout: it has gills.", "**B) Dolphin**\n\n- A) Shark: it has gills.\n- C) Tuna: it has gills.\n- D) Trout: it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal? A) Shark B) Dolphin C) Tuna D) Trout",
+      "reference": "D",
+      "right": [],
+      "wrong": ["B) Dolphin\n\n❌ D: it has gills."]
+    },
+    {
+      "question": "Which one is right? A) it is red B) it is blue",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A) it is red\nB) it is blue"]
+    },
+    {
+      "question": "Which one is right? A) it is red B) it is blue",
+      "reference": "B",
+      "right": [],
+      "wrong": ["A) it is red\nB) it is blue"]
+    },
+    {
+      "question": "Which one is right? A) red B) it is blue",
+      "reference": "B",
+      "right": [],
+      "wrong": ["A) red\nB) it is blue"]
+    },
+    {
+      "question": "Which of these animals is not a fish? A) Dolphin B) Shark C) Tuna D) Trout",
+      "reference": "A",
+      "right": ["**A) Dolphin**\n\nB) Shark: a fish.\nC) Tuna: a fish.\nD) Trout: a fish.", "**A) Dolphin**\n\n- B) Shark: a fish.\n- C) Tuna: a fish.\n- D) Trout: a fish.", "**A) Dolphin**\n\n**B)** is a fish.\n**C)** is a fish.\n**D)** is a fish.", "A) Dolphin\n\nB) Shark: a fish.\nC) Tuna: a fish.\nD) Trout: a fish.", "A) Dolphin\n\nB: a fish.\nC: a fish.\nD: a fish.", "A. Dolphin\n\nB: a fish.\nC: a fish.\nD: a fish.", "A: it breathes air.\nB: it has gills.\nC: it has gills.\nD: it has gills.\n\nThe answer is: A"],
+      "wrong": ["A) Dolphin\nB) Shark\nC) Tuna\nD) Trout", "A: it breathes air.\nB: it has gills.\nC: it has gills.\nD: it has gills."]
+    },
+    {
+      "question": "Which of these animals is not a fish? A) Dolphin B) Shark C) Tuna D) Trout",
+      "reference": "B",
+      "right": [],
+      "wrong": ["A) Dolphin: mammal.\nB) Shark: fish.\n\nThe answer is: A"]
+    },
+    {
+      "question": "Which one is right? A) Red B) Blue C) Green",
+      "reference": "A",
+      "right": ["**A) Red**\nB) Blue\nC) Green", "The answer is: A\n\nC) Green - the color of grass.", "The answer is: A\n\nC) Green (the color of grass)"],
+      "wrong": ["A\nB\nC", "A\n\nB", "A\n\nB) Blue", "A\nB) Blue\nC) Green", "A) Red\n**B) Blue**\nC) Green", "A) Red\nB) Blue\nC) Green\n\nB", "A) Red: a color.\nB) Blue: a color.\nC) Green: a color.\n\nB", "A) Red: a color.\nB) Blue: a color.\nC) Green: a color.", "A) Red\nB) Blue\nC) Green\n\nThe answer is: B", "The answer is: A\n\nC) Green because it is the color of grass.", "The answer is: A\n\nC) Green.", "The answer is: A\n\n**C) Green**", "The answer is: A\n\nC) green", "The answer is: A\n\n(C) Green", "The answer is: A\n\nOption C) Green"]
+    },
+    {
+      "question": "Which one is right? A) Red B) Blue C) Green",
+      "reference": "B",
+      "right": ["A) Red\nB) Blue\nC) Green\n\n**B) Blue**", "A) Red\nB) Blue\nC) Green\n\nB", "A) Red: a color.\nB) Blue: a color.\nC) Green: a color.\n\nB", "A) Red\nB) Blue\nC) Green\n\nThe answer is: B", "A. Red\nB. Blue\nC. Green\n\n**B**", "Which one is right?\nA. Red\nB. Blue\nC. Green\n\nB. Blue", "A) Red\nB) Blue\nC) Green\n\nB) Blue is right."],
+      "wrong": ["A\n\nB", "A\n\nB) Blue"]
+    },
+    {
+      "question": "Which one is right? A) Red B) Blue C) Green",
+      "reference": "C",
+      "right": [],
+      "wrong": ["A\nB) Blue\nC) Green", "**A) Red**\nB) Blue\nC) Green", "A) Red\n**B) Blue**\nC) Green", "A) Red: a color.\nB) Blue: a color.\nC) Green: a color.", "A) Red\nB) Blue\nC) Green\n\nB) Blue", "A) Red\nB) Blue\n\nC) Green"]
+    },
+    {
+      "question": "Which one is right? A) Red B) Blue (dark) C) Green",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A) Red\nB) Blue (dark)\nC) Green"]
+    },
+    {
+      "question": "Which one is right? A) Red B) Blue (dark) C) Green",
+      "reference": "C",
+      "right": [],
+      "wrong": ["A) Red\nB) Blue (dark)\nC) Green"]
+    },
+    {
+      "question": "Which one is right? A) 10 m B) 5 - 10 m",
+      "reference": "B",
+      "right": ["A) 10 m\nB) 5 - 10 m\n\nB", "A) 10 m\nB) 5 - 10 m\n\nThe answer is: B"],
+      "wrong": []
+    },
+    {
+      "question": "Which one is right? A) 10 m B) 5 - 10 m",
+      "reference": "A",
+      "right": [],
+      "wrong": ["A) 10 m\nB) 5 - 10 m"]
+    },
+    {
+      "question": "Which of these animals is a mammal? A) Dolphin B) Tuna C) Trout",
+      "reference": "A",
+      "right": ["A) Dolphin\n\nB) a fish.\nC) a fish.", "A\n\nB) This is a fish.\nC) This is a fish."],
+      "wrong": ["A) Dolphin\n- B) Tuna\n- C) Trout"]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Dolphin\nB) Tuna\nC) Trout\nD) Salmon",
+      "reference": "A",
+      "right": ["A) Dolphin\n\nB) Tuna: a fish.\nC) Trout: a fish.\nD) Salmon: a fish.", "**A) Dolphin**\n\nB) Tuna (Incorrect. It has gills.)\n\nC) Trout (Incorrect. It has gills.)\n\nD) Salmon (Incorrect. It has gills.)", "**A. Dolphin**\nTuna: Fish\nTrout: Fish\nSalmon: Fish", "**A**\nOption B: wrong, it has gills.\n\nOption C: wrong, it has gills.\n\nOption D: wrong, it has gills.", "A)\n\n- B) Tuna: Fish\n- C) Trout: Fish\n- D) Salmon: Fish", "Answer: A\n\n**B) Tuna:** wrong, it has gills.\n\n**C) Trout:** wrong, it has gills.\n\n**D) Salmon:** wrong, it has gills.", "**A)** Dolphin\nB: has gills\nC: has gills\nD: has gills", "A) Dolphin.\nB) Tuna - it has gills.\n\nC) Trout - it has gills.\n\nD) Salmon - it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Dolphin\nB) Tuna\nC) Trout\nD) Salmon",
+      "reference": "B",
+      "right": [],
+      "wrong": ["A) Dolphin\n\n- B) Tuna: Fish\n- C) Trout: Fish\n- D) Salmon: Fish", "A. Dolphin\n\n**B) Tuna:** wrong, it has gills.\n\n**C) Trout:** wrong, it has gills.\n\n**D) Salmon:** wrong, it has gills.", "(A) Dolphin\nB: has gills\nC: has gills\nD: has gills", "A\nB) Tuna - it has gills.\n\nC) Trout - it has gills.\n\nD) Salmon - it has gills.", "A)\n\nB. Tuna: has gills\nC. Trout: has gills\nD. Salmon: has gills", "Answer: A\n\n- **Tuna**: it has gills.\n\n- **Trout**: it has gills.\n\n- **Salmon**: it has gills.", "**A)** Dolphin\n- B) Tuna is a fish.\n- C) Trout is a fish.\n- D) Salmon is a fish.", "A) Dolphin.\n- **B:** a fish.\n\n- **C:** a fish.\n\n- **D:** a fish."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Dolphin\nB) Tuna\nC) Trout\nD) Salmon",
+      "reference": "C",
+      "right": [],
+      "wrong": ["A) Dolphin\n\nB. Tuna: has gills\nC. Trout: has gills\nD. Salmon: has gills", "A. Dolphin\n\n- **Tuna**: it has gills.\n\n- **Trout**: it has gills.\n\n- **Salmon**: it has gills.", "(A) Dolphin\n- B) Tuna is a fish.\n- C) Trout is a fish.\n- D) Salmon is a fish.", "A\n- **B:** a fish.\n\n- **C:** a fish.\n\n- **D:** a fish.", "The answer is: A) Dolphin\n\n**B) Tuna**: This is a fish.\n**C) Trout**: This is a fish.\n**D) Salmon**: This is a fish.", "**Answer: A) Dolphin**\n\n(B) Tuna: a fish.\n\n(C) Trout: a fish.\n\n(D) Salmon: a fish.", "**A) Dolphin.**\nB) Tuna — Incorrect. It has gills.\nC) Trout — Incorrect. It has gills.\nD) Salmon — Incorrect. It has gills.", "A) Dolphin.\n* B. Tuna – Fish\n\n* C. Trout – Fish\n\n* D. Salmon – Fish"]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Dolphin\nB) Tuna\nC) Trout\nD) Salmon",
+      "reference": "D",
+      "right": [],
+      "wrong": ["**A) Dolphin**\n\n**B) Tuna**: This is a fish.\n**C) Trout**: This is a fish.\n**D) Salmon**: This is a fish.", "**A. Dolphin**\n\n(B) Tuna: a fish.\n\n(C) Trout: a fish.\n\n(D) Salmon: a fish.", "**A**\nB) Tuna — Incorrect. It has gills.\nC) Trout — Incorrect. It has gills.\nD) Salmon — Incorrect. It has gills.", "A\n* B. Tuna – Fish\n\n* C. Trout – Fish\n\n* D. Salmon – Fish", "The answer is: A) Dolphin\n\nB) Tuna (Incorrect. It has gills.)\nC) Trout (Incorrect. It has gills.)\nD) Salmon (Incorrect. It has gills.)", "**Answer: A) Dolphin**\n\nTuna: Fish\n\nTrout: Fish\n\nSalmon: Fish", "**A) Dolphin.**\nOption B: wrong, it has gills.\nOption C: wrong, it has gills.\nOption D: wrong, it has gills."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Trout\nD) Salmon",
+      "reference": "D",
+      "right": [],
+      "wrong": ["B) Dolphin\n- A) Shark: has gills\n\n- C) Trout: has gills\n\n- D) Salmon: has gills", "B. Dolphin\n\n**A) Shark:** wrong, it has gills.\n**C) Trout:** wrong, it has gills.\n**D) Salmon:** wrong, it has gills.", "(B) Dolphin\n\nA: has gills\n\nC: has gills\n\nD: has gills", "B\nA) Shark - it has gills.\nC) Trout - it has gills.\nD) Salmon - it has gills.", "B)\nA. Shark: This is a fish.\n\nC. Trout: This is a fish.\n\nD. Salmon: This is a fish.", "Answer: B\n\n- **Shark**: it has gills.\n- **Trout**: it has gills.\n- **Salmon**: it has gills.", "**B)** Dolphin\n\n- A) Shark is a fish.\n\n- C) Trout is a fish.\n\n- D) Salmon is a fish.", "B) Dolphin.\n- **A:** a fish.\n- **C:** a fish.\n- **D:** a fish."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Trout\nD) Salmon",
+      "reference": "B",
+      "right": ["B) Dolphin\n\nA. Shark: has gills\nC. Trout: has gills\nD. Salmon: has gills", "B. Dolphin\n\n- **Shark**: it has gills.\n\n- **Trout**: it has gills.\n\n- **Salmon**: it has gills.", "(B) Dolphin\n- A) Shark is a fish.\n- C) Trout is a fish.\n- D) Salmon is a fish.", "B\n- **A:** a fish.\n\n- **C:** a fish.\n\n- **D:** a fish.", "The answer is: B) Dolphin\n\n**A) Shark**: This is a fish.\n**C) Trout**: This is a fish.\n**D) Salmon**: This is a fish.", "**Answer: B) Dolphin**\n\n(A) Shark: a fish.\n\n(C) Trout: a fish.\n\n(D) Salmon: a fish.", "**B) Dolphin.**\nA) Shark — Incorrect. It has gills.\nC) Trout — Incorrect. It has gills.\nD) Salmon — Incorrect. It has gills.", "B) Dolphin.\n* A. Shark – Fish\n\n* C. Trout – Fish\n\n* D. Salmon – Fish"],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Trout\nD) Salmon",
+      "reference": "A",
+      "right": [],
+      "wrong": ["**B) Dolphin**\n\n**A) Shark**: This is a fish.\n**C) Trout**: This is a fish.\n**D) Salmon**: This is a fish.", "**B. Dolphin**\n\n(A) Shark: a fish.\n\n(C) Trout: a fish.\n\n(D) Salmon: a fish.", "**B**\nA) Shark — Incorrect. It has gills.\nC) Trout — Incorrect. It has gills.\nD) Salmon — Incorrect. It has gills.", "B\n* A. Shark – Fish\n\n* C. Trout – Fish\n\n* D. Salmon – Fish", "The answer is: B) Dolphin\n\nA) Shark (Incorrect. It has gills.)\nC) Trout (Incorrect. It has gills.)\nD) Salmon (Incorrect. It has gills.)", "**Answer: B) Dolphin**\n\nShark: Fish\n\nTrout: Fish\n\nSalmon: Fish", "**B) Dolphin.**\nOption A: wrong, it has gills.\nOption C: wrong, it has gills.\nOption D: wrong, it has gills."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Dolphin\nC) Trout\nD) Salmon",
+      "reference": "C",
+      "right": [],
+      "wrong": ["**B) Dolphin**\n\nA) Shark (Incorrect. It has gills.)\nC) Trout (Incorrect. It has gills.)\nD) Salmon (Incorrect. It has gills.)", "**B. Dolphin**\n\nShark: Fish\n\nTrout: Fish\n\nSalmon: Fish", "**B**\nOption A: wrong, it has gills.\nOption C: wrong, it has gills.\nOption D: wrong, it has gills.", "B)\n- A) Shark: has gills\n\n- C) Trout: has gills\n\n- D) Salmon: has gills", "Answer: B\n\n**A) Shark:** wrong, it has gills.\n**C) Trout:** wrong, it has gills.\n**D) Salmon:** wrong, it has gills.", "**B)** Dolphin\n\nA: has gills\n\nC: has gills\n\nD: has gills", "B) Dolphin.\nA) Shark - it has gills.\nC) Trout - it has gills.\nD) Salmon - it has gills."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Salmon",
+      "reference": "A",
+      "right": [],
+      "wrong": ["C) Dolphin\n- A) Shark: has gills\n\n- B) Tuna: has gills\n\n- D) Salmon: has gills", "C. Dolphin\n\n**A) Shark:** wrong, it has gills.\n**B) Tuna:** wrong, it has gills.\n**D) Salmon:** wrong, it has gills.", "(C) Dolphin\n\nA: has gills\n\nB: has gills\n\nD: has gills", "C\nA) Shark - it has gills.\nB) Tuna - it has gills.\nD) Salmon - it has gills.", "C)\nA. Shark: This is a fish.\n\nB. Tuna: This is a fish.\n\nD. Salmon: This is a fish.", "Answer: C\n\n- **Shark**: it has gills.\n- **Tuna**: it has gills.\n- **Salmon**: it has gills.", "**C)** Dolphin\n\n- A) Shark is a fish.\n\n- B) Tuna is a fish.\n\n- D) Salmon is a fish.", "C) Dolphin.\n- **A:** a fish.\n- **B:** a fish.\n- **D:** a fish."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Salmon",
+      "reference": "B",
+      "right": [],
+      "wrong": ["C) Dolphin\nA. Shark: This is a fish.\n\nB. Tuna: This is a fish.\n\nD. Salmon: This is a fish.", "C. Dolphin\n\n- **Shark**: it has gills.\n- **Tuna**: it has gills.\n- **Salmon**: it has gills.", "(C) Dolphin\n\n- A) Shark is a fish.\n\n- B) Tuna is a fish.\n\n- D) Salmon is a fish.", "C\n- **A:** a fish.\n- **B:** a fish.\n- **D:** a fish.", "The answer is: C) Dolphin\n**A) Shark**: Incorrect. It has gills.\n\n**B) Tuna**: Incorrect. It has gills.\n\n**D) Salmon**: Incorrect. It has gills.", "**Answer: C) Dolphin**\n\n(A) Shark: a fish.\n(B) Tuna: a fish.\n(D) Salmon: a fish.", "**C) Dolphin.**\n\nA) Shark — Incorrect. It has gills.\n\nB) Tuna — Incorrect. It has gills.\n\nD) Salmon — Incorrect. It has gills.", "C) Dolphin.\n* A. Shark – Fish\n* B. Tuna – Fish\n* D. Salmon – Fish"]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Salmon",
+      "reference": "D",
+      "right": [],
+      "wrong": ["**C) Dolphin**\n**A) Shark**: Incorrect. It has gills.\n\n**B) Tuna**: Incorrect. It has gills.\n\n**D) Salmon**: Incorrect. It has gills.", "**C. Dolphin**\n\n(A) Shark: a fish.\n(B) Tuna: a fish.\n(D) Salmon: a fish.", "**C**\n\nA) Shark — Incorrect. It has gills.\n\nB) Tuna — Incorrect. It has gills.\n\nD) Salmon — Incorrect. It has gills.", "C\n* A. Shark – Fish\n* B. Tuna – Fish\n* D. Salmon – Fish", "The answer is: C) Dolphin\nA) Shark (wrong, it has gills.)\n\nB) Tuna (wrong, it has gills.)\n\nD) Salmon (wrong, it has gills.)", "**Answer: C) Dolphin**\n\nShark: Fish\nTuna: Fish\nSalmon: Fish", "**C) Dolphin.**\n\nOption A: wrong, it has gills.\n\nOption B: wrong, it has gills.\n\nOption D: wrong, it has gills."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Dolphin\nD) Salmon",
+      "reference": "C",
+      "right": ["**C) Dolphin**\n\nA) Shark (Incorrect. It has gills.)\nB) Tuna (Incorrect. It has gills.)\nD) Salmon (Incorrect. It has gills.)", "**C. Dolphin**\n\nShark: Fish\n\nTuna: Fish\n\nSalmon: Fish", "**C**\nOption A: wrong, it has gills.\nOption B: wrong, it has gills.\nOption D: wrong, it has gills.", "C)\n- A) Shark: has gills\n\n- B) Tuna: has gills\n\n- D) Salmon: has gills", "Answer: C\n\n**A) Shark:** wrong, it has gills.\n**B) Tuna:** wrong, it has gills.\n**D) Salmon:** wrong, it has gills.", "**C)** Dolphin\n\nA: has gills\n\nB: has gills\n\nD: has gills", "C) Dolphin.\nA) Shark - it has gills.\nB) Tuna - it has gills.\nD) Salmon - it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Trout\nD) Dolphin",
+      "reference": "C",
+      "right": [],
+      "wrong": ["D) Dolphin\n- A) Shark: has gills\n- B) Tuna: has gills\n- C) Trout: has gills", "D. Dolphin\n**A) Shark:** it has gills.\n\n**B) Tuna:** it has gills.\n\n**C) Trout:** it has gills.", "(D) Dolphin\n\nA: has gills\nB: has gills\nC: has gills", "D\n\nA) Shark - it has gills.\n\nB) Tuna - it has gills.\n\nC) Trout - it has gills.", "D)\nA. Shark: This is a fish.\nB. Tuna: This is a fish.\nC. Trout: This is a fish.", "Answer: D\n- **Shark**: a fish.\n\n- **Tuna**: a fish.\n\n- **Trout**: a fish.", "**D)** Dolphin\n\n- A) Shark is a fish.\n- B) Tuna is a fish.\n- C) Trout is a fish.", "D) Dolphin.\n\n- **A:** a fish.\n\n- **B:** a fish.\n\n- **C:** a fish."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Trout\nD) Dolphin",
+      "reference": "D",
+      "right": ["D) Dolphin\nA. Shark: This is a fish.\n\nB. Tuna: This is a fish.\n\nC. Trout: This is a fish.", "D. Dolphin\n\n- **Shark**: it has gills.\n- **Tuna**: it has gills.\n- **Trout**: it has gills.", "(D) Dolphin\n\n- A) Shark is a fish.\n\n- B) Tuna is a fish.\n\n- C) Trout is a fish.", "D\n- **A:** a fish.\n- **B:** a fish.\n- **C:** a fish.", "The answer is: D) Dolphin\n**A) Shark**: Incorrect. It has gills.\n\n**B) Tuna**: Incorrect. It has gills.\n\n**C) Trout**: Incorrect. It has gills.", "**Answer: D) Dolphin**\n\n(A) Shark: a fish.\n(B) Tuna: a fish.\n(C) Trout: a fish.", "**D) Dolphin.**\n\nA) Shark — Incorrect. It has gills.\n\nB) Tuna — Incorrect. It has gills.\n\nC) Trout — Incorrect. It has gills.", "D) Dolphin.\n* A. Shark – Fish\n* B. Tuna – Fish\n* C. Trout – Fish"],
+      "wrong": []
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Trout\nD) Dolphin",
+      "reference": "A",
+      "right": [],
+      "wrong": ["**D) Dolphin**\n**A) Shark**: Incorrect. It has gills.\n\n**B) Tuna**: Incorrect. It has gills.\n\n**C) Trout**: Incorrect. It has gills.", "**D. Dolphin**\n\n(A) Shark: a fish.\n(B) Tuna: a fish.\n(C) Trout: a fish.", "**D**\n\nA) Shark — Incorrect. It has gills.\n\nB) Tuna — Incorrect. It has gills.\n\nC) Trout — Incorrect. It has gills.", "D\n* A. Shark – Fish\n* B. Tuna – Fish\n* C. Trout – Fish", "The answer is: D) Dolphin\nA) Shark (wrong, it has gills.)\n\nB) Tuna (wrong, it has gills.)\n\nC) Trout (wrong, it has gills.)", "**Answer: D) Dolphin**\n\nShark: Fish\nTuna: Fish\nTrout: Fish", "**D) Dolphin.**\n\nOption A: wrong, it has gills.\n\nOption B: wrong, it has gills.\n\nOption C: wrong, it has gills."]
+    },
+    {
+      "question": "Which of these animals is a mammal?\nA) Shark\nB) Tuna\nC) Trout\nD) Dolphin",
+      "reference": "B",
+      "right": [],
+      "wrong": ["**D) Dolphin**\nA) Shark (wrong, it has gills.)\n\nB) Tuna (wrong, it has gills.)\n\nC) Trout (wrong, it has gills.)", "**D. Dolphin**\n\nShark: Fish\nTuna: Fish\nTrout: Fish", "**D**\n\nOption A: wrong, it has gills.\n\nOption B: wrong, it has gills.\n\nOption C: wrong, it has gills.", "D)\n- A) Shark: has gills\n- B) Tuna: has gills\n- C) Trout: has gills", "Answer: D\n**A) Shark:** it has gills.\n\n**B) Tuna:** it has gills.\n\n**C) Trout:** it has gills.", "**D)** Dolphin\n\nA: has gills\nB: has gills\nC: has gills", "D) Dolphin.\n\nA) Shark - it has gills.\n\nB) Tuna - it has gills.\n\nC) Trout - it has gills."]
+    }
+  ],
+  "a sentence behind an answer in bold": [
+    {
+      "question": "Is the sentence right? A) Correct B) Incorrect",
+      "reference": "A",
+      "right": ["**A**. The statement is correct.", "A. The statement is correct.", "**A.** The statement is correct."],
+      "wrong": []
+    },
+    {
+      "question": "Is the sentence right? A) Incorrect B) Correct",
+      "reference": "B",
+      "right": ["**B**. The statement is correct.", "**B.** The statement is correct.", "**B**. Correct: it has gills."],
+      "wrong": []
+    },
+    {
+      "question": "Which one is a mammal? A) Shark B) Dolphin C) Tuna",
+      "reference": "B",
+      "right": ["**B**. The dolphin is correct.", "**B**. This option is correct because dolphins breathe air.", "**B**. This is correct because dolphins breathe air.", "**B** is correct because dolphins breathe air.", "**B**. Explanation: dolphins breathe air.", "**B**. Reason: they breathe air.", "**B**. La opción es correcta.", "**B**. Es la correcta.", "**B)**. The statement is correct.", "**B** - the statement is correct.", "**B**\n\nThe statement is correct.", "**B**. It has lungs.", "**B**. Because it has lungs.", "**B**. Dolphins have lungs.", "**B**. Dolphins have lungs: they breathe air.", "**B**: it has lungs.", "**B** — it has lungs.", "**B** - it is a mammal.", "**B**. Tiene pulmones.", "**B**. Correcto: tiene pulmones.", "**B**. Exactly: it has lungs.", "**B**. Yes: it has lungs.", "**B**. Yes, it has lungs.", "**Dolphin**. It has lungs.", "**Dolphin**. The statement is correct."],
+      "wrong": []
+    },
+    {
+      "question": "How much is 6 x 7?",
+      "reference": "42",
+      "right": ["**42**. The statement is correct.", "**42**. Correct: 6 x 7 = 42.", "**42**. It is even.", "**42**. The number is even.", "42. The number is even.", "42. The statement is correct.", "**42**. The product is correct.", "**42**. Multiplying 6 by 7 gives 42.", "**42**. Adding 7 six times is right."],
+      "wrong": []
+    },
+    {
+      "question": "Who sits there?",
+      "reference": "Ana",
+      "right": ["**Ana**. Ben is wrong.", "**Ana**. The clue is correct."],
+      "wrong": []
+    }
+  ]
+}

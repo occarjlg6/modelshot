@@ -241,8 +241,8 @@ pub fn grade(
             ));
         }
         Rubric::ShortV1 => {
-            let reading = short::read(raw);
-            let pass = reading.matches(&task.reference);
+            let reading = short::read_for(&task.prompt, raw);
+            let pass = reading.answers(&task.reference, &task.prompt);
             let actual = match &reading {
                 Reading::Answer { text, .. } | Reading::Several(text) => text,
                 Reading::None => "<missing>",

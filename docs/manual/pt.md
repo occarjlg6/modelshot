@@ -2045,7 +2045,7 @@ Cada pergunta tem uma destas regras:
 | --- | --- | --- |
 | **Texto exato** | 1 | Os mesmos caracteres da resposta esperada. Um espaço ou uma palavra a mais perde o ponto. |
 | **Campos JSON** | 1 pela forma, 1 por campo | Exatamente os campos pedidos, cada um com o valor certo. |
-| **Resposta curta** | 1 | A resposta final do modelo está certa, como em “The answer is: 42”. Sem palavras assim, a resposta precisa estar sozinha na primeira ou na última linha. Maiúsculas e o formato de um número não importam. |
+| **Resposta curta** | 1 | A resposta final do modelo está certa, como em “The answer is: 42”. Sem palavras assim, a resposta precisa estar sozinha na primeira ou na última linha. Maiúsculas e o formato de um número não importam. A unidade que a pergunta indica pode faltar, e uma opção vale pela letra ou pelo texto. |
 | **Texto livre** | 1 por critério | Uma pessoa ou um modelo juiz indica que o critério foi atendido. |
 | **Programa em Rust** | 31 | O programa é executado, e cada um dos 30 casos de teste está certo. |
 
@@ -3068,16 +3068,27 @@ Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas
 | `42` | `The answer is: 42 or 43` | Nenhum ponto, há duas respostas |
 | `42` | `The answer is: 42. No, wait: 41` | Nenhum ponto, o modelo volta atrás |
 | `85` | `The answer is: 85.0` | Certa, os números são iguais |
-| `85` | `The answer is: 85 minutes` | Nenhum ponto, há uma unidade |
 | `1000` | `The answer is: 1,000` | Certa, o separador de milhares não importa |
 | `10.5` | `The answer is: 10,5` | Certa, o sinal decimal não importa |
 | `08:30` | `The answer is: 8:30` | Certa, o primeiro zero não importa |
 | `08:30` | `The answer is: 8:30 AM` | Nenhum ponto, a hora tem outra forma |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Certa, é a mesma lista |
-| `B` | `The answer is: (B)` | Certa |
 | `Velázquez` | `The answer is: Velazquez` | Nenhum ponto, falta o acento |
 
-Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Acentos, unidades e palavras a mais importam, assim como a forma de uma data ou de uma hora: `March 15, 2024` não é `15 March 2024`, e `1 hour 25 minutes` não é `85 minutes`. Indique na sua pergunta que unidade, que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
+Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Acentos e palavras a mais importam, assim como a forma de uma data ou de uma hora: `March 15, 2024` não é `15 March 2024`, e `1:25` não é `85 minutes`. Um número por extenso, como `forty-two`, não é `42`. Indique na sua pergunta que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
+
+Com unidades e opções, a sua pergunta também conta:
+
+| Pergunta | Resposta correta | Resposta do modelo | Resultado |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Certa, a pergunta indica a unidade |
+| `How long does it take?` | `85` | `85 minutes` | Nenhum ponto, a pergunta não indica nenhuma unidade |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Certa, é a mesma quantidade |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Nenhum ponto, a pergunta pede minutos |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Certa, é o texto da opção B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Nenhum ponto, A é outra opção |
+
+Por isso, indique a unidade na sua pergunta, como em `How many minutes?` ou `Give the price in euros.` Escreva as opções como uma lista, cada uma com a letra ou o número, como `A) Shark`.
 
 **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha depois da sua pergunta: `End your reply with one line in this form: The answer is: X`. O modelo sabe então onde colocar a solução e pode se explicar antes. Deixe a caixa marcada, a não ser que sua pergunta já peça isso. A linha faz parte da pergunta, por isso é enviada, salva e mostrada na prévia. Ela está em inglês, mesmo que sua pergunta esteja em outro idioma. A caixa vem marcada em uma nova pergunta e também em uma que você muda de outro método para **Resposta curta**.
 
@@ -3110,7 +3121,8 @@ O campo existe em toda pergunta que o próprio Modelshot verifica. Ele não apar
 | Mensagem | O que significa |
 | --- | --- |
 | **Correta. Nota máxima.** | Esta resposta ganha todos os pontos. |
-| **Nenhum ponto. A resposta final é diferente.** | O Modelshot leu uma resposta que não é a sua. Procure uma unidade, uma palavra a mais ou um acento que falta. |
+| **Nenhum ponto. A resposta final é diferente.** | O Modelshot leu uma resposta que não é a sua. Procure uma palavra a mais ou um acento que falta. |
+| **Nenhum ponto. Só a unidade é diferente.** e o que fazer | O número é o seu, mas só uma das duas respostas tem unidade. Indique a unidade na sua pergunta. |
 | **Nenhum ponto. O modelo dá mais de uma resposta final.** | O modelo se corrige, como em `42. Actually, 41.`, e o Modelshot não consegue saber qual resposta conta. |
 | **Nenhum ponto. A mensagem precisa conter só a resposta ou terminar com “The answer is: …”.** | A resposta é uma frase, e o Modelshot não consegue saber qual parte é a solução. |
 | **Nenhum ponto. O texto é diferente, considerando também espaços e sinais.** | Com **Texto exato**, cada caractere conta. |

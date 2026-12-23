@@ -3,7 +3,7 @@
 ## Desktop library
 
 1. Open **Benchmarks → New benchmark**. The first page asks how most answers are graded:
-   - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do.
+   - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents and extra words do. A unit that the question names can be left out, and an option can be given by its letter or its text.
    - **Written answers.** You write the criteria, and you or a judge model score each reply afterwards.
    - **JSON answers.** Every field is graded automatically.
 

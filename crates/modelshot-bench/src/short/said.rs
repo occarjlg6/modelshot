@@ -1,9 +1,12 @@
 //! Sentences that have nothing but a value, as "So the total is 43" does.
 use super::{
     find::solved,
-    kind::{Kind, MARKS, alone, kind, supposes, words},
-    same::DENY,
-    words::{AMENDS, AROUND, BAD, CONCLUDES, GIVES, GOOD, LANGUAGES, List, NO, VAGUE, YES},
+    kind::{Kind, MARKS, alone, kind, supposes, worded, words},
+    same::{DENY, fold, items},
+    words::{
+        ABOUT, AMENDS, AROUND, BAD, CLAIMS, CONCLUDES, DOUBTS, FITS, GIVES, GOOD, INSTEAD,
+        LANGUAGES, List, MUST, NO, OPENERS, RUNS, SURE, TRUTHS, TURNS, VAGUE, YES,
+    },
 };
 use std::ops::Range;
 
@@ -26,13 +29,18 @@ pub(super) fn sentences(text: &str, part: Range<usize>) -> Vec<Range<usize>> {
     found
 }
 
-/// The parts of a sentence between its signs. The signs of 1,234 and 10:40
-/// part nothing.
+/// The parts of a sentence between its signs. The signs of 1,234, 10:40 and
+/// 48 - 16 part nothing.
 pub(super) fn clauses(text: &str) -> impl Iterator<Item = &str> {
     let within = |after: &str| after.starts_with(|c: char| !c.is_whitespace());
+    let digit = |c: char| c.is_ascii_digit();
+    let dash = move |at: usize| {
+        let next = text[at..].strip_prefix(" - ");
+        next.is_some_and(|next| !(next.starts_with(digit) && text[..at].ends_with(digit)))
+    };
     let mut from = 0;
     let ends = text.char_indices().filter(move |&(at, c)| {
-        c == '—' || ",;:".contains(c) && !within(&text[at + 1..]) || text[at..].starts_with(" - ")
+        c == '—' || ",;:".contains(c) && !within(&text[at + 1..]) || dash(at)
     });
     let ends = ends.map(|(at, c)| (at, at + c.len_utf8()));
     ends.chain([(text.len(), text.len())])
@@ -51,6 +59,36 @@ pub(super) fn follows<'a>(text: &'a str, list: &List) -> Option<&'a str> {
         let ends = !rest.starts_with(char::is_alphanumeric);
         (ends && start.to_lowercase() == word).then_some(rest)
     })
+}
+
+/// The items of a list, ready to compare and without the words that only open
+/// its sentence, as in "Actually, Ana, Ben and Carla."
+pub(super) fn listing(text: &str) -> Vec<String> {
+    let lists = [&OPENERS, &YES, &SURE, &TURNS, &DOUBTS];
+    let all = items(text).into_iter().map(|item| fold(&item));
+    // "E" is a letter, and also an Italian "and".
+    let opens = |item: &String| item.len() > 1 && lists.iter().any(|list| list.has(item));
+    all.skip_while(opens).collect()
+}
+
+/// The list that a sentence ends with, as in "Carla is next, so Ana, Carla,
+/// Ben."
+pub(super) fn ending(text: &str) -> Option<&str> {
+    let ends = [": ", "; ", "—"].iter();
+    let from = ends.filter_map(|sign| Some(text.rfind(sign)? + sign.len()));
+    let text = &text[from.max().unwrap_or(0)..];
+    let parts: Vec<&str> = clauses(text).collect();
+    let bare = |part: &str| part.trim().trim_end_matches(['.', '!']).len();
+    let only = |part: &&&str| said(part).is_some_and(|said| said.value.len() == bare(part));
+    let first = parts.len() - parts.iter().rev().take_while(only).count();
+    // "so Ana" begins the list.
+    let lead = first.checked_sub(1).filter(|&at| {
+        let part = parts[at].trim_end();
+        said(part).is_some_and(|said| part.ends_with(said.value))
+    });
+    let first = lead.unwrap_or(first);
+    let start = parts.get(first)?.as_ptr() as usize - text.as_ptr() as usize;
+    (parts.len() - first > 1).then(|| text[start..].trim_start())
 }
 
 /// Whether a "no" is the Portuguese "in the", as in "No total, 42." English has
@@ -80,7 +118,12 @@ pub(super) struct Said<'a> {
     pub stated: bool,
     /// It names what has the value, as in "the total is 43".
     pub named: bool,
+    /// It names something else than an answer, such as a total.
+    pub other: bool,
     pub amends: bool,
+    /// It amends only with a word such as "must", as in "the total must be
+    /// 180", which can also explain an answer.
+    pub must: bool,
     pub concludes: bool,
     /// "That gives 43" and "In total, 43".
     pub given: bool,
@@ -116,19 +159,24 @@ pub(super) fn known(
     let before = at.checked_sub(1).map_or("", |at| &*words[at].1);
     // "É a Carla." and "Il y en a 42."
     let small = [("é", "a"), ("é", "o"), ("il", "y"), ("en", "a")];
+    // "A função" and "O programa"
+    let runs = || words.get(at + 1).is_some_and(|(_, next)| RUNS.has(next));
     let letter = word.len() == 1
         && word != "i"
         && !small.contains(&(before, &**word))
         && !text[place.end..].starts_with(quote)
         && !text[..place.start].ends_with(quote)
-        && !noun(words, at + 1);
+        && !noun(words, at + 1)
+        && !runs();
     let listed = || lists.iter().any(|list| list.has(word));
     !letter && (negates(words, at) || within(words, at) || listed())
 }
 
 pub(super) fn said(text: &str) -> Option<Said<'_>> {
     let words = words(text);
-    let lists = [&AROUND, &AMENDS, &CONCLUDES, &BAD, &GOOD];
+    let lists = [
+        &AROUND, &AMENDS, &MUST, &INSTEAD, &CONCLUDES, &BAD, &GOOD, &RUNS,
+    ];
     let known = |at: usize| known(text, &words, at, &lists);
     let gap = |at: usize| {
         let from = at.checked_sub(1).map_or(0, |at| words[at].0.end);
@@ -159,16 +207,26 @@ pub(super) fn said(text: &str) -> Option<Said<'_>> {
     let around = || (0..first).chain(last..words.len());
     let any = |list: &List| around().any(|at| list.has(&words[at].1));
     let denied = around().any(|at| negates(&words, at));
+    let stated = around().any(|at| verb(at) || words[at].1 == "s");
+    // "Use a list instead."
+    let amends = any(&AMENDS) || stated && any(&INSTEAD);
+    let answer = |at: usize| LANGUAGES.iter().any(|l| l.nouns.has(&words[at].1));
+    let named = around().any(|at| noun(&words, at));
+    // "34, 55 and so on" comes to nothing.
+    let on = |at: usize| words.get(at + 1).is_some_and(|(_, word)| word == "on");
     Some(Said {
         value,
-        stated: around().any(|at| verb(at) || words[at].1 == "s"),
-        named: around().any(|at| noun(&words, at)),
-        amends: any(&AMENDS),
-        concludes: any(&CONCLUDES),
+        stated,
+        named,
+        other: named && !around().any(answer),
+        amends: amends || any(&MUST),
+        must: !amends && any(&MUST),
+        concludes: around().any(|at| CONCLUDES.has(&words[at].1) && !on(at)),
         // "DA C B" has only letters.
         given: around().any(|at| {
             let (place, word) = &words[at];
-            GIVES.has(word) && text[place.clone()].contains(char::is_lowercase)
+            let gives = GIVES.has(word) || RUNS.has(word);
+            gives && text[place.clone()].contains(char::is_lowercase)
         }),
         denied,
         wrong: if denied { any(&GOOD) } else { any(&BAD) },
@@ -190,12 +248,101 @@ pub(super) fn opening(line: &str, only: bool) -> Option<&str> {
     (says && !said.denied && !said.wrong && !vague(said.value)).then_some(said.value)
 }
 
-/// Whether a sentence answers a question with yes or no in the end, as in "So
-/// that is not true". It has no other word.
-pub(super) fn verdict(text: &str) -> Option<bool> {
+/// Whether a word is the letter of an option. In "A dolphin" it is an article.
+fn labels(text: &str, place: &Range<usize>) -> bool {
+    let mut signs = text[place.clone()].chars();
+    let first = signs.next().filter(|_| signs.next().is_none());
+    first.is_some_and(|c| c.is_ascii_uppercase() && !worded(c, &text[place.end..]))
+}
+
+/// What a sentence says of an option. Only the question tells what this means:
+/// "C is true" chooses C if the question asks for what is true.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Says {
+    /// "It is C".
+    Chosen,
+    /// "C is correct", or "C is not the best one".
+    Right(bool),
+    /// "C is true", or "C is false".
+    True(bool),
+    /// "C) Trout" has the form of an option. "C) Wrong, it has gills" does not
+    /// look like one.
+    Spelled(bool),
+}
+
+/// The only letter that a sentence without any other word names, as C in "It is
+/// C", and what it says of this option.
+pub(super) fn judged(text: &str) -> Option<(&str, Says)> {
+    let words = words(text);
+    let mut letters = (0..words.len()).filter(|&at| labels(text, &words[at].0));
+    let one = letters.next().filter(|_| letters.next().is_none())?;
+    let others = || (0..words.len()).filter(|&at| at != one);
+    let any = |list: &List| others().any(|at| list.has(&words[at].1));
+    let lists = [
+        &AROUND, &ABOUT, &AMENDS, &MUST, &INSTEAD, &CONCLUDES, &GOOD, &BAD, &FITS,
+    ];
+    let denied = others().any(|at| negates(&words, at));
+    let known = |at: usize| {
+        let listed = lists.iter().any(|list| list.has(&words[at].1));
+        listed || negates(&words, at) || within(&words, at)
+    };
+    // "C: wrong"
+    let brief = one == 0 && words.len() == 2;
+    let digits = text.contains(|c: char| c.is_ascii_digit());
+    let verb = |at: usize| LANGUAGES.iter().any(|l| l.verbs.has(&words[at].1));
+    let states = any(&FITS) || brief || others().any(|at| verb(at) || words[at].1 == "s");
+    let truth = any(&TRUTHS);
+    let judge = |holds| {
+        if truth {
+            Says::True(holds)
+        } else {
+            Says::Right(holds)
+        }
+    };
+    let says = match (any(&GOOD) || any(&FITS), any(&BAD)) {
+        (true, false) => judge(!denied),
+        (false, true) => judge(denied),
+        (false, false) if !denied && !brief => Says::Chosen,
+        _ => return None,
+    };
+    // "Incorrect, it is C"
+    let judges = |at: usize| [&GOOD, &BAD].iter().any(|list| list.has(&words[at].1));
+    let apart = |at: usize| clauses(&text[words[at].0.end..words[one].0.start]).count() > 1;
+    let before = (0..one).any(|at| judges(at) && apart(at));
+    let clear = states && !digits && !before && others().all(known);
+    clear.then_some((&text[words[one].0.clone()], says))
+}
+
+/// The only word with which a sentence judges something, as in "It is false" and
+/// "The claim is right", and whether it says that this holds.
+pub(super) fn truth(text: &str) -> Option<(&str, bool)> {
     let words = words(text);
     let has = |at: usize, list: &List| list.has(&words[at].1);
-    let lists = [&AROUND, &AMENDS, &CONCLUDES, &BAD, &GOOD, &NO, &YES];
+    let judges = |at: &usize| [&GOOD, &BAD, &YES, &NO].iter().any(|list| has(*at, list));
+    let mut found = (0..words.len()).filter(judges);
+    let one = found.next().filter(|_| found.next().is_none())?;
+    let other = |at: usize| labels(text, &words[at].0) || negates(&words, at);
+    let around = |at: usize| has(at, &AROUND) || has(at, &CLAIMS);
+    let known = |at: usize| at == one || !other(at) && around(at);
+    let word = &text[words[one].0.clone()];
+    let holds = has(one, &GOOD) || has(one, &YES);
+    (0..words.len()).all(known).then_some((word, holds))
+}
+
+/// Whether a sentence judges what was asked, as "The claim is false" does.
+pub(super) fn claims(text: &str) -> bool {
+    words(text).iter().any(|(_, word)| CLAIMS.has(word))
+}
+
+/// Whether a sentence answers a question with yes or no in the end, as in "So
+/// that is not true". It has no other word. After a doubt, "It is false." is
+/// enough.
+pub(super) fn verdict(text: &str, after: bool) -> Option<bool> {
+    let words = words(text);
+    let has = |at: usize, list: &List| list.has(&words[at].1);
+    let lists = [
+        &AROUND, &AMENDS, &MUST, &INSTEAD, &CONCLUDES, &CLAIMS, &BAD, &GOOD, &NO, &YES,
+    ];
     let all = (0..words.len()).all(|at| known(text, &words, at, &lists));
     let count = |lists: &[&List]| {
         let any = |at: usize| lists.iter().any(|list| has(at, list));
@@ -203,7 +350,9 @@ pub(super) fn verdict(text: &str) -> Option<bool> {
     };
     let not = (0..words.len()).filter(|&at| negates(&words, at) && !has(at, &NO));
     let no = count(&[&NO, &BAD]) + not.count();
-    let says = no + count(&[&YES, &GOOD]) > 0 && count(&[&AMENDS, &CONCLUDES]) > 0;
+    let truth = || words.len() > 1 && count(&[&YES, &NO]) > 0;
+    let comes = count(&[&AMENDS, &MUST, &INSTEAD, &CONCLUDES, &CLAIMS]) > 0 || after && truth();
+    let says = no + count(&[&YES, &GOOD]) > 0 && comes;
     let digits = text.contains(|c: char| c.is_ascii_digit());
     (all && says && !digits).then_some(no % 2 == 0)
 }

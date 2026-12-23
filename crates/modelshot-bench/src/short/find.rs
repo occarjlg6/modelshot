@@ -1,16 +1,21 @@
 //! Where a reply gives its final answer.
 use super::{
-    after::{retraction, settles},
+    after::{Note, after, restates, settles},
     clean::BOX,
     kind::{
-        Kind, MARKS, alone, contradicts, figure, kind, numbers, shape, stressed, supposes, words,
+        Kind, MARKS, alone, bare, contradicts, figure, kind, numbers, shape, stressed, supposes,
+        words,
     },
     list::lettered,
-    said::{self, concluding, negates},
-    same::{option, picture, raised, reasoned, reasons, repeats, short, value},
+    options::Question,
+    said::{self, Says, concluding, judged, listing, negates},
+    same::{
+        self, DENY, chosen, option, picture, raised, reasoned, reasons, repeats, short, unmarked,
+        value,
+    },
     words::{
-        BETWEEN, GUESSES, JOINS, LANGUAGES, List, PARTINGS, QUALITIES, STOPS, TITLES, VAGUE, WRONG,
-        Words,
+        BAD, BETWEEN, ELSE, GOOD, GUESSES, JOINS, LANGUAGES, List, NO, PARTINGS, PLURALS,
+        QUALITIES, STOPS, TITLES, TRUTHS, VAGUE, WRONG, Words, YES,
     },
 };
 use crate::number::Number;
@@ -163,6 +168,10 @@ fn phrase(
         return None;
     }
     let own = opening(line, words, noun, language);
+    let plural = is(noun, &PLURALS);
+    if plural && own > 0 && is(own - 1, &ELSE) {
+        return None;
+    }
     let (mut first, mut last) = (own, noun);
     while is(last + 1, &language.after) && joined(last) {
         last += 1;
@@ -234,7 +243,8 @@ fn phrase(
         true => colon.is_some(),
         false => tag || (opens || field) && (colon.is_some() || heading),
     };
-    if !verb && !gives {
+    // "Why these answers are wrong: ..."
+    if !gives && (!verb || plural && is(last + 1, &BAD)) {
         return None;
     }
     let wrong = own > 0 && is(own - 1, &WRONG) && joined(own - 1);
@@ -476,8 +486,9 @@ enum Force {
 /// An answer that a reply gives.
 struct Cue {
     answer: Range<usize>,
-    /// What a box holds when a unit stands beside it.
-    inside: Option<Range<usize>>,
+    /// Another form of it: what a box holds when a unit stands beside it, or an
+    /// earlier answer that this one repeats in a sentence.
+    also: Option<Range<usize>>,
     /// Whether it takes the place of any answer before it.
     gives: bool,
     /// How well it stands against an answer after it.
@@ -493,7 +504,7 @@ impl Cue {
     fn new(answer: Range<usize>, force: Force) -> Self {
         Self {
             answer,
-            inside: None,
+            also: None,
             gives: force == Force::Given,
             force,
             announced: true,
@@ -765,7 +776,7 @@ fn loose(text: &str, line: &Range<usize>) -> Option<Cue> {
         let given = &text[answer.clone()];
         let given = alone(reasoned(given)) && !denies(&text[line.start..answer.start]);
         given.then(|| Cue {
-            inside,
+            also: inside,
             ..Cue::new(answer, Force::Said)
         })
     });
@@ -785,7 +796,7 @@ fn result_of(text: &str, line: &Range<usize>, above: Option<&Cue>) -> Option<Cue
         number.is_some() && number == figure(&text[cue.answer.clone()])
     });
     Some(Cue {
-        inside: cue.inside.or(same.map(|step| place(text, step.value))),
+        also: cue.also.or(same.map(|step| place(text, step.value))),
         ..cue
     })
 }
@@ -831,7 +842,7 @@ fn cues(text: &str, lines: &[Range<usize>], edge: bool) -> Vec<Cue> {
         };
         let at = |place: Range<usize>| line.start + place.start..line.start + place.end;
         found.push(Cue {
-            inside: boxed.inside.map(at),
+            also: boxed.inside.map(at),
             ..Cue::new(part(text, at(boxed.whole)), Force::Given)
         });
     }
@@ -855,7 +866,7 @@ fn cues(text: &str, lines: &[Range<usize>], edge: bool) -> Vec<Cue> {
         found.push(Cue {
             gives: phrase.gives && force > Force::Remark && !phrase.aside,
             aside: phrase.aside,
-            inside: content.inside,
+            also: content.inside,
             rival: content.rival.filter(|_| force == Force::Given),
             ..Cue::new(answer, force)
         });
@@ -876,13 +887,69 @@ fn heading(line: &str) -> bool {
     noun && !digits || title && (words.len() == 1 || stressed(line) || line.ends_with(':'))
 }
 
+/// Whether a line tells what holds of an option, as "C: wrong, it has gills" and
+/// "(C) is a fish" do.
+fn explains(line: &str) -> bool {
+    let line = bare(line).trim_matches(|c| MARKS.contains(&c));
+    let Some((_, name)) = option(chosen(line), false) else {
+        return speaks(line);
+    };
+    let words = words(name);
+    let first = words.first().map_or("", |(_, word)| word);
+    let judges = [&BAD, &GOOD, &TRUTHS, &YES, &NO];
+    let judges = judges.iter().any(|list| list.has(first)) || DENY.contains(&first);
+    let verb = |word: &str| LANGUAGES.iter().any(|language| language.verbs.has(word));
+    // "C) Tuna is a fish"
+    let sentence = words.get(1).is_some_and(|(_, word)| verb(word));
+    judges || verb(first) || sentence
+}
+
+/// Whether lines about other options explain the one above them, as "B) Shark:
+/// it has gills" does below "A) Dolphin". Options that only repeat the question
+/// all look the same.
+fn annotated(line: &str, below: &[&str], question: &Question) -> bool {
+    let bold = |line: &str| item(line).starts_with("**");
+    if bold(line) && !below.iter().any(|line| bold(line)) {
+        return true;
+    }
+    let spells = question.spells(below[0]);
+    if spells == Some(true) {
+        return false;
+    }
+    let signs = [": ", " - ", " — ", " ("];
+    let notes = |line: &str| signs.iter().any(|sign| unmarked(line).contains(sign));
+    let apart = |is: &dyn Fn(&str) -> bool| !is(line) && below.iter().all(|line| is(line));
+    let whole = || lettered(&unmarked(line)).is_none() || question.spells(line) == Some(true);
+    spells.is_some() && whole()
+        || apart(&notes)
+        || apart(&|line| item(line) != line)
+        || apart(&explains)
+}
+
+/// Whether a line is a sentence about an option, as "C is right" and "C has
+/// gills" are. "C) green" is an option.
+fn speaks(line: &str) -> bool {
+    let line = line.trim_matches(|c| MARKS.contains(&c));
+    let label = chosen(line).split_once(' ');
+    label.is_some_and(|(label, rest)| {
+        label.trim_matches('*').len() == 1 && rest.starts_with(char::is_lowercase)
+    })
+}
+
+/// Whether a line with the letter of an option chooses it. "C is wrong" and "C
+/// has gills" do not.
+fn chooses(line: &str) -> bool {
+    let no = [Says::Right(false), Says::True(false)];
+    judged(line).map_or(!speaks(line), |(_, says)| !no.contains(&says))
+}
+
 /// Whether a line is a number, a time, a date or an option and nothing else.
 fn settled(line: &str) -> bool {
     let core = line
         .trim_matches(|c| MARKS.contains(&c) || c == '$' || picture(c))
         .trim_end_matches('.');
     let number = || Number::read(core).is_some() || shape(core).is_some();
-    alone(line) && (kind(line) == Kind::Letter || number())
+    alone(line) && (kind(line) == Kind::Letter && chooses(line) || number())
 }
 
 /// Whether two lines are lists that share an item, as two orders of the same
@@ -895,10 +962,13 @@ fn reordered(one: &str, other: &str) -> bool {
     };
     let (first, second) = (items(one), items(other));
     let shared = || first.iter().any(|item| second.contains(item));
-    let list =
-        |line: &str, items: &[String]| items.len() > 1 && alone(line) && !line.contains([':', '=']);
+    let list = |line: &str, items: &[String]| {
+        items.len() > 1 && alone(line) && !line.contains([':', '=', '?'])
+    };
     let lists = list(one, &first) && list(other, &second);
-    lists && (numbers(one) && numbers(other) || shared()) && !repeats(other, one)
+    // "Actually, Ana, Ben" gives "Ana, Ben" again.
+    let same = || repeats(other, one) || listing(other) == listing(one);
+    lists && (numbers(one) && numbers(other) || shared()) && !same()
 }
 
 /// Whether a line only takes its leave, as "Hope this helps!" does.
@@ -913,11 +983,23 @@ fn sentence(line: &str) -> bool {
     line.ends_with('.') && line.split(' ').count() > 2 && kind(line) != Kind::Number
 }
 
+impl Cue {
+    /// The answer, if a later sentence gives it again, as "Answer: Ana came
+    /// second." does after "The answer is: Ana".
+    fn restated(&self, text: &str, sentence: &str) -> Option<Range<usize>> {
+        let forms = [Some(&self.answer), self.also.as_ref()];
+        let same = |at: &&Range<usize>| restates(sentence, &text[(*at).clone()]);
+        let found = forms.into_iter().flatten().find(same);
+        found.filter(|_| self.force > Force::Remark).cloned()
+    }
+}
+
 /// The final answer of a reply.
-pub(super) enum Found {
+pub(super) enum Found<'a> {
     One {
         answer: Range<usize>,
-        inside: Option<Range<usize>>,
+        also: Option<Range<usize>>,
+        notes: Vec<Note<'a>>,
         announced: bool,
     },
     /// Two places that give different answers.
@@ -925,7 +1007,7 @@ pub(super) enum Found {
 }
 
 /// Find the final answer of a reply, or `None` in one without text.
-pub(super) fn find(text: &str) -> Option<Found> {
+pub(super) fn find<'a>(text: &'a str, question: &Question) -> Option<Found<'a>> {
     let mut all = Vec::new();
     let mut start = 0;
     for line in text.split('\n') {
@@ -948,13 +1030,19 @@ pub(super) fn find(text: &str) -> Option<Found> {
     };
     let last = lines.len().checked_sub(1)?;
     let last = (0..=last).rfind(|&i| !parting(line(i))).unwrap_or(last);
+    let label = |i: usize| lettered(&unmarked(line(i))).map(str::to_owned);
+    let below: Vec<_> = (1..=last)
+        .map_while(|i| label(i).map(|_| line(i)))
+        .collect();
     // Options in their order can only repeat the question.
+    let letter = last > 0 && kind(line(0)) == Kind::Letter;
     let listed = last > 0
-        && match lettered(line(0)).zip(lettered(line(1))) {
-            Some((one, next)) => one < next,
-            None => {
-                rivals(line(0), line(1)) && kind(line(0)).plain() || reordered(line(0), line(1))
-            }
+        && match (label(0), label(1)) {
+            (Some(one), Some(next)) => one < next && !annotated(line(0), &below, question),
+            // "A" above "B) Shark: it has gills" and "C is wrong."
+            (None, Some(_)) if letter => !annotated(line(0), &below, question),
+            (_, None) if letter && explains(line(1)) => false,
+            _ => rivals(line(0), line(1)) && kind(line(0)).plain() || reordered(line(0), line(1)),
         };
     // A title such as "Final answer" is no answer.
     let title = line(0).starts_with('#') || !phrases(line(0), true).is_empty() || heading(line(0));
@@ -990,7 +1078,8 @@ pub(super) fn find(text: &str) -> Option<Found> {
                 continue;
             }
             if cue.gives {
-                best = Some(cue);
+                let also = cue.also.clone().or_else(|| old.restated(text, new));
+                best = Some(Cue { also, ..cue });
             } else if repeats(new, given) {
                 old.rival = None;
             } else if old.force == Force::Given {
@@ -1002,6 +1091,7 @@ pub(super) fn find(text: &str) -> Option<Found> {
             }
         }
     }
+    let mut spelled = None;
     // An explanation can end with the answer in a line of its own.
     if last > 0 {
         let at = filled[last];
@@ -1013,17 +1103,21 @@ pub(super) fn find(text: &str) -> Option<Found> {
         let end = raised(line(last));
         let above = line(last - 1);
         let step = step(end);
-        let other = match (&step, self::step(above)) {
-            (Some(step), above) => above.is_some_and(|above| step.contradicts(&above)),
-            (None, None) => {
-                rivals(entries(above), entries(end)) || item(above) != above && item(end) != end
-            }
-            (None, Some(_)) => false,
-        };
+        // "B" below the options of the question is no other one.
+        let repeated = question.spells(above) == Some(true) && label(last - 1) >= label(last);
+        let other = !repeated
+            && match (&step, self::step(above)) {
+                (Some(step), above) => above.is_some_and(|above| step.contradicts(&above)),
+                (None, None) => {
+                    rivals(entries(above), entries(end)) || item(above) != above && item(end) != end
+                }
+                (None, Some(_)) => false,
+            };
         // "Total: 42" has a phrase for its answer, and the list "42 apples, 3
         // pears" can explain an answer above it.
         let list = entries(end) != end;
         let stands = (block || (alone(end) || step.is_some()) && !other)
+            && (kind(end) != Kind::Letter || chooses(end))
             && !denies(above)
             && !(list && best.is_some())
             && phrases(end, true).is_empty();
@@ -1050,18 +1144,29 @@ pub(super) fn find(text: &str) -> Option<Found> {
         } else if stands && let Some(best) = &mut best {
             let given = &text[best.answer.clone()];
             // "Paris" and "London" in the last line, but not "That is why."
-            let bare = |line: &str| line.split(' ').count();
+            let size = |line: &str| line.split(' ').count();
             let verb = |word: &str| LANGUAGES.iter().any(|l| l.verbs.has(word));
             let says = words(end).iter().any(|(_, word)| verb(word));
             let name = matches!(kind(end), Kind::Name | Kind::Word) && !says;
-            let two = name && bare(end) == bare(given) && !settles(end) && !heading(end);
+            let two = name && size(end) == size(given) && !settles(end) && !heading(end);
             // "Total = 43"
             let total = |step: &Step| {
                 let name = step.name.unwrap_or_default().to_lowercase();
                 let known = LANGUAGES.iter().any(|l| l.others.has(&name));
                 known && settled(step.value) && settled(given) && contradicts(step.value, given)
             };
-            let rival = (settled(end) || two) && contradicts(end, given);
+            let contradicts = contradicts(end, given);
+            // What "C) Trout" and "C is right" say depends on the question.
+            let label = lettered(chosen(bare(end))).filter(|_| kind(end) == Kind::Letter);
+            spelled = label
+                .filter(|_| contradicts && settled(end))
+                .map(|name| Note {
+                    sentence: line(last),
+                    name,
+                    says: Says::Spelled(!explains(end)),
+                });
+            let option = settled(end) && label.is_none() && !speaks(end);
+            let rival = (option || two) && contradicts;
             if rival || reordered(given, end) || step.as_ref().is_some_and(total) {
                 best.rival = Some(lines[last].clone());
             }
@@ -1072,22 +1177,27 @@ pub(super) fn find(text: &str) -> Option<Found> {
     let sure = best.as_ref().is_some_and(|best| {
         !best.aside && best.force > Force::Remark && (best.announced || result.is_none())
     });
-    let best = match sure {
+    // "**B**. The statement is correct." begins with its answer.
+    let first = same::sentence(line(0));
+    let opens = last == 0
+        && first.len() < line(0).len()
+        && (settled(first) || stressed(first.trim_end_matches('.')));
+    let best = match sure || opens {
         true => best,
         false => result_of(text, &lines[last], best.as_ref()).or(best),
     };
     let Some(best) = best.or_else(|| (!listed).then(|| whole(0, Force::Said))) else {
         return Some(Found::Two([lines[0].clone(), lines[1].clone()]));
     };
-    let rival = best
-        .rival
-        .clone()
-        .or_else(|| retraction(text, &lines, &best.answer, false));
+    let after = |answer: &Range<usize>| after(text, &lines, answer, false);
+    let later = after(&best.answer);
+    let rival = best.rival.clone().or(later.rival);
     Some(match rival {
         Some(rival) => Found::Two([best.answer, part(text, rival)]),
         None => Found::One {
+            also: best.also.filter(|also| after(also).rival.is_none()),
+            notes: later.notes.into_iter().chain(spelled).collect(),
             answer: best.answer,
-            inside: best.inside,
             announced: best.announced,
         },
     })

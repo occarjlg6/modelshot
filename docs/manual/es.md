@@ -2045,7 +2045,7 @@ Cada pregunta tiene una de estas reglas:
 | --- | --- | --- |
 | **Texto exacto** | 1 | Los mismos caracteres que la respuesta esperada. Un espacio o una palabra de más hacen perder el punto. |
 | **Campos JSON** | 1 por el formato, 1 por campo | Exactamente los campos que se pedían, cada uno con el valor correcto. |
-| **Respuesta corta** | 1 | La respuesta final del modelo es correcta, como en «The answer is: 42». Sin palabras así, la respuesta tiene que estar sola en la primera línea o en la última. Las mayúsculas y el formato de un número no importan. |
+| **Respuesta corta** | 1 | La respuesta final del modelo es correcta, como en «The answer is: 42». Sin palabras así, la respuesta tiene que estar sola en la primera línea o en la última. Las mayúsculas y el formato de un número no importan. La unidad que nombra la pregunta puede faltar, y una opción cuenta con su letra o con su texto. |
 | **Respuesta abierta** | 1 por criterio | Una persona o un modelo juez indica que se cumple. |
 | **Programa en Rust** | 31 | El programa se ejecuta, y cada uno de los 30 casos de prueba es correcto. |
 
@@ -3068,16 +3068,27 @@ Los puntos de una pregunta se dividen entre los que puede obtener, así que toda
 | `42` | `The answer is: 42 or 43` | Sin puntos, hay dos respuestas |
 | `42` | `The answer is: 42. No, wait: 41` | Sin puntos, el modelo se retracta |
 | `85` | `The answer is: 85.0` | Correcta, los números son iguales |
-| `85` | `The answer is: 85 minutes` | Sin puntos, hay una unidad |
 | `1000` | `The answer is: 1,000` | Correcta, el separador de millares no importa |
 | `10.5` | `The answer is: 10,5` | Correcta, el signo decimal no importa |
 | `08:30` | `The answer is: 8:30` | Correcta, el primer cero no importa |
 | `08:30` | `The answer is: 8:30 AM` | Sin puntos, la hora tiene otra forma |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Correcta, es la misma lista |
-| `B` | `The answer is: (B)` | Correcta |
 | `Velázquez` | `The answer is: Velazquez` | Sin puntos, falta el acento |
 
-No importan las mayúsculas, el punto final, la negrita, los signos de LaTeX, el formato de un número ni un `about` delante de él. Sí importan los acentos, las unidades y las palabras de más, y también la forma de una fecha o de una hora: `March 15, 2024` no es `15 March 2024`, y `1 hour 25 minutes` no es `85 minutes`. Indica en tu pregunta qué unidad, qué forma y qué idioma esperas. `1,234` y `1.234` son más de mil en unos países y un número decimal en otros, así que una respuesta del modelo con cualquiera de los dos vale para `1234` y para `1.234`. En tu propia respuesta, escribe los miles sin separador y los decimales con un punto. Si tu respuesta es un número como `1.234`, un mensaje avisa de que se lee como un número decimal.
+No importan las mayúsculas, el punto final, la negrita, los signos de LaTeX, el formato de un número ni un `about` delante de él. Sí importan los acentos y las palabras de más, y también la forma de una fecha o de una hora: `March 15, 2024` no es `15 March 2024`, y `1:25` no es `85 minutes`. Un número escrito con palabras, como `forty-two`, no es `42`. Indica en tu pregunta qué forma y qué idioma esperas. `1,234` y `1.234` son más de mil en unos países y un número decimal en otros, así que una respuesta del modelo con cualquiera de los dos vale para `1234` y para `1.234`. En tu propia respuesta, escribe los miles sin separador y los decimales con un punto. Si tu respuesta es un número como `1.234`, un mensaje avisa de que se lee como un número decimal.
+
+Con las unidades y las opciones también cuenta tu pregunta:
+
+| Pregunta | Respuesta correcta | Respuesta del modelo | Resultado |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Correcta, la pregunta nombra la unidad |
+| `How long does it take?` | `85` | `85 minutes` | Sin puntos, la pregunta no nombra ninguna unidad |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Correcta, es la misma cantidad |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Sin puntos, la pregunta pide minutos |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Correcta, es el texto de la opción B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Sin puntos, A es otra opción |
+
+Por eso, nombra la unidad en tu pregunta, como en `How many minutes?` o `Give the price in euros.` Escribe las opciones como una lista, cada una con su letra o su número, como `A) Shark`.
 
 **Pedir al modelo que termine con «The answer is: …»** añade una línea después de tu pregunta: `End your reply with one line in this form: The answer is: X`. Así, el modelo sabe dónde poner su respuesta y puede explicarse antes. Deja la casilla marcada a menos que tu pregunta ya lo pida. La línea forma parte de la pregunta, así que se envía, se guarda y aparece en la vista previa. Está en inglés, aunque tu pregunta no lo esté. La casilla está marcada en una pregunta nueva, y también en una que cambias de otro método a **Respuesta corta**.
 
@@ -3110,7 +3121,8 @@ El campo aparece en todas las preguntas que califica el propio Modelshot. No apa
 | Mensaje | Significado |
 | --- | --- |
 | **Correcta. Puntuación máxima.** | Esta respuesta obtiene todos los puntos. |
-| **Sin puntos. La respuesta final es distinta.** | Modelshot ha leído una respuesta que no es la tuya. Busca una unidad, una palabra de más o un acento que falta. |
+| **Sin puntos. La respuesta final es distinta.** | Modelshot ha leído una respuesta que no es la tuya. Busca una palabra de más o un acento que falta. |
+| **Sin puntos. Solo cambia la unidad.** y qué hacer | El número es el tuyo, pero solo una de las dos respuestas lleva unidad. Nombra la unidad en tu pregunta. |
 | **Sin puntos. El modelo da más de una respuesta final.** | El modelo se corrige, como en `42. Actually, 41.`, y Modelshot no puede saber qué respuesta cuenta. |
 | **Sin puntos. El texto tiene que ser solo la respuesta o terminar con «The answer is: …».** | El texto es una frase, y Modelshot no puede saber qué parte es la respuesta. |
 | **Sin puntos. El texto es distinto, contando los espacios y los signos.** | Con **Texto exacto** cuenta cada carácter. |

@@ -2045,7 +2045,7 @@ Für jede Frage gilt eine dieser Regeln:
 | --- | --- | --- |
 | **Exakter Text** | 1 | Dieselben Zeichen wie in der erwarteten Antwort. Ein zusätzliches Leerzeichen oder Wort kostet den Punkt. |
 | **JSON-Felder** | 1 für das Format, 1 pro Feld | Genau die verlangten Felder, jedes mit dem richtigen Wert. |
-| **Kurze Antwort** | 1 | Die endgültige Antwort des Modells ist richtig, wie in „The answer is: 42“. Ohne solche Wörter muss die Antwort allein in der ersten oder der letzten Zeile stehen. Groß- und Kleinschreibung und das Format einer Zahl spielen keine Rolle. |
+| **Kurze Antwort** | 1 | Die endgültige Antwort des Modells ist richtig, wie in „The answer is: 42“. Ohne solche Wörter muss die Antwort allein in der ersten oder der letzten Zeile stehen. Groß- und Kleinschreibung und das Format einer Zahl spielen keine Rolle. Eine Einheit, die in der Frage steht, darf fehlen, und eine Option zählt mit ihrem Buchstaben oder ihrem Text. |
 | **Freitextantwort** | 1 pro Kriterium | Eine Person oder ein Judge-Modell gibt an, dass es erfüllt ist. |
 | **Rust-Programm** | 31 | Das Programm läuft, und jeder von 30 Testfällen stimmt. |
 
@@ -3068,16 +3068,27 @@ Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sin
 | `42` | `The answer is: 42 or 43` | Kein Punkt, da stehen zwei Antworten |
 | `42` | `The answer is: 42. No, wait: 41` | Kein Punkt, das Modell nimmt die Antwort zurück |
 | `85` | `The answer is: 85.0` | Richtig, die Zahlen sind gleich |
-| `85` | `The answer is: 85 minutes` | Kein Punkt, da steht eine Einheit |
 | `1000` | `The answer is: 1,000` | Richtig, das Tausendertrennzeichen spielt keine Rolle |
 | `10.5` | `The answer is: 10,5` | Richtig, das Dezimalzeichen spielt keine Rolle |
 | `08:30` | `The answer is: 8:30` | Richtig, die erste Null spielt keine Rolle |
 | `08:30` | `The answer is: 8:30 AM` | Kein Punkt, die Uhrzeit hat eine andere Form |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Richtig, es ist dieselbe Liste |
-| `B` | `The answer is: (B)` | Richtig |
 | `Velázquez` | `The answer is: Velazquez` | Kein Punkt, der Akzent fehlt |
 
-Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Akzente, Einheiten und zusätzliche Wörter zählen, ebenso die Form eines Datums oder einer Uhrzeit: `March 15, 2024` ist nicht `15 March 2024`, und `1 hour 25 minutes` ist nicht `85 minutes`. Sagen Sie in Ihrer Frage, welche Einheit, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
+Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Akzente und zusätzliche Wörter zählen, ebenso die Form eines Datums oder einer Uhrzeit: `March 15, 2024` ist nicht `15 March 2024`, und `1:25` ist nicht `85 minutes`. Eine Zahl in Worten wie `forty-two` ist nicht `42`. Sagen Sie in Ihrer Frage, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
+
+Bei Einheiten und Optionen zählt auch Ihre Frage:
+
+| Frage | Richtige Antwort | Antworttext | Ergebnis |
+| --- | --- | --- | --- |
+| `How many minutes does it take?` | `85` | `85 minutes` | Richtig, die Einheit steht in der Frage |
+| `How long does it take?` | `85` | `85 minutes` | Kein Punkt, in der Frage steht keine Einheit |
+| `How long does it take?` | `85 minutes` | `1 hour 25 minutes` | Richtig, es ist dieselbe Menge |
+| `How many minutes does it take?` | `85 minutes` | `1 hour 25 minutes` | Kein Punkt, die Frage verlangt Minuten |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `Dolphin` | Richtig, das ist der Text von Option B |
+| `Which one is a mammal? A) Shark B) Dolphin` | `B` | `A) Dolphin` | Kein Punkt, A ist eine andere Option |
+
+Nennen Sie deshalb die Einheit in Ihrer Frage, wie in `How many minutes?` oder `Give the price in euros.` Schreiben Sie Optionen als Liste, jede mit ihrem Buchstaben oder ihrer Zahl, zum Beispiel `A) Shark`.
 
 **Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
 
@@ -3110,7 +3121,8 @@ Das Feld gibt es bei jeder Frage, die Modelshot selbst prüft. Bei **Freitextant
 | Meldung | Bedeutung |
 | --- | --- |
 | **Richtig. Volle Punktzahl.** | Diese Antwort erhält alle Punkte. |
-| **Keine Punkte. Die endgültige Antwort weicht ab.** | Modelshot hat eine Antwort gelesen, die nicht Ihre ist. Achten Sie auf eine Einheit, ein zusätzliches Wort oder einen fehlenden Akzent. |
+| **Keine Punkte. Die endgültige Antwort weicht ab.** | Modelshot hat eine Antwort gelesen, die nicht Ihre ist. Achten Sie auf ein zusätzliches Wort oder einen fehlenden Akzent. |
+| **Keine Punkte. Nur die Einheit weicht ab.** und was zu tun ist | Die Zahl ist Ihre, aber nur eine der beiden Antworten hat eine Einheit. Nennen Sie die Einheit in Ihrer Frage. |
 | **Keine Punkte. Das Modell nennt mehr als eine endgültige Antwort.** | Das Modell korrigiert sich, wie in `42. Actually, 41.`, und Modelshot kann nicht erkennen, welche Antwort zählt. |
 | **Keine Punkte. Der Antworttext darf nur die Antwort selbst enthalten oder muss mit „The answer is: …“ enden.** | Die Antwort ist ein Satz, und Modelshot kann nicht erkennen, welcher Teil die Antwort ist. |
 | **Keine Punkte. Der Text weicht ab. Auch Leerzeichen und Satzzeichen zählen.** | Bei **Exakter Text** zählt jedes Zeichen. |

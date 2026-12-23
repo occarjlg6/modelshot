@@ -49,6 +49,8 @@ pub(super) struct Words {
     pub others: List,
     /// What can stand after it, as in "La respuesta final es 42".
     pub after: List,
+    /// With the English one, because a question in another language can ask for
+    /// a line in English. Models then write "La respuesta is: 42", too.
     pub verbs: List,
     /// What can stand between the verb and the answer, as in "The answer is
     /// therefore 42".
@@ -101,7 +103,7 @@ pub(super) static LANGUAGES: [Words; 6] = [
              corta, definitiva, corregida, revisada, actualizada, exacta, \
              rápida, directa, simple, completa, breve, debe, debería",
         ),
-        verbs: List::new("es, son, ser, sería"),
+        verbs: List::new("es, son, ser, sería, is"),
         links: List::new(
             "por lo tanto, por tanto, entonces, así, pues, simplemente, \
              claramente, exactamente, precisamente, realmente, probablemente, \
@@ -127,7 +129,7 @@ pub(super) static LANGUAGES: [Words; 6] = [
              correctes, courte, définitive, corrigée, révisée, exacte, rapide, \
              directe, simple, complète, brève, doit, devrait",
         ),
-        verbs: List::new("est, sont, être, serait"),
+        verbs: List::new("est, sont, être, serait, is"),
         links: List::new(
             "donc, ainsi, alors, simplement, clairement, exactement, \
              précisément, réellement, probablement, finalement, bien, par \
@@ -151,7 +153,7 @@ pub(super) static LANGUAGES: [Words; 6] = [
              reihenfolge, ausgabe",
         ),
         after: List::new("auf, die, frage"),
-        verbs: List::new("ist, sind, lautet, lauten, wäre"),
+        verbs: List::new("ist, sind, lautet, lauten, wäre, is"),
         links: List::new(
             "also, daher, somit, folglich, demnach, damit, dann, deshalb, \
              einfach, genau, tatsächlich, wirklich, eindeutig, natürlich, \
@@ -175,10 +177,11 @@ pub(super) static LANGUAGES: [Words; 6] = [
         ),
         after: List::new(
             "à, a, para, pergunta, final, finais, correta, corretas, correto, \
-             certa, curta, definitiva, corrigida, revisada, atualizada, exata, \
+             certa, certo, curta, definitiva, definitivo, corrigida, \
+             corrigido, revisada, revisado, atualizada, atualizado, exata, \
              rápida, direta, simples, completa, breve, deve, deveria",
         ),
-        verbs: List::new("é, são, ser, seria"),
+        verbs: List::new("é, são, ser, seria, is"),
         links: List::new(
             "portanto, então, assim, logo, simplesmente, claramente, \
              exatamente, precisamente, realmente, provavelmente, finalmente, \
@@ -201,7 +204,7 @@ pub(super) static LANGUAGES: [Words; 6] = [
              giusta, breve, definitiva, rivista, aggiornata, esatta, rapida, \
              diretta, semplice, completa, deve, dovrebbe",
         ),
-        verbs: List::new("è, sono, essere, sarebbe"),
+        verbs: List::new("è, sono, essere, sarebbe, is"),
         links: List::new(
             "quindi, dunque, perciò, pertanto, allora, semplicemente, \
              chiaramente, esattamente, precisamente, realmente, probabilmente, \
@@ -235,8 +238,15 @@ pub(super) static WRONG: List = List::new(
      naïve, falsche, ingênua",
 );
 
+/// The answers of the title "Why other answers are wrong".
+pub(super) static PLURALS: List =
+    List::new("answers, respuestas, réponses, antworten, respostas, risposte");
+
+/// What makes them the answers of somebody else.
+pub(super) static ELSE: List = List::new("other, otras, autres, andere, anderen, outras, altre");
+
 /// What names an answer that the reply does not give, as in "You might think
-/// the answer is 42".
+/// the answer is 42" and "People often conclude incorrectly that it is 42".
 pub(super) static GUESSES: List = List::new(
     "people say, people think, some say, some think, many say, many think, \
      might think, may think, could think, might say, may say, would think, \
@@ -246,7 +256,10 @@ pub(super) static GUESSES: List = List::new(
      penser, pourrait croire, à première vue, könnte denken, könnte meinen, \
      könnte man denken, könnte man meinen, auf den ersten blick, poderia \
      pensar, poderia parecer, à primeira vista, potrebbe pensare, potrebbe \
-     sembrare, a prima vista",
+     sembrare, a prima vista, incorrectly, mistakenly, wrongly, erroneously, \
+     erróneamente, incorrectamente, equivocadamente, por error, à tort, par \
+     erreur, incorrectement, fälschlicherweise, fälschlich, irrtümlich, \
+     erroneamente, incorretamente, por engano, per errore",
 );
 
 /// What begins a remark about the answer, as in "The answer is clear from the
@@ -310,7 +323,18 @@ pub(super) static DOUBTS: List = List::new(
      lesen, espere, um momento, desculpe, desculpa, pensando bem, ao reler, \
      relendo, corrigindo, esqueci, aspetta un attimo, aspetta, un attimo, \
      scusa, scusate, ripensandoci, rileggendo, ricontando, correggendo, ho \
-     dimenticato, no wait, on closer inspection, on closer look",
+     dimenticato, no wait, on closer inspection, on closer look, i'm sorry, i \
+     am sorry, hang on, let me correct, let me redo, i skipped, i missed, i \
+     overlooked, on second thoughts, come to think of it, thinking again, upon \
+     reflection, reconsidering, pensándolo mejor, bien pensado, ahora que lo \
+     pienso, mirándolo mejor, en y repensant, réflexion faite, tout bien \
+     réfléchi, bei näherer betrachtung, bei genauerem hinsehen, wenn ich es \
+     recht bedenke, pensando melhor, olhando melhor, repensando, a pensarci \
+     bene, pensandoci bene, pensandoci meglio, a ben pensare, a ben vedere, \
+     riflettendoci, lo siento, disculpa, disculpe, disculpas, me salté, je \
+     m'excuse, mes excuses, toutes mes excuses, j'ai sauté, es tut mir leid, \
+     verzeihung, ich habe übersehen, sinto muito, pulei, mi dispiace, chiedo \
+     scusa, ho saltato",
 );
 
 /// What corrects an answer only when its own sentence has another one, as in
@@ -328,7 +352,7 @@ pub(super) static TURNS: List = List::new(
 pub(super) static MAYBE: List = List::new(
     "alternatively, maybe, perhaps, quizás, tal vez, peut-être, vielleicht, \
      talvez, forse, no, non, nein, não, nope, i mean, quiero decir, digo, je \
-     veux dire, ich meine, quero dizer, voglio dire",
+     veux dire, ich meine, quero dizer, voglio dire, quer dizer",
 );
 
 /// Words of these lists that begin many other sentences, as "Update the total"
@@ -359,14 +383,23 @@ pub(super) static REGRETS: List = List::new(
      change my answer, i changed my mind, cambio mi respuesta, cambio de \
      opinión, je change ma réponse, je change d'avis, ich ändere meine \
      antwort, mudo minha resposta, mudo a minha resposta, mudo de ideia, \
-     cambio la mia risposta, cambio idea",
+     cambio la mia risposta, cambio idea, disregard what, disregard my, \
+     disregard the above, ignore what i, ignore my previous, ignore my \
+     earlier, ignore the above, forget what i, corrijo, ignora lo anterior, \
+     ignora lo que, olvida lo anterior, olvida lo que, je reviens sur, je \
+     reviens donc sur, je retire ma réponse, je retire ce que, ignore ce que, \
+     ignorez ce que, oublie ce que, oubliez ce que, ich revidiere, \
+     desconsidere o que, ignore o que, correggo, ritiro la risposta, ritiro la \
+     mia risposta, ritiro quanto, ignora quanto, ignora quello che, dimentica \
+     quello che",
 );
 
 /// What can stand before such a word, as in "Oh wait, 41."
 pub(super) static OPENERS: List = List::new(
     "but, and, oh, ah, well, okay, ok, so, however, pero, y, bueno, sin \
      embargo, mais, et, cependant, aber, und, ach, jedoch, mas, e, bem, porém, \
-     ma, beh, tuttavia",
+     ma, beh, tuttavia, i see, veo que, je vois que, ich sehe, vejo que, vedo \
+     che",
 );
 
 /// The words around "wrong" and "right" in a sentence that only judges the
@@ -389,7 +422,11 @@ pub(super) static BAD: List = List::new(
     "wrong, incorrect, false, mistaken, incorrecto, incorrecta, falso, falsa, \
      mal, erróneo, errónea, equivocado, equivocada, faux, fausse, incorrecte, \
      falsch, inkorrekt, errado, errada, incorreto, incorreta, sbagliato, \
-     sbagliata, scorretto, scorretta, errato, errata",
+     sbagliata, scorretto, scorretta, errato, errata, incorrectos, \
+     incorrectas, falsos, falsas, erróneos, erróneas, equivocados, \
+     equivocadas, fausses, incorrectes, errados, erradas, incorretos, \
+     incorretas, sbagliati, sbagliate, scorretti, scorrette, falsi, errati, \
+     errate",
 );
 
 /// What says that there is no answer, as in "On second thought, it is unknown."
@@ -410,16 +447,47 @@ pub(super) static GOOD: List = List::new(
      corretta, giusto",
 );
 
+/// The same of an option, as in "C fits best" and "C is the right one".
+pub(super) static FITS: List = List::new(
+    "fits, fit, works, work, wins, suits, best, better, good, one, encaja, \
+     vale, funciona, gana, buena, bueno, mejor, convient, marche, bonne, \
+     meilleure, meilleur, passt, funktioniert, besser, beste, gut, serve, \
+     encaixa, melhor, boa, bom, funziona, quella, quello, giusta, buona, \
+     buono, migliore",
+);
+
 /// What makes the value of a sentence the answer, as in "The correct count is
-/// 43" and "It should be 43".
+/// 43".
 pub(super) static AMENDS: List = List::new(
-    "should, must, correct, right, actual, instead, rather, choose, pick, \
-     select, say, guess, go, debe, debería, correcto, correcta, elijo, escojo, \
-     prefiero, quedo, diría, doit, devrait, correcte, bon, bonne, juste, \
-     choisis, prends, dirais, muss, müsste, sollte, richtige, richtig, \
-     korrekte, korrekt, stattdessen, wähle, nehme, würde, deve, deveria, \
-     correto, correta, certo, certa, escolho, prefiro, fico, diria, dovrebbe, \
-     corretto, corretta, giusto, giusta, scelgo, preferisco, prendo, direi",
+    "correct, right, actual, rather, choose, pick, select, say, guess, go, \
+     correcto, correcta, elijo, escojo, prefiero, quedo, diría, correcte, bon, \
+     bonne, juste, choisis, prends, dirais, richtige, richtig, korrekte, \
+     korrekt, wähle, nehme, würde, correto, correta, certo, certa, escolho, \
+     prefiro, fico, diria, corretto, corretta, giusto, giusta, scelgo, \
+     preferisco, prendo, direi",
+);
+
+/// The same in "It should be 43". In "The total must be 180" it can explain the
+/// answer.
+pub(super) static MUST: List = List::new(
+    "should, must, debe, debería, doit, devrait, muss, müsste, sollte, deve, \
+     deveria, dovrebbe",
+);
+
+/// The same in "It is 43 instead", but not in "Use a list instead".
+pub(super) static INSTEAD: List = List::new("instead, stattdessen");
+
+/// What a sentence says of a claim and not of an answer, as in "C is true".
+pub(super) static TRUTHS: List = List::new(
+    "true, false, cierto, cierta, verdadero, verdadera, falso, falsa, vrai, \
+     vraie, faux, fausse, wahr, verdadeiro, verdadeira, vero, vera",
+);
+
+/// What makes a question ask for the option that is not like the others, as in
+/// "All of these are mammals except".
+pub(super) static EXCEPT: List = List::new(
+    "except, least, error, mistake, odd, excepto, salvo, menos, sauf, excepté, \
+     moins, erreur, außer, fehler, exceto, erro, tranne, eccetto, meno, errore",
 );
 
 /// How a sentence begins to correct an answer, as in "On reflection it should
@@ -449,6 +517,15 @@ pub(super) static GIVES: List = List::new(
      restent, y, ergibt, ergeben, macht, gibt, bleiben, insgesamt, dá, dão, \
      obtemos, há, havia, restam, fa, fanno, dà, ottengo, otteniamo, ci, \
      restano, totale",
+);
+
+/// The same in a sentence about code, as in "The function returns 43".
+pub(super) static RUNS: List = List::new(
+    "program, code, function, script, print, prints, printed, outputs, \
+     returns, returned, programa, código, función, imprime, devuelve, retorna, \
+     programme, fonction, affiche, renvoie, retourne, programm, funktion, \
+     liefert, druckt, aus, função, devolve, programma, codice, funzione, \
+     stampa, restituisce",
 );
 
 /// What makes "Let me check: 42 / 7 = 6" no other answer.
@@ -499,37 +576,38 @@ pub(super) static STEPS: List = List::new(
 pub(super) static AROUND: List = List::new(
     "then, would, think, believe, it, that, this, which, these, is, are, was, \
      be, been, s, d, ll, re, the, an, my, our, total, sum, result, count, \
-     number, value, answer, option, choice, letter, order, day, solution, \
-     final, new, overall, exact, real, true, i, we, get, got, have, had, has, \
-     make, makes, making, means, meaning, gives, takes, took, lasts, leaves, \
-     contains, to, in, all, now, still, just, simply, only, again, and, but, \
-     with, actually, really, us, there, give, equals, remain, remains, que, \
-     por, lo, es, son, era, sea, ser, sería, eso, esto, ello, el, la, los, \
-     las, mi, suma, resultado, cuenta, número, valor, respuesta, opción, \
-     letra, orden, día, solución, nueva, nuevo, exacto, exacta, verdadero, \
-     verdadera, yo, me, con, da, dan, hacen, tenemos, tengo, significa, tarda, \
-     dura, contiene, tiene, creo, de, en, ahora, y, pero, realmente, nos, hay, \
-     había, quedan, obtenemos, obtengo, sale, salen, c, ce, cela, ça, est, \
-     sont, était, être, soit, le, les, l, ma, mon, somme, résultat, compte, \
-     nombre, valeur, réponse, lettre, ordre, jour, finale, nouveau, nouvelle, \
-     exacte, vrai, vraie, je, j, on, nous, il, ai, avons, obtiens, obtient, \
-     obtenons, fait, font, donne, signifie, dure, contient, reste, restent, \
-     au, pense, crois, et, mais, par, maintenant, bien, damit, dann, das, \
-     dies, ist, sind, war, wäre, sein, die, der, den, meine, gesamtzahl, \
-     summe, ergebnis, zahl, anzahl, wert, antwort, buchstabe, reihenfolge, \
-     tag, lösung, endgültige, neue, genaue, genau, ich, wir, man, sagen, \
-     komme, kommen, auf, habe, haben, ergibt, ergeben, macht, bedeutet, heißt, \
-     dauert, enthält, gibt, bleiben, hat, glaube, denke, dass, und, aber, nun, \
-     jetzt, insgesamt, lautet, beträgt, doch, nur, eigentlich, tatsächlich, \
-     isso, isto, é, são, seria, o, a, os, as, minha, meu, soma, contagem, \
-     resposta, opção, ordem, dia, solução, nova, novo, exato, exata, \
-     verdadeiro, verdadeira, eu, nós, temos, tenho, obtenho, obtemos, dá, dão, \
-     há, havia, restam, leva, contém, tem, acho, creio, em, e, mas, agora, \
-     com, è, sono, essere, sarebbe, questo, ciò, gli, mia, mio, totale, somma, \
-     risultato, conteggio, numero, valore, risposta, opzione, lettera, ordine, \
-     giorno, soluzione, nuova, esatto, esatta, vero, vera, io, noi, abbiamo, \
-     ho, ottengo, otteniamo, fa, fanno, dà, ha, ci, ne, restano, credo, penso, \
-     che, di, adesso, ora",
+     number, value, answer, option, choice, letter, order, output, day, \
+     solution, final, new, overall, exact, real, true, i, we, get, got, have, \
+     had, has, make, makes, making, means, meaning, gives, takes, took, lasts, \
+     leaves, contains, to, in, all, now, still, just, simply, only, again, \
+     and, but, with, actually, really, us, there, give, equals, remain, \
+     remains, que, por, lo, es, son, era, sea, ser, sería, eso, esto, ello, \
+     el, la, los, las, mi, suma, resultado, cuenta, número, valor, respuesta, \
+     opción, letra, orden, salida, día, solución, nueva, nuevo, exacto, \
+     exacta, verdadero, verdadera, yo, me, con, da, dan, hacen, tenemos, \
+     tengo, significa, tarda, dura, contiene, tiene, creo, de, en, ahora, y, \
+     pero, realmente, nos, hay, había, quedan, obtenemos, obtengo, sale, \
+     salen, c, ce, cela, ça, est, sont, était, être, soit, le, les, l, ma, \
+     mon, somme, résultat, compte, nombre, valeur, réponse, lettre, ordre, \
+     sortie, jour, finale, nouveau, nouvelle, exacte, vrai, vraie, je, j, on, \
+     nous, il, ai, avons, obtiens, obtient, obtenons, fait, font, donne, \
+     signifie, dure, contient, reste, restent, au, pense, crois, et, mais, \
+     par, maintenant, bien, damit, dann, das, dies, ist, sind, war, wäre, \
+     sein, die, der, den, meine, gesamtzahl, summe, ergebnis, zahl, anzahl, \
+     wert, antwort, buchstabe, reihenfolge, ausgabe, tag, lösung, endgültige, \
+     neue, genaue, genau, ich, wir, man, sagen, komme, kommen, auf, habe, \
+     haben, ergibt, ergeben, macht, bedeutet, heißt, dauert, enthält, gibt, \
+     bleiben, hat, glaube, denke, dass, und, aber, nun, jetzt, insgesamt, \
+     lautet, beträgt, doch, nur, eigentlich, tatsächlich, isso, isto, é, são, \
+     seria, o, a, os, as, minha, meu, soma, contagem, resposta, opção, ordem, \
+     saída, dia, solução, nova, novo, exato, exata, verdadeiro, verdadeira, \
+     eu, nós, temos, tenho, obtenho, obtemos, dá, dão, há, havia, restam, \
+     leva, contém, tem, acho, creio, em, e, mas, agora, com, è, sono, essere, \
+     sarebbe, questo, ciò, gli, mia, mio, totale, somma, risultato, conteggio, \
+     numero, valore, risposta, opzione, lettera, ordine, giorno, soluzione, \
+     nuova, esatto, esatta, vero, vera, io, noi, abbiamo, ho, ottengo, \
+     otteniamo, fa, fanno, dà, ha, ci, ne, restano, credo, penso, che, di, \
+     adesso, ora",
 );
 
 /// What begins a sentence with another answer, as in "42. Or 43."
@@ -559,6 +637,14 @@ pub(super) static YES: List =
 
 /// The verdicts that say no.
 pub(super) static NO: List = List::new("no, false, falso, non, faux, nein, falsch, não");
+
+/// What a question can ask to judge, as in "So the statement is false."
+pub(super) static CLAIMS: List = List::new(
+    "statement, claim, assertion, proposition, sentence, afirmación, \
+     enunciado, frase, proposición, affirmation, énoncé, phrase, behauptung, \
+     aussage, satz, afirmação, proposição, affermazione, enunciato, \
+     proposizione",
+);
 
 /// What cannot stand between a name and its value. "Undefined at x = 5" does
 /// not give x a value.

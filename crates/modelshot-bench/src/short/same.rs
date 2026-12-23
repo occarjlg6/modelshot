@@ -2,10 +2,11 @@
 use super::{
     clean::{BOX, MATH},
     kind::{self, Kind, figure},
+    measure::Measure,
     said::opening,
+    units::{Amount, Span, amount, scale},
     words::HOLES,
 };
-use crate::number::Number;
 use std::{collections::BTreeSet, ops::Range};
 
 /// What names the letter or the number of an option after it, as in "option B"
@@ -46,14 +47,14 @@ const OPTION: [&str; 30] = [
 const ARTICLES: usize = 6;
 
 /// What joins one answer to the next, as in "(A) and (C)".
-const JOINS: [&str; 17] = [
+pub(super) const JOINS: [&str; 17] = [
     "and", "or", "also", "y", "o", "e", "también", "et", "ou", "aussi", "und", "oder", "auch",
     "também", "anche", "&", "+",
 ];
 
 /// What begins the reason for an answer, or a remark about it as in "42, not
 /// 43".
-const REASONS: [&str; 35] = [
+const REASONS: [&str; 41] = [
     ", i.e. ",
     ", that is, ",
     " because ",
@@ -68,12 +69,15 @@ const REASONS: [&str; 35] = [
     " porque ",
     " ya que ",
     " puesto que ",
+    " dado que ",
+    " debido a ",
     ", pues ",
     ", que ",
     ", quien ",
     ", no ",
     " parce que ",
     " puisque ",
+    " étant donné que ",
     ", car ",
     ", qui ",
     ", pas ",
@@ -82,13 +86,24 @@ const REASONS: [&str; 35] = [
     ", denn ",
     ", nicht ",
     " já que ",
+    " uma vez que ",
+    " devido a ",
     ", pois ",
     ", não ",
     " perché ",
     " poiché ",
     " dato che ",
+    " in quanto ",
     ", che ",
     ", non ",
+];
+
+/// The words after the French "car", as in "B car les dauphins respirent". In
+/// English a car is a thing.
+const CAR: [&str; 30] = [
+    "il", "ils", "elle", "elles", "je", "j", "nous", "le", "la", "les", "l", "un", "une", "c",
+    "ce", "cet", "cette", "ces", "cela", "ça", "son", "sa", "ses", "leur", "leurs", "d", "des",
+    "du", "aucun", "aucune",
 ];
 
 /// Words that deny what stands after them.
@@ -114,7 +129,7 @@ const BRACKETS: [(char, char); 3] = [('(', ')'), ('[', ']'), ('{', '}')];
 
 /// What makes the words after a dash more than a remark, as in "42 — minus the
 /// 3 holidays" and "Monday — until Friday".
-const CHANGES: [&str; 44] = [
+pub(super) const CHANGES: [&str; 44] = [
     "minus", "plus", "less", "until", "till", "through", "unless", "except", "together", "with",
     "without", "times", "menos", "más", "hasta", "salvo", "excepto", "junto", "con", "sin", "por",
     "moins", "jusqu", "sauf", "avec", "sans", "fois", "bis", "außer", "mit", "ohne", "mal", "mais",
@@ -160,8 +175,13 @@ pub(super) fn sentence(text: &str) -> &str {
 
 /// An answer without the reason that follows it.
 pub(super) fn reasoned(text: &str) -> &str {
+    let french = |&(at, car): &(usize, &str)| {
+        let mut after = text[at + car.len()..].split(|c: char| !c.is_alphanumeric());
+        after.next().is_some_and(|word| CAR.contains(&word))
+    };
+    let car = text.match_indices(" car ").find(french).map(|(at, _)| at);
     let ends = REASONS.iter().filter_map(|reason| text.find(reason));
-    ends.min().map_or(text, |at| &text[..at])
+    ends.chain(car).min().map_or(text, |at| &text[..at])
 }
 
 /// Whether a word begins a reason, as in "Because 3x = 126".
@@ -254,13 +274,31 @@ pub(super) fn chosen(text: &str) -> &str {
     if size > 0 && ends { rest } else { text }
 }
 
+/// The letter of an option before its text, as in `B, "went", a past tense` and
+/// "B, the dolphin". "B, D" has two.
+fn glossed(text: &str) -> Option<&str> {
+    let (label, rest) = text.split_at_checked(1)?;
+    let after = rest.strip_prefix(", ")?;
+    let first = after.split([' ', '\'']).next()?;
+    let article = [
+        "the", "an", "el", "la", "un", "una", "le", "une", "der", "die", "das", "ein", "eine",
+        "um", "uma", "il", "lo",
+    ];
+    let named = after.starts_with(['"', '«', '\'']) || article.contains(&first);
+    (label.starts_with(|c: char| c.is_ascii_uppercase()) && named).then_some(label)
+}
+
 /// The value of an equation, as in x = 5 and 6 × 7 = 42. "x = 5 or x = 6" has
 /// two.
 pub(super) fn value(text: &str) -> Option<&str> {
     let (left, right) = text.rsplit_once('=')?;
     let compares = left.ends_with(['=', '!', '<', '>', ':']) || right.starts_with(['=', '>']);
     let mut steps = left.split('=').skip(1);
-    let several = left.contains([',', ';']) || steps.any(|s| s.contains(char::is_alphabetic));
+    // The comma of 0,25 is none between two values.
+    let digit = |c: char| c.is_ascii_digit();
+    let mut signs = left.match_indices([',', ';']);
+    let apart = signs.any(|(at, c)| c == ";" || !left[at + 1..].starts_with(digit));
+    let several = apart || steps.any(|s| s.contains(char::is_alphabetic));
     (!compares && !several).then(|| right.trim())
 }
 
@@ -427,7 +465,7 @@ fn unpadded(digits: &str) -> String {
 const TIGHT: &str = "=+-*/^×·÷<>≤≥≠≈:→⇒∪∩()[]{}";
 
 /// Text to compare, without what never makes an answer another one.
-fn fold(text: &str) -> String {
+pub(super) fn fold(text: &str) -> String {
     let words: Vec<_> = text.split_whitespace().collect();
     let text = words.join(" ").to_lowercase().replace("sqrt(", "√(");
     let within = |c: char| c.is_ascii_digit() || ":-/".contains(c);
@@ -496,125 +534,6 @@ fn unbracketed(text: &str) -> String {
     out + rest
 }
 
-/// A number and its unit, as in 1,500 m and $42. The unit of 42 is empty.
-struct Amount {
-    number: Number,
-    /// The number if its only sign separates the thousands, as in 1.234.
-    thousands: Option<Number>,
-    unit: String,
-}
-
-impl Amount {
-    fn new(number: &str, unit: &str) -> Option<Self> {
-        Some(Self {
-            number: Number::read(number)?,
-            thousands: Number::thousands(number),
-            unit: unit.to_owned(),
-        })
-    }
-
-    /// Whether a reply means the amount of the reference, where a point always
-    /// stands before the decimals. A reply can write 1234 as 1.234 and 1.234
-    /// as 1,234, because models write what their language writes. 2,000 is
-    /// never 2.
-    fn is(&self, reference: &Self) -> bool {
-        let thousands = self.thousands.as_ref().is_some_and(|number| {
-            *number == reference.number || Some(number) == reference.thousands.as_ref()
-        });
-        (self.number == reference.number || thousands) && self.unit == reference.unit
-    }
-}
-
-/// Units with a sign and with a word or a code.
-const UNITS: [(&str, &str); 14] = [
-    ("eur", "€"),
-    ("euro", "€"),
-    ("euros", "€"),
-    ("usd", "$"),
-    ("dollar", "$"),
-    ("dollars", "$"),
-    ("gbp", "£"),
-    ("percent", "%"),
-    ("per cent", "%"),
-    ("prozent", "%"),
-    ("por ciento", "%"),
-    ("por cento", "%"),
-    ("pour cent", "%"),
-    ("per cento", "%"),
-];
-
-/// The length of the power of ten after a number, as in 3 × 10^8 m/s, 10^6 km
-/// and 3e8 m/s.
-fn power(number: &str, after: &str) -> usize {
-    let ten = after.strip_prefix(['×', '·', '*']);
-    let ten = ten.and_then(|after| after.strip_prefix("10^"));
-    let power = ten
-        .or_else(|| after.strip_prefix('^').filter(|_| number == "10"))
-        .or_else(|| after.strip_prefix('e'));
-    let digits = |power: &str| {
-        let rest = power.strip_prefix(['-', '+']).unwrap_or(power);
-        let end = rest.trim_start_matches(|c: char| c.is_ascii_digit());
-        (end.len() < rest.len()).then(|| after.len() - end.len())
-    };
-    power.and_then(digits).unwrap_or(0)
-}
-
-/// The amount of a text that has nothing else.
-fn amount(text: &str) -> Option<Amount> {
-    if let Some(amount) = Amount::new(text, "") {
-        return Some(amount);
-    }
-    let digit = |c: char| c.is_ascii_digit();
-    // "4, 5 km" has two numbers.
-    let mut parts = text.split(',').skip(1);
-    if parts.any(|part| part.starts_with(' ') && part.trim_start().starts_with(digit)) {
-        return None;
-    }
-    let text = fold(text).replace(" x 10^", "×10^");
-    let (minus, text) = text
-        .strip_prefix('-')
-        .map_or(("", &*text), |rest| ("-", rest));
-    let currency = text.starts_with(['$', '€', '£']);
-    let rest = text.trim_start_matches(['$', '€', '£']);
-    let end = rest.char_indices().find(|&(at, c)| {
-        let group = c == ' ' && rest[at + 1..].starts_with(digit);
-        !digit(c) && !".,'".contains(c) && !group
-    });
-    let end = end.map_or(rest.len(), |(at, _)| at);
-    let end = end + power(&rest[..end], &rest[end..]);
-    let (number, unit) = rest.split_at(end);
-    let name = unit.trim_start();
-    let known = UNITS.iter().find(|(word, _)| *word == name);
-    let sign = &text[..text.len() - rest.len()];
-    // "1.0-beta" is a version, and "5 km 300" has two numbers.
-    let measures = name.starts_with(|c: char| c.is_alphabetic() || "$€£%°".contains(c))
-        && name
-            .char_indices()
-            .all(|(at, c)| !digit(c) || name[..at].ends_with('^'));
-    let unit = match (currency, known) {
-        (true, None) if unit.is_empty() => sign,
-        // $42 USD
-        (true, Some((_, other))) if sign == *other => sign,
-        (true, _) => return None,
-        (false, Some((_, sign))) => sign,
-        (false, None) if !measures => return None,
-        // A program that prints "3 a" does not print "3a".
-        (false, None) if name.len() == 1 => unit,
-        (false, None) => name,
-    };
-    Amount::new(&format!("{minus}{number}"), unit)
-}
-
-/// The M of a million or the m of a thousandth at the start of a unit. "5 mW"
-/// is not 5 MW, while "5 KM" is 5 km.
-fn scale(text: &str) -> Option<char> {
-    let number = text.trim_start_matches(|c: char| !c.is_alphabetic());
-    let mut letters = number.chars();
-    let first = letters.next().filter(|c| ['m', 'M'].contains(c))?;
-    let symbol = letters.next().is_none_or(char::is_uppercase);
-    (symbol && text.contains(|c: char| c.is_ascii_digit())).then_some(first)
-}
-
 /// A list with commas in place of other signs and of the word before its last
 /// item, as in "Ana, Berta and Carla", "Ana → Berta → Carla" and "2; 3; 4".
 fn listed(text: &str) -> Option<String> {
@@ -634,6 +553,27 @@ fn listed(text: &str) -> Option<String> {
     }
     let before = text[..at].trim_end_matches(',');
     Some(format!("{before}, {}", &text[at + word.len()..]))
+}
+
+/// The items of a list such as "Ana, Berta and Carla".
+pub(super) fn items(text: &str) -> Vec<String> {
+    let text = unmarked(text);
+    let text = text.trim_matches(|c| " .[](){}".contains(c));
+    let list = listed(text);
+    let items = list.as_deref().unwrap_or(text).split(", ");
+    items.map(str::to_owned).collect()
+}
+
+/// The items of a list with only spaces between them, as in "e n o s t" for "e,
+/// n, o, s, t". "1 234" is a number.
+fn spaced(text: &str) -> Option<String> {
+    let items: Vec<&str> = text.split(", ").collect();
+    let whole = |item: &&str| {
+        let digits = item.chars().all(|c| c.is_ascii_digit());
+        !item.is_empty() && !item.contains([' ', ',']) && !(digits && item.len() == 3)
+    };
+    let bracket = text.contains(['(', ')', '[', ']', '{', '}']);
+    (items.len() > 1 && !bracket && items.iter().all(whole)).then(|| items.join(" "))
 }
 
 /// The items of a list in one line, as in "1. Ana 2. Berta 3. Carla".
@@ -705,6 +645,15 @@ pub(super) fn verdict(text: &str) -> Option<&str> {
         .next()
         .is_some_and(|last| known(last).is_some());
     (ends && !number && !both && known(next).is_none()).then_some(word)
+}
+
+/// The no before a sentence that begins with a number, as in "No. 91 = 7 × 13".
+/// "No. 5" is a number.
+fn denied(text: &str) -> Option<&str> {
+    let (word, rest) = text.split_once(". ")?;
+    let number = rest.starts_with(|c: char| c.is_ascii_digit());
+    let goes_on = rest.trim_end_matches('.').contains(' ');
+    (number && goes_on && word.eq_ignore_ascii_case("no")).then_some(word)
 }
 
 /// What stands before a remark in brackets, as in "Paris (France)", "42 (6 ×
@@ -784,6 +733,7 @@ fn rough(text: &str) -> Option<&str> {
 struct Form {
     text: String,
     number: Option<Amount>,
+    span: Option<Span>,
     scale: Option<char>,
     /// Whether the brackets around it were left out.
     bare: bool,
@@ -797,11 +747,17 @@ impl Form {
             Some((inside.trim(), true))
         });
         let texts = [Some((text, false)), inside].into_iter().flatten();
-        texts.map(|(text, bare)| Self {
-            text: fold(text),
-            number: amount(text),
-            scale: scale(text),
-            bare,
+        texts.map(|(text, bare)| {
+            let number = amount(text);
+            let metres = number.as_ref().is_some_and(|amount| amount.unit == "m");
+            Self {
+                text: fold(text),
+                span: Span::new(text),
+                // "5 M" is not 5 metres.
+                scale: scale(text).or(metres.then_some('m')),
+                number,
+                bare,
+            }
         })
     }
 
@@ -811,27 +767,30 @@ impl Form {
     fn is(&self, reference: &Self) -> bool {
         let same = !self.text.is_empty() && self.text == reference.text;
         let numbers = self.number.as_ref().zip(reference.number.as_ref());
-        let equal = numbers.is_some_and(|(one, other)| one.is(other));
+        let spans = self.span.as_ref().zip(reference.span.as_ref());
+        let equal = numbers.is_some_and(|(one, other)| one.is(other))
+            || spans.is_some_and(|(one, other)| one.is(other));
         let scales = self.scale.zip(reference.scale);
         let scaled = scales.is_none_or(|(one, other)| one == other);
         (same || equal) && scaled && !(self.bare && reference.bare)
     }
 }
 
-/// An answer or a reference in every form that counts.
-pub(super) struct Forms {
-    all: Vec<Form>,
+/// An answer or a reference in every form that counts, from the whole text to
+/// its core.
+pub(super) struct Texts {
+    pub(super) all: Vec<String>,
     /// The label and the text of an option, as in "B) Dolphin".
-    option: Option<[Vec<Form>; 2]>,
+    pub(super) option: Option<(String, String)>,
 }
 
-impl Forms {
-    fn new(mut texts: Vec<String>, option: Option<(&str, &str)>) -> Self {
+impl Texts {
+    fn new(mut all: Vec<String>, option: Option<(&str, &str)>) -> Self {
         let mut seen = BTreeSet::new();
-        texts.retain(|text| seen.insert(text.clone()));
+        all.retain(|text| seen.insert(text.clone()));
         Self {
-            all: texts.iter().flat_map(|text| Form::all(text)).collect(),
-            option: option.map(|(label, name)| [label, name].map(|t| Form::all(t).collect())),
+            all,
+            option: option.map(|(label, name)| (label.to_owned(), name.to_owned())),
         }
     }
 
@@ -839,6 +798,7 @@ impl Forms {
         let mut texts = forms(&unmarked(text), false);
         let core = texts.last().cloned().unwrap_or_default();
         texts.extend(listed(&core));
+        texts.extend(spaced(&core));
         // "B)" is the letter of an option.
         let label = core.strip_suffix([')', ']']).filter(|label| {
             let known = |c: char| c.is_ascii_alphanumeric();
@@ -850,13 +810,7 @@ impl Forms {
             let after = core.trim_start_matches(['(', '[']).strip_prefix(label);
             after.is_some_and(|after| after.starts_with([')', ']']))
         });
-        let mut forms = Self::new(texts, option);
-        // The output "13 900" of a program is no number.
-        let apart = |w: &[u8]| w[1] == b' ' && w[0].is_ascii_digit() && w[2].is_ascii_digit();
-        if text.as_bytes().windows(3).any(apart) {
-            forms.all.iter_mut().for_each(|form| form.number = None);
-        }
-        forms
+        Self::new(texts, option)
     }
 
     /// The whole answer, the answer without the reason or the sentences that
@@ -887,12 +841,67 @@ impl Forms {
             parts.extend(explained(first));
             parts.extend(list.as_deref());
             parts.extend(rough(first));
-            parts.extend(verdict(text));
+            parts.extend(glossed(first));
+            parts.extend(verdict(text).or_else(|| denied(text)));
             parts.extend(noted(first));
             parts.extend(opening(text, true).filter(|_| !asks));
         }
         texts.extend(parts.into_iter().flat_map(|part| forms(part, true)));
         Self::new(texts, option)
+    }
+}
+
+/// The same, ready to compare.
+pub(super) struct Forms {
+    all: Vec<Form>,
+    option: Option<[Vec<Form>; 2]>,
+}
+
+impl Forms {
+    pub(super) fn new(texts: &Texts) -> Self {
+        let forms = |text: &String| Form::all(text).collect::<Vec<_>>();
+        let option = texts.option.as_ref();
+        Self {
+            all: texts.all.iter().flat_map(|text| Form::all(text)).collect(),
+            option: option.map(|(label, name)| [label, name].map(forms)),
+        }
+    }
+
+    pub(super) fn reference(text: &str) -> Self {
+        let mut forms = Self::new(&Texts::reference(text));
+        // The output "13 900" of a program is no number.
+        let apart = |w: &[u8]| w[1] == b' ' && w[0].is_ascii_digit() && w[2].is_ascii_digit();
+        if text.as_bytes().windows(3).any(apart) {
+            forms.all.iter_mut().for_each(|form| form.number = None);
+        }
+        forms
+    }
+
+    pub(super) fn answer(text: &str, announced: bool) -> Self {
+        Self::new(&Texts::answer(text, announced))
+    }
+
+    /// The same without what a question says already about the unit.
+    pub(super) fn measured(mut self, measure: &Measure) -> Self {
+        let options = self.option.iter_mut().flatten().flatten();
+        for form in self.all.iter_mut().chain(options) {
+            if let Some(span) = form.span.as_mut() {
+                span.strict = measure.strict;
+            }
+            if let Some(number) = form.number.as_mut()
+                && !(form.scale == Some('M') && number.unit == "m")
+            {
+                number.unit = measure.rest(&number.unit);
+            }
+        }
+        self
+    }
+
+    /// The units of its numbers.
+    pub(super) fn units(&self) -> impl Iterator<Item = &str> {
+        let numbers = self.all.iter().filter_map(|form| form.number.as_ref());
+        let units = numbers.map(|number| &*number.unit);
+        units.filter(|unit| !unit.is_empty())
     }
 
     /// Whether this answer is the one of the reference.
@@ -944,15 +953,21 @@ fn whole(text: &str, part: Range<usize>) -> bool {
     !joined(last) && !joined(next) && !begins && !goes_on
 }
 
-/// Whether a text to compare has a word or a number that no other word denies,
-/// as "not 42" does.
-fn holds(text: &str, core: &str) -> bool {
+/// The places of a word or a number in a text to compare where no other word
+/// denies it, as "not 42" does.
+fn places<'a>(text: &'a str, core: &'a str) -> impl Iterator<Item = Range<usize>> {
     // To prepare the search for a long core takes time, also in a short text.
-    (1..=text.len()).contains(&core.len())
-        && text.match_indices(core).any(|(at, _)| {
-            let word = || text[..at].trim_end().rsplit(' ').next();
-            whole(text, at..at + core.len()) && word().is_none_or(|word| !DENY.contains(&word))
-        })
+    let fits = (1..=text.len()).contains(&core.len());
+    let found = fits.then(|| text.match_indices(core)).into_iter().flatten();
+    found.map(|(at, _)| at..at + core.len()).filter(|part| {
+        let word = || text[..part.start].trim_end().rsplit(' ').next();
+        whole(text, part.clone()) && word().is_none_or(|word| !DENY.contains(&word))
+    })
+}
+
+/// Whether a text to compare has one.
+fn holds(text: &str, core: &str) -> bool {
+    places(text, core).next().is_some()
 }
 
 /// An answer, ready to be looked for in other texts.
@@ -989,6 +1004,30 @@ impl Known {
     /// Whether the answer stands in a text.
     pub(super) fn stands_in(&self, text: &str) -> bool {
         holds(&apart(&unmarked(text)), &self.core)
+    }
+
+    /// The same without another answer beside it, as in "Ana came second", but
+    /// not in "Ana and Ben came second".
+    pub(super) fn alone_in(&self, text: &str) -> bool {
+        let text = apart(&unmarked(text));
+        places(&text, &self.core).any(|part| {
+            let (before, after) = (text[..part.start].trim_end(), text[part.end..].trim_start());
+            let word = |word: Option<&str>| word.is_some_and(|word| JOINS.contains(&word));
+            let joined = word(before.rsplit(' ').next()) || word(after.split(' ').next());
+            !joined && !before.ends_with(';') && !after.starts_with(';')
+        })
+    }
+
+    /// Whether a text has this list and no other item beside it, as "Ana, Berta
+    /// and Carla are there" has "Ana, Berta, Carla".
+    pub(super) fn listed_in(&self, text: &str) -> bool {
+        self.alone_in(text) || listed(text).is_some_and(|text| self.alone_in(&text))
+    }
+
+    /// Whether a text has one of these items, as "Ana first" has Ana.
+    pub(super) fn holds_any(text: &str, items: &[String]) -> bool {
+        let text = apart(&unmarked(text));
+        items.iter().any(|item| holds(&text, item))
     }
 
     /// Whether a value is a part of the answer, as Ana in "Ana, Berta".
