@@ -125,6 +125,21 @@ fn numbers_are_typed_as_in_the_window() {
     let [comma, point] = [["0,30", "-0,125"], ["0.30", "-0.125"]]
         .map(|[pairs, effect]| dir.cli(&[&study[..], &[pairs, "--effect", effect]].concat(), true));
     assert_eq!(comma, point);
+    let none = dir.cli(
+        &["power", "--effect", "--pairs", "5", "--discordance", "0.3"],
+        false,
+    );
+    assert!(
+        none.contains("a value is required for '--effect <NUMBER>'"),
+        "{none}"
+    );
+    let far = ["compare", "latest", "latest", "--threshold"];
+    for number in ["-0,1", "-0.1"] {
+        let told = dir.cli(&[&far[..], &[number]].concat(), false);
+        assert!(told.contains("use a number from 0 to 1"), "{told}");
+    }
+    let report = ["marketplace", "unreport", "1,2"];
+    assert!(dir.cli(&report, false).contains("use a whole number"));
     let shown = |seed| dir.cli(&["benchmark", "show", "quick", "--seed", seed], true);
     assert_eq!(shown("1,234"), shown("1234"));
     dir.cli(&["config", "--max-output-tokens", "1,000"], true);

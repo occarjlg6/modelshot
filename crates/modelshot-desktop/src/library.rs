@@ -94,7 +94,7 @@ pub(super) fn detail(saved: &Saved) -> String {
     }
 }
 
-fn rubric_name(rubric: &Rubric) -> &'static str {
+pub fn rubric_name(rubric: &Rubric) -> &'static str {
     match rubric {
         Rubric::Exact => t!("Exact text"),
         Rubric::JsonFields => t!("JSON fields"),

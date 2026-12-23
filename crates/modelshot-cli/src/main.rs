@@ -25,7 +25,7 @@ mod wrap;
 use clap::error::{ContextKind, ErrorKind};
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use common::Result;
-use modelshot_engine::keys;
+use modelshot_engine::{keys, numbers};
 use std::error::Error;
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -199,6 +199,15 @@ fn main() -> ExitCode {
 
 /// The command of these arguments. The help shows all of them in groups.
 fn read(args: &[OsString]) -> std::result::Result<Cli, clap::Error> {
+    // A change of -0,15 is a number too, but clap would take it for options.
+    let number =
+        |at: usize, arg: &OsString| match (at.checked_sub(1).map(|at| &args[at]), arg.to_str()) {
+            (Some(option), Some(text)) if option == "--effect" || option == "--threshold" => {
+                numbers::decimal(text).into_owned().into()
+            }
+            _ => arg.clone(),
+        };
+    let args = args.iter().enumerate().map(|(at, arg)| number(at, arg));
     let mut matches = reference::grouped(Cli::command()).try_get_matches_from(args)?;
     Cli::from_arg_matches_mut(&mut matches)
         .map_err(|err| err.format(&mut reference::grouped(Cli::command())))

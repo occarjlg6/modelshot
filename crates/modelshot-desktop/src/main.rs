@@ -1594,7 +1594,12 @@ impl App {
         self.end_tour(ctx, false);
         self.shell.jump = None;
         if self.shell.dialog.take().is_some() && self.shelf.in_form() {
-            self.shell.behind = Some(ctx.memory(|m| m.focused()));
+            // The manual over the form keeps the field in mind.
+            let field = match self.shell.book.over {
+                true => self.shell.book.focus.take(),
+                false => ctx.memory(|m| m.focused()),
+            };
+            self.shell.behind = Some(field);
         }
         self.picker = None;
         // The manual too, if it explained one of these.

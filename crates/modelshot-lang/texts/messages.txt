@@ -149,7 +149,7 @@ Question {number} contains a path from a personal computer
 
 # crates/modelshot-core/src/study/mod.rs, enum Error
 the server address must be http://, then 127.0.0.1, localhost or [::1], then a port and nothing after it, such as http://127.0.0.1:8080
-unsupported schema or grading version
+a newer version of Modelshot wrote this file. Update Modelshot
 invalid snapshot JSON
 system clock cannot provide a Unix timestamp
 snapshot exceeds the 64 MiB limit

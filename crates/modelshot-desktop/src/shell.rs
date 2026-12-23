@@ -211,7 +211,11 @@ impl Shell {
     /// Without a control Tab starts from the top.
     pub fn go_on_from(&mut self, left: Option<Id>) {
         self.trail = Trail { left, before: None };
-        self.under = self.trail.clone();
+        // The page under a dialog goes on where it was. The search is already
+        // closing when it opens the manual.
+        if let (_, None, false) = self.above {
+            self.under = self.trail.clone();
+        }
     }
 
     /// Something floats above the page and owns the keyboard.
@@ -1103,8 +1107,9 @@ impl App {
                 // and so keeps it in the first one.
                 ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
             }
-            if self.shell.trail.left.replace(id) != Some(id) {
-                self.shell.trail.before = Some((self.page, controls_before(ctx, id)));
+            let trail = &mut self.shell.trail;
+            if trail.left.replace(id) != Some(id) || trail.before.is_none() {
+                trail.before = Some((self.page, controls_before(ctx, id)));
             }
             return;
         }
@@ -1122,7 +1127,12 @@ impl App {
             |r: &egui::Response| r.enabled() && ctx.memory(|m| m.allows_interaction(r.layer_id));
         if let Some(field) = near.find_map(|id| ctx.read_response(*id).filter(reached)) {
             field.request_focus();
-            self.shell.from = Some(field.id);
+            if field.id != left && ctx.input(|i| i.modifiers.shift) {
+                // This one is already the control before the one that is gone.
+                ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+            } else {
+                self.shell.from = Some(field.id);
+            }
             ctx.request_repaint();
         }
     }

@@ -1,5 +1,6 @@
 use crate::{Error, MAX_PROMPT, Rubric, Task, Track, short, stream::Stream};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
@@ -45,6 +46,18 @@ pub struct Example {
     pub prompt: String,
     pub reference: String,
     pub rationale: String,
+}
+
+/// Whether a file with a benchmark that cannot be used comes from a newer
+/// version of Modelshot: it has a later schema, or a rule for its answers that
+/// this version does not know. It is not damaged then.
+pub fn newer(pack: &Value) -> bool {
+    let schema = pack["manifest"]["schema"].as_u64();
+    let rules = pack["families"].as_array().into_iter().flatten();
+    schema.is_some_and(|schema| schema > 1)
+        || rules
+            .filter_map(|family| family["rubric"]["type"].as_str())
+            .any(|rule| !Rubric::NAMES.contains(&rule))
 }
 
 fn label(value: &str) -> bool {

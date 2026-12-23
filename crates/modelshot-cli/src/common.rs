@@ -38,18 +38,29 @@ pub fn load(name: &Path) -> Result<Document> {
 }
 
 /// Save the two snapshots of an example in a new folder. When one cannot be
-/// saved, the folder goes away again, so the next try can have its name.
+/// saved, everything that was made for them goes away again, so the next try
+/// can have the name.
 pub fn new_pair(
     folder: &Path,
     save: impl FnOnce([&Path; 2]) -> Result<()>,
 ) -> Result<[PathBuf; 2]> {
+    let new = |path: &&Path| !path.as_os_str().is_empty() && !path.exists();
+    let made: Vec<_> = folder.ancestors().take_while(new).collect();
     new_private_directory(folder)?;
     let files = ["baseline.modelshot", "latest.modelshot"].map(|name| folder.join(name));
     if let Err(e) = save([&files[0], &files[1]]) {
-        for file in &files {
+        // One that was already there belongs to another program.
+        let other = match e.downcast_ref() {
+            Some(Error::Exists(file)) => Some(file),
+            _ => None,
+        };
+        for file in files.iter().take_while(|file| Some(*file) != other) {
             let _ = fs::remove_file(file);
         }
-        let _ = fs::remove_dir(folder);
+        // Only an empty folder can be removed like this.
+        for folder in made {
+            let _ = fs::remove_dir(folder);
+        }
         return Err(e);
     }
     Ok(files)
@@ -254,7 +265,8 @@ mod tests {
     #[test]
     fn an_example_that_cannot_be_saved_leaves_its_name_free() {
         let name = format!("modelshot-pair-{}", std::process::id());
-        let folder = std::env::temp_dir().join(name);
+        let top = std::env::temp_dir().join(name);
+        let folder = top.join("one/two");
         for full in [true, false] {
             let saved = new_pair(&folder, |files| {
                 fs::write(files[0], "one")?;
@@ -265,11 +277,22 @@ mod tests {
                 Ok(())
             });
             assert_eq!(saved.is_err(), full);
-            assert_eq!(folder.exists(), !full);
+            assert_eq!((folder.exists(), top.exists()), (!full, !full));
         }
         // What is there already stays as it is.
         assert!(new_pair(&folder, |_| Ok(())).is_err());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
-        fs::remove_dir_all(folder).unwrap();
+        // So does a file that another program saves in the new folder.
+        let folder = top.join("three");
+        let saved = new_pair(&folder, |files| {
+            fs::write(files[0], "one")?;
+            fs::write(files[1], "of somebody else")?;
+            Err(Error::Exists(files[1].into()).into())
+        });
+        assert!(saved.is_err());
+        let left: Vec<_> = fs::read_dir(&folder).unwrap().collect();
+        assert_eq!(left.len(), 1);
+        assert!(folder.join("latest.modelshot").exists());
+        fs::remove_dir_all(top).unwrap();
     }
 }

@@ -292,10 +292,22 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
 }
 
 pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
-    let pack: modelshot_core::bench::Pack =
-        read_input(path, 4 * 1024 * 1024).map_err(|e| library::not_yet(path).unwrap_or(e))?;
-    pack.validate()
-        .map_err(|e| Error::Input(path.into(), e.to_string()))?;
+    const LIMIT: u64 = 4 * 1024 * 1024;
+    let read = || -> Result<modelshot_core::bench::Pack, Error> {
+        let pack: modelshot_core::bench::Pack =
+            read_input(path, LIMIT).map_err(|e| library::not_yet(path).unwrap_or(e))?;
+        pack.validate()
+            .map_err(|e| Error::Input(path.into(), e.to_string()))?;
+        Ok(pack)
+    };
+    let pack = read().map_err(|e| {
+        let newer = |file: serde_json::Value| modelshot_core::bench::newer(&file);
+        if read_input(path, LIMIT).is_ok_and(newer) {
+            Error::Input(path.into(), "it needs a newer version of Modelshot".into())
+        } else {
+            e
+        }
+    })?;
     ensure_private(&pack)?;
     Ok(pack)
 }

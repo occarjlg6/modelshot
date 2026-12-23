@@ -2,6 +2,7 @@
 //! offers the same, and a test below stops either of them from falling behind.
 use crate::common::{Result, plain};
 use crate::marketplace::{Place, Reading, questions};
+use crate::options::count;
 use clap::{Args, Subcommand, builder::PossibleValue};
 use modelshot_engine::{
     Error,
@@ -134,7 +135,7 @@ pub enum Account {
     /// Delete a report that you have sent, by its number
     Unreport {
         /// The number that `account` shows
-        #[arg(value_name = "NUMBER")]
+        #[arg(value_name = "NUMBER", value_parser = count::<u64>)]
         id: u64,
         #[command(flatten)]
         place: Address,
@@ -218,7 +219,7 @@ pub enum Moderate {
         #[arg(value_parser = any_version)]
         name: String,
         /// The number that `ratings` shows
-        #[arg(long)]
+        #[arg(long, value_parser = count::<u64>)]
         account: u64,
         /// The reason. Its author reads it
         #[arg(long)]
@@ -233,7 +234,7 @@ pub enum Moderate {
         /// Its version
         version: String,
         /// The highest number that `list` shows for it
-        #[arg(long)]
+        #[arg(long, value_parser = count::<u64>)]
         report: u64,
         #[command(flatten)]
         place: Address,
@@ -241,7 +242,7 @@ pub enum Moderate {
     /// Close an account and hide everything it has published and rated
     CloseAccount {
         /// The number that `list` and `ratings` show
-        #[arg(value_name = "NUMBER")]
+        #[arg(value_name = "NUMBER", value_parser = count::<u64>)]
         account: u64,
         /// Close it now
         #[arg(long)]

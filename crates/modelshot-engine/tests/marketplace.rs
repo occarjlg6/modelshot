@@ -349,6 +349,21 @@ fn a_file_that_is_not_the_listed_one_is_refused() {
 }
 
 #[test]
+fn a_benchmark_with_a_later_rule_needs_a_newer_version() {
+    let mut file = serde_json::to_value(listing("Quiz", "1", "A small quiz")).unwrap();
+    let read = |file: &serde_json::Value| Listing::decode(file.to_string().as_bytes());
+    assert!(read(&file).is_ok());
+    let rubric = &mut file["pack"]["families"][0]["rubric"];
+    *rubric = serde_json::json!({"type": "short_v9"});
+    assert_eq!(
+        message(read(&file)),
+        "it needs a newer version of Modelshot"
+    );
+    file["pack"]["families"][0]["rubric"] = serde_json::json!(9);
+    assert!(message(read(&file)).starts_with("it is not a listing"));
+}
+
+#[test]
 fn every_failed_answer_says_what_to_do() {
     let folder = Folder::new();
     let home = folder.home();

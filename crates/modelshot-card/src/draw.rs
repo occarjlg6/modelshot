@@ -456,8 +456,10 @@ fn paint(page: &mut Canvas, sign: Sign, area: Rect, c: &Palette) {
             page.line(&[part(-0.15, 0.15), part(0.15, -0.15)], thick, ink);
         }
         Sign::Format => {
-            page.line(&[part(-0.19, -0.09), part(0.19, -0.09)], thick, ink);
-            page.line(&[part(-0.19, 0.1), part(0.19, 0.1)], thick, ink);
+            // Lines of text, as in the answer map.
+            for (y, end) in [(-0.17, 0.19), (0., 0.05), (0.17, 0.12)] {
+                page.line(&[part(-0.19, y), part(end, y)], thick, ink);
+            }
         }
         Sign::Open => {}
     }

@@ -54,7 +54,7 @@ pub struct Power {
     #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     discordance: f64,
     /// The change of the full-credit share you want to notice, such as -0.1
-    #[arg(long, value_parser = decimal::<f64>, allow_hyphen_values = true, value_name = "NUMBER")]
+    #[arg(long, value_parser = decimal::<f64>, allow_negative_numbers = true, value_name = "NUMBER")]
     effect: f64,
 }
 

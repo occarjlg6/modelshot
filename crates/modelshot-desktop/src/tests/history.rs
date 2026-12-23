@@ -60,6 +60,34 @@ fn tab_walks_through_a_list_longer_than_the_window() {
 }
 
 #[test]
+fn the_name_of_the_baseline_is_told_from_the_ones_below() {
+    let w = Workspace::new("baseline-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    save(&app, 2, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Snapshots);
+    let name = |n: usize| format!("sample-laboratory/assistant-{n}.5-large-instruct-preview");
+    let pinned = &mut Arc::get_mut(app.baseline.as_mut().unwrap()).unwrap().entry;
+    (pinned.provider, pinned.model) = ("ollama".into(), name(3));
+    for (i, entry) in app.history.entries.iter_mut().enumerate() {
+        (entry.provider, entry.model) = ("ollama".into(), name(3 + i));
+    }
+    let size = vec2(1160., 815.);
+    let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+    let cut = page
+        .iter()
+        .filter(|text| text.contains('…') && text.contains("instr"));
+    let cut: std::collections::BTreeSet<_> = cut.collect();
+    for n in ["3.5", "4.5"] {
+        assert!(cut.iter().any(|text| text.contains(n)), "{cut:?}");
+    }
+    assert!(cut.iter().all(|text| text.contains(".5")), "{cut:?}");
+}
+
+#[test]
 fn a_double_click_on_a_pin_pins_only_that_row() {
     let w = Workspace::new("double-pin");
     let mut app = w.app();

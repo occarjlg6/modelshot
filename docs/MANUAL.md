@@ -3095,7 +3095,7 @@ Test more than the perfect reply. For example:
 
 If a good reply gets no credit, change the question so that it asks for a clearer form, or take another way to check it.
 
-The field holds one line. Line breaks in a text that you paste become spaces. So a reply that goes on after its answer on a new line can fail here and pass in a run. In a benchmark with [several versions](#question-versions), your reply is compared with the answer of **Version 1**.
+The field takes a reply of several lines, so you can paste one as the model wrote it. In a benchmark with [several versions](#question-versions), your reply is compared with the answer of **Version 1**.
 
 In the terminal, use `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -4699,8 +4699,8 @@ The message starts with **Could not open** and the name of the file. In a termin
 | **There is no such file.** | It was moved, renamed or deleted. If the list still shows it, choose **Rebuild index** in **Tools**. |
 | **Snapshot SHA-256 mismatch.** | The content changed after it was saved, by an edit or by a damaged copy. Copy the file again from its source. |
 | **The file is not a snapshot, or it is damaged.** | It is another kind of file, or a part of it is missing. |
-| **Invalid snapshot JSON** | Parts of the file are missing or unknown. It may come from a newer version of Modelshot. |
-| **Unsupported schema or grading version.** or **Unsupported benchmark version.** | A newer version wrote it. Update Modelshot. |
+| **Invalid snapshot JSON** | Parts of the file are missing or unknown, so it was changed or damaged. Copy it again from its source. |
+| **A newer version of Modelshot wrote this file. Update Modelshot.** | Install the newest version. The file is not damaged. |
 | **Inconsistent evidence, execution cases, configuration or scoring.** | The parts of the file do not fit together. Do not trust its scores. |
 | **The saved tasks differ from the generator output.** | The questions are not the ones that this seed gives. Do not trust its scores. |
 | **Snapshot exceeds the 64 MiB limit.** | The file is too large to be opened. |
@@ -4747,7 +4747,7 @@ The page then says **These snapshots cannot be paired, because they did not ask 
 | **Benchmark** | The same benchmark and version, size, level and extra tasks |
 | **Replay seed** | The same number. It decides which questions are asked. |
 | **Attempts** | The same number of attempts for each question |
-| **Grader** | The same version of the rules that give the points |
+| **Grader** | The same version of the rules that give the points, and the same [grading methods](#grading-method) |
 
 What to do:
 
@@ -4810,7 +4810,8 @@ For a benchmark file, the message names the file, then **invalid benchmark:** an
 | Message | What it means |
 | --- | --- |
 | **supply a name, version and 1 to 50 families** | The name or version is missing, is longer than 64 signs or has other signs than letters, digits, `-`, `_` and `.`, or the number of questions is wrong. A family is one question with its versions. |
-| **expected schema 1 and one unique identifier per problem** | Two questions have the same ID, or a newer version of Modelshot wrote the file. |
+| **expected schema 1 and one unique identifier per problem** | Two questions have the same ID. |
+| **it needs a newer version of Modelshot.** | The file has a rule or a form that this version does not know. Install the newest version. |
 | **provide author, license, source and selection as single lines** | A credit is empty or has a line break. |
 | **duplicate prompt, empty or oversized field** | Two questions are equal, a field is empty, or a text is too long. |
 | **the difficulty must be 1, 2 or 3** and similar messages about the category, the skill or the variants | A label is missing or not allowed. Use 1 to 64 letters, digits, hyphens, underscores or dots. Every question has one version, or every question has 3 to 128. |

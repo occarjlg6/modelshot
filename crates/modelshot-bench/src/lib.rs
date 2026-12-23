@@ -10,7 +10,7 @@ pub mod short;
 mod stream;
 
 pub use code::{Case, Program, cases, reductions};
-pub use pack::{Example, Family, Manifest, Pack, json_object};
+pub use pack::{Example, Family, Manifest, Pack, json_object, newer};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use stream::Stream;
@@ -91,6 +91,18 @@ pub enum Rubric {
     Rust {
         problem: Program,
     },
+}
+
+impl Rubric {
+    /// The names of all rules, as files write them.
+    const NAMES: [&str; 6] = [
+        "exact",
+        "json_fields",
+        "bbeh_v1",
+        "short_v1",
+        "written",
+        "rust",
+    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

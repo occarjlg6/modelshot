@@ -265,6 +265,19 @@ The tests added for these corrections fail without them.
 
 Left as they are: **Week** writes `7d` in every language, although Italian and French also teach their own letter. A tooltip can stay over the manual until the pointer moves. Below the smallest size of the window, which window managers respect, a step of the tour is cut off.
 
+**The corrections, tried again.** Two testers repeated the 16 different findings and a reader read the change. 14 were gone, 2 were left in part, and there were 5 new ones, all low. All are corrected, with a test for each:
+
+- *The terminal.* `--effect` and `--threshold` take `0,30` too. An example that cannot be saved also removes the folders above it that it made, and never a file of another program. Every number of `account` can be written as the manual says.
+- *The editor.* **Undo** and **Add question** keep their place, so the keyboard goes on from there. After **Remove version** the cursor is on the question.
+- *Reports and the image.* A right answer in the wrong format has the sign of the answer map, and the columns of a report fit on a page of 1,300 points.
+
+Two testers and a reader then tried the new rule for short answers from outside, with about 560 replies. What concerns the rule itself is in the section on it. The rest is corrected here:
+
+- A file with a rule, a provider or a field that this version does not know says that a newer version wrote it, instead of that it is damaged. The first public version needs this, because it will meet such files.
+- A comparison that cannot be made names the grading methods when they differ. It said **Same** for two versions of a benchmark with another rule for short answers.
+- **Test an answer** keeps the lines of a pasted reply, so it gives the same result as a run.
+- `modelshot benchmark edit` makes a version with the present rule from a benchmark with the first one, as the window does, and `check` and `save` say so for a sheet.
+
 **Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
 
 **Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.

@@ -2,7 +2,7 @@
 //! keyboard, the jump list and the words used for what is missing.
 use super::*;
 use egui::{Id, Key};
-use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_core::bench::{Plan, Preset, Rubric, Settings};
 use modelshot_engine::draft;
 use modelshot_lang::{Language, speak_here};
 use results::Tab;
@@ -440,6 +440,35 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
         "Same",
     ] {
         assert!(shown.contains(text), "missing {text:?} in {shown}");
+    }
+}
+
+#[test]
+fn a_comparison_names_the_rules_of_two_versions() {
+    let w = Workspace::new("mismatch-rules");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut pack = modelshot_engine::library::example().unwrap();
+    let mut files = Vec::new();
+    for rubric in [Rubric::BbehV1, Rubric::ShortV1] {
+        for family in &mut pack.families {
+            family.rubric = rubric.clone();
+        }
+        pack.seal().unwrap();
+        let settings = Settings {
+            pack: Some(pack.clone()),
+            ..Default::default()
+        };
+        let record = mock(Plan::new(settings, 8, 1).unwrap(), "perfect");
+        files.push(app.home.save(&record, None).unwrap());
+    }
+    let second = files.pop().unwrap();
+    app.perform(Action::Pin(files.pop().unwrap())).unwrap();
+    app.perform(Action::CompareWith(second)).unwrap();
+    let shown = visible(&mut app, &ctx);
+    for rule in ["Short answer (BBEH v1)", "Short answer"] {
+        let text = format!("criteria/1 · {rule}\n");
+        assert!(shown.contains(&text), "missing {text:?} in {shown}");
     }
 }
 

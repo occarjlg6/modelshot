@@ -3,8 +3,9 @@
 //! The application, the command line and the marketplace server check a
 //! listing with this same code, so none of them accepts what another one
 //! refuses. Nothing here reads a file, the environment or the network.
-use modelshot_bench::{Manifest, Pack, Rubric};
+use modelshot_bench::{self as bench, Manifest, Pack, Rubric};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Why a listing cannot be used, in words that follow "this benchmark cannot
@@ -402,6 +403,10 @@ impl Listing {
         let listing: Self = serde_json::from_slice(bytes)
             // Never repeat text from the file, which can contain anything.
             .map_err(|e| {
+                let file = serde_json::from_slice::<Value>(bytes);
+                if file.is_ok_and(|file| bench::newer(&file["pack"])) {
+                    return rejected(NEWER);
+                }
                 let (line, column) = (e.line(), e.column());
                 rejected(format!(
                     "it is not a listing, see line {line}, column {column}"

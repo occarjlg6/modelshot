@@ -1,4 +1,5 @@
 use modelshot_bench::*;
+use serde_json::json;
 use std::collections::BTreeSet;
 
 #[test]
@@ -336,4 +337,19 @@ fn a_new_benchmark_has_short_answers_that_a_reply_can_match() {
     plan.settings.pack = Some(pack.clone());
     plan.validate().unwrap();
     assert!(Plan::new(plan.settings, 0, 1).is_err());
+}
+
+#[test]
+fn a_rule_that_is_not_known_yet_tells_a_newer_file() {
+    let file = |rule: &str| json!({"families": [{"rubric": {"type": rule}}]});
+    let error = serde_json::from_value::<Rubric>(json!({"type": "later"})).unwrap_err();
+    let error = error.to_string();
+    let names: Vec<_> = error.split('`').skip(1).step_by(2).collect();
+    assert!(names.contains(&"exact"), "{error}");
+    for name in names {
+        assert_eq!(newer(&file(name)), name == "later", "{name}");
+    }
+    assert!(newer(&json!({"manifest": {"schema": 2}})));
+    assert!(!newer(&json!({"manifest": {"schema": 1}, "families": 3})));
+    assert!(!newer(&json!(["later"])));
 }

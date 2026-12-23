@@ -482,3 +482,43 @@ fn an_old_fenced_judge_failure_keeps_its_original_verdict_and_digest() {
     assert_eq!(refused.run().kind, Kind::FailedJudgment);
     assert!(Record::decode(&refused.encode().unwrap()).is_ok());
 }
+
+#[test]
+fn a_snapshot_of_a_newer_version_is_told_from_a_damaged_one() {
+    let mut run = manual().run().clone();
+    // Signs that end a text, or look as if they did, and spaces inside it.
+    let answer = "\"a \\\" b\\\\\" c\n\t d\\";
+    for (task, obs) in run
+        .plan
+        .tasks
+        .iter()
+        .zip(run.observations.iter_mut().step_by(2))
+    {
+        *obs = Observation::new(task, 1, Response::answer(answer.into()), None).unwrap();
+    }
+    let record = Record::new(run.model, run.plan, None, run.observations).unwrap();
+    let text = String::from_utf8(record.encode().unwrap()).unwrap();
+    let run = serde_json::to_string(record.run()).unwrap();
+    for (old, new) in [
+        (r#""type":"exact""#, r#""type":"exact_v9""#),
+        (r#""provider":"manual""#, r#""provider":"later""#),
+        (r#""simulated":false"#, r#""simulated":false,"later":1"#),
+    ] {
+        assert!(run.contains(old), "{old}");
+        let later = serde_json::value::RawValue::from_string(run.replace(old, new)).unwrap();
+        let id = digest(&later).unwrap();
+        let spaced = |text: &str| text.replace("\":", "\": ");
+        // The file has other spaces than the text of the digest.
+        let whole = match new.contains(',') {
+            true => format!("{{\"sha256\": \"{id}\",\n\"run\": {later}\n}}"),
+            false => text
+                .replace(&spaced(old), &spaced(new))
+                .replace(record.id(), &id),
+        };
+        let read = |text: &str| Record::decode(text.as_bytes()).unwrap_err();
+        assert!(matches!(read(&whole), Error::Version), "{new}");
+        let changed = whole.replace(" b", " B");
+        assert_ne!(changed, whole);
+        assert!(matches!(read(&changed), Error::Json(_)), "{new}");
+    }
+}
