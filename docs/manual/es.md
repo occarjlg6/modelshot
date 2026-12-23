@@ -129,7 +129,7 @@ La barra lateral contiene, de arriba abajo:
 
 En **Recientes**, elige una instantánea para abrirla. La que está abierta aparece en primer lugar si es más antigua o si su archivo está en otra carpeta. Un marcador señala la [referencia](#baseline). El texto de la derecha es la antigüedad, como **ahora**, **5 min**, **3 h**, **2 d** para los días o **1 a** para los años. Deja el puntero sobre una línea para ver su benchmark, su proveedor y la hora exacta en UTC.
 
-En una ventana estrecha, la barra lateral se reduce a una tira de iconos. Ocurre cuando a la ventana le quedan menos de 940 puntos de ancho, sin contar el manual si está abierto junto a la página. Un punto es una unidad que crece con el tamaño del texto, así que un texto más grande necesita una ventana más ancha. Deja el puntero sobre un icono para ver su nombre y sus teclas. Un punto de color indica una programación activa, y de las instantáneas recientes solo aparece la que está abierta. También puedes usar la tira con cualquier ancho. Consulta [Barra lateral](#sidebar).
+En una ventana estrecha, la barra lateral se reduce a una tira de iconos. Ocurre cuando a la ventana le quedan menos de 940 puntos de ancho, sin contar el manual si está abierto junto a la página. Un punto es una unidad que crece con el tamaño del texto, así que un texto más grande necesita una ventana más ancha. Deja el puntero sobre un icono para ver su nombre y sus teclas. Un punto de color indica una programación activa, y de las instantáneas recientes solo aparece la que está abierta. Cuando muestra los nombres, también puedes contraerla tú, con el botón junto al nombre Modelshot o con Ctrl y B. Consulta [Barra lateral](#sidebar).
 
 Para ampliar o reducir toda la interfaz, mantén pulsada la tecla Ctrl y pulsa `+` o `-`. Consulta [Tamaño del texto](#text-size). En un Mac, pulsa Comando donde este manual diga Ctrl. Para otras teclas, consulta [Atajos de teclado](#keyboard-shortcuts).
 
@@ -138,7 +138,7 @@ Los mensajes aparecen siempre en el mismo lugar:
 - Los problemas y los avisos aparecen encima de la página, y las confirmaciones en la esquina inferior derecha. Permanecen hasta que eliges la cruz, **Cerrar**, o haces otra cosa.
 - Si no se pueden leer tus preferencias al iniciar la aplicación, un aviso ofrece **Conservar archivo antiguo y restablecer valores**. Consulta [Preferencias dañadas](#damaged-preferences).
 
-Una ejecución iniciada por ti ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funciona **Manual**, y la mayoría de los atajos tampoco están disponibles. Consulta [Progreso de la ejecución](#run-progress). Una ejecución programada se realiza en segundo plano y no cambia la página en la que estás.
+Una ejecución iniciada por ti ocupa el lugar de la página. Hasta que termina, en la barra lateral solo funcionan **Manual** y el botón que la contrae, y la mayoría de los atajos tampoco están disponibles. Consulta [Progreso de la ejecución](#run-progress). Una ejecución programada se realiza en segundo plano y no cambia la página en la que estás.
 
 En la terminal, `modelshot --help` muestra la lista de comandos. Leen y escriben los mismos archivos que la aplicación.
 
@@ -146,7 +146,7 @@ En la terminal, `modelshot --help` muestra la lista de comandos. Leen y escriben
 
 Busca páginas, ajustes, instantáneas, modelos, benchmarks y respuestas. Escribe unas letras y pulsa Intro para abrir el resultado seleccionado.
 
-Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac, pulsa Comando en lugar de Ctrl. Sobre la página se abre una lista con un campo de texto. Con el campo vacío, muestra las páginas, todas las instantáneas guardadas, las acciones más comunes y los temas de color. Al escribir, solo quedan las coincidencias, y los nombres que contienen tus palabras aparecen primero.
+Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac, pulsa Comando en lugar de Ctrl. Sobre la página se abre una lista con un campo de texto. Con el campo vacío, muestra las páginas, todas las instantáneas guardadas, las acciones más comunes, los temas de color y la barra lateral. Al escribir, solo quedan las coincidencias, y los nombres que contienen tus palabras aparecen primero.
 
 | Grupo | Qué contiene |
 | --- | --- |
@@ -157,7 +157,7 @@ Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac
 | **Perfiles de ajustes** | Tus grupos de opciones guardados. Consulta [Perfiles de ajustes](#settings-profiles). |
 | **Benchmarks** | Los integrados y los de tu biblioteca. |
 | **Acciones** | Operaciones como **Nuevo benchmark**, **Abrir instantánea…** y **Reconstruir índice**. |
-| **Apariencia** | **Tema claro**, **Tema oscuro** y **Tema del sistema**, que cambian los colores al momento. |
+| **Apariencia** | **Tema claro**, **Tema oscuro** y **Tema del sistema**, que cambian los colores al momento, y **Contraer barra lateral** o **Expandir barra lateral**. |
 | **En el manual** | Hasta cinco secciones de este manual que contienen el texto buscado. También puedes escribir una pregunta completa. Escribe al menos tres letras. |
 | **Respuestas de la instantánea abierta** | Hasta 50 respuestas que contienen tus palabras. Escribe al menos dos letras. |
 
@@ -1452,7 +1452,7 @@ En la terminal, `modelshot snapshot --allow-remote` da el permiso solo para esa 
 
 Muestra el progreso de la ejecución en curso. Si detienes la ejecución, se conservan las respuestas recibidas hasta ese momento.
 
-La página muestra el proveedor, el modelo, una celda por cada respuesta, **Respuesta 5 de 12** y el tiempo transcurrido. Las preguntas se envían de una en una. La barra lateral y los atajos no están disponibles hasta que termina la ejecución, salvo **Manual** y F1, que abren este manual junto a ella. Puedes minimizar la ventana.
+La página muestra el proveedor, el modelo, una celda por cada respuesta, **Respuesta 5 de 12** y el tiempo transcurrido. Las preguntas se envían de una en una. La barra lateral y los atajos no están disponibles hasta que termina la ejecución, salvo **Manual** y F1, que abren este manual junto a ella, y el botón y las teclas que contraen la barra lateral. Puedes minimizar la ventana.
 
 **Detener tras esta solicitud** termina la ejecución. Una solicitud que esté en curso puede terminar de todos modos, y su respuesta se guarda. Con un proveedor en la nube puede costar dinero. Si Modelshot está esperando antes de un reintento, la espera termina inmediatamente y no se envía nada más. Las preguntas que no se han hecho reciben el estado **Cancelada**, y aparece **Ejecución detenida. Las respuestas que han llegado están guardadas en esta instantánea.** Si no ha llegado ninguna, el mensaje es **La ejecución se ha detenido antes de que llegara ninguna respuesta. En la instantánea, todas las preguntas figuran sin respuesta.**
 
@@ -3338,7 +3338,9 @@ Muestra la barra lateral con nombres e iconos, o solo con iconos para dejar más
 | **Automático** | Nombres e iconos mientras quepan en la ventana, y solo iconos en una ventana estrecha. Es el valor predeterminado. |
 | **Solo iconos** | Siempre solo los iconos. |
 
-Con **Automático**, un [tamaño del texto](#text-size) mayor y este manual junto a la página también ocupan espacio. Por eso los nombres pueden desaparecer aunque no hayas cambiado la ventana. Ensancha la ventana, elige un texto más pequeño o cierra el manual para volver a verlos.
+**Contraer barra lateral**, el botón situado junto al nombre Modelshot, elige **Solo iconos**. **Expandir barra lateral**, encima de los iconos, vuelve a **Automático**. Ctrl y B hacen lo mismo. En un Mac, pulsa Comando en lugar de Ctrl. La elección se conserva al reiniciar.
+
+Con **Automático**, un [tamaño del texto](#text-size) mayor y este manual junto a la página también ocupan espacio. Por eso los nombres pueden desaparecer aunque no hayas cambiado la ventana. Ensancha la ventana, elige un texto más pequeño o cierra el manual para volver a verlos. Mientras tanto no hay botón, y Ctrl y B eligen **Automático** y muestran qué hace falta.
 
 Mientras solo se muestran iconos:
 
@@ -3470,6 +3472,7 @@ Para ver la lista en la aplicación, elige **Herramientas** y **Atajos de teclad
 | Desplazarse por una página | Re Pág, Av Pág, Inicio o Fin |
 | Texto más grande, más pequeño o automático | Ctrl y `+`, `-` o `0` |
 | Texto más grande o más pequeño | Ctrl y la rueda del ratón |
+| Contraer o expandir la barra lateral | Ctrl y B |
 | Ajustes | Ctrl y `,` |
 | Cerrar un panel | Esc |
 | Mostrar la lista de atajos | Ctrl y `/` |
@@ -3485,7 +3488,9 @@ Ten en cuenta también:
 
 - Las teclas 1, 2, 3, J y K no hacen nada mientras escribes en un campo. Las flechas hacia arriba y hacia abajo siguen moviendo la lista de respuestas mientras buscas en ella.
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic recupera su ancho inicial.
-- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página.
+- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
+- Un atajo depende del carácter que escribe la tecla, sea cual sea la distribución del teclado. En un teclado español, Ctrl y `/` son Ctrl, Mayús y 7. Con otro alfabeto, como el griego o el ruso, cuenta la tecla que ocupa el mismo lugar que en un teclado estadounidense.
+- Las teclas 1 a 4 y 0 cuentan como números aunque necesiten Mayús para escribirlos, como en Francia. Si una de ellas escribe `+`, `-` o `/`, como en Chequia, usa el teclado numérico para ese signo.
 - Durante la [visita guiada](#guided-tour), las flechas izquierda y derecha cambian de paso y Esc la termina.
 
 En la terminal, el único atajo es Ctrl y C, que termina una ejecución de forma ordenada.

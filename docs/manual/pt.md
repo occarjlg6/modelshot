@@ -129,7 +129,7 @@ A barra lateral contém, de cima para baixo:
 
 Em **Recentes**, selecione um snapshot para abri-lo. O que está aberto aparece em primeiro lugar quando é mais antigo ou quando seu arquivo está em outra pasta. Um marcador indica a [referência](#baseline). A idade fica à direita, como **agora**, **5 min** para minutos, **3 h** para horas, **2 d** para dias ou **1 a** para anos. Pare o ponteiro sobre uma linha para ver o benchmark, o provedor e a hora exata em UTC.
 
-Em uma janela estreita, a barra lateral vira uma faixa de ícones. Isso acontece quando sobram menos de 940 pontos para a janela, sem contar este manual ao lado da página. Um ponto é uma unidade que cresce com o tamanho do texto, por isso um texto maior exige uma janela mais larga. Pare o ponteiro sobre um ícone para ver o nome e o atalho dele. Uma bolinha indica um agendamento ativo, e dos snapshots recentes só aparece o que está aberto. A faixa também pode ser usada em qualquer largura. Veja [Barra lateral](#sidebar).
+Em uma janela estreita, a barra lateral vira uma faixa de ícones. Isso acontece quando sobram menos de 940 pontos para a janela, sem contar este manual ao lado da página. Um ponto é uma unidade que cresce com o tamanho do texto, por isso um texto maior exige uma janela mais larga. Pare o ponteiro sobre um ícone para ver o nome e o atalho dele. Uma bolinha indica um agendamento ativo, e dos snapshots recentes só aparece o que está aberto. Quando ela mostra os nomes, você também pode recolhê-la, com o botão ao lado do nome Modelshot ou com Ctrl+B. Veja [Barra lateral](#sidebar).
 
 Para ampliar ou reduzir a interface, segure Ctrl e pressione `+` ou `-`. Veja [Tamanho do texto](#text-size). Em um Mac, use Command onde este manual indica Ctrl. Veja também [Atalhos de teclado](#keyboard-shortcuts).
 
@@ -138,7 +138,7 @@ As mensagens aparecem em lugares fixos:
 - Problemas e avisos ficam acima da página, e confirmações, no canto inferior direito. Eles continuam visíveis até você selecionar o X, **Fechar**, ou fazer outra coisa.
 - Se as opções salvas não puderem ser lidas na abertura, um aviso oferece **Manter arquivo antigo e restaurar padrões**. Veja [Preferências danificadas](#damaged-preferences).
 
-Uma execução que você inicia ocupa o lugar da página. Até ela terminar, só **Manual** funciona na barra lateral, e a maioria dos atalhos fica desativada. Veja [Andamento da execução](#run-progress). Uma execução agendada ocorre em segundo plano, sem mudar a página em que você está.
+Uma execução que você inicia ocupa o lugar da página. Até ela terminar, só **Manual** e o botão que recolhe a barra funcionam na barra lateral, e a maioria dos atalhos fica desativada. Veja [Andamento da execução](#run-progress). Uma execução agendada ocorre em segundo plano, sem mudar a página em que você está.
 
 No terminal, `modelshot --help` lista os comandos. Eles usam os mesmos arquivos que o aplicativo.
 
@@ -146,7 +146,7 @@ No terminal, `modelshot --help` lista os comandos. Eles usam os mesmos arquivos 
 
 Pesquisa páginas, configurações, snapshots, modelos, benchmarks e respostas. Digite algumas letras e pressione Enter para abrir o resultado selecionado.
 
-Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um Mac, use Command em vez de Ctrl. Uma lista com um campo de texto é aberta sobre a página. Com o campo vazio, ela mostra as páginas, todos os snapshots salvos, as ações comuns e os temas de cores. Conforme você digita, ficam só os itens correspondentes, e os nomes que contêm suas palavras vêm primeiro.
+Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um Mac, use Command em vez de Ctrl. Uma lista com um campo de texto é aberta sobre a página. Com o campo vazio, ela mostra as páginas, todos os snapshots salvos, as ações comuns, os temas de cores e a barra lateral. Conforme você digita, ficam só os itens correspondentes, e os nomes que contêm suas palavras vêm primeiro.
 
 | Grupo | O que contém |
 | --- | --- |
@@ -157,7 +157,7 @@ Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um
 | **Perfis de configurações** | Seus grupos de opções salvos. Veja [Perfis de configurações](#settings-profiles). |
 | **Benchmarks** | Os incluídos no aplicativo e os da sua biblioteca. |
 | **Ações** | Ações como **Novo benchmark**, **Abrir snapshot…** e **Reconstruir índice**. |
-| **Aparência** | **Tema claro**, **Tema escuro** e **Tema do sistema**, aplicados imediatamente. |
+| **Aparência** | **Tema claro**, **Tema escuro** e **Tema do sistema**, aplicados imediatamente, e **Recolher barra lateral** ou **Expandir barra lateral**. |
 | **No manual** | Até cinco seções deste manual que contêm o texto digitado. Uma pergunta inteira também funciona. Digite pelo menos três letras. |
 | **Respostas no snapshot aberto** | Até 50 respostas que contêm suas palavras. Digite pelo menos duas letras. |
 
@@ -1452,7 +1452,7 @@ No terminal, `modelshot snapshot --allow-remote` dá a permissão só para aquel
 
 Mostra o andamento da execução atual. Se você parar a execução, as respostas recebidas até o momento são mantidas.
 
-A página mostra o provedor, o modelo, uma célula para cada resposta, **Resposta 5 de 12** e o tempo decorrido. As perguntas são enviadas uma de cada vez. A barra lateral e os atalhos ficam desativados até a execução terminar, exceto **Manual** e F1, que abrem este manual ao lado da execução. A janela pode ser minimizada.
+A página mostra o provedor, o modelo, uma célula para cada resposta, **Resposta 5 de 12** e o tempo decorrido. As perguntas são enviadas uma de cada vez. A barra lateral e os atalhos ficam desativados até a execução terminar, exceto **Manual** e F1, que abrem este manual ao lado da execução, e o botão e o atalho que recolhem a barra lateral. A janela pode ser minimizada.
 
 **Parar após esta solicitação** encerra a execução. Uma solicitação em andamento ainda pode terminar, e a resposta dela é salva. Com um provedor na nuvem, ela pode gerar custos. Se o Modelshot estiver aguardando para fazer um reenvio, a espera termina imediatamente e nada mais é enviado. As perguntas que não foram feitas recebem o status **Cancelada**, e aparece **Execução encerrada. As respostas que chegaram estão salvas neste snapshot.** Se nenhuma chegou, o texto é **Execução encerrada antes de chegar uma resposta. O snapshot lista todas as perguntas como não respondidas.**
 
@@ -3338,7 +3338,9 @@ Mostra a barra lateral com nomes e ícones, ou só com ícones, para deixar mais
 | **Automático** | Nomes e ícones enquanto a janela tem espaço para os dois, e só ícones em uma janela estreita. É a opção padrão. |
 | **Só ícones** | Sempre só os ícones. |
 
-Com **Automático**, um [tamanho do texto](#text-size) maior e este manual ao lado da página também ocupam espaço. Por isso, os nomes podem desaparecer sem que você tenha mudado a janela. Aumente a largura da janela, use um texto menor ou feche o manual para vê-los de novo.
+**Recolher barra lateral**, o botão ao lado do nome Modelshot, seleciona **Só ícones**. **Expandir barra lateral**, acima dos ícones, volta para **Automático**. Ctrl+B faz o mesmo. Em um Mac, use Command em vez de Ctrl. A escolha é mantida depois de reiniciar.
+
+Com **Automático**, um [tamanho do texto](#text-size) maior e este manual ao lado da página também ocupam espaço. Por isso, os nomes podem desaparecer sem que você tenha mudado a janela. Aumente a largura da janela, use um texto menor ou feche o manual para vê-los de novo. Até lá, o botão não aparece, e Ctrl+B seleciona **Automático** e mostra o que é preciso fazer.
 
 Quando só os ícones aparecem:
 
@@ -3470,6 +3472,7 @@ Para ver a lista no aplicativo, selecione **Ferramentas** e **Atalhos de teclado
 | Rolar uma página | Page Up, Page Down, Home ou End |
 | Texto maior, menor ou automático | Ctrl+`+`, `-` ou `0` |
 | Texto maior ou menor | Ctrl e a roda do mouse |
+| Recolher ou expandir a barra lateral | Ctrl+B |
 | Configurações | Ctrl+`,` |
 | Fechar um painel | Esc |
 | Mostrar a lista de atalhos | Ctrl+`/` |
@@ -3485,7 +3488,9 @@ Outros detalhes:
 
 - As teclas 1, 2, 3, J e K não têm efeito enquanto você digita em um campo. As setas para cima e para baixo ainda percorrem a lista de respostas enquanto você pesquisa nela.
 - A linha entre a lista de respostas e a resposta também é um controle. Vá até ela com Tab e pressione a seta para a esquerda ou para a direita para mudar a largura da lista. Você também pode arrastá-la. Um clique duplo restaura a largura original.
-- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página.
+- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página. Ctrl+B fica sem efeito nos mesmos casos, exceto durante uma execução.
+- Um atalho segue o caractere que a tecla digita, seja qual for o layout do teclado. Em um teclado espanhol, Ctrl+`/` é Ctrl, Shift e 7. Com outro alfabeto, como o grego ou o russo, vale a tecla que está na mesma posição em um teclado americano.
+- As teclas de 1 a 4 e 0 contam como números mesmo onde precisam de Shift para isso, como na França. Se uma delas digita `+`, `-` ou `/`, como na Tchéquia, use o teclado numérico para esse sinal.
 - Durante o [Tour guiado](#guided-tour), as setas para a esquerda e para a direita mudam o passo, e Esc o encerra.
 
 No terminal, o único atalho é Ctrl+C, que encerra uma execução de forma ordenada.

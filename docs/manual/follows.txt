@@ -6,8 +6,8 @@ overview 47a79743e684b0b2
 quickstart f7cd3e6b41c8106c
 guided-tour 73b906d34a587175
 first-steps ac107dcaa67328f0
-interface-overview 375b6e7970b12a6d
-search 6ea23e8477315494
+interface-overview 39459ce933007308
+search 2a9f5d1f98899354
 contextual-help d88a3cfbd9f9197a
 closing-modelshot 3115a9357b3cf336
 glossary 0e6f6dd8ae661d52
@@ -53,7 +53,7 @@ max-requests eafa72e8f89e4430
 stop-after-reported-usd 6d3637dd98266a06
 request-details ef1aa27a84df7728
 authorize-a-run d27aeb34d48f7672
-run-progress e94ffee83e23eeed
+run-progress 7afc8e6d91c14512
 repeat-and-schedule d238ec34abc905d4
 recheck 046ac3adc2fc128d
 schedule 2aa496b981f62440
@@ -122,13 +122,13 @@ settings-page 3a9e7d772895833a
 language 91285bdc73e2e0d4
 text-size 765f2c6bd123de2b
 theme c0a35bb86270d947
-sidebar 6dd3f2e12274c419
+sidebar 39fca4a1d23a4c12
 reduce-motion 5cf597ce5bd543f3
 startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
 restore-defaults 9ca7e226e410b6a1
 tools-menu c897220b7ea2386c
-keyboard-shortcuts 38a964c2be7a0e82
+keyboard-shortcuts 75ad707a58786825
 rebuild-index 6f21c3121997f847
 files-and-privacy 78c271fce4a35311
 data-folder df1d5750a36d54f2

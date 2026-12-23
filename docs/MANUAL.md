@@ -129,7 +129,7 @@ The sidebar holds, from top to bottom:
 
 Under **Recent**, choose a snapshot to open it. The open one stands first when it is older or its file is in another folder. A bookmark marks the [baseline](#baseline). The note at the right is the age, such as **now**, **5m** for minutes, **3h** for hours, **2d** for days or **1y** for years. Rest the pointer on a line to see its benchmark, its provider and the exact time in UTC.
 
-In a narrow window the sidebar becomes a strip of icons. That happens when less than 940 points are left for the window, not counting this manual beside the page. A point is a unit that grows with the text size, so larger text needs a wider window. Rest the pointer on an icon to read its name and its keys. A dot marks an active schedule, and of the recent snapshots only the open one is shown. You can also choose the strip for every window. See [Sidebar](#sidebar).
+In a narrow window the sidebar becomes a strip of icons. That happens when less than 940 points are left for the window, not counting this manual beside the page. A point is a unit that grows with the text size, so larger text needs a wider window. Rest the pointer on an icon to read its name and its keys. A dot marks an active schedule, and of the recent snapshots only the open one is shown. When it shows the names, you can also collapse it yourself, with the button beside the name Modelshot or with Ctrl and B. See [Sidebar](#sidebar).
 
 To make everything larger or smaller, hold Ctrl and press `+` or `-`. See [Text size](#text-size). On a Mac, press Command wherever this manual says Ctrl. For more keys, see [Keyboard shortcuts](#keyboard-shortcuts).
 
@@ -138,7 +138,7 @@ Messages have fixed places:
 - Problems and warnings stand above the page. Confirmations stand in the lower right corner. Both stay until you choose the cross, **Dismiss**, or do something else.
 - If your saved choices cannot be read at the start, a notice offers **Keep old file and reset defaults**. See [Damaged preferences](#damaged-preferences).
 
-A run that you start takes the place of the page. Until it ends, only **Manual** works in the sidebar, and most shortcuts wait too. See [Run progress](#run-progress). A scheduled run works in the background and leaves your page as it is.
+A run that you start takes the place of the page. Until it ends, only **Manual** and the button that collapses the sidebar work in it, and most shortcuts wait too. See [Run progress](#run-progress). A scheduled run works in the background and leaves your page as it is.
 
 In the terminal, type `modelshot --help` to list the commands. They read and write the same files as the window.
 
@@ -146,7 +146,7 @@ In the terminal, type `modelshot --help` to list the commands. They read and wri
 
 Searches pages, settings, snapshots, models, benchmarks and answers. Type a few letters and press Enter to open the selected result.
 
-Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Mac, press Command instead of Ctrl. A list opens over the page, with a field to type in. With an empty field it shows the pages, all saved snapshots, the common actions and the color themes. As you type, it shows only what fits, and a name with your words comes first.
+Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Mac, press Command instead of Ctrl. A list opens over the page, with a field to type in. With an empty field it shows the pages, all saved snapshots, the common actions, the color themes and the sidebar. As you type, it shows only what fits, and a name with your words comes first.
 
 | Group | What it holds |
 | --- | --- |
@@ -157,7 +157,7 @@ Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Ma
 | **Settings profiles** | Your saved groups of options. See [Settings profiles](#settings-profiles). |
 | **Benchmarks** | The built-in ones and your library. |
 | **Actions** | Things to do, such as **New benchmark**, **Open snapshot…** and **Rebuild index**. |
-| **Appearance** | **Light theme**, **Dark theme** and **System theme**, which change the colors at once. |
+| **Appearance** | **Light theme**, **Dark theme** and **System theme**, which change the colors at once, and **Collapse sidebar** or **Expand sidebar**. |
 | **In the manual** | Up to five sections of this manual that hold what you typed. A whole question works too. Type at least three letters. |
 | **Answers in the open snapshot** | Up to 50 answers that contain your words. Type at least two letters. |
 
@@ -1452,7 +1452,7 @@ In the terminal, `modelshot snapshot --allow-remote` gives the permission for th
 
 Shows the progress of the current run. If you stop the run, the answers received so far are kept.
 
-The page shows the provider, the model, one cell for each answer, **Answer 5 of 12** and the time so far. Questions go out one at a time. The sidebar and the shortcuts wait until the run ends, except **Manual** and F1, which open this manual beside the run. You can minimize the window.
+The page shows the provider, the model, one cell for each answer, **Answer 5 of 12** and the time so far. Questions go out one at a time. The sidebar and the shortcuts wait until the run ends, except **Manual** and F1, which open this manual beside the run, and the button and the keys that collapse the sidebar. You can minimize the window.
 
 **Stop after request** ends the run. A request that is under way may still finish, and its answer is saved. With a cloud provider it can cost money. If Modelshot is waiting before another try, the wait ends at once and nothing more is sent. The questions that were not asked get the status **Cancelled**, and you read **Stopped. The answers that arrived are saved in this snapshot.** If none arrived, it says **Stopped before an answer arrived. The snapshot lists every question as unanswered.**
 
@@ -3338,7 +3338,9 @@ Shows the sidebar with names and icons, or with icons only to leave more room fo
 | **Automatic** | Names and icons while the window has room for both, and only icons in a narrow window. This is the default. |
 | **Icons only** | Always only the icons. |
 
-With **Automatic**, a larger [text size](#text-size) and this manual beside the page also take room. So the names can disappear although you did not change the window. Make the window wider, choose a smaller text or close the manual to see them again.
+**Collapse sidebar**, the button beside the name Modelshot, chooses **Icons only**. **Expand sidebar**, above the icons, returns to **Automatic**. Ctrl and B do the same. On a Mac, press Command instead of Ctrl. The choice is kept after a restart.
+
+With **Automatic**, a larger [text size](#text-size) and this manual beside the page also take room. So the names can disappear although you did not change the window. Make the window wider, choose a smaller text or close the manual to see them again. Until then there is no button, and Ctrl and B choose **Automatic** and show what is needed.
 
 While you see only icons:
 
@@ -3470,6 +3472,7 @@ To see the list in the app, choose **Tools** and **Keyboard shortcuts**, or pres
 | Scroll a page | Page Up, Page Down, Home or End |
 | Text larger, smaller or automatic | Ctrl and `+`, `-` or `0` |
 | Text larger or smaller | Ctrl and the mouse wheel |
+| Collapse or expand the sidebar | Ctrl and B |
 | Settings | Ctrl and `,` |
 | Close a panel | Esc |
 | Show the list of shortcuts | Ctrl and `/` |
@@ -3485,7 +3488,9 @@ What else to know:
 
 - The keys 1, 2, 3, J and K do nothing while you type in a field. The up and down arrows still move the list of answers while you search in it.
 - The line between the list of answers and the answer is a control too. Move to it with Tab, then press left or right to change the width of the list. You can also drag it. A double click returns it to its first width.
-- The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page.
+- The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page. Ctrl and B wait in the same cases, except during a run.
+- A shortcut follows the character that a key types, whatever the keyboard layout. On a Spanish keyboard, Ctrl and `/` is Ctrl, Shift and 7. With another alphabet, such as Greek or Russian, the key at the same place as on a US keyboard counts.
+- The keys 1 to 4 and 0 count as digits even where they need Shift for it, as in France. Where one of them types `+`, `-` or `/`, as in Czechia, use the numeric keypad for that sign.
 - During [guided tour](#guided-tour), left and right change the step and Esc ends it.
 
 In the terminal, the only keys are Ctrl and C, which end a run in order.

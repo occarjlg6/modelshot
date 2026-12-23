@@ -16,6 +16,7 @@ mod guide;
 mod help;
 mod history;
 mod interface;
+mod keyboard;
 mod layout;
 mod market;
 mod partial;
