@@ -29,6 +29,8 @@ pub(super) const GO_MARKETPLACE: KeyboardShortcut =
 pub(super) const SHOW_KEYS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash);
 pub(super) const SETTINGS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
+pub(super) const TOGGLE_SIDEBAR: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
 
 /// A shortcut the way menus on this system write it.
 pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
@@ -37,6 +39,22 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
         .replace(same!("Slash"), "/")
         .replace(same!("Comma"), ",")
         .replace(same!("Ctrl"), t!("Ctrl" as key))
+}
+
+/// What has to change before the sidebar has room for its names.
+const TOO_NARROW: &str = mark!("Widen the window or reduce the text size to expand the sidebar.");
+const BESIDE_MANUAL: &str = mark!("Close the manual to expand the sidebar.");
+
+/// Whether a shortcut was pressed. Held down, it still counts once, also when
+/// a slow frame brings the press together with its repeats.
+fn pressed_once(ctx: &egui::Context, shortcut: &KeyboardShortcut) -> bool {
+    ctx.input_mut(|i| {
+        let first = i.events.iter().any(|event| {
+            matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
+                if *key == shortcut.logical_key && modifiers.matches_logically(shortcut.modifiers))
+        });
+        i.consume_shortcut(shortcut) && first
+    })
 }
 
 /// How many recent snapshots the sidebar offers.
@@ -468,21 +486,111 @@ impl App {
         }
     }
 
-    /// Whether the sidebar shows icons alone. Beside the manual the page needs
-    /// the room of the sidebar more.
+    /// Whether the sidebar shows icons alone, by choice or for lack of room.
     pub(super) fn rail(&self, ctx: &egui::Context) -> bool {
+        self.interface.sidebar == Sidebar::Compact || self.squeezed(ctx).is_some()
+    }
+
+    /// What leaves no room for the names in the sidebar. Beside the manual the
+    /// page needs that room more.
+    fn squeezed(&self, ctx: &egui::Context) -> Option<&'static str> {
         let window = ctx.content_rect().width();
         let docked = match self.book_shape(window) {
             Shape::Docked(width) => width + SHEET_MARGIN,
             _ => 0.,
         };
-        self.interface.sidebar == Sidebar::Compact || window - docked < RAIL_BELOW
+        if window < RAIL_BELOW {
+            Some(TOO_NARROW)
+        } else if window - docked < RAIL_BELOW {
+            Some(BESIDE_MANUAL)
+        } else {
+            None
+        }
+    }
+
+    /// Show icons alone, or the names again. It is the same choice as in the
+    /// settings, so it is kept. Without room there are icons already, so the
+    /// key can only ask for the names. They come back as soon as they fit, and
+    /// a note says what that takes, unless a failure is still to be read.
+    pub(super) fn toggle_sidebar(&mut self, ctx: &egui::Context) {
+        if let Some(needs) = self.squeezed(ctx) {
+            self.interface.sidebar = Sidebar::Automatic;
+            if !matches!(self.status, Some((_, true))) {
+                self.status = Some((say(needs).into(), false));
+            }
+            return;
+        }
+        self.interface.sidebar = match self.interface.sidebar {
+            Sidebar::Automatic => Sidebar::Compact,
+            Sidebar::Compact => Sidebar::Automatic,
+        };
+    }
+
+    /// The name of the application, and the button that collapses the sidebar
+    /// to its icons or expands it again.
+    fn masthead(&mut self, ui: &mut Ui, rail: bool) {
+        // Without room for the names there is nothing to choose.
+        let choice = self.squeezed(ui.ctx()).is_none();
+        // The same height with the name and without it, so nothing below moves
+        // up or down when the sidebar collapses.
+        let size = vec2(ui.available_width(), 29.);
+        let (row, _) = ui.allocate_exact_size(size, Sense::hover());
+        let place = egui::UiBuilder::new()
+            .max_rect(row)
+            .layout(Layout::left_to_right(Align::Center));
+        let mut left = ui.new_child(place);
+        // The button takes the place of the logo above the icons.
+        if !(rail && choice) {
+            left.add_space(if rail { 7. } else { 5. });
+            logo(&mut left, 26.);
+        }
+        if !rail {
+            left.add_space(1.);
+            let ink = colors(ui).ink;
+            left.label(words(
+                same!("Modelshot"),
+                Weight::Semibold,
+                size::HEADING,
+                ink,
+            ));
+        }
+        if !choice {
+            // What follows keeps its identity.
+            ui.skip_ahead_auto_ids(1);
+            return;
+        }
+        // Somebody made the room that was missing.
+        self.status.take_if(|(text, _)| {
+            [TOO_NARROW, BESIDE_MANUAL]
+                .map(say)
+                .contains(&(&**text).into())
+        });
+        let middle = if rail {
+            row.center()
+        } else {
+            pos2(row.right() - CONTROL / 2., row.center().y)
+        };
+        let name = if rail {
+            t!("Expand sidebar")
+        } else {
+            t!("Collapse sidebar")
+        };
+        let name = format!("{name}  ({})", keys_label(ui, &TOGGLE_SIDEBAR));
+        // The same control in both states, so it keeps the cursor.
+        let place = egui::UiBuilder::new()
+            .scope_id(Id::unique("sidebar toggle"))
+            .max_rect(Rect::from_center_size(middle, vec2(CONTROL, CONTROL)));
+        let button = icon_button(&mut ui.new_child(place), Icon::Sidebar, &name);
+        if button.about(ui, Topic::Sidebar).clicked() {
+            self.toggle_sidebar(ui.ctx());
+        }
     }
 
     /// While a run is `blocked`ing the rest, the manual can still be read.
     fn sidebar(&mut self, ui: &mut Ui, rail: bool, blocked: bool) {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = 2.;
+        self.masthead(ui, rail);
         ui.add_enabled_ui(!blocked, |ui| self.places(ui, rail));
         // The last three stay at the bottom, whatever is above.
         ui.add_space((ui.available_height() - FOOT).max(0.));
@@ -537,19 +645,6 @@ impl App {
     fn places(&mut self, ui: &mut Ui, rail: bool) {
         let c = colors(ui);
         let key = keys_label;
-        ui.horizontal(|ui| {
-            ui.add_space(if rail { 7. } else { 5. });
-            logo(ui, 26.);
-            if !rail {
-                ui.add_space(1.);
-                ui.label(words(
-                    same!("Modelshot"),
-                    Weight::Semibold,
-                    size::HEADING,
-                    c.ink,
-                ));
-            }
-        });
         ui.add_space(space::L);
 
         // The persistent way to start the main task, from any screen.
@@ -744,7 +839,11 @@ impl App {
             if pinned {
                 tip = format!("{tip}\n{}", t!("Baseline"));
             }
-            if item.show(ui, &tip).about(ui, Topic::Window).clicked() {
+            // The open one stays on the screen when the sidebar collapses, and
+            // so does the cursor on it.
+            let id = Id::unique(("recent", &entry.id));
+            let line = crate::widgets::fixed(ui, id, |ui| item.show(ui, &tip));
+            if line.about(ui, Topic::Window).clicked() {
                 opened = Some((is_open, entry.path.clone()));
             }
         }
@@ -944,8 +1043,14 @@ impl App {
         let book = self.book_shape(ctx.content_rect().width());
         let floats = matches!(book, Shape::Floating(_));
         let covered = self.shell.covers() || floats;
-        if !blocked && !self.reviewing() && self.picker.is_none() && !covered {
-            self.shortcuts(&ctx);
+        if !self.reviewing() && self.picker.is_none() && !covered {
+            // The sidebar is on the screen during a run as well.
+            if pressed_once(&ctx, &TOGGLE_SIDEBAR) {
+                self.toggle_sidebar(&ctx);
+            }
+            if !blocked {
+                self.shortcuts(&ctx);
+            }
         }
         let rail = self.rail(&ctx);
         egui::Panel::left("navigation")

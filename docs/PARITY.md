@@ -795,6 +795,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Automatic` `Icons only` | Window only: the terminal has no sidebar. |
+| `Collapse sidebar` `Expand sidebar` | Window only: the terminal has no sidebar. |
 
 ## [Reduce motion](MANUAL.md#reduce-motion)
 

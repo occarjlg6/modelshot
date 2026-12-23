@@ -67,7 +67,7 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 ## Marketplace redesign under review
 
-The owner found the list of shared benchmarks too condensed and asked for the author, the date and a chart of the latest downloads. [ADR 057](DECISIONS.md#adr-057--show-how-a-shared-benchmark-is-received-without-calling-it-good) explains the decisions and [the manual](MANUAL.md#marketplace-page) the pages.
+The owner found the list of shared benchmarks too condensed and asked for the author, the date and a chart of the latest downloads. [ADR 058](DECISIONS.md#adr-058--show-how-a-shared-benchmark-is-received-without-calling-it-good) explains the decisions and [the manual](MANUAL.md#marketplace-page) the pages.
 
 - Each row of the list has the author, the date, the number and difficulty of the questions, the downloads of the last 30 days as bars and the rating. All rows share one scale.
 - The page of a benchmark shows the same with labels, the skills it tests, a sample question, how answers are graded and what people wrote.
@@ -77,6 +77,17 @@ The owner found the list of shared benchmarks too condensed and asked for the au
 **Local verification.** On Linux x86-64, with the work of `main`, all 868 Rust tests pass, and three are ignored because they write pictures, open the password store or use the clipboard. Strict Clippy with Rust 1.97 and 1.100.1, formatting, the 76 tests of the website, its build and the 13 tests of the built pages pass too. The screens were painted and looked at with the counts of the first day and with imagined ones of three months, in six languages and at sizes from 774 × 544 to 1440 × 952. The website was read in Chromium against a stand-in server with the same two lists.
 
 **Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. No native speaker has read the new texts in the five translations. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
+
+## Sidebar button and keyboard layouts
+
+The owner asked for a small button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) explains the rules and [the manual](MANUAL.md#keyboard-shortcuts) the use.
+
+- The button beside the name, Ctrl+B and Command+B collapse the sidebar to its icons and expand it. They change the setting **Sidebar**, so the choice is kept.
+- Ctrl+4 now opens the marketplace on French and Belgian keyboards, Ctrl+1 opens the snapshots on Czech and Slovak ones, Ctrl+2 and Ctrl+3 work on Thai ones, and Ctrl+/ on Russian ones.
+
+**Local verification.** On Linux x86-64 the workspace passed 865 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. One of the tests presses every shortcut on 54 layouts. In the real window under X11, each of Ctrl+1 to Ctrl+4, Ctrl+B, Ctrl+, and Ctrl+/ was pressed with the US, Dvorak, Spanish, French, German, Czech, Russian, Greek, Hebrew and Thai layouts of the system.
+
+**Not verified.** Nobody has tried other layouts by hand on macOS, Windows or Wayland. The pictures in `docs/images/` do not show the button yet.
 
 ## Manual and help under review
 

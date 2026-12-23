@@ -72,7 +72,8 @@ Use an empty personal folder and a new process with no provider credentials. Kee
 7. Press Ctrl+F, type `temperature` and press Enter. The search should open **Advanced settings** and highlight the field for a second. Open the offline example, press Ctrl+K, type a word from an answer and press Enter. The answer should open with that word highlighted.
 8. Choose **Export report** twice. Each suggested name should hold the current UTC time. Type the name of the first report by hand and check that the application refuses to replace it.
 9. Hold Ctrl and turn the mouse wheel. The size appears on screen for a moment and the text follows. Choose the dark theme in **Settings**, quit and start again. Size, theme and window are as you left them. **Restore defaults** returns to the size that suits the display.
-10. Choose **Benchmarks → New benchmark → Short answers** and then **Save benchmark** at once. Follow **Go to problem** until nothing is missing. Use the saved benchmark in a simulated snapshot. Paste two columns from a spreadsheet into another one and check the preview.
+10. At 880 × 600 the sidebar has no button, and Ctrl+B says what is needed. Widen the window until the names appear and press Ctrl+B. The sidebar should collapse to icons and expand with the next press. Do the same with the button beside the name, collapse it once more, quit and start again. It should still be collapsed. Switch the system to another keyboard layout, such as Spanish, French or Russian, and check Ctrl+1 to Ctrl+4, Ctrl+B and Ctrl+/.
+11. Choose **Benchmarks → New benchmark → Short answers** and then **Save benchmark** at once. Follow **Go to problem** until nothing is missing. Use the saved benchmark in a simulated snapshot. Paste two columns from a spreadsheet into another one and check the preview.
 
 ## 0.3.0 acceptance from the desktop review
 

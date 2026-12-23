@@ -129,7 +129,7 @@ La barra laterale contiene, dall’alto verso il basso:
 
 In **Recenti**, scegli uno snapshot per aprirlo. Quello aperto compare per primo se è meno recente o se il suo file è in un’altra cartella. Un segnalibro contrassegna lo [snapshot di riferimento](#baseline). A destra è indicata l’età, per esempio **ora**, **5 min** per i minuti, **3 h** per le ore, **2 g** per i giorni o **1 a** per gli anni. Passa il puntatore su una riga per vedere il benchmark, il provider e l’ora esatta in UTC.
 
-In una finestra stretta la barra laterale si riduce a una striscia di icone. Succede quando la finestra, senza contare questa guida accanto alla pagina, è più stretta di 940 punti. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Passa il puntatore su un’icona per leggerne il nome e la scorciatoia. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Puoi anche scegliere la striscia per tutte le finestre. Vedi [Barra laterale](#sidebar).
+In una finestra stretta la barra laterale si riduce a una striscia di icone. Succede quando la finestra, senza contare questa guida accanto alla pagina, è più stretta di 940 punti. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Passa il puntatore su un’icona per leggerne il nome e la scorciatoia. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Quando mostra i nomi, puoi anche ridurla tu, con il pulsante accanto al nome Modelshot o con Ctrl e B. Vedi [Barra laterale](#sidebar).
 
 Per ingrandire o ridurre tutto, tieni premuto Ctrl e premi `+` o `-`. Vedi [Dimensione testo](#text-size). Su un Mac, premi Comando dove questa guida indica Ctrl. Per altri tasti, vedi [Scorciatoie da tastiera](#keyboard-shortcuts).
 
@@ -138,7 +138,7 @@ I messaggi hanno una posizione fissa:
 - Problemi e avvisi compaiono sopra la pagina. Le conferme compaiono nell’angolo in basso a destra. Tutti restano visibili finché non scegli la X, **Chiudi**, o non fai qualcos’altro.
 - Se all’avvio non è possibile leggere le scelte salvate, un avviso propone **Conserva il vecchio file e ripristina le predefinite**. Vedi [Preferenze danneggiate](#damaged-preferences).
 
-Un’esecuzione avviata da te prende il posto della pagina. Finché non termina, nella barra laterale funziona solo **Guida**, e anche la maggior parte delle scorciatoie è sospesa. Vedi [Avanzamento dell’esecuzione](#run-progress). Un’esecuzione pianificata procede in background e lascia la pagina com’è.
+Un’esecuzione avviata da te prende il posto della pagina. Finché non termina, nella barra laterale funzionano solo **Guida** e il pulsante che la riduce, e anche la maggior parte delle scorciatoie è sospesa. Vedi [Avanzamento dell’esecuzione](#run-progress). Un’esecuzione pianificata procede in background e lascia la pagina com’è.
 
 Nel terminale, scrivi `modelshot --help` per l’elenco dei comandi. Leggono e scrivono gli stessi file dell’app.
 
@@ -146,7 +146,7 @@ Nel terminale, scrivi `modelshot --help` per l’elenco dei comandi. Leggono e s
 
 Cerca tra pagine, impostazioni, snapshot, modelli, benchmark e risposte. Scrivi qualche lettera e premi Invio per aprire il risultato selezionato.
 
-Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su un Mac, premi Comando invece di Ctrl. Sopra la pagina si apre un elenco con un campo di ricerca. Con il campo vuoto mostra le pagine, tutti gli snapshot salvati, le azioni più comuni e i temi di colore. Mentre scrivi mostra solo le voci corrispondenti, a cominciare dai nomi che contengono le tue parole.
+Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su un Mac, premi Comando invece di Ctrl. Sopra la pagina si apre un elenco con un campo di ricerca. Con il campo vuoto mostra le pagine, tutti gli snapshot salvati, le azioni più comuni, i temi di colore e la barra laterale. Mentre scrivi mostra solo le voci corrispondenti, a cominciare dai nomi che contengono le tue parole.
 
 | Gruppo | Contenuto |
 | --- | --- |
@@ -157,7 +157,7 @@ Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su 
 | **Profili di impostazioni** | I gruppi di opzioni salvati. Vedi [Profili di impostazioni](#settings-profiles). |
 | **Benchmark** | Quelli integrati e la tua libreria. |
 | **Azioni** | Comandi come **Nuovo benchmark**, **Apri snapshot…** e **Ricostruisci indice**. |
-| **Aspetto** | **Tema chiaro**, **Tema scuro** e **Tema di sistema**, che cambiano subito i colori. |
+| **Aspetto** | **Tema chiaro**, **Tema scuro** e **Tema di sistema**, che cambiano subito i colori, e **Riduci barra laterale** o **Espandi barra laterale**. |
 | **Nella guida** | Fino a cinque sezioni di questa guida che contengono il testo cercato. Puoi scrivere anche una domanda intera. Servono almeno tre lettere. |
 | **Risposte nello snapshot aperto** | Fino a 50 risposte che contengono le tue parole. Servono almeno due lettere. |
 
@@ -1452,7 +1452,7 @@ Nel terminale, `modelshot snapshot --allow-remote` dà l’autorizzazione solo p
 
 Mostra l’avanzamento dell’esecuzione in corso. Se la arresti, le risposte ricevute fino a quel momento vengono conservate.
 
-La pagina mostra il provider, il modello, una casella per ogni risposta, **Risposta 5 di 12** e il tempo trascorso. Le domande vengono inviate una alla volta. La barra laterale e le scorciatoie sono sospese fino alla fine dell’esecuzione, tranne **Guida** e F1, che aprono questa guida accanto all’esecuzione. Puoi ridurre a icona la finestra.
+La pagina mostra il provider, il modello, una casella per ogni risposta, **Risposta 5 di 12** e il tempo trascorso. Le domande vengono inviate una alla volta. La barra laterale e le scorciatoie sono sospese fino alla fine dell’esecuzione, tranne **Guida** e F1, che aprono questa guida accanto all’esecuzione, e il pulsante e la scorciatoia che riducono la barra laterale. Puoi ridurre a icona la finestra.
 
 **Arresta dopo la richiesta** termina l’esecuzione. Una richiesta già in corso può comunque arrivare a termine, e la sua risposta viene salvata. Con un provider cloud può costare denaro. Se Modelshot è in attesa prima di un nuovo tentativo, l’attesa finisce subito e non viene inviato altro. Le domande non poste ricevono lo stato **Annullata**, e compare **Esecuzione arrestata. Le risposte arrivate sono salvate in questo snapshot.** Se non ne era arrivata nessuna, il messaggio è **Esecuzione arrestata prima dell’arrivo di una risposta. Nello snapshot tutte le domande risultano senza risposta.**
 
@@ -3359,7 +3359,9 @@ Mostra la barra laterale con nomi e icone, o solo con le icone per lasciare più
 | **Automatica** | Nomi e icone finché nella finestra c’è spazio per entrambi, solo icone in una finestra stretta. È il valore predefinito. |
 | **Solo icone** | Sempre solo le icone. |
 
-Con **Automatica**, occupano spazio anche una [dimensione del testo](#text-size) maggiore e questa guida accanto alla pagina. Perciò i nomi possono scomparire anche se la finestra è rimasta uguale. Per vederli di nuovo, allarga la finestra, scegli un testo più piccolo o chiudi la guida.
+**Riduci barra laterale**, il pulsante accanto al nome Modelshot, sceglie **Solo icone**. **Espandi barra laterale**, sopra le icone, torna ad **Automatica**. Ctrl e B fanno lo stesso. Su un Mac, premi Comando invece di Ctrl. La scelta resta valida dopo un riavvio.
+
+Con **Automatica**, occupano spazio anche una [dimensione del testo](#text-size) maggiore e questa guida accanto alla pagina. Perciò i nomi possono scomparire anche se la finestra è rimasta uguale. Per vederli di nuovo, allarga la finestra, scegli un testo più piccolo o chiudi la guida. Fino ad allora il pulsante non c’è, e Ctrl e B scelgono **Automatica** e mostrano che cosa serve.
 
 Quando ci sono solo le icone:
 
@@ -3491,6 +3493,7 @@ Per vedere l’elenco nell’app, scegli **Strumenti** e **Scorciatoie da tastie
 | Scorrere una pagina | PagSu, PagGiù, Home o Fine |
 | Testo più grande, più piccolo o automatico | Ctrl e `+`, `-` o `0` |
 | Testo più grande o più piccolo | Ctrl e la rotellina del mouse |
+| Ridurre o espandere la barra laterale | Ctrl e B |
 | Impostazioni | Ctrl e `,` |
 | Chiudere un pannello | Esc |
 | Mostrare l’elenco delle scorciatoie | Ctrl e `/` |
@@ -3506,7 +3509,9 @@ Tieni inoltre presente che:
 
 - I tasti 1, 2, 3, J e K non hanno effetto mentre scrivi in un campo. Freccia su e Freccia giù spostano comunque la selezione nell’elenco delle risposte mentre fai una ricerca.
 - Anche la linea tra l’elenco delle risposte e la risposta è un controllo. Raggiungila con Tab, poi premi Freccia sinistra o Freccia destra per cambiare la larghezza dell’elenco. Puoi anche trascinarla. Un doppio clic ripristina la larghezza iniziale.
-- I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, sono sospesi durante un’esecuzione che hai avviato. Lo sono anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un altro pannello, e mentre questa guida copre la pagina.
+- I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, sono sospesi durante un’esecuzione che hai avviato. Lo sono anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un altro pannello, e mentre questa guida copre la pagina. Ctrl e B sono sospesi negli stessi casi, tranne durante un’esecuzione.
+- Una scorciatoia dipende dal carattere che il tasto scrive, qualunque sia il layout della tastiera. Su una tastiera spagnola, Ctrl e `/` equivale a Ctrl, Maiusc e 7. Con un altro alfabeto, come il greco o il russo, conta il tasto nella stessa posizione di una tastiera statunitense.
+- I tasti da 1 a 4 e 0 valgono come cifre anche dove richiedono Maiusc, come in Francia. Se uno di essi scrive `+`, `-` o `/`, come in Cechia, usa il tastierino numerico per quel segno.
 - Durante il [tour guidato](#guided-tour), Freccia sinistra e Freccia destra cambiano passo ed Esc lo termina.
 
 Nel terminale, l’unica scorciatoia è Ctrl e C, che termina un’esecuzione in modo ordinato.
