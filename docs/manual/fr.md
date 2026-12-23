@@ -262,7 +262,7 @@ Définitions des termes de l’application et de ce guide. Les termes avec un li
 | [Dossier de données](#data-folder) | Le dossier qui contient tout ce que Modelshot enregistre. |
 | [Effort de raisonnement](#reasoning-effort) | Le temps que certains modèles passent à raisonner avant de répondre. |
 | Épingler | Définir un instantané comme référence. |
-| Erreur de forme | Un contenu juste dans un format non respecté. |
+| [Erreur de forme](#right-answers-in-the-wrong-format) | Un contenu juste dans un format non respecté. |
 | [Essai](#attempts-per-task) | L’une des réponses à une même question, s’il y en a plusieurs. |
 | [État](#response-statuses) | Le résultat de l’envoi d’une requête. |
 | [Évaluation](#review-an-answer) | Une note donnée par une personne. |
@@ -1780,7 +1780,6 @@ Texte à côté de chaque score :
 | Texte | Signification |
 | --- | --- |
 | **25/25 notées** | Toutes les réponses prévues ont une note. |
-| **25/25 notées, 1 erreur de forme** | L’une d’elles a un contenu juste, mais ne respecte pas le format. |
 | **4/6 notées** en grands caractères | Deux réponses sur six n’ont pas de note. Le score des quatre autres figure en dessous. |
 | **6/6 notées dans chaque exécution** | Dans une comparaison : les deux exécutions sont complètes. |
 | **6/6 notées avant, 4/6 après** | Dans une comparaison : il manque deux notes dans le dernier instantané. |
@@ -1798,6 +1797,25 @@ Une réponse n’a pas de note pour l’une de ces trois raisons :
 Les questions dont la réponse manque ne sont pas reposées. Corrigez la cause et prenez un nouvel instantané. Les instantanés partiels sont exclus de l’[historique des scores](#score-history).
 
 Dans le terminal, chaque score est accompagné du nombre de réponses notées et prévues. `modelshot inspect SNAPSHOT --only ungraded --list` énumère les réponses sans note.
+
+### Réponses justes au mauvais format
+
+Le nombre de réponses au contenu juste qui n’ont perdu des points que pour leur format, par exemple un nombre en gras quand la question demande uniquement le nombre. Le score ne change pas.
+
+Modelshot réexamine chaque réponse qui a perdu des points avec **Texte exact** ou **Champs JSON**. Il repère la réponse finale en gras, dans un bloc de code, après **The answer is** ou à la dernière ligne d’une explication, sans utiliser la réponse attendue. Il ne compare les deux qu’ensuite.
+
+| Ligne sous le score | Signification |
+| --- | --- |
+| **Réponses justes au mauvais format : 3** | Dans trois cas, la réponse finale est celle qui était attendue. Dans la carte et dans la liste, ces réponses sont signalées par **Erreur de forme**. |
+| **Réponses peu claires : 1** | Dans un cas, la réponse finale ne peut pas être établie avec certitude, comme dans **42 or 43**, **not 42**, **42 milliseconds** ou **I do not know**. Elle n’est jamais comptée comme juste. Dans la liste, elle porte la mention **Peu claire**. |
+
+Une ligne n’apparaît que s’il y a quelque chose à compter. Toutes les autres réponses qui ont perdu des points donnent un autre résultat.
+
+Dans une comparaison, chaque ligne montre les nombres des deux exécutions. Si le score baisse alors que le premier nombre augmente, les points perdus peuvent venir du format et non du contenu. Lisez ces réponses avant de conclure.
+
+Les réponses peu claires ne sont comptées que dans le benchmark intégré et avec **Champs JSON**. Dans un benchmark provenant d’un fichier, Modelshot ne sait pas quel format a un texte exact.
+
+Dans le terminal, `modelshot inspect SNAPSHOT` affiche les deux nombres à côté des scores, par exemple **25/25 graded, 3 format-only misses, 1 unclear**, pour toute l’exécution et pour chaque catégorie. `--skills` les affiche pour chaque compétence, et `modelshot compare BASELINE LATEST` pour les deux exécutions.
 
 ### Interpréter les écarts de score
 
@@ -1907,7 +1925,7 @@ Une comparaison n’énumère que les réponses aux questions répétées, car l
 
 **Rechercher une réponse** porte sur les ID des questions, les catégories et les compétences, pas sur le texte des réponses. Dans un benchmark personnel, la recherche trouve aussi les premiers mots d’une question, qui lui servent de nom dans la liste. Votre saisie est conservée jusqu’à ce que vous l’effaciez, ouvriez un autre instantané ou choisissiez une réponse dans **Synthèse**. S’il manque une réponse dans la liste, vérifiez d’abord ce champ. Si rien ne correspond, la liste indique **Aucune réponse trouvée** et propose **Effacer la recherche**. Si seul le filtre masque les résultats, elle indique **Aucune réponse trouvée avec ce filtre** et propose **Rechercher dans toutes les réponses**.
 
-Chaque ligne affiche le signe, la compétence, le score ou **Pas de note**, et l’ID de la question. Si les questions ont été posées plusieurs fois, l’ID est suivi de l’essai, comme **essai 2**, ou **2/3** dans une liste étroite. Une mention signale les particularités : l’ancien score, comme **avant : 100,0 %**, **N’est plus notée**, **Nouvellement notée**, **Notée autrement**, **Erreur de forme**, **À juger**, **Non notée** ou un [état de réponse](#response-statuses). **À juger** signale une réponse rédigée qui attend votre [évaluation](#review-an-answer).
+Chaque ligne affiche le signe, la compétence, le score ou **Pas de note**, et l’ID de la question. Si les questions ont été posées plusieurs fois, l’ID est suivi de l’essai, comme **essai 2**, ou **2/3** dans une liste étroite. Une mention signale les particularités : l’ancien score, comme **avant : 100,0 %**, **N’est plus notée**, **Nouvellement notée**, **Notée autrement**, **Erreur de forme**, **Peu claire**, **À juger**, **Non notée** ou un [état de réponse](#response-statuses). **À juger** signale une réponse rédigée qui attend votre [évaluation](#review-an-answer).
 
 Pour parcourir la liste :
 
@@ -2016,9 +2034,10 @@ Une réponse peut avoir un contenu juste et perdre tout de même des points pour
 
 - **juste** ou **différent** après **Contenu** indique si le fond était correct.
 - Après **Format**, le texte indique si la forme était respectée.
+- **peu clair** signifie que la réponse ne donne pas un seul résultat final.
 - **non vérifié** signifie que cette vérification n’a pas pu trancher.
 
-Modelshot signale une **Erreur de forme** quand il peut établir que le contenu est juste. Il ne reconnaît que les cas simples. Si le modèle a entouré une réponse juste de phrases, la ligne peut indiquer **non vérifié**, et vous seul pouvez le constater.
+**Lue comme** cite la réponse finale qui a été trouvée, si le texte contient autre chose. Si le contenu est juste, la réponse est signalée par **Erreur de forme** et [comptée à côté du score](#right-answers-in-the-wrong-format).
 
 Une [évaluation](#review-an-answer) remplace la note automatique. La note d’origine reste dans le fichier.
 
@@ -2149,7 +2168,7 @@ Cette section fait partie de l’onglet **Détails**. Une comparaison affiche à
 | **Notées** | Les réponses notées et prévues. En orange s’il en manque. |
 | **Étendue par question** | Uniquement avec plusieurs essais : l’écart entre les scores d’une même question. |
 
-Le nombre peut être suivi de **1 erreur de forme** : contenu juste, format non respecté.
+Le nombre peut être suivi de **1 erreur de forme** ou de **1 peu claire**. Voir [Réponses justes au mauvais format](#right-answers-in-the-wrong-format).
 
 Pour l’étendue, Modelshot soustrait le score le plus bas du plus haut pour chaque question et fait la moyenne de ces différences. À 0,0 %, chaque question posée plusieurs fois a obtenu le même score à chaque essai. Une étendue élevée signifie qu’une réponse isolée de ce modèle en dit peu. Un tiret signifie qu’aucune question n’a deux réponses notées.
 
@@ -2267,7 +2286,7 @@ La dernière ligne emploie le mot contamination : le modèle a déjà vu les qu
 
 Si des ensembles ont été exclus, vous pouvez comparer selon une seule méthode de notation avec `modelshot compare` et son option `--method`. L’application ne propose pas ce choix.
 
-Une autre ligne compte les scores plus bas pour lesquels seule la forme était incorrecte, par exemple **Essais au score plus bas parmi les questions répétées : 3/9 ont le bon contenu, mais ne respectent pas le format. Les scores stricts ne changent pas.** Examinez ces réponses avant de les compter comme fausses.
+Une autre ligne compte les scores plus bas pour lesquels seule la forme était incorrecte, par exemple **Essais au score plus bas parmi les questions répétées : 3/9 ont le bon contenu, mais ne respectent pas le format. Les scores stricts ne changent pas.** Voir [Réponses justes au mauvais format](#right-answers-in-the-wrong-format).
 
 **Paramètres différents** énumère chaque paramètre avec sa valeur dans les deux exécutions, par exemple une température qui n’était pas définie et qui est maintenant de 0,2. Un paramètre différent peut expliquer un score différent. La liste n’omet que [Arrêt après ce coût communiqué (USD)](#stop-after-reported-usd), affiché sous **Seuil de dépenses** dans chaque instantané s’il a été défini. Un prompt système, une version de l’application ou un nom de modèle renvoyé différents sont seulement mentionnés, sans les valeurs. Si le fournisseur ne communique rien, Modelshot ne peut pas voir un changement de son côté.
 

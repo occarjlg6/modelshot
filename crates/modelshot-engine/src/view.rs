@@ -10,7 +10,7 @@ use crate::{
 use modelshot_core::{
     analysis::{Comparison, Delta, Pair},
     bench::{Rubric, Task, Track},
-    study::{Method, Observation, Record, Run, Status},
+    study::{Diagnostic, Method, Observation, Record, Run, Status},
 };
 use std::cmp::Ordering;
 
@@ -88,6 +88,8 @@ pub enum Note {
     ToJudge,
     Ungraded,
     FormatOnly,
+    /// It gives no clear final answer, so its content could not be checked.
+    Unclear,
     NewlyUngraded,
     NewlyGraded,
     MethodChanged,
@@ -239,7 +241,9 @@ impl View {
             let below = grade.as_ref().and_then(|g| g.passed()) == Some(false);
             // One kind of grade can be missing where another one stands.
             let waiting = waits(task, new);
-            let format = new.format_only(task, method);
+            let missed = new.missed(task, method);
+            let format = missed.as_ref().is_some_and(Diagnostic::format_only);
+            let unclear = missed.as_ref().is_some_and(Diagnostic::unclear);
             let plain = match after {
                 None => Sign::Ungraded,
                 Some(_) if format => Sign::Format,
@@ -267,7 +271,8 @@ impl View {
                     }
                     None if waiting => Some(Note::ToJudge),
                     None => Some(Note::Ungraded),
-                    Some(_) => format.then_some(Note::FormatOnly),
+                    Some(_) if format => Some(Note::FormatOnly),
+                    Some(_) => unclear.then_some(Note::Unclear),
                 },
             };
             // An earlier answer without a grade of this method has no score to

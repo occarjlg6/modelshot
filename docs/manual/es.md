@@ -299,7 +299,7 @@ Definiciones de los términos que se usan en la aplicación y en este manual. Lo
 | [Semilla](#seed) | El número que determina las preguntas generadas. |
 | Servidor local | Un programa de este ordenador que ejecuta modelos. |
 | [Simulada](#simulated-and-partial-tags) | Con respuestas predefinidas, sin un modelo real. |
-| Solo formato | Contenido correcto en un formato incorrecto. |
+| [Solo formato](#right-answers-in-the-wrong-format) | Contenido correcto en un formato incorrecto. |
 | [Tamaño predefinido](#benchmark-size) | Un tamaño integrado, como **Rápido**. |
 | Última | La instantánea que se compara con la referencia. |
 | [Variante](#question-versions) | Una versión de una pregunta dentro de una familia. |
@@ -1780,7 +1780,6 @@ El texto situado junto a cada puntuación tiene este significado:
 | Texto | Significado |
 | --- | --- |
 | **25/25 calificadas** | Todas las respuestas previstas tienen calificación. |
-| **25/25 calificadas, 1 fallo solo de formato** | Una de ellas tiene el contenido correcto en un formato incorrecto. |
 | **4/6 calificadas** en letra grande | Dos de seis no tienen calificación. La puntuación de las otras cuatro está debajo. |
 | **6/6 calificadas en cada ejecución** | En una comparación: las dos ejecuciones están completas. |
 | **6/6 calificadas antes, 4/6 después** | En una comparación: a la última instantánea le faltan dos calificaciones. |
@@ -1798,6 +1797,25 @@ Una respuesta no tiene calificación por uno de estos tres motivos:
 Las respuestas que faltan no se vuelven a pedir más tarde. Corrige la causa y crea una nueva instantánea. Las instantáneas parciales no aparecen en el [historial de puntuaciones](#score-history).
 
 En la terminal, cada puntuación aparece junto al número de respuestas calificadas y previstas. `modelshot inspect SNAPSHOT --only ungraded --list` enumera las respuestas sin calificación.
+
+### Aciertos con formato incorrecto
+
+El número de respuestas con el contenido correcto que solo han perdido puntos por el formato, por ejemplo un número en negrita cuando la pregunta pide únicamente el número. La puntuación no cambia.
+
+Modelshot vuelve a examinar cada respuesta que ha perdido puntos con **Texto exacto** o **Campos JSON**. Encuentra la respuesta final en negrita, en un bloque de código, después de **The answer is** o en la última línea de una explicación, sin usar la respuesta esperada. Solo después compara las dos.
+
+| Línea bajo la puntuación | Significado |
+| --- | --- |
+| **Aciertos con formato incorrecto: 3** | En tres casos la respuesta final es la esperada. En el mapa y en la lista aparecen como **Solo formato**. |
+| **Respuestas poco claras: 1** | En un caso no se puede determinar con seguridad cuál es la respuesta final, como en **42 or 43**, **not 42**, **42 milliseconds** o **I do not know**. Nunca cuenta como correcta. En la lista aparece como **Poco clara**. |
+
+Cada línea aparece solo si hay algo que contar. Las demás respuestas por debajo del máximo dan otro resultado.
+
+En una comparación, cada línea muestra los números de las dos ejecuciones. Si la puntuación baja mientras el primer número sube, los puntos perdidos pueden deberse al formato y no al contenido. Lee esas respuestas antes de sacar conclusiones.
+
+Las respuestas poco claras solo se cuentan en el benchmark integrado y con **Campos JSON**. En un benchmark de un archivo, Modelshot no sabe qué formato tiene un texto exacto.
+
+En la terminal, `modelshot inspect SNAPSHOT` muestra los dos números junto a las puntuaciones, por ejemplo **25/25 graded, 3 format-only misses, 1 unclear**, para toda la ejecución y para cada categoría. `--skills` los muestra para cada habilidad y `modelshot compare BASELINE LATEST`, para las dos ejecuciones.
 
 ### Cómo interpretar los cambios de puntuación
 
@@ -1907,7 +1925,7 @@ Una comparación solo muestra las respuestas repetidas, porque las preguntas nue
 
 **Buscar respuestas** busca en los ID de las preguntas, las categorías y las habilidades, no en el texto de las respuestas. En tu propio benchmark también encuentra las primeras palabras de una pregunta, que son su nombre en la lista. El texto se mantiene hasta que lo borras, abres otra instantánea o eliges una respuesta en **Resumen**. Si una respuesta que esperas no está en la lista, comprueba primero este campo. Cuando no hay coincidencias, aparece **Ninguna respuesta coincide** y puedes elegir **Borrar búsqueda**. Si es solo el filtro lo que oculta las coincidencias, aparece **Ninguna respuesta coincide con este filtro** y puedes elegir **Buscar en todas las respuestas**.
 
-Cada fila muestra el símbolo, la habilidad, la puntuación o **Sin calificar**, y el ID de la pregunta. Si las preguntas se han hecho varias veces, después del ID aparece el intento, como **intento 2**, o **2/3** en una lista estrecha. Una nota breve indica lo que tiene de especial: la puntuación anterior, como **antes: 100,0 %**, **Ahora sin calificar**, **Ahora calificada**, **Otro método de calificación**, **Solo formato**, **Por evaluar**, **Sin calificar** o un [estado de la respuesta](#response-statuses). **Por evaluar** señala una respuesta abierta pendiente de tu [evaluación](#review-an-answer).
+Cada fila muestra el símbolo, la habilidad, la puntuación o **Sin calificar**, y el ID de la pregunta. Si las preguntas se han hecho varias veces, después del ID aparece el intento, como **intento 2**, o **2/3** en una lista estrecha. Una nota breve indica lo que tiene de especial: la puntuación anterior, como **antes: 100,0 %**, **Ahora sin calificar**, **Ahora calificada**, **Otro método de calificación**, **Solo formato**, **Poco clara**, **Por evaluar**, **Sin calificar** o un [estado de la respuesta](#response-statuses). **Por evaluar** señala una respuesta abierta pendiente de tu [evaluación](#review-an-answer).
 
 Para moverte por la lista:
 
@@ -2016,9 +2034,10 @@ Una respuesta puede tener el contenido correcto y perder puntos por el formato, 
 
 - **correcto** o **incorrecto** después de **Contenido** indica si el contenido de la respuesta era correcto.
 - Después de **Formato**, indica si el formato era correcto.
+- **poco claro** significa que la respuesta no da un único resultado final.
 - **sin verificar** significa que esta verificación no ha podido determinarlo.
 
-Modelshot marca una respuesta como **Solo formato** cuando puede determinar que el contenido es correcto. Solo reconoce casos sencillos. Si el modelo ha incluido una respuesta correcta entre otras frases, la línea puede indicar **sin verificar**, y solo tú puedes verlo.
+**Leída como** cita la respuesta final que se ha encontrado, si el texto contiene algo más. Si el contenido es correcto, la respuesta queda marcada como **Solo formato** y [se cuenta junto a la puntuación](#right-answers-in-the-wrong-format).
 
 Una [evaluación](#review-an-answer) sustituye a la calificación automática. La original se conserva en el archivo.
 
@@ -2149,7 +2168,7 @@ Forma parte de la pestaña **Detalles**. En una comparación, su lugar lo ocupa 
 | **Calificadas** | Respuestas calificadas y previstas. En ámbar si faltan algunas. |
 | **Variación por pregunta** | Solo con varios intentos: cuánto se diferencian las puntuaciones de una misma pregunta. |
 
-Después del recuento puede aparecer **1 fallo solo de formato**: contenido correcto en un formato incorrecto.
+Después del recuento puede aparecer **1 fallo solo de formato** o **1 poco clara**. Consulta [Aciertos con formato incorrecto](#right-answers-in-the-wrong-format).
 
 Para calcular la variación, Modelshot resta en cada pregunta la puntuación más baja de la más alta y hace la media de esas diferencias. Con 0,0 %, cada pregunta que se ha hecho varias veces ha obtenido siempre la misma puntuación. Una variación alta significa que una respuesta suelta de este modelo es poco informativa. Una raya significa que ninguna pregunta tiene dos respuestas calificadas.
 
@@ -2267,7 +2286,7 @@ La última advertencia usa la palabra «contaminación». Significa que un model
 
 Si se han excluido grupos, puedes comparar con un solo método de calificación mediante `modelshot compare` y su opción `--method`. La aplicación no ofrece esa opción.
 
-Otra línea cuenta las bajadas de puntuación en las que solo el formato era incorrecto, por ejemplo **3/9 intentos de las repetidas que han bajado de puntuación tienen el contenido correcto, pero incumplen el formato. Las puntuaciones estrictas no cambian.** Lee esas respuestas antes de contarlas como incorrectas.
+Otra línea cuenta las bajadas de puntuación en las que solo el formato era incorrecto, por ejemplo **3/9 intentos de las repetidas que han bajado de puntuación tienen el contenido correcto, pero incumplen el formato. Las puntuaciones estrictas no cambian.** Consulta [Aciertos con formato incorrecto](#right-answers-in-the-wrong-format).
 
 **Ajustes distintos** enumera cada ajuste con su valor en las dos ejecuciones, como una temperatura que estaba sin definir y ahora es 0,2. Un ajuste distinto puede explicar una puntuación distinta. En la lista solo falta [Detener al llegar a este coste comunicado (USD)](#stop-after-reported-usd), que cada instantánea muestra como **Parada por gasto** si se ha definido. Si difieren el prompt del sistema, la versión de la aplicación o el nombre del modelo devuelto, solo se menciona, sin los valores. Si el proveedor no comunica nada, Modelshot no puede detectar un cambio por su parte.
 

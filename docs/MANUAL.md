@@ -266,7 +266,7 @@ Definitions of the terms used in the app and in this manual. Linked terms have t
 | [Exact test, p](#interpreting-score-changes) | The probability of a split at least this uneven by chance. |
 | [Expected answer](#evidence-for-one-answer) | The known answer, also called reference. |
 | [Family](#question-versions) | One problem in one or more versions. |
-| Format-only | Correct content in the wrong format. |
+| [Format-only](#right-answers-in-the-wrong-format) | Correct content in the wrong format. |
 | [Fresh](#fresh-score) | New questions of the same kind. |
 | Full credit | Every point earned. |
 | Graded, ungraded | With a score, or without one. |
@@ -1780,7 +1780,6 @@ The text beside each score reads like this:
 | Text | Meaning |
 | --- | --- |
 | **25/25 graded** | Every planned answer has a grade. |
-| **25/25 graded, 1 format-only miss** | One of them has the right content in the wrong form. |
 | **4/6 graded** in large type | Two of six have no grade. The score of the other four stands below. |
 | **6/6 graded in each run** | In a comparison: both runs are complete. |
 | **6/6 graded before, 4/6 after** | In a comparison: the latest snapshot lacks two grades. |
@@ -1798,6 +1797,25 @@ An answer has no grade for one of three reasons:
 Missing answers are not asked again later. Fix the cause and take a new snapshot. Partial snapshots are left out of the [score history](#score-history).
 
 In the terminal, every score stands beside its graded and planned answers. `modelshot inspect SNAPSHOT --only ungraded --list` names the answers without a grade.
+
+### Right answers in the wrong format
+
+The number of answers with the right content that lost points only for their format, for example a number in bold type where the question asks for the number alone. The score does not change.
+
+Modelshot takes a second look at every answer that lost points under **Exact text** or **JSON fields**. It finds the final answer in bold type, in a code fence, after **The answer is** or in the last line of an explanation, without using the expected answer. Only then does it compare the two.
+
+| Line below the score | Meaning |
+| --- | --- |
+| **Right answers in the wrong format: 3** | The final answer of three replies is the expected one. On the map and in the list they are **Format-only**. |
+| **Unclear answers: 1** | One reply gives no final answer that can be told for sure, such as **42 or 43**, **not 42**, **42 milliseconds** or **I do not know**. It is never counted as right. In the list it is **Unclear**. |
+
+A line appears only when there is something to count. All other answers below full credit gave a different answer.
+
+In a comparison each line shows the numbers of both runs. If the score falls while the first number rises, the lost points may come from the format and not from the content. Read those answers before you draw a conclusion.
+
+Unclear answers are counted only in the built-in benchmark and under **JSON fields**. In a benchmark from a file, Modelshot does not know which format an exact text has.
+
+In the terminal, `modelshot inspect SNAPSHOT` prints both numbers beside the scores, for example **25/25 graded, 3 format-only misses, 1 unclear**, for the whole run and for each category. `--skills` prints them for each skill, and `modelshot compare BASELINE LATEST` for both runs.
 
 ### Interpreting score changes
 
@@ -1907,7 +1925,7 @@ A comparison lists only Replay answers, because Fresh questions differ between r
 
 **Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**. If only the filter hides what fits, you read **No matching answers here** and can choose **Search all answers**.
 
-Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2** or **2/3** in a narrow list, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
+Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2** or **2/3** in a narrow list, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **Unclear**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
 
 To move through the list:
 
@@ -2016,9 +2034,10 @@ An answer can hold the right content and still lose points for its form, for exa
 
 - **match** or **mismatch** after **Content** says whether the substance was right.
 - After **Format** it says whether the form was right.
+- **unclear** means that the reply gives no single final answer.
 - **unverified** means that this check could not tell.
 
-Modelshot marks an answer as **Format-only** when it can tell that the content is right. It recognizes only simple cases. If the model wrapped a right answer in sentences, the line can say **unverified**, and only you can see it.
+**Read as** quotes the final answer that was found, if the reply holds more than that. If the content is right, the answer is marked as **Format-only** and [counted beside the score](#right-answers-in-the-wrong-format).
 
 A [review](#review-an-answer) takes the place of the automatic grade. The original stays in the file.
 
@@ -2149,7 +2168,7 @@ It is part of the **Details** tab. A comparison shows [Changes by task group](#c
 | **Graded** | Graded and planned answers. Amber if some are missing. |
 | **Range within task** | Only with several attempts: how much the scores of one question differ. |
 
-After the count you can read **1 format-only miss**: right content in the wrong form.
+After the count you can read **1 format-only miss** or **1 unclear**. See [Right answers in the wrong format](#right-answers-in-the-wrong-format).
 
 For the range, Modelshot takes the highest minus the lowest score of each question and averages these differences. At 0.0% every repeated question got the same score each time. A high range means that single answers of this model say little. A dash means that no question has two graded answers.
 
@@ -2267,7 +2286,7 @@ The last line uses the word contamination. It means that a model has seen the qu
 
 If groups were left out, you can compare by one grading method with `modelshot compare` and its option `--method`. The app has no such choice.
 
-One more line counts lower scores in which only the form was wrong, for example **3/9 lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.** Review those answers before you count them as wrong.
+One more line counts lower scores in which only the form was wrong, for example **3/9 lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.** See [Right answers in the wrong format](#right-answers-in-the-wrong-format).
 
 **Settings that differ** lists each setting with its value in both runs, such as a temperature that was not set and is now 0.2. A changed setting can explain a changed score. The list leaves out only [Stop after reported USD](#stop-after-reported-usd), which each snapshot shows as **Budget** if it was set. A different system prompt, app version or returned model name is only mentioned, without the values. If the provider reports nothing, Modelshot cannot see a change on its side.
 

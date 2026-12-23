@@ -251,10 +251,8 @@
   "Comment (optional)": "Kommentar (optional)",
   "Compare snapshots": "Snapshots vergleichen",
   "Compare with the baseline": "Mit der Basis vergleichen",
-  "Compared a standalone integer and its required representation.": "Verglichen wurden eine einzeln stehende ganze Zahl und ihre geforderte Darstellung.",
-  "Compared order and required letters.": "Verglichen wurden die Reihenfolge und die geforderten Buchstaben.",
   "Compared required field values separately from the top-level keys and wrapper.": "Die Werte der geforderten Felder wurden getrennt von den Schlüsseln der obersten Ebene und dem umgebenden Text verglichen.",
-  "Compared the single final u8 vector. The strict answer must contain only the canonical vector.": "Verglichen wurde der einzige u8-Vektor am Ende. Beim strengen Vergleich darf die Antwort nur den kanonischen Vektor enthalten.",
+  "Compared the final answer without the text and the marks around it.": "Die endgültige Antwort wurde ohne den Text und die Zeichen darum herum verglichen.",
   "Compared with|run": "Verglichen mit",
   "Compare|action": "Vergleichen",
   "Comparison report": "Vergleichsbericht",
@@ -269,6 +267,7 @@
   "Consumer application": "Endkunden-App",
   "Content match": "Inhalt stimmt",
   "Content mismatch": "Inhalt stimmt nicht",
+  "Content unclear": "Inhalt unklar",
   "Content unverified": "Inhalt nicht prüfbar",
   "Contents": "Inhalt",
   "Context": "Kontext",
@@ -749,6 +748,7 @@
   "No 95% interval": "Kein 95-%-Intervall",
   "No 95% interval: {reason}": "Kein 95-%-Intervall: {reason}",
   "No 95% interval: {reason}.": "Kein 95-%-Intervall: {reason}.",
+  "No JSON object with the requested keys was found.": "Es wurde kein JSON-Objekt mit den geforderten Schlüsseln gefunden.",
   "No answer could be graded. {detail}": "Keine Antwort konnte bewertet werden. {detail}",
   "No answer has a score yet": "Noch hat keine Antwort einen Score",
   "No answer moved between full credit and less.": "Keine Antwort hat die volle Punktzahl neu erreicht oder verloren.",
@@ -759,6 +759,7 @@
   "No comparable Replay scores": "Keine vergleichbaren Scores für wiederholte Fragen",
   "No credit. {reason}": "Keine Punkte. {reason}",
   "No exact test": "Kein exakter Test",
+  "No final answer was found.": "Es wurde keine endgültige Antwort gefunden.",
   "No grade": "Unbewertet",
   "No key yet.": "Noch kein Schlüssel.",
   "No longer public|benchmark": "Nicht mehr öffentlich",
@@ -782,7 +783,6 @@
   "No score": "Kein Score",
   "No score without a graded answer": "Kein Score ohne bewertete Antwort",
   "No server responded at {address}. Start it, or change the address in {advanced_settings}.": "Unter {address} hat kein Server geantwortet. Starten Sie den Server oder ändern Sie die Adresse unter „{advanced_settings}“.",
-  "No single valid JSON object.": "Kein einzelnes gültiges JSON-Objekt.",
   "No skill is graded in both runs": "Keine Fähigkeit ist in beiden Durchläufen bewertet",
   "No skill is graded the same way in both runs": "Keine Fähigkeit ist in beiden Durchläufen auf dieselbe Weise bewertet",
   "No snapshot is open": "Kein Snapshot geöffnet",
@@ -876,10 +876,6 @@
   "Paris": "Paris",
   "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.": "Nicht alle Antworten sind bewertet. Scores und Änderungen beruhen nur auf dem, was in beiden Durchläufen bewertet wurde. Fehlende Antworten können sie verzerren.",
   "Partial, {graded}/{total} graded": "Unvollständig, {graded}/{total} bewertet",
-  "Partial, {graded}/{total} graded, {n} format-only misses": {
-    "one": "Unvollständig, {graded}/{total} bewertet, 1 reiner Formatfehler",
-    "other": "Unvollständig, {graded}/{total} bewertet, {n} reine Formatfehler"
-  },
   "Partial: asks at most {requests} of the {planned} planned questions and attempts.": "Unvollständig: Höchstens {requests} der {planned} geplanten Fragen und Versuche werden gesendet.",
   "Partial|snapshot": "Unvollständig",
   "Passed|criterion": "Erfüllt",
@@ -969,6 +965,7 @@
   "Ratings": "Bewertungen",
   "Re-read snapshot files and rebuilt history.": "Snapshot-Dateien erneut gelesen und Verlauf neu aufgebaut.",
   "Re-read snapshot files. The index could not be written, so they are read every time.": "Snapshot-Dateien erneut gelesen. Der Index konnte nicht geschrieben werden, deshalb werden sie jedes Mal gelesen.",
+  "Read as {answer}": "Gelesen als {answer}",
   "Read beside the page": "Neben der Seite lesen",
   "Read every snapshot file again and rebuild the history list.": "Liest alle Snapshot-Dateien erneut und baut den Verlauf neu auf.",
   "Read the library folder again.": "Liest den Bibliotheksordner erneut.",
@@ -1085,6 +1082,7 @@
   "Review snapshot": "Plan prüfen",
   "Reviewer name": "Beurteilt von",
   "Review|kind": "Beurteilung",
+  "Right answers in the wrong format: {count}": "Richtige Antworten im falschen Format: {count}",
   "Run Rust submissions only with verified Docker limits": "Rust-Programme nur mit geprüften Docker-Limits ausführen",
   "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.": "Führen Sie heute einen Benchmark aus und wiederholen Sie ihn später. Vergleichen Sie die Antworten nebeneinander und sehen Sie, wo Ihr Modell Punkte gewonnen oder verloren hat.",
   "Run by|marketplace": "Betrieben von",
@@ -1451,6 +1449,8 @@
   "The reply repeated a credential, so it was discarded.": "Die Antwort hat Zugangsdaten wiederholt und wurde deshalb verworfen.",
   "The request failed before an answer arrived.": "Die Anfrage ist fehlgeschlagen, bevor eine Antwort eingetroffen ist.",
   "The request in progress ends first, so its answer is saved. Then the window closes by itself.": "Die laufende Anfrage wird zuerst abgeschlossen, damit ihre Antwort gespeichert wird. Dann schließt sich das Fenster von selbst.",
+  "The response gives several answers that differ.": "Die Antwort nennt mehrere verschiedene Ergebnisse.",
+  "The response has the requested format and another value.": "Die Antwort hat das geforderte Format und einen anderen Wert.",
   "The response must be a single JSON object with the specified keys exactly once.": "Die Antwort muss ein einziges JSON-Objekt sein, das jeden angegebenen Schlüssel genau einmal enthält.",
   "The run before, {date}": "Voriger Durchlauf, {date}",
   "The run ended unexpectedly.": "Der Durchlauf wurde unerwartet beendet.",
@@ -1605,6 +1605,8 @@
   "USD {amount} via {source}": "{amount} USD laut {source}",
   "Ukrainian": "Ukrainisch",
   "Unchanged score": "Score unverändert",
+  "Unclear answers: {count}": "Unklare Antworten: {count}",
+  "Unclear|answer": "Unklar",
   "Unconfirmed": "Nicht bestätigt",
   "Undo": "Rückgängig",
   "Ungraded|answer": "Nicht bewertet",
@@ -2233,10 +2235,6 @@
   "{graded_before}/{total_before} graded before, {graded_after}/{total_after} after": "Vorher {graded_before}/{total_before} bewertet, nachher {graded_after}/{total_after}",
   "{graded}/{total} graded": "{graded}/{total} bewertet",
   "{graded}/{total} graded in each run": "{graded}/{total} in jedem Durchlauf bewertet",
-  "{graded}/{total} graded, {n} format-only misses": {
-    "one": "{graded}/{total} bewertet, 1 reiner Formatfehler",
-    "other": "{graded}/{total} bewertet, {n} reine Formatfehler"
-  },
   "{hours} h ago": "vor {hours} h",
   "{hours} h {minutes} min": "{hours} h {minutes} min",
   "{hours}h": "{hours} h",
@@ -2485,6 +2483,10 @@
     "one": "1 Frage",
     "other": "{n} Fragen"
   },
+  "{n} unclear": {
+    "one": "1 unklar",
+    "other": "{n} unklar"
+  },
   "{n} ungraded": {
     "one": "1 nicht bewertet",
     "other": "{n} nicht bewertet"
@@ -2523,10 +2525,6 @@
   },
   "{score} of those": "{score} davon",
   "{score} on the graded answers": "{score} bei den bewerteten Antworten",
-  "{score} on the graded answers, {n} format-only misses": {
-    "one": "{score} bei den bewerteten Antworten, 1 reiner Formatfehler",
-    "other": "{score} bei den bewerteten Antworten, {n} reine Formatfehler"
-  },
   "{seconds} s timeout": "Zeitlimit {seconds} s",
   "{setting} from {before} to {after}": "{setting}: {before} → {after}",
   "{setting} is not a number that can be used": "{setting}: Diese Zahl kann nicht verwendet werden",

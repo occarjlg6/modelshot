@@ -296,7 +296,7 @@ Definizioni dei termini usati nell’app e in questa guida. I termini con un lin
 | [Simulato](#simulated-and-partial-tags) | Risposte prestabilite, senza un modello reale. |
 | Snapshot | Un’esecuzione salvata con le sue valutazioni. |
 | [Snapshot di riferimento](#baseline) | Lo snapshot con cui vengono confrontati gli altri. |
-| Solo formato | Contenuto corretto nel formato sbagliato. |
+| [Solo formato](#right-answers-in-the-wrong-format) | Contenuto corretto nel formato sbagliato. |
 | [Stato](#response-statuses) | L’esito di una richiesta. |
 | [Test esatto, p](#interpreting-score-changes) | La probabilità di uno squilibrio almeno pari a questo per effetto del caso. |
 | Ultimo | Lo snapshot confrontato con quello di riferimento. |
@@ -1780,7 +1780,6 @@ Accanto a ogni punteggio può comparire:
 | Testo | Significato |
 | --- | --- |
 | **25/25 valutate** | Ogni risposta prevista ha una valutazione. |
-| **25/25 valutate, 1 errore solo di formato** | Una di loro ha il contenuto giusto nella forma sbagliata. |
 | **4/6 valutate** in caratteri grandi | Due su sei non hanno una valutazione. Il punteggio delle altre quattro è indicato sotto. |
 | **6/6 valutate in ogni esecuzione** | In un confronto: entrambe le esecuzioni sono complete. |
 | **6/6 valutate prima, 4/6 dopo** | In un confronto: nell’ultimo snapshot mancano due valutazioni. |
@@ -1798,6 +1797,25 @@ Una risposta può non avere una valutazione per tre motivi:
 Le domande senza risposta non vengono poste di nuovo in seguito. Elimina la causa e crea un nuovo snapshot. Gli snapshot incompleti restano fuori dalla [cronologia dei punteggi](#score-history).
 
 Nel terminale, accanto a ogni punteggio c’è il numero di risposte valutate e previste. `modelshot inspect SNAPSHOT --only ungraded --list` elenca le risposte senza una valutazione.
+
+### Risposte giuste nel formato sbagliato
+
+Il numero di risposte con il contenuto giusto che hanno perso punti solo per il formato, per esempio un numero in grassetto quando la domanda chiede soltanto il numero. Il punteggio non cambia.
+
+Modelshot riesamina ogni risposta che ha perso punti con **Testo identico** o **Campi JSON**. Trova la risposta finale in grassetto, in un blocco di codice, dopo **The answer is** o nell’ultima riga di una spiegazione, senza usare la risposta attesa. Solo dopo confronta le due.
+
+| Riga sotto il punteggio | Significato |
+| --- | --- |
+| **Risposte giuste nel formato sbagliato: 3** | In tre casi la risposta finale è quella attesa. Nella mappa e nell’elenco compaiono come **Solo formato**. |
+| **Risposte poco chiare: 1** | In un caso non si può stabilire con certezza quale sia la risposta finale, come in **42 or 43**, **not 42**, **42 milliseconds** o **I do not know**. Non conta mai come giusta. Nell’elenco compare come **Poco chiara**. |
+
+Una riga compare solo se c’è qualcosa da contare. Tutte le altre risposte sotto il punteggio pieno danno un altro risultato.
+
+In un confronto ogni riga mostra i numeri delle due esecuzioni. Se il punteggio scende mentre il primo numero sale, i punti persi possono dipendere dal formato e non dal contenuto. Leggi quelle risposte prima di trarre conclusioni.
+
+Le risposte poco chiare vengono contate solo nel benchmark integrato e con **Campi JSON**. In un benchmark letto da un file, Modelshot non sa quale formato abbia un testo identico.
+
+Nel terminale, `modelshot inspect SNAPSHOT` mostra i due numeri accanto ai punteggi, per esempio **25/25 graded, 3 format-only misses, 1 unclear**, per l’intera esecuzione e per ogni categoria. `--skills` li mostra per ogni abilità e `modelshot compare BASELINE LATEST` per le due esecuzioni.
 
 ### Come interpretare le differenze di punteggio
 
@@ -1907,7 +1925,7 @@ Un confronto elenca solo le risposte alle domande ripetute, perché le domande n
 
 **Cerca risposte** cerca negli ID delle domande, nelle categorie e nelle abilità, non nel testo delle risposte. In un tuo benchmark trova anche le prime parole di una domanda, che nell’elenco sono il suo nome. Il testo della ricerca resta finché non lo cancelli, non apri un altro snapshot o non scegli una risposta in **Panoramica**. Se nell’elenco manca una risposta che ti aspetti, controlla prima questo campo. Quando non corrisponde nulla, compare **Nessuna risposta trovata** e puoi scegliere **Cancella ricerca**. Se è solo il filtro a nascondere i risultati, compare **Nessuna risposta trovata con questo filtro** e puoi scegliere **Cerca in tutte le risposte**.
 
-Ogni riga mostra il segno, l’abilità, il punteggio o **Non valutata**, e l’ID della domanda. Se le domande sono state poste più volte, dopo l’ID è indicata la prova, per esempio **prova 2**, oppure **2/3** in un elenco stretto. Una piccola nota segnala le particolarità: il punteggio precedente, come **prima: 100,0%**, **Non più valutata**, **Ora valutata**, **Valutata in altro modo**, **Solo formato**, **Da giudicare**, **Non valutata** o uno [stato della risposta](#response-statuses). **Da giudicare** indica una risposta a testo libero che attende la tua [valutazione](#review-an-answer).
+Ogni riga mostra il segno, l’abilità, il punteggio o **Non valutata**, e l’ID della domanda. Se le domande sono state poste più volte, dopo l’ID è indicata la prova, per esempio **prova 2**, oppure **2/3** in un elenco stretto. Una piccola nota segnala le particolarità: il punteggio precedente, come **prima: 100,0%**, **Non più valutata**, **Ora valutata**, **Valutata in altro modo**, **Solo formato**, **Poco chiara**, **Da giudicare**, **Non valutata** o uno [stato della risposta](#response-statuses). **Da giudicare** indica una risposta a testo libero che attende la tua [valutazione](#review-an-answer).
 
 Per spostarti nell’elenco:
 
@@ -2016,9 +2034,10 @@ Una risposta può avere il contenuto giusto e perdere comunque punti per la form
 
 - **corretto** o **non corretto** dopo **Contenuto** indica se il contenuto era giusto.
 - Dopo **Formato** indica se la forma era giusta.
+- **poco chiaro** significa che la risposta non dà un unico risultato finale.
 - **non verificato** significa che questo controllo non ha potuto stabilirlo.
 
-Modelshot segna una risposta come **Solo formato** quando può stabilire che il contenuto è giusto. Riconosce solo casi semplici. Se il modello ha inserito una risposta giusta in un discorso, la riga può dire **non verificato**, e puoi accorgertene solo leggendo la risposta.
+**Letta come** cita la risposta finale trovata, se il testo contiene altro. Se il contenuto è giusto, la risposta è contrassegnata come **Solo formato** e [contata accanto al punteggio](#right-answers-in-the-wrong-format).
 
 Una [valutazione umana o di un giudice](#review-an-answer) sostituisce quella automatica. L’originale resta nel file.
 
@@ -2149,7 +2168,7 @@ Fa parte della scheda **Dettagli**. In un confronto, al suo posto ci sono le [Va
 | **Valutate** | Risposte valutate e previste. In ambra se ne manca qualcuna. |
 | **Scarto per domanda** | Solo con più prove: quanto differiscono i punteggi di una stessa domanda. |
 
-Dopo il conteggio può comparire **1 errore solo di formato**: contenuto giusto nella forma sbagliata.
+Dopo il conteggio può comparire **1 errore solo di formato** o **1 poco chiara**. Vedi [Risposte giuste nel formato sbagliato](#right-answers-in-the-wrong-format).
 
 Per ogni domanda, Modelshot sottrae il punteggio più basso dal più alto e fa la media di queste differenze. Uno scarto dello 0,0% significa che ogni domanda posta più volte ha sempre ottenuto lo stesso punteggio. Uno scarto alto significa che le singole risposte di questo modello dicono poco. Un trattino significa che nessuna domanda ha due risposte valutate.
 
@@ -2267,7 +2286,7 @@ L’ultima riga usa la parola contaminazione. Significa che un modello ha già v
 
 Se alcuni gruppi sono stati esclusi, puoi confrontare in base a un solo metodo di valutazione con `modelshot compare` e la sua opzione `--method`. L’app non offre questa scelta.
 
-Un’altra riga conta i punteggi più bassi in cui era sbagliata solo la forma, per esempio **Domande ripetute: 3/9 prove con punteggio più basso hanno il contenuto corretto e violano solo il formato. I punteggi rigorosi non cambiano.** Leggi quelle risposte prima di considerarle sbagliate.
+Un’altra riga conta i punteggi più bassi in cui era sbagliata solo la forma, per esempio **Domande ripetute: 3/9 prove con punteggio più basso hanno il contenuto corretto e violano solo il formato. I punteggi rigorosi non cambiano.** Vedi [Risposte giuste nel formato sbagliato](#right-answers-in-the-wrong-format).
 
 **Impostazioni diverse** elenca ogni impostazione con il suo valore nelle due esecuzioni, per esempio una temperatura che non era impostata e ora è 0,2. Un’impostazione cambiata può spiegare un punteggio cambiato. L’elenco esclude solo [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd), che ogni snapshot mostra come **Soglia di spesa** se era impostato. Se sono diversi il prompt di sistema, la versione dell’app o il nome del modello restituito, l’elenco lo segnala senza indicare i valori. Se il provider non comunica nulla, Modelshot non può rilevare un cambiamento da parte sua.
 

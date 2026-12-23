@@ -57,6 +57,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | reference | solución | réponse attendue | Referenzantwort | resposta esperada | risposta corretta |
 | exact match | coincidencia exacta | correspondance exacte | exakte Übereinstimmung | correspondência exata | corrispondenza esatta |
 | format-only miss | fallo solo de formato | erreur de forme | reiner Formatfehler | erro só de formato | errore solo di formato |
+| unclear answer | respuesta poco clara | réponse peu claire | unklare Antwort | resposta pouco clara | risposta poco chiara |
 | regrade (offline) | volver a calificar (sin conexión) | renoter (hors ligne) | offline neu bewerten | recalcular notas offline | rivaluta offline |
 | grader | reglas de calificación | règles de notation | Bewertungsregeln | regras da nota | regole di valutazione |
 | AI judge, to judge | modelo juez / evaluar | juge IA / juger | Judge-Modell / beurteilen | modelo juiz / avaliar | giudice IA / giudica |

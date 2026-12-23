@@ -193,13 +193,14 @@ Not sent after earlier failures
 Credential echo blocked (response discarded)
 
 # crates/modelshot-core/src/study/diagnostic.rs, Observation::diagnostic: how content and format were told apart
-No single valid JSON object.
 Compared required field values separately from the top-level keys and wrapper.
 Exact answer.
 Only outer whitespace or a code fence differs.
-Compared the single final u8 vector. The strict answer must contain only the canonical vector.
-Compared a standalone integer and its required representation.
-Compared order and required letters.
+The response has the requested format and another value.
+Compared the final answer without the text and the marks around it.
+The response gives several answers that differ.
+No final answer was found.
+No JSON object with the requested keys was found.
 Exact comparison failed. Content and format cannot be isolated reliably.
 
 # crates/modelshot-core/src/study/diagnostic.rs, Observation::unscored: why an answer has no score

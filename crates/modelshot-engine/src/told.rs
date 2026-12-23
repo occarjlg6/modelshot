@@ -55,6 +55,7 @@ pub fn note(note: Note) -> &'static str {
         Note::ToJudge => "To judge",
         Note::Ungraded => "Ungraded",
         Note::FormatOnly => "Format-only",
+        Note::Unclear => "Unclear",
         Note::NewlyUngraded => "Newly ungraded",
         Note::NewlyGraded => "Newly graded",
         Note::MethodChanged => "Grading method changed",

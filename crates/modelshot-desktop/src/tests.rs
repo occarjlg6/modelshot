@@ -952,16 +952,21 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
 
 #[test]
 fn counts_and_messages_are_whole_sentences() {
-    let count = |graded, format_only| {
+    let count = |graded, format_only, unclear| {
         graded_of(modelshot_core::analysis::Coverage {
             graded,
             total: 3,
             format_only,
+            unclear,
         })
     };
-    assert_eq!(count(3, 0), "3/3 graded");
-    assert_eq!(count(2, 1), "Partial, 2/3 graded, 1 format-only miss");
-    assert_eq!(count(3, 2), "3/3 graded, 2 format-only misses");
+    assert_eq!(count(3, 0, 0), "3/3 graded");
+    assert_eq!(count(2, 1, 0), "Partial, 2/3 graded, 1 format-only miss");
+    assert_eq!(
+        count(3, 2, 1),
+        "3/3 graded, 2 format-only misses, 1 unclear"
+    );
+    assert_eq!(count(3, 0, 2), "3/3 graded, 2 unclear");
     assert_eq!(
         sentence("top-p must be a number"),
         "Top-p must be a number."

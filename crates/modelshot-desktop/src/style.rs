@@ -8,6 +8,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
 };
+use modelshot_core::analysis::Coverage;
 use modelshot_engine::names;
 use modelshot_lang::{Language, current, decimal, name, percent, plural, same, t, whole};
 use std::{
@@ -478,39 +479,30 @@ pub fn points(change: f64) -> String {
 }
 
 /// How much of a score was measured, in sentence case: "Partial, 5/6 graded".
-pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
+pub fn graded_of(coverage: Coverage) -> String {
     let (graded, total) = (coverage.graded, coverage.total);
-    let misses = coverage.format_only;
-    match (coverage.partial(), misses) {
+    let measured = match coverage.partial() {
         _ if total == 0 => t!("N/A").into(),
-        (false, 0) => t!("{graded}/{total} graded", graded, total),
-        (true, 0) => t!("Partial, {graded}/{total} graded", graded, total),
-        (false, _) => plural!(
-            misses,
-            "{graded}/{total} graded, 1 format-only miss",
-            "{graded}/{total} graded, {n} format-only misses",
-            graded,
-            total
-        ),
-        (true, _) => plural!(
-            misses,
-            "Partial, {graded}/{total} graded, 1 format-only miss",
-            "Partial, {graded}/{total} graded, {n} format-only misses",
-            graded,
-            total
-        ),
-    }
+        false => t!("{graded}/{total} graded", graded, total),
+        true => t!("Partial, {graded}/{total} graded", graded, total),
+    };
+    measured + &missed(coverage)
 }
 
-/// The answers that lost points for their format alone, to follow a count.
-pub fn format_only(misses: usize) -> String {
-    match misses {
+/// What a second look found in the answers below full credit, to follow a count.
+pub fn missed(coverage: Coverage) -> String {
+    let format = match coverage.format_only {
         0 => String::new(),
-        n => {
-            let misses = plural!(n, "1 format-only miss", "{n} format-only misses");
-            format!(", {misses}")
-        }
-    }
+        n => plural!(n, "1 format-only miss", "{n} format-only misses"),
+    };
+    let unclear = match coverage.unclear {
+        0 => String::new(),
+        n => plural!(n, "1 unclear", "{n} unclear"),
+    };
+    let found = [format, unclear]
+        .into_iter()
+        .filter(|part| !part.is_empty());
+    found.map(|part| format!(", {part}")).collect()
 }
 
 /// The parts of a UTC time as people write it.
