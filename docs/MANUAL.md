@@ -1808,13 +1808,13 @@ Modelshot takes a second look at every answer that lost points under **Exact tex
 | Line below the score | Meaning |
 | --- | --- |
 | **Right answers in the wrong format: 3** | The final answer of three replies is the expected one. On the map and in the list they are **Format-only**. |
-| **Unclear answers: 1** | One reply gives no final answer that can be told for sure, such as **42 or 43**, **not 42**, **42 milliseconds** or **I do not know**. It is never counted as right. In the list it is **Unclear**. |
+| **Unclear answers: 1** | One reply gives no final answer that can be told for sure, such as **42 or 43**, **not 42**, **42 milliseconds** or **I do not know**, or it ends with another value than it began with. It is never counted as right. In the list it is **Unclear**. |
 
-A line appears only when there is something to count. All other answers below full credit gave a different answer.
+A line appears only when there is something to count. A [short answer](#grading) gets no second look, because its form costs nothing.
 
 In a comparison each line shows the numbers of both runs. If the score falls while the first number rises, the lost points may come from the format and not from the content. Read those answers before you draw a conclusion.
 
-Unclear answers are counted only in the built-in benchmark and under **JSON fields**. In a benchmark from a file, Modelshot does not know which format an exact text has.
+Unclear answers are counted only in the built-in benchmark and under **JSON fields**. There, all other replies that lost points gave a different answer. In a benchmark from a file, Modelshot does not know which format an exact text has, so a reply that is not counted can be wrong or unclear.
 
 In the terminal, `modelshot inspect SNAPSHOT` prints both numbers beside the scores, for example **25/25 graded, 3 format-only misses, 1 unclear**, for the whole run and for each category. `--skills` prints them for each skill, and `modelshot compare BASELINE LATEST` for both runs.
 
@@ -2025,7 +2025,7 @@ Each question has one of these rules:
 
 JSON is a strict way to write named values, such as `{"total": 7}`. Some benchmarks of the marketplace use **Short answer**, and so can [your own questions](#grading-method). Rust is a programming language. A program that cannot be built, or that stops with an error, earns nothing. A program that was not run has no grade.
 
-**Short answer (BBEH v1)** is the first version of that rule. The [Public example](#public-example) and earlier versions of shared benchmarks keep it, so their scores stay comparable. It reads what follows `The answer is:`, written exactly like that, or else a first line that is only the answer. `Answer: 42` and `**The answer is:** 42` earn nothing there, and `1,000` is not the same as `1000`.
+**Short answer (BBEH v1)** is the first version of that rule. The [Public example](#public-example) and earlier versions of shared benchmarks keep it, so their scores stay comparable. It reads what follows `The answer is` or `The final answer is`, with or without a colon and written exactly like that, or else a first line that is only the answer. `Answer: 42` and `**The answer is:** 42` earn nothing there, and `1,000` is not the same as `1000`.
 
 **No score** in place of the points means that there was nothing to grade, or that nobody has judged it yet. Such an answer is left out of the average. See [Graded coverage](#graded-coverage).
 
@@ -3029,7 +3029,7 @@ Sets how the answer is graded: short answer, exact text, JSON fields or written 
 
 The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the method you chose under [New benchmark](#new-benchmark), and a new question with the method of the one before it. Test your choice with [Test an answer](#test-an-answer).
 
-**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line. If it announces several, the last one counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
+**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line, or in a sentence with nothing else, as in `So it is 42.` What the reply says after its answer counts too. A new answer, such as `Corrected answer: 43`, takes the place of the earlier one. If the reply only takes its answer back, or gives two and does not say which one is final, nothing counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
 
 | Correct answer | Reply | Result |
 | --- | --- | --- |
@@ -3040,16 +3040,18 @@ The points of a question are divided by the points it can have, so every questio
 | `Paris` | `The answer is: Paris, France` | No credit, there is another word |
 | `42` | `$\boxed{42}$` | Right, LaTeX marks an answer like this |
 | `42` | `The answer is: 42 or 43` | No credit, there are two answers |
+| `42` | `The answer is: 42. No, wait: 41` | No credit, the answer is taken back |
 | `85` | `The answer is: 85.0` | Right, the numbers are equal |
 | `85` | `The answer is: 85 minutes` | No credit, there is a unit |
 | `1000` | `The answer is: 1,000` | Right, the separator does not matter |
 | `10.5` | `The answer is: 10,5` | Right, the decimal sign does not matter |
 | `08:30` | `The answer is: 8:30` | Right, the first zero does not matter |
+| `08:30` | `The answer is: 8:30 AM` | No credit, the time has another form |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Right, it is the same list |
 | `B` | `The answer is: (B)` | Right |
 | `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
 
-Capital letters, a final dot, bold marks, the signs of LaTeX and the format of a number do not matter. Accents, units and extra words do. Say in your question which unit and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
+Capital letters, a final dot, bold marks, the signs of LaTeX, the format of a number and `about` before it do not matter. Accents, units and extra words do, and so does the form of a date or a time: `March 15, 2024` is not `15 March 2024`, and `1 hour 25 minutes` is not `85 minutes`. Say in your question which unit, which form and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
 
 **Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 

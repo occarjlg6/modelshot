@@ -9,7 +9,7 @@ use crate::{
     Error,
     draft::{
         CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Problem, Question, Unfit,
-        label,
+        bbeh_matches, label,
     },
     ensure_private,
     library::{self, KINDS, decode, kind},
@@ -108,7 +108,7 @@ pub fn rule(rubric: &Rubric) -> Option<(&'static str, &'static str)> {
         Rubric::BbehV1 => {
             return Some((
                 "Short answer (BBEH v1)",
-                "BBEH v1 is the first rule for short answers. It reads what follows “The answer is:”, written exactly like that and not in bold, or a reply that is only the answer. In the answer itself, capital letters and a final dot do not matter. Accents do.",
+                "BBEH v1 is the first rule for short answers. It reads what follows “The answer is” or “The final answer is”, written exactly like that and not in bold, or a reply that is only the answer. In the answer itself, capital letters and a final dot do not matter. Accents do.",
             ));
         }
         Rubric::ShortV1 => Rule::Short,
@@ -769,6 +769,9 @@ pub fn remarks(draft: &Draft) -> Vec<String> {
                     "There is a space or an empty line at an end of this text. The reply must have it too.",
                 );
             }
+            if q.bbeh && !bbeh_matches(answer) {
+                say("answer", "Under BBEH v1 no reply can match this text.");
+            }
             if q.grading == Grading::Final && short::decimal(answer) {
                 say(
                     "answer",
@@ -943,6 +946,13 @@ mod tests {
         assert_eq!(rubrics(kept.pack().unwrap()), rubrics(old.clone()));
         let note = "30 questions use BBEH v1, the first rule for short answers";
         assert!(remarks(&kept).iter().any(|line| line.starts_with(note)));
+        // It takes the dot from a reply and leaves it here.
+        let answer = &mut kept.content.questions[2].versions[0].reference;
+        *answer = "Paris.".into();
+        let notes = remarks(&kept);
+        let lost: Vec<_> = notes.iter().filter(|n| n.contains("no reply")).collect();
+        let text = "Question 3, answer: Under BBEH v1 no reply can match this text.";
+        assert_eq!(lost, [text]);
         let mut new = Draft::edit(old);
         assert_eq!(rubrics(new.pack().unwrap()), vec![Rubric::ShortV1; 30]);
         assert!(new.regraded && !Draft::edit(new.pack().unwrap()).regraded);

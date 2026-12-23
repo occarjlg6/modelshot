@@ -1808,13 +1808,13 @@ Modelshot riesamina ogni risposta che ha perso punti con **Testo identico** o **
 | Riga sotto il punteggio | Significato |
 | --- | --- |
 | **Risposte giuste nel formato sbagliato: 3** | In tre casi la risposta finale è quella attesa. Nella mappa e nell’elenco compaiono come **Solo formato**. |
-| **Risposte poco chiare: 1** | In un caso non si può stabilire con certezza quale sia la risposta finale, come in **42 or 43**, **not 42**, **42 milliseconds** o **I do not know**. Non conta mai come giusta. Nell’elenco compare come **Poco chiara**. |
+| **Risposte poco chiare: 1** | In un caso non si può stabilire con certezza quale sia la risposta finale, come in **42 or 43**, **not 42**, **42 milliseconds** o **I do not know**, oppure la fine dà un valore diverso dall’inizio. Non conta mai come giusta. Nell’elenco compare come **Poco chiara**. |
 
-Una riga compare solo se c’è qualcosa da contare. Tutte le altre risposte sotto il punteggio pieno danno un altro risultato.
+Una riga compare solo se c’è qualcosa da contare. Una [risposta breve](#grading) non viene riesaminata, perché la sua forma non costa punti.
 
 In un confronto ogni riga mostra i numeri delle due esecuzioni. Se il punteggio scende mentre il primo numero sale, i punti persi possono dipendere dal formato e non dal contenuto. Leggi quelle risposte prima di trarre conclusioni.
 
-Le risposte poco chiare vengono contate solo nel benchmark integrato e con **Campi JSON**. In un benchmark letto da un file, Modelshot non sa quale formato abbia un testo identico.
+Le risposte poco chiare vengono contate solo nel benchmark integrato e con **Campi JSON**. Lì, tutte le altre risposte che hanno perso punti danno un altro risultato. In un benchmark letto da un file, Modelshot non sa quale formato abbia un testo identico, quindi una risposta che non viene contata può essere sbagliata o poco chiara.
 
 Nel terminale, `modelshot inspect SNAPSHOT` mostra i due numeri accanto ai punteggi, per esempio **25/25 graded, 3 format-only misses, 1 unclear**, per l’intera esecuzione e per ogni categoria. `--skills` li mostra per ogni abilità e `modelshot compare BASELINE LATEST` per le due esecuzioni.
 
@@ -2025,7 +2025,7 @@ Ogni domanda ha una di queste regole:
 
 JSON è un formato rigoroso per scrivere valori con un nome, per esempio `{"total": 7}`. Alcuni benchmark del marketplace usano **Risposta breve**, disponibile anche per [le tue domande](#grading-method). Rust è un linguaggio di programmazione. Un programma che non si compila, o che termina con un errore, non ottiene punti. Un programma che non è stato eseguito non ha una valutazione.
 
-**Risposta breve (BBEH v1)** è la prima versione di questa regola. L’[esempio pubblico](#public-example) e le versioni precedenti dei benchmark condivisi la mantengono, così i loro punteggi restano confrontabili. Legge ciò che segue `The answer is:`, scritto esattamente così, oppure una prima riga che contiene solo la risposta. Con questa versione `Answer: 42` e `**The answer is:** 42` non ottengono punti, e `1,000` è diverso da `1000`.
+**Risposta breve (BBEH v1)** è la prima versione di questa regola. L’[esempio pubblico](#public-example) e le versioni precedenti dei benchmark condivisi la mantengono, così i loro punteggi restano confrontabili. Legge ciò che segue `The answer is` o `The final answer is`, con o senza due punti e scritto esattamente così, oppure una prima riga che contiene solo la risposta. Con questa versione `Answer: 42` e `**The answer is:** 42` non ottengono punti, e `1,000` è diverso da `1000`.
 
 **Nessun punteggio** al posto dei punti significa che non c’era nulla da valutare, o che nessuno ha ancora giudicato la risposta. In questi casi la risposta è esclusa dalla media. Vedi [Risposte valutate](#graded-coverage).
 
@@ -3029,7 +3029,7 @@ Imposta come viene valutata la risposta: risposta breve, testo identico, campi J
 
 I punti ottenuti in una domanda vengono divisi per quelli disponibili, quindi ogni domanda ha lo stesso peso. Un nuovo benchmark comincia con il metodo scelto in [Nuovo benchmark](#new-benchmark), e una nuova domanda con quello della domanda precedente. Verifica la scelta con [Prova una risposta](#test-an-answer).
 
-**Risposta breve** legge la risposta finale del modello. Il modello può annunciarla, come in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. Valgono anche le stesse parole in spagnolo, francese, tedesco, portoghese e italiano, per esempio `Respuesta: 42`. Se il modello non ne annuncia nessuna, la risposta deve essere da sola nella prima o nell’ultima riga. Se ne annuncia più di una, conta l’ultima. Una risposta con una condizione, come in `If you count both days, the answer is 43`, conta solo se non ce n’è un’altra.
+**Risposta breve** legge la risposta finale del modello. Il modello può annunciarla, come in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` o `\boxed{42}`. Valgono anche le stesse parole in spagnolo, francese, tedesco, portoghese e italiano, per esempio `Respuesta: 42`. Se il modello non ne annuncia nessuna, la risposta deve essere da sola nella prima o nell’ultima riga, oppure in una frase che non dice altro, come `So it is 42.` Conta anche ciò che il modello dice dopo la risposta. Una risposta nuova, come `Corrected answer: 43`, prende il posto della precedente. Se il modello la ritira soltanto, o ne dà due senza dire quale sia quella finale, non ne conta nessuna. Una risposta con una condizione, come in `If you count both days, the answer is 43`, conta solo se non ce n’è un’altra.
 
 | Risposta corretta | Risposta del modello | Risultato |
 | --- | --- | --- |
@@ -3040,16 +3040,18 @@ I punti ottenuti in una domanda vengono divisi per quelli disponibili, quindi og
 | `Paris` | `The answer is: Paris, France` | Nessun punto, c’è un’altra parola |
 | `42` | `$\boxed{42}$` | Giusta, LaTeX indica così una risposta |
 | `42` | `The answer is: 42 or 43` | Nessun punto, ci sono due risposte |
+| `42` | `The answer is: 42. No, wait: 41` | Nessun punto, il modello ritira la risposta |
 | `85` | `The answer is: 85.0` | Giusta, i numeri sono uguali |
 | `85` | `The answer is: 85 minutes` | Nessun punto, c’è un’unità |
 | `1000` | `The answer is: 1,000` | Giusta, il separatore delle migliaia non conta |
 | `10.5` | `The answer is: 10,5` | Giusta, il segno decimale non conta |
 | `08:30` | `The answer is: 8:30` | Giusta, il primo zero non conta |
+| `08:30` | `The answer is: 8:30 AM` | Nessun punto, l’ora ha un’altra forma |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Giusta, è lo stesso elenco |
 | `B` | `The answer is: (B)` | Giusta |
 | `Velázquez` | `The answer is: Velazquez` | Nessun punto, manca l’accento |
 
-Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX e il formato di un numero. Contano invece gli accenti, le unità e le parole in più. Indica nella domanda quale unità e quale lingua ti aspetti. `1,234` e `1.234` valgono più di mille in alcuni paesi e sono un numero decimale in altri, quindi una risposta del modello con uno dei due è giusta per `1234` e per `1.234`. Nella tua risposta scrivi le migliaia senza separatore e i decimali con un punto. Se la tua risposta è un numero come `1.234`, un messaggio avvisa che viene letto come un numero decimale.
+Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX, il formato di un numero e un `about` davanti. Contano invece gli accenti, le unità e le parole in più, e anche la forma di una data o di un’ora: `March 15, 2024` non è `15 March 2024`, e `1 hour 25 minutes` non è `85 minutes`. Indica nella domanda quale unità, quale forma e quale lingua ti aspetti. `1,234` e `1.234` valgono più di mille in alcuni paesi e sono un numero decimale in altri, quindi una risposta del modello con uno dei due è giusta per `1234` e per `1.234`. Nella tua risposta scrivi le migliaia senza separatore e i decimali con un punto. Se la tua risposta è un numero come `1.234`, un messaggio avvisa che viene letto come un numero decimale.
 
 **Chiedi al modello di finire con “The answer is: …”** aggiunge una riga dopo la domanda: `End your reply with one line in this form: The answer is: X`. Il modello sa allora dove mettere la soluzione, e può spiegarla prima. Lascia la spunta, a meno che la domanda non lo chieda già. La riga fa parte della domanda, quindi viene inviata, salvata e mostrata nell’anteprima. È in inglese, anche quando la domanda non lo è. La casella è spuntata in una nuova domanda, e anche quando passi da un altro metodo a **Risposta breve**.
 

@@ -72,7 +72,7 @@ fn grouped(text: &str) -> Option<String> {
 }
 
 /// The power of ten after a number, as in 6.02e23, 6.02 × 10^23 and
-/// 6.02 × 10^{23}, and the number before it.
+/// 6.02 × 10^{23}, and the number before it. 10^6 has none before it.
 fn scaled(text: &str) -> Option<(&str, i64)> {
     if let Some((number, power)) = text.split_once(['e', 'E']) {
         return Some((number, power.parse::<i32>().ok()?.into()));
@@ -80,7 +80,10 @@ fn scaled(text: &str) -> Option<(&str, i64)> {
     let Some((number, power)) = text.split_once("10^") else {
         return Some((text, 0));
     };
-    let number = number.trim_end().strip_suffix(['×', '*', 'x', '·'])?;
+    let number = match number.trim_end() {
+        "" => "1",
+        number => number.strip_suffix(['×', '*', 'x', '·'])?,
+    };
     let inside = power.strip_prefix('{').and_then(|p| p.strip_suffix('}'));
     let power = inside.unwrap_or(power).parse::<i32>().ok()?;
     Some((number.trim_end(), power.into()))
@@ -168,6 +171,8 @@ mod tests {
             ("6.022e23", "6.022 × 10^23"),
             ("0.00012", "1.2 × 10^{-4}"),
             ("1e400", "10E399"),
+            ("1000000", "10^6"),
+            ("-0.001", "-10^-3"),
         ] {
             let [a, b] = [one, other].map(|text| Number::read(text).expect(text));
             assert_eq!(a, b, "{one} and {other}");
@@ -213,7 +218,9 @@ mod tests {
             "0x10",
             "1e",
             "1e99999999999",
-            "10^3",
+            "110^3",
+            "10^",
+            "10^x",
             "٤٢",
             "2026-12-23",
         ] {
