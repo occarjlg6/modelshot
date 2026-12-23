@@ -175,6 +175,13 @@ pub fn settings(m: &Model) -> Vec<String> {
     rows
 }
 
+/// Only Ollama says it, so nothing is missing from the others.
+pub fn compressed(level: Option<&str>) -> String {
+    level.map_or_else(String::new, |level| {
+        format!(" · quantization {}", value(Some(level)))
+    })
+}
+
 pub fn metadata(r: &Response) -> Vec<String> {
     let mut rows = vec![
         format!(
@@ -185,9 +192,10 @@ pub fn metadata(r: &Response) -> Vec<String> {
             value(r.request_id.as_deref())
         ),
         format!(
-            "Fingerprint {} · local digest {} · host {} · finish {}",
+            "Fingerprint {} · local digest {}{} · host {} · finish {}",
             value(r.system_fingerprint.as_deref()),
             value(r.local_digest.as_deref()),
+            compressed(r.quantization.as_deref()),
             value(r.serving_provider.as_deref()),
             value(r.finish_reason.as_deref())
         ),

@@ -122,7 +122,7 @@ impl<'a> ClientSession<'a> {
         signed(self.model.provider, req, self.secret.as_ref())
     }
 
-    fn local_digest(&self) -> Option<String> {
+    fn local_weights(&self) -> Option<Weights> {
         if self.model.provider != Provider::Ollama {
             return None;
         }
@@ -146,7 +146,7 @@ impl<'a> ClientSession<'a> {
             return None;
         }
         let tags = serde_json::from_slice::<Value>(&bytes).ok()?;
-        find_digest(&tags, &self.model.requested)
+        find_weights(&tags, &self.model.requested)
     }
 
     fn generation_charge(&self, id: &str) -> Option<modelshot_core::study::Charge> {
@@ -206,7 +206,7 @@ impl<'a> ClientSession<'a> {
         if !self.wait_for_provider(cancelled) {
             return Ok(Response::unavailable(Status::Cancelled));
         }
-        let before = self.local_digest();
+        let before = self.local_weights();
         // The server takes up to two seconds for that, and a stop can come
         // meanwhile. The question itself was not sent yet.
         if cancelled() {
@@ -257,16 +257,25 @@ impl<'a> ClientSession<'a> {
             output.latency_ms = Some(elapsed);
             if output.status == Status::Complete
                 && let Some(first) = before
-                && Some(&first) == self.local_digest().as_ref()
+                && Some(&first) == self.local_weights().as_ref()
             {
-                output.local_digest = Some(first);
+                output.local_digest = Some(first.digest);
+                output.quantization = first.quantization;
             }
             return Ok(output);
         }
     }
 }
 
-fn find_digest(tags: &Value, requested: &str) -> Option<String> {
+/// What Ollama says about the files behind the name of a model. A name can get
+/// other files later.
+#[derive(PartialEq, Debug)]
+struct Weights {
+    digest: String,
+    quantization: Option<String>,
+}
+
+fn find_weights(tags: &Value, requested: &str) -> Option<Weights> {
     let latest = format!("{requested}:latest");
     let model = tags["models"]
         .as_array()?
@@ -276,7 +285,16 @@ fn find_digest(tags: &Value, requested: &str) -> Option<String> {
         .as_str()?
         .strip_prefix("sha256:")
         .unwrap_or(model["digest"].as_str()?);
-    (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("sha256:{id}"))
+    // Ollama says "unknown" for a kind that it has no name for.
+    let level = model["details"]["quantization_level"].as_str();
+    let level = level.filter(|level| {
+        let sign = |b: u8| b.is_ascii_alphanumeric() || b"_-.".contains(&b);
+        (1..=32).contains(&level.len()) && level.bytes().all(sign) && *level != "unknown"
+    });
+    (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| Weights {
+        digest: format!("sha256:{id}"),
+        quantization: level.map(str::to_owned),
+    })
 }
 
 /// How the finish reasons of a request with a refused key read.
@@ -611,6 +629,7 @@ fn parse_response(model: &Model, v: &Value) -> Response {
         system_fingerprint: short(v["system_fingerprint"].as_str()),
         serving_provider: short(v["provider"].as_str()),
         local_digest: None,
+        quantization: None,
         finish_reason: short(reason),
         usage,
         latency_ms: None,
@@ -869,7 +888,52 @@ mod identity_tests {
         assert_eq!(r.system_fingerprint.as_deref(), Some("fp_12"));
         assert_eq!(r.serving_provider.as_deref(), Some("host"));
         let tags = json!({"models":[{"name":"abc:latest","digest":"a".repeat(64)}]});
-        assert!(find_digest(&tags, "abc").is_some());
-        assert!(find_digest(&tags, "def").is_none());
+        let found = find_weights(&tags, "abc").unwrap();
+        assert_eq!(found.digest, format!("sha256:{}", "a".repeat(64)));
+        assert!(found.quantization.is_none());
+        assert!(find_weights(&tags, "def").is_none());
+    }
+
+    #[test]
+    fn ollama_says_how_the_weights_are_compressed() {
+        let level = |details: Value| {
+            let row = json!({"name":"abc:latest","digest":"a".repeat(64),"details":details});
+            find_weights(&json!({"models":[row]}), "abc")
+                .unwrap()
+                .quantization
+        };
+        for known in ["Q4_K_M", "MXFP4", "F16"] {
+            let found = level(json!({"quantization_level":known}));
+            assert_eq!(found.as_deref(), Some(known));
+        }
+        // It is typed by whoever made the file, and shown to others.
+        let long = "Q".repeat(33);
+        for no in ["", "unknown", "two words", "Q4\n", long.as_str()] {
+            assert!(level(json!({"quantization_level":no})).is_none(), "{no}");
+        }
+        assert!(level(json!({"quantization_level":4})).is_none());
+        assert!(level(Value::Null).is_none());
+    }
+
+    #[test]
+    fn an_answer_has_the_weights_that_stood_there_before_and_after_it() {
+        let tags = |digit: &str| {
+            let row = json!({"name":"local:20b","digest":digit.repeat(64),"details":{"quantization_level":"MXFP4"}});
+            ("200 OK", json!({"models":[row]}).to_string())
+        };
+        let reply = json!({"model":"local:20b","message":{"content":"42"},"done":true,"done_reason":"stop"});
+        for (after, known) in [("a", true), ("b", false)] {
+            let replies = vec![tags("a"), ("200 OK", reply.to_string()), tags(after)];
+            let (origin, worker) = crate::model_list::tests::serve(replies);
+            let mut model = Model::new(Provider::Ollama, "local:20b".into());
+            model.endpoint = Some(origin);
+            let mut session = ClientSession::with_key(&model, false, None).unwrap();
+            let response = session.complete("Question", &|| false).unwrap();
+            worker.join().unwrap();
+            assert_eq!(response.status, Status::Complete);
+            assert_eq!(response.local_digest.is_some(), known);
+            assert_eq!(response.quantization.as_deref(), known.then_some("MXFP4"));
+            response.validate(&model).unwrap();
+        }
     }
 }

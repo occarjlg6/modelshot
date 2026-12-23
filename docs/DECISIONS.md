@@ -362,6 +362,15 @@ The owner expects many readers of Reddit among the users and asked for a button 
 
 On Linux the program that copied an image hands it over each time it is pasted. The window therefore keeps the clipboard open and asks people to paste before they close it, and `modelshot share --copy` leaves a small process behind that ends when something else is copied.
 
+**Added after the first use with a real model.** The owner shared a run of `gpt-oss:20b` with 11 of 12 answers right and asked whether the image was useful. It had a date and no time, one name for weights that Ollama can replace under that name, a cross for an answer that was right apart from its spaces, and "up to 5,530 tokens", which nobody could place. Four things changed.
+
+1. The time stands beside the date, in UTC. Two runs on one day say the day once.
+2. **Reported model version** has the first twelve digits of the digest, as `ollama list` shows them, and the quantization. Snapshots keep the quantization from now on. Other servers report a name, and it is shown when it says more than the requested one. Nothing is derived from the name that was asked for. A file name loses its folders, as in the title. With two different versions the line shows both, and the sentence about what changed does not repeat it.
+3. Below the title stands how many more answers were right in the wrong format, and a comparison gives the count of both runs. The count is the one of [ADR 062](#adr-062--count-right-answers-in-the-wrong-format-beside-the-strict-score). The score and the signs stay strict.
+4. The setting is called **output limit**.
+
+Tokens per second stay out, because they depend on the computer and not on the model.
+
 ## ADR 057 — Read shortcuts by character, with the digits by place
 
 The owner asked for a button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. Ctrl+B and Command+B were chosen because VS Code uses them for the same thing and B is a letter key in every Latin layout. The button writes the setting that was already there, so there is one choice and it is kept. When fewer than 940 points are left, not counting the manual beside the page, there is no room for the names. The button is absent then. The shortcut can only ask for the names there, so it chooses **Automatic** and says what is needed. Both work during a run, because the sidebar is on the screen then as well.

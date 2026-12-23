@@ -60,6 +60,7 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 - **Share** on a snapshot or a comparison shows the image as it will be. **Copy image**, **Save image…** and **Copy text** are its three actions, and light or dark is its one setting. `modelshot share` does the same in a terminal.
 - The image holds the scores, their coverage, one sign for every answer, the certainty of a change and how it was measured. It never holds a question or an answer. The name of a benchmark that nobody else can know needs a tick.
+- Since 23 December 2026 it also has the time in UTC, the model version that the server reported, the count of right answers in the wrong format and **output limit** in place of "up to". Snapshots record the quantization that Ollama reports beside the digest, as an optional field. Files without it keep their checksum.
 
 **Local verification.** On Linux x86-64 the workspace passed 814 Rust tests including 349 desktop tests. Two more are ignored, because they use the password store and the clipboard of the system. Strict Clippy 1.100.1, formatting, the API documentation and the offline demo passed too. So did the checks of the website, where the section has its own page. The real window was used on X11 to copy, save and compare, and the image that `xclip` pasted had the same pixels as the saved one. The command was also tried on Wayland with `sway`. The checks on GitHub copy an image and paste it with programs of the system. They passed on Linux, macOS and Windows.
 

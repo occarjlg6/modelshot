@@ -412,6 +412,22 @@ fn charges_and_local_digests_must_match_their_source() {
     r.local_digest = Some(format!("sha256:{}", "a".repeat(64)));
     r.validate(&local).unwrap();
     assert!(r.validate(&model).is_err());
+    // How it is compressed says nothing without the digest that it belongs to.
+    r.quantization = Some("Q4_K_M".into());
+    r.validate(&local).unwrap();
+    r.local_digest = None;
+    assert!(r.validate(&local).is_err());
+}
+
+#[test]
+fn an_answer_without_a_known_quantization_is_written_as_before() {
+    let mut r = Response::answer("1".into());
+    let before = serde_json::to_string(&r).unwrap();
+    assert!(!before.contains("quantization"));
+    assert_eq!(serde_json::from_str::<Response>(&before).unwrap(), r);
+    r.quantization = Some("MXFP4".into());
+    let after = serde_json::to_string(&r).unwrap();
+    assert_eq!(serde_json::from_str::<Response>(&after).unwrap(), r);
 }
 #[test]
 fn fenced_program_extraction_preserves_body_and_rejects_prose_or_multiple_blocks() {

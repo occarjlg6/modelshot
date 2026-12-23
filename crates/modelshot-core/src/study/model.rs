@@ -290,6 +290,9 @@ pub struct Response {
     pub serving_provider: Option<String>,
     /// For local Ollama only, when both tag lookups agree.
     pub local_digest: Option<String>,
+    /// How the weights with that digest are compressed, in the words of Ollama.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantization: Option<String>,
     pub finish_reason: Option<String>,
     pub latency_ms: Option<u64>,
     pub usage: Usage,
@@ -307,6 +310,7 @@ impl Response {
             system_fingerprint: None,
             serving_provider: None,
             local_digest: None,
+            quantization: None,
             finish_reason: None,
             latency_ms: None,
             usage: Usage::default(),
@@ -340,7 +344,8 @@ impl Response {
                 || !id.strip_prefix("sha256:").is_some_and(|hash| {
                     hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
                 })
-        }) {
+        }) || self.quantization.is_some() && self.local_digest.is_none()
+        {
             return Err(Error::Inconsistent);
         }
         if self.raw.as_ref().is_some_and(|r| r.len() > MAX_RESPONSE)
@@ -352,6 +357,7 @@ impl Response {
                 &self.system_fingerprint,
                 &self.serving_provider,
                 &self.local_digest,
+                &self.quantization,
                 &self.finish_reason,
             ]
             .iter()

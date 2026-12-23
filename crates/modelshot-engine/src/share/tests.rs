@@ -108,7 +108,7 @@ fn one_snapshot_says_how_many_answers_were_right_and_how_it_was_measured() {
         card.facts,
         [
             "Modelshot Quick benchmark · 12 questions · 1 attempt each · graded automatically",
-            "Ollama · default temperature · up to 512 tokens",
+            "Ollama · default temperature · output limit 512 tokens",
         ]
     );
     let words = text(&card);
@@ -371,10 +371,13 @@ fn what_changed_besides_the_model_is_said() {
     model.endpoint = Some("http://127.0.0.1:9090".into());
     let card = last(&run(&model, "model-2026-11", 9));
     assert_eq!(
-        card.facts.last().unwrap(),
-        "Changed between the runs: the system prompt, the server address and the version of the model that the server reports"
+        card.facts[card.facts.len() - 2..],
+        [
+            "Reported model version: model-2026-05 → model-2026-11",
+            "Changed between the runs: the system prompt and the server address"
+        ]
     );
-    assert!(!text(&card).contains("127.0.0.1") && !text(&card).contains("2026-11"));
+    assert!(!text(&card).contains("127.0.0.1"));
 
     // Two files of one name are two models.
     model.requested = "other/model.gguf".into();
@@ -387,10 +390,11 @@ fn what_changed_besides_the_model_is_said() {
     // A server that reports nothing does not report a change.
     model.requested = first.run().model.requested.clone();
     let card = last(&run(&model, " ", 9));
+    let words = text(&card);
+    assert!(!words.contains("the server reports"), "{words}");
     assert!(
-        !text(&card).contains("the server reports"),
-        "{}",
-        text(&card)
+        words.contains("version: model-2026-05 → not reported\n"),
+        "{words}"
     );
     // Nor is another setup of the server another version of the model.
     let set_up = |name: &str| {
@@ -624,27 +628,30 @@ fn questions_that_come_back_are_not_called_new() {
 #[test]
 fn the_day_of_a_grade_is_not_shown_as_the_day_of_the_answers() {
     let first = answered("a", plan(Preset::Quick, 1), right);
-    let day = day(first.run().created_ms);
+    let (day, time) = moment(first.run().created_ms);
     let card = picture(None, &first, true).unwrap();
-    assert_eq!(card.date, day);
+    assert_eq!(card.date, format!("{day}, {time} UTC"));
     let words = text(&card);
     assert!(
         words.ends_with(&format!(
-            "- {day} · Modelshot {}, https://modelshot.dev\n",
+            "- {day}, {time} UTC · Modelshot {}, https://modelshot.dev\n",
             card.version
         )),
         "{words}"
     );
     for graded in [reviewed(&first, 0, "Ana"), first.regrade().unwrap()] {
         let date = picture(None, &graded, true).unwrap().date;
-        assert_eq!(date, format!("graded {day}"));
+        // The clock can go on to the next minute, or even to the next day.
+        let (day, time) = moment(graded.run().created_ms);
+        assert_eq!(date, format!("graded {day}, {time} UTC"));
         // The model answered once, so there is no change of it to show.
         for (a, b) in [(&first, &graded), (&graded, &first)] {
             assert_eq!(picture(Some(a), b, true), Err(Refusal::Regraded));
         }
         let second = answered("a", first.run().plan.recheck(9).unwrap(), right);
         let date = picture(Some(&graded), &second, true).unwrap().date;
-        assert_eq!(date, format!("graded {day} → {day}"));
+        let (last, at) = moment(second.run().created_ms);
+        assert_eq!(date, format!("graded {day}, {time} → {last}, {at} UTC"));
     }
     // A model that gives every answer again is a result and not a copy.
     let again = answered("b", first.run().plan.clone(), right);
@@ -652,6 +659,230 @@ fn the_day_of_a_grade_is_not_shown_as_the_day_of_the_answers() {
     std::thread::sleep(std::time::Duration::from_millis(2));
     let again = answered("a", first.run().plan.clone(), right);
     assert!(picture(Some(&first), &again, true).is_ok());
+}
+
+#[test]
+fn two_times_say_no_more_than_they_have_to() {
+    let first = answered("a", plan(Preset::Quick, 1), right);
+    let graded = first.regrade().unwrap();
+    let at = |record: &Record, ms| {
+        let mut run = record.run().clone();
+        run.created_ms = ms;
+        run
+    };
+    const NOON: u64 = 1_797_940_800_000;
+    const MINUTE: u64 = 60_000;
+    let both = |a, b| both_dated(&at(&first, a), &at(&first, b));
+    assert_eq!(both(NOON, NOON + 1), "22 Dec 2026, 12:00");
+    assert_eq!(both(NOON, NOON + 5 * MINUTE), "22 Dec 2026, 12:00 → 12:05");
+    let next = NOON + 24 * 60 * MINUTE;
+    assert_eq!(both(NOON, next), "22 Dec 2026, 12:00 → 23 Dec 2026, 12:00");
+    // Only one of the two is the time of a grade.
+    assert_eq!(
+        both_dated(&at(&graded, NOON), &at(&first, NOON + MINUTE)),
+        "graded 22 Dec 2026, 12:00 → 22 Dec 2026, 12:01"
+    );
+    assert_eq!(
+        both_dated(&at(&graded, NOON), &at(&graded, NOON + MINUTE)),
+        "graded 22 Dec 2026, 12:00 → 12:01"
+    );
+}
+
+/// A run in which each answer came from the version of the model that `said`
+/// names, in the fields that this provider fills.
+fn versioned(model: Model, plan: Plan, said: &dyn Fn(usize, &mut Response)) -> Record {
+    let row = |(i, task): (usize, &Task)| {
+        let mut response = Response::answer(task.reference.clone());
+        said(i, &mut response);
+        Observation::new(task, 1, response, None).unwrap()
+    };
+    let rows = plan.tasks.iter().enumerate().map(row).collect();
+    Record::new(model, plan, None, rows).unwrap()
+}
+
+#[test]
+fn the_exact_version_of_the_model_is_said_as_far_as_the_server_does() {
+    let plan = plan(Preset::Quick, 1);
+    let single = |provider, name: &str, said: &dyn Fn(usize, &mut Response)| {
+        let record = versioned(Model::new(provider, name.into()), plan.clone(), said);
+        let card = picture(None, &record, true).unwrap();
+        let line = card
+            .facts
+            .iter()
+            .find_map(|fact| fact.strip_prefix("Reported model version: "));
+        line.map(str::to_owned)
+    };
+    let weights = |digit: &str, level: Option<&str>| {
+        let (digest, level) = (
+            format!("sha256:{}", digit.repeat(64)),
+            level.map(str::to_owned),
+        );
+        move |_: usize, r: &mut Response| {
+            r.local_digest = Some(digest.clone());
+            r.quantization = level.clone();
+        }
+    };
+    let ollama =
+        |said: &dyn Fn(usize, &mut Response)| single(Provider::Ollama, "gpt-oss:20b", said);
+    // The name that Ollama repeats is not a version.
+    let echo = |_: usize, r: &mut Response| r.returned_model = Some("gpt-oss:20b".into());
+    assert_eq!(ollama(&echo), None);
+    assert_eq!(
+        ollama(&weights("a", Some("MXFP4"))).unwrap(),
+        "aaaaaaaaaaaa · quantization MXFP4"
+    );
+    assert_eq!(ollama(&weights("a", None)).unwrap(), "aaaaaaaaaaaa");
+    let (a, b) = (weights("a", None), weights("b", None));
+    let changing = |i: usize, r: &mut Response| if i < 5 { a(i, r) } else { b(i, r) };
+    assert_eq!(ollama(&changing).unwrap(), "aaaaaaaaaaaa and bbbbbbbbbbbb");
+    let each = |i: usize, r: &mut Response| weights(&(i % 3).to_string(), None)(i, r);
+    assert_eq!(ollama(&each).unwrap(), "3 different");
+
+    let named =
+        |name: &'static str| move |_: usize, r: &mut Response| r.returned_model = Some(name.into());
+    let openai = |name| single(Provider::Openai, "example-model", &named(name));
+    assert_eq!(openai("example-model"), None);
+    assert_eq!(openai("  "), None);
+    assert_eq!(
+        openai("example-model-2026-08-07").unwrap(),
+        "example-model-2026-08-07"
+    );
+    let routed = |asked, name| single(Provider::Openrouter, asked, &named(name));
+    assert_eq!(routed("lab/model:free", "lab/model"), None);
+    // The folders of a computer stay private here too.
+    let served = |name| single(Provider::Compatible, "model", &named(name));
+    assert_eq!(
+        served("/home/ana/weights/Big-Q4_K_M.gguf").unwrap(),
+        "Big-Q4_K_M.gguf"
+    );
+    let long = format!("lab/{}-2026-08-07", "very-long-".repeat(12));
+    let long: &'static str = long.leak();
+    let short = openai(long).unwrap();
+    assert_eq!(short.chars().count(), 56);
+    assert!(short.starts_with("lab/very") && short.ends_with("-2026-08-07"));
+    let gemini = |_: usize, r: &mut Response| {
+        r.returned_model = Some("name".into());
+        r.model_version = Some("name-002".into());
+    };
+    assert_eq!(
+        single(Provider::Gemini, "name", &gemini).unwrap(),
+        "name-002"
+    );
+}
+
+#[test]
+fn a_comparison_shows_both_versions_once() {
+    let plan = plan(Preset::Quick, 1);
+    let run = |digit: &str, level: &str, seed| {
+        let plan = match seed {
+            0 => plan.clone(),
+            seed => plan.recheck(seed).unwrap(),
+        };
+        versioned(
+            Model::new(Provider::Ollama, "local".into()),
+            plan,
+            &|_, r| {
+                if !digit.is_empty() {
+                    r.local_digest = Some(format!("sha256:{}", digit.repeat(64)));
+                    r.quantization = Some(level.to_owned()).filter(|level| !level.is_empty());
+                }
+            },
+        )
+    };
+    // The arrow says that something changed, so no other line does.
+    for (before, after, said) in [
+        (
+            ("a", "F16"),
+            ("a", "F16"),
+            "aaaaaaaaaaaa · quantization F16",
+        ),
+        // Snapshots of earlier versions have the digest alone.
+        (("a", ""), ("a", "F16"), "aaaaaaaaaaaa · quantization F16"),
+        (("a", ""), ("b", ""), "aaaaaaaaaaaa → bbbbbbbbbbbb"),
+        (
+            ("a", "F16"),
+            ("b", "F16"),
+            "aaaaaaaaaaaa → bbbbbbbbbbbb · quantization F16",
+        ),
+        (
+            ("a", "F16"),
+            ("b", "Q4_K_M"),
+            "aaaaaaaaaaaa → bbbbbbbbbbbb · quantization F16 → Q4_K_M",
+        ),
+        (
+            ("", ""),
+            ("a", "F16"),
+            "not reported → aaaaaaaaaaaa · quantization not reported → F16",
+        ),
+    ] {
+        let (before, after) = (run(before.0, before.1, 0), run(after.0, after.1, 9));
+        let card = picture(Some(&before), &after, true).unwrap();
+        let last = card.facts.last().unwrap();
+        assert_eq!(last, &format!("Reported model version: {said}"));
+    }
+    let nothing = picture(Some(&run("", "", 0)), &run("", "", 9), true).unwrap();
+    assert!(!text(&nothing).contains("Reported"), "{}", text(&nothing));
+}
+
+/// Right for every question, with the first `n` repeated ones in a form that
+/// nobody asked for.
+fn wordy(n: usize) -> impl Fn(usize, &Task) -> Option<String> {
+    move |i, task| match i < n && task.track == Track::Replay {
+        true => Some(format!("The answer is **{}**.", task.reference)),
+        false => Some(task.reference.clone()),
+    }
+}
+
+#[test]
+fn right_answers_in_the_wrong_format_are_told_from_wrong_ones() {
+    let plan = plan(Preset::Quick, 1);
+    let run = |answer: &dyn Fn(usize, &Task) -> Option<String>| answered("a", plan.clone(), answer);
+    let format = |record: &Record| summarize(record, None).coverage().format_only;
+    let detail = |record: &Record| picture(None, record, true).unwrap().detail;
+    // The kinds of question for which the form is known.
+    let most = format(&run(&wordy(6)));
+    assert!(most > 1, "{most}");
+    assert_eq!(
+        detail(&run(&wordy(6))),
+        format!("{most} more were right, but in the wrong format.")
+    );
+    let one = (1..6)
+        .map(|n| run(&wordy(n)))
+        .find(|r| format(r) == 1)
+        .unwrap();
+    assert_eq!(detail(&one), "1 more was right, but in the wrong format.");
+    assert_eq!(detail(&run(&right)), "");
+    assert_eq!(detail(&run(&wrong(3))), "");
+    let gone = |i: usize, task: &Task| match i == plan.tasks.len() - 1 {
+        true => None,
+        false => wordy(6)(i, task),
+    };
+    assert_eq!(
+        detail(&run(&gone)),
+        format!("{most} more were right, but in the wrong format. 1 answer has no grade.")
+    );
+    let coverage = |format_only, total| Coverage {
+        graded: total,
+        total,
+        format_only,
+        unclear: 0,
+    };
+    let said = |n, full, total| misformatted(full, coverage(n, total)).unwrap();
+    assert_eq!(said(1, 0, 1), "It was right, but in the wrong format.");
+    assert_eq!(said(1, 0, 4), "1 was right, but in the wrong format.");
+    assert_eq!(said(3, 0, 4), "3 were right, but in the wrong format.");
+
+    let (good, bad) = (run(&right), run(&wordy(6)));
+    for (a, b, counts) in [
+        (&good, &bad, format!("0 → {most}")),
+        (&bad, &good, format!("{most} → 0")),
+    ] {
+        let words = text(&picture(Some(a), b, true).unwrap());
+        let line = format!("- Right answers in the wrong format: {counts}\n");
+        assert!(words.contains(&line), "{words}");
+    }
+    let words = text(&picture(Some(&good), &run(&wrong(3)), true).unwrap());
+    assert!(!words.contains("wrong format"), "{words}");
 }
 
 #[test]
@@ -818,7 +1049,7 @@ fn a_picture_says_only_what_is_on_the_list() {
         picture(Some(&first), &second, false),
     ] {
         let card = card.unwrap();
-        let setup = "OpenRouter (Example Host) · temperature 0.25 · top-p 0.5 · reasoning high · up to 12 345 tokens · own system prompt";
+        let setup = "OpenRouter (Example Host) · temperature 0.25 · top-p 0.5 · reasoning high · output limit 12 345 tokens · own system prompt";
         let said = text(&card)
             .replace(['\u{202f}', '\u{a0}'], " ")
             .replace("12,345", "12 345");
@@ -884,8 +1115,14 @@ fn a_number_never_says_more_than_was_measured() {
         (&*signed(-0.485), &*signed(0.), &*signed(0.081)),
         ("−48.5", "0", "+8.1")
     );
-    assert_eq!(day(1_797_958_800_000), "22 Dec 2026");
-    assert_eq!(day(0), "1 Jan 1970");
+    let time = |ms| {
+        let (day, time) = moment(ms);
+        format!("{day}, {time}")
+    };
+    assert_eq!(time(1_797_958_800_000), "22 Dec 2026, 17:00");
+    assert_eq!(time(1_797_987_600_000 - 3_540_000), "23 Dec 2026, 00:01");
+    assert_eq!(time(u64::MAX), "unknown day, unknown time");
+    assert_eq!(time(0), "1 Jan 1970, 00:00");
 }
 
 #[test]

@@ -20,7 +20,7 @@ simulated-and-partial-tags 31547ba1b6f93b19
 interrupted-damaged-and-duplicate-files 6bc2a2638f4e0d9c
 take-a-snapshot d0e86a8febc6208f
 new-snapshot 94835941e73c4dbc
-provider 92498dc00ec546cd
+provider 39120223ecabcb67
 api-key a9b95ad0fad85ee5
 remember-a-key 7dd6d4deaa233a0a
 model-identifier 7ec258e9fbe2debe
@@ -80,12 +80,12 @@ record f3388f209bd76006
 regrade-offline 3d5b7b0bde9649a5
 ai-judge 11375ca90c672077
 scores-by-skill 76002b3052b1fe84
-model-and-configuration 608b3353619fe2c5
+model-and-configuration a02cda3efe9b160d
 changes-by-task-group 5ac2108dad1e4038
 limits-of-a-comparison 5b1fd44b52a52f90
 fresh-operations c7749ade6d9af31f
 export-a-report ffbceb345b7ec5d6
-share-an-image 9f83bd23aa07a6a3
+share-an-image c51e678319057444
 benchmarks 84ad47a2d1518394
 benchmarks-page ab850c1829defed8
 built-in-benchmarks 7e4a8afa7f243072

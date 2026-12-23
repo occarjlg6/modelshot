@@ -441,6 +441,10 @@ fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
                 None => {}
             }
         }
+        // Only Ollama says it, so nothing is missing from the others.
+        if let Some(level) = &id.quantization {
+            rows.push((t!("Quantization"), level.clone()));
+        }
     }
     match (op.median_ms, op.p95_ms) {
         (Some(median), Some(p95)) => rows.push((

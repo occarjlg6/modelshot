@@ -21,7 +21,7 @@ use modelshot_core::{
     },
     bench::{Plan, Task, Track},
     listing::unseen,
-    study::{Kind, Method, Model, Observation, Provider, Record, Run, Subject},
+    study::{Kind, Method, Model, Observation, Provider, Record, Run, Status, Subject},
 };
 use std::{
     cmp::Ordering,
@@ -117,24 +117,30 @@ fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
         });
     }
     let missing = coverage.total - coverage.graded;
+    let ungraded = match missing {
+        0 => None,
+        1 => Some("1 answer has no grade.".into()),
+        n => Some(format!("{n} answers have no grade.")),
+    };
+    let told = [misformatted(full, coverage), ungraded];
     Ok(Card {
         names: vec![model(&run.model)],
         simulated: run.simulated,
         title: title(full, coverage),
-        detail: match missing {
-            0 => String::new(),
-            1 => "1 answer has no grade.".into(),
-            n => format!("{n} answers have no grade."),
-        },
+        detail: told.into_iter().flatten().collect::<Vec<_>>().join(" "),
         columns,
         change: None,
         rows: squares(&rows, own),
         legend: legend(&rows, None),
-        facts: [Some(benchmark(&[record], name)), setup(record)]
-            .into_iter()
-            .flatten()
-            .collect(),
-        date: dated(run),
+        facts: [
+            Some(benchmark(&[record], name)),
+            setup(record),
+            versions(&[run]).map(|(said, _)| said),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
+        date: format!("{} UTC", dated(run)),
         version: version(run),
     })
 }
@@ -147,6 +153,21 @@ fn title(full: usize, coverage: Coverage) -> String {
         (full, n) if full == n => format!("All {n} answers earned full credit"),
         (full, n) => format!("{full} of {n} answers earned full credit"),
     }
+}
+
+/// How many answers lost their points only because of the format. The strict
+/// score stands above it, and a reader would take each of them for an answer
+/// that is wrong.
+fn misformatted(full: usize, coverage: Coverage) -> Option<String> {
+    let said = match (coverage.format_only, full, coverage.total) {
+        (0, _, _) => return None,
+        (_, _, 1) => "It was right, but in the wrong format.".into(),
+        (1, 0, _) => "1 was right, but in the wrong format.".into(),
+        (n, 0, _) => format!("{n} were right, but in the wrong format."),
+        (1, _, _) => "1 more was right, but in the wrong format.".into(),
+        (n, _, _) => format!("{n} more were right, but in the wrong format."),
+    };
+    Some(said)
 }
 
 /// The score of one set of questions. What has no grade could have been right
@@ -232,7 +253,18 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         // the same file, so this says no more than what is known.
         names[1] += " (another model ID)";
     }
-    let mut facts: Vec<String> = fresh(before, latest).into_iter().collect();
+    // An answer that scored lower shows no reason, and this is the mildest one.
+    let formats = [before, latest].map(|record| {
+        let summary = summarize(record, None);
+        let replay = summary.track(Track::Replay);
+        replay.map_or(0, |group| group.coverage().format_only)
+    });
+    let mut facts = Vec::new();
+    if formats != [0, 0] {
+        let [a, b] = formats;
+        facts.push(format!("Right answers in the wrong format: {a} → {b}"));
+    }
+    facts.extend(fresh(before, latest));
     facts.push(benchmark(&[before, latest], name));
     match (setup(before), setup(latest)) {
         (a, b) if a == b => facts.extend(a),
@@ -241,7 +273,10 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
             facts.extend([said("Before", a), said("After", b)].into_iter().flatten());
         }
     }
-    facts.extend(changed(before, latest));
+    let versions = versions(&[first, run]);
+    let shown = versions.as_ref().is_some_and(|(_, differ)| *differ);
+    facts.extend(versions.map(|(said, _)| said));
+    facts.extend(changed(before, latest, shown));
     Ok(Card {
         names: once(names),
         simulated: run.simulated,
@@ -276,7 +311,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         rows: squares(&rows, own),
         legend: legend(&rows, Some(run.plan.repeats)),
         facts,
-        date: once([dated(first), dated(run)]).join(" → "),
+        date: format!("{} UTC", both_dated(first, run)),
         version: once([version(first), version(run)]).join(" → "),
     })
 }
@@ -304,8 +339,9 @@ fn alike(replay: &Delta, repeats: u8) -> String {
 }
 
 /// What is different in the second run besides the settings that the picture
-/// shows. Without it a reader puts the whole change down to the model.
-fn changed(before: &Record, latest: &Record) -> Option<String> {
+/// shows. Without it a reader puts the whole change down to the model. `shown`
+/// says that two versions of the model stand there already.
+fn changed(before: &Record, latest: &Record, shown: bool) -> Option<String> {
     let (old, new) = (&before.run().model, &latest.run().model);
     let mut changes = Vec::new();
     if old.system_prompt.is_some()
@@ -340,7 +376,7 @@ fn changed(before: &Record, latest: &Record) -> Option<String> {
         };
         if differs(|id| &id.returned) || differs(|id| &id.version) || differs(|id| &id.local_digest)
         {
-            changes.push("the version of the model that the server reports");
+            changes.extend((!shown).then_some("the version of the model that the server reports"));
         } else if differs(|id| &id.fingerprint) {
             changes.push("the configuration that the server reports");
         }
@@ -655,7 +691,7 @@ fn setup(record: &Record) -> Option<String> {
         parts.push(format!("reasoning {}", clean(effort)));
     }
     if let Some(n) = model.max_output_tokens {
-        parts.push(format!("up to {} tokens", names::grouped(n.into())));
+        parts.push(format!("output limit {} tokens", names::grouped(n.into())));
     }
     if model.system_prompt.is_some() {
         parts.push("own system prompt".into());
@@ -666,14 +702,127 @@ fn setup(record: &Record) -> Option<String> {
     Some(parts.join(" · "))
 }
 
-/// What a model is called in public. Some servers name it by the file it was
-/// loaded from, and the folders of a computer are nobody's business.
+/// Which model answered, in the words of the server. A name can get other
+/// weights later, so it does not say which ones these were.
+#[derive(Default)]
+struct Reported {
+    /// For Ollama the start of the digest, as `ollama list` shows it.
+    versions: BTreeSet<String>,
+    levels: BTreeSet<String>,
+}
+
+impl Reported {
+    fn of(run: &Run) -> Self {
+        let mut said = Self::default();
+        for answer in run.observations.iter().map(|answer| &answer.response) {
+            if run.simulated || answer.status != Status::Complete {
+                continue;
+            }
+            let version = if run.model.provider == Provider::Ollama {
+                let digest = answer.local_digest.as_deref();
+                let digest = digest.and_then(|digest| digest.strip_prefix("sha256:"));
+                digest
+                    .and_then(|digest| digest.get(..12))
+                    .map(str::to_owned)
+            } else {
+                let names = [&answer.model_version, &answer.returned_model];
+                let names = names.into_iter().flatten().map(|name| public(name));
+                let name = names.into_iter().find(|name| !name.is_empty());
+                name.map(|name| shortened(&name))
+            };
+            said.versions.extend(version);
+            let level = answer.quantization.as_deref().map(clean);
+            said.levels.extend(level.filter(|level| !level.is_empty()));
+        }
+        said
+    }
+
+    /// Whether the picture says less without it, because the server used
+    /// another name than the one it was asked for.
+    fn matters(&self, model: &Model) -> bool {
+        let asked = model.requested.to_lowercase();
+        let known = |name: &String| asked.contains(&name.to_lowercase());
+        !self.versions.iter().all(known)
+    }
+}
+
+/// A long name without its middle. What tells versions apart is mostly at the
+/// end, and what they are at the start.
+fn shortened(name: &str) -> String {
+    const MOST: usize = 56;
+    let letters: Vec<char> = name.chars().collect();
+    if letters.len() <= MOST {
+        return name.to_owned();
+    }
+    let half = MOST / 2;
+    let end = &letters[letters.len() - half..];
+    let start = letters[..half - 1].iter();
+    start.chain(&['…']).chain(end).collect()
+}
+
+/// More than one means that something changed during the run.
+fn listed(names: &BTreeSet<String>) -> Option<String> {
+    match Vec::from_iter(names).as_slice() {
+        [] => None,
+        [one] => Some((*one).clone()),
+        [one, other] => Some(format!("{one} and {other}")),
+        more => Some(format!("{} different", more.len())),
+    }
+}
+
+/// The version of the model in one run or in both of them, as far as a server
+/// reported it, and whether two different ones stand there.
+fn versions(runs: &[&Run]) -> Option<(String, bool)> {
+    let said: Vec<Reported> = runs.iter().map(|run| Reported::of(run)).collect();
+    let mut each = said.iter().zip(runs);
+    if !each.any(|(said, run)| said.matters(&run.model)) {
+        return None;
+    }
+    let told = |names: Vec<Option<String>>| {
+        let known = |name: Option<String>| name.unwrap_or_else(|| "not reported".into());
+        let mut names: Vec<String> = names.into_iter().map(known).collect();
+        names.dedup();
+        names.join(" → ")
+    };
+    let versions: Vec<_> = said.iter().map(|said| listed(&said.versions)).collect();
+    let mut levels: Vec<_> = said.iter().map(|said| listed(&said.levels)).collect();
+    let same = versions.windows(2).all(|pair| pair[0] == pair[1]);
+    let differ = !same && versions.iter().all(Option::is_some);
+    if same {
+        // One digest has one quantization, also when only one run recorded it.
+        levels.retain(Option::is_some);
+    }
+    let mut line = format!("Reported model version: {}", told(versions));
+    if levels.iter().any(Option::is_some) {
+        line += &format!(" · quantization {}", told(levels));
+    }
+    Some((line, differ))
+}
+
+/// What a model is called in public.
 fn model(model: &Model) -> String {
     if model.provider == Provider::Mock {
         let script = names::simulation(&model.requested);
         return format!("Simulation: {}", clean(script).to_lowercase());
     }
-    let name = clean(&model.requested);
+    let name = public(&model.requested);
+    if name.is_empty() {
+        // The fonts of the picture cannot draw every script.
+        let written = model.requested.chars().any(char::is_alphanumeric);
+        let missing = if written {
+            "Model name not displayable"
+        } else {
+            "Unnamed model"
+        };
+        return missing.into();
+    }
+    name
+}
+
+/// Some servers name a model by the file it was loaded from, and the folders
+/// of a computer are nobody's business.
+fn public(name: &str) -> String {
+    let name = clean(name);
     let letter = |drive: &str| drive.len() == 1 && drive.chars().all(|c| c.is_ascii_alphabetic());
     // A tag can follow the name of the file.
     let file = match name.rsplit_once(':') {
@@ -691,25 +840,11 @@ fn model(model: &Model) -> String {
             .split_once(":/")
             .is_some_and(|(drive, _)| letter(drive))
         || (name.contains('/') && weights);
-    let name = match name
-        .trim_end_matches(['/', '\\'])
-        .rsplit(['/', '\\'])
-        .next()
-    {
+    let whole = name.trim_end_matches(['/', '\\']);
+    match whole.rsplit(['/', '\\']).next() {
         Some(file) if folder => file.to_owned(),
         _ => name,
-    };
-    if name.is_empty() {
-        // The fonts of the picture cannot draw every script.
-        let written = model.requested.chars().any(char::is_alphanumeric);
-        let missing = if written {
-            "Model name not displayable"
-        } else {
-            "Unnamed model"
-        };
-        return missing.into();
     }
-    name
 }
 
 /// One line without characters that nobody sees or that turn text around.
@@ -779,24 +914,33 @@ fn graded_later(run: &Run) -> bool {
     )
 }
 
-/// The day of the answers, or what else the day of the snapshot stands for.
+/// When the answers were saved, or what else the time of the snapshot stands
+/// for. It is in UTC, and who shows it says so.
 fn dated(run: &Run) -> String {
-    let day = day(run.created_ms);
-    if graded_later(run) {
-        format!("graded {day}")
-    } else {
-        day
-    }
+    let (day, time) = moment(run.created_ms);
+    let graded = if graded_later(run) { "graded " } else { "" };
+    format!("{graded}{day}, {time}")
 }
 
-/// The day in UTC, as in `22 Dec 2026`.
-fn day(ms: u64) -> String {
-    time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000).map_or_else(
-        |_| String::new(),
-        |time| {
-            let month = time.month().to_string();
-            format!("{} {} {}", time.day(), &month[..3], time.year())
-        },
+/// Both times. Two of the same day say the day once.
+fn both_dated(first: &Run, run: &Run) -> String {
+    let [a, b] = [first, run].map(|run| (graded_later(run), moment(run.created_ms)));
+    if a != b && (a.0, &a.1.0) == (b.0, &b.1.0) {
+        return format!("{} → {}", dated(first), b.1.1);
+    }
+    once([dated(first), dated(run)]).join(" → ")
+}
+
+/// The day and the time in UTC, as in `22 Dec 2026` and `16:40`.
+fn moment(ms: u64) -> (String, String) {
+    let time = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000);
+    let Ok(time) = time else {
+        return ("unknown day".into(), "unknown time".into());
+    };
+    let month = time.month().to_string();
+    (
+        format!("{} {} {}", time.day(), &month[..3], time.year()),
+        format!("{:02}:{:02}", time.hour(), time.minute()),
     )
 }
 
