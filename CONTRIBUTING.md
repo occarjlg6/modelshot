@@ -34,9 +34,35 @@ cargo run --frozen -- demo
 
 An empty cache requires a registry connection for the first command. All subsequent commands work with cached dependencies and the committed lockfile. Tests use synthetic data, loopback HTTP fixtures, fake elapsed times and headless GUI input. They need no provider credentials, Docker daemon or display. Do not put keys in a test process or use a live paid service for a routine check. A local `cargo run` tests this checkout. Reinstall binaries after edits.
 
-The layout tests paint every page in six languages. Set `CARGO_PROFILE_DEV_OPT_LEVEL=1` and `CARGO_PROFILE_TEST_OPT_LEVEL=1` to run them several times faster, as the workflow does.
+The layout tests paint every page in six languages. Add `--profile ci` to `cargo clippy` and `cargo test` to run them several times faster, as GitHub does.
 
-Use `cargo test -p modelshot --tests --frozen` for the tests of the command line. They never reach a provider or the password store of the person who runs them. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
+Use `cargo test -p modelshot --tests --frozen` for the tests of the command line. They never reach a provider or the password store of the person who runs them. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually.
+
+## Checks on GitHub
+
+| When | What runs |
+| --- | --- |
+| Push to a draft pull request | Formatting, Clippy and all tests on Linux. |
+| Pull request marked as ready, and each later push to it | The same on Linux, macOS and Windows, with the password store and the clipboard of each system. |
+| Every night | Everything on `main`, compiled from nothing, when it has a new commit. A failure opens an issue. |
+
+Open a pull request as a draft and mark it as ready when the whole batch of changes is done. Convert it back to a draft before more work. A new push stops the checks of the previous one.
+
+`main` accepts a pull request only when **Ready to merge** has passed on its last commit. A draft reports **Quick checks** instead, so it cannot be merged with them.
+
+A change that only touches text needs less:
+
+| Files | Checks |
+| --- | --- |
+| Manual, command reference and parity list | Rust tests on Linux, website |
+| `website/` | Website |
+| Other guides | None |
+
+[`scripts/ci_plan.py`](scripts/ci_plan.py) holds these rules. A path that no rule names counts as code. Name a document there when a Rust test starts to read it.
+
+Checks on pull requests reuse the dependencies that a run on `main` compiled, and store nothing. The packages of a release never use them. See [ADR 069](docs/DECISIONS.md#adr-069--check-a-batch-once-on-every-system).
+
+The workflows are [checks](.github/workflows/check.yml), [nightly](.github/workflows/nightly.yml), [website](.github/workflows/website.yml) and [packages](.github/workflows/package.yml).
 
 ## Reporting preview problems
 

@@ -17,6 +17,20 @@ The owner downloaded a benchmark in a terminal on Windows with the window open. 
 
 **Known limits.** The defaults of a form, keys saved in the terminal and the account of the marketplace do not follow, on purpose. The library of the dialog still asks a drive on the thread of the window for a path that is typed and when a file is saved there, and Modelshot asks for the Downloads folder of the user, so a drive that is gone can hold it up in those cases. After a relative path or `..` is typed on Windows, the button for the parent folder does not lead to its parent. No network drive was available for a test. The library also sorts capitals before small letters.
 
+## Checks on GitHub
+
+A draft pull request gets quick checks on Linux, a ready one the complete checks on three systems, and `main` a complete check at night. See [the guide](../CONTRIBUTING.md#checks-on-github) and [ADR 069](DECISIONS.md#adr-069--check-a-batch-once-on-every-system).
+
+| Complete checks | Before | Dependencies compiled anew | Dependencies restored |
+| --- | --- | --- | --- |
+| Linux | 12 to 16 min | 6 min | 4 min |
+| macOS | 13 to 15 min | 11 min | 6 min |
+| Windows | 16 to 22 min | 12 min | 9 min |
+
+The numbers of before are from three pull requests of 23 December 2026, the others from one run each on the same day. The machines of GitHub differ: another run on Linux that compiled everything anew took 9 minutes. The window check of a manual or nightly run is left out. The quick checks take about half a minute less than the complete ones on Linux. The number of tests is the same on each system: 1,071 on Linux, 1,062 on macOS and 1,045 on Windows. The part that does not come from stored dependencies comes from leaving out debug information and from no longer compiling again for the password store and the clipboard.
+
+**Not tried yet.** The issue that a failed night opens, and a draft release made by the package workflow. Their scripts ran only against a stand-in for GitHub.
+
 ## Website
 
 `website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. It is online at https://modelshot.dev since 2026-12-22, before the first release, as the owner decided. Until a release is published, every page with the install command says so.

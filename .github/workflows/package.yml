@@ -1,9 +1,12 @@
+# Builds and tests the packages of the four targets. With a tag it also makes
+# a draft release and attaches them. Nobody but the owner sees a draft, and
+# publishing it is a step that no workflow takes.
 name: Build review packages
 on:
   workflow_dispatch:
     inputs:
-      draft_id:
-        description: Optional numeric ID of an existing preview draft for this commit. Leave empty to test only.
+      tag:
+        description: Tag of a new draft release, such as v0.3.0-preview.4 or v0.3.0. Leave empty to test only.
         type: string
         required: false
 
@@ -11,9 +14,52 @@ permissions:
   contents: read
 
 jobs:
-  package:
+  draft:
+    name: Draft release
     # Only the owner on the default branch can stage an unpublished candidate.
     if: github.actor == github.repository_owner && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      id: ${{ steps.draft.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Make a draft release for this commit
+        id: draft
+        if: inputs.tag != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          TAG: ${{ inputs.tag }}
+        with:
+          result-encoding: string
+          script: |
+            const { TAG } = process.env
+            const cargo = require('node:fs').readFileSync('Cargo.toml', 'utf8')
+            const version = cargo.match(/^\[workspace\.package\]\nversion = "([^"]+)"/m)?.[1]
+            const preview = TAG.match(/^v(\d+\.\d+\.\d+)(?:-preview\.([1-9]\d*))?$/)
+            if (!version || preview?.[1] !== version) {
+              throw new Error(`Expected v${version} or v${version}-preview.N`)
+            }
+            const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
+            if (releases.some(release => release.tag_name === TAG)) {
+              throw new Error(`There is a release or a draft for ${TAG} already`)
+            }
+            const { data } = await github.rest.repos.createRelease({
+              ...context.repo,
+              tag_name: TAG,
+              target_commitish: context.sha,
+              name: `Modelshot ${version}${preview[2] ? ` preview ${preview[2]}` : ''}`,
+              draft: true,
+              prerelease: Boolean(preview[2]),
+            })
+            core.notice(`Draft ${TAG}, not published: ${data.html_url}`)
+            return String(data.id)
+  package:
+    needs: draft
     permissions:
       contents: write
     strategy:
@@ -81,17 +127,18 @@ jobs:
       - name: Test the packaged CLI and desktop offline on macOS and Windows
         if: runner.os != 'Linux'
         run: python scripts/ci.py python scripts/package.py --target ${{ matrix.target }} --smoke-test --check-window
-      - name: Attach verified files to an existing unpublished preview
-        if: inputs.draft_id != ''
+      - name: Attach the verified files to the draft
+        if: inputs.tag != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          DRAFT_ID: ${{ inputs.draft_id }}
+          DRAFT_ID: ${{ needs.draft.outputs.id }}
+          TAG: ${{ inputs.tag }}
           TARGET: ${{ matrix.target }}
         with:
           script: |
             const fs = require('node:fs')
             const crypto = require('node:crypto')
-            const { DRAFT_ID, TARGET } = process.env
+            const { DRAFT_ID, TAG, TARGET } = process.env
             if (!/^[1-9][0-9]*$/.test(DRAFT_ID) || !Number.isSafeInteger(Number(DRAFT_ID))) {
               throw new Error('Expected the numeric ID of a draft release')
             }
@@ -108,9 +155,9 @@ jobs:
             }
             for (const name of [zip, zip + '.sha256']) {
               const { data: draft } = await github.rest.repos.getRelease(release)
-              if (!draft.draft || !draft.prerelease || draft.target_commitish !== context.sha ||
-                  !draft.tag_name.startsWith('v' + version + '-preview.')) {
-                throw new Error('Expected an unpublished preview for this exact version and commit')
+              if (!draft.draft || draft.target_commitish !== context.sha || draft.tag_name !== TAG ||
+                  TAG.split('-')[0] !== 'v' + version) {
+                throw new Error('Expected an unpublished draft for this exact version and commit')
               }
               const data = fs.readFileSync('dist/' + name)
               const result = await github.rest.repos.uploadReleaseAsset({ ...release, name, data })
