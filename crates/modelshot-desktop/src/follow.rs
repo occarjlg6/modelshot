@@ -187,6 +187,20 @@ impl App {
         self.follower.untold = false;
     }
 
+    /// The file of an open snapshot. Its name can have changed since it was
+    /// opened, and then the list knows the present one.
+    pub(super) fn file_of<'a>(&'a self, open: &'a Entry) -> &'a std::path::Path {
+        let entries = &self.history.entries;
+        if entries.iter().any(|e| e.path == open.path) {
+            return &open.path;
+        }
+        &entries
+            .iter()
+            .find(|e| e.id == open.id)
+            .unwrap_or(open)
+            .path
+    }
+
     /// Whether another program has saved a baseline that the window does not
     /// have yet.
     pub(super) fn newer_pin(&self) -> Option<Option<String>> {

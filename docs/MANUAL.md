@@ -159,8 +159,8 @@ On a Mac, press Command instead of Alt. While you type in a field, these keys mo
 - A different page, snapshot, benchmark, tab or manual section is a step. A filter, an answer or a search is not.
 - Going back never starts or repeats a run and never restores a permission. A form that comes back needs its permissions again, and the review before a run is not a step.
 - A draft of a benchmark with changes stays until you save or discard it.
-- Over the manual beside a page or on top of it, the side buttons turn to the previous and next section of the manual, also during a run.
-- Otherwise nothing happens during a run that you started or while a dialog or another panel is open.
+- Over the manual beside a page or on top of it, the side buttons turn to the previous and next section of the manual, also during a run. Beside a page, they move the page when no section is left on that side, except during a run.
+- Otherwise nothing happens during a run that you started or while a dialog, the search, the tour or the **Review answer** form is open. An open menu or small panel, such as the one of **Export report**, closes.
 - The last 50 steps are kept until you close the app.
 
 In the terminal, there are no pages and no command for this.
@@ -3588,7 +3588,7 @@ What else to know:
 - The line between the list of answers and the answer is a control too. Move to it with Tab, then press left or right to change the width of the list. You can also drag it. A double click returns it to its first width.
 - To go [back and forward](#back-and-forward) on a Mac, press Command and an arrow key. In a field these keys move the cursor.
 - On a Mac, Command and W closes the window, and Command and M minimizes it.
-- The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page. Ctrl and B wait in the same cases, except during a run.
+- The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another dialog is open, and while this manual lies over the page as a panel. Ctrl and B wait in the same cases, except during a run.
 - A shortcut follows the character that a key types, whatever the keyboard layout. On a Spanish keyboard, Ctrl and `/` is Ctrl, Shift and 7. With another alphabet, such as Greek or Russian, the key at the same place as on a US keyboard counts.
 - The keys 1 to 4 and 0 count as digits even where they need Shift for it, as in France. Where one of them types `+`, `-` or `/`, as in Czechia, use the numeric keypad for that sign.
 - During [guided tour](#guided-tour), left and right change the step and Esc ends it.
@@ -4592,7 +4592,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-On Windows the app needs Direct3D 12. If no window appears there, update Windows and the graphics driver.
+On Windows the app needs Direct3D 12. If no window appears there, update Windows and the graphics driver. Without a graphics card, as in many virtual machines, the processor draws the window and a change can take a second or more to appear.
 
 If the system says that the program cannot run, the package may be for another processor or system. Take the one for yours. The packages are not signed by a verified publisher, so your system may warn you. Keep its protection on, and never dismiss a warning that the app is damaged or harmful. Compare the package with its checksum on the [Releases page](https://github.com/occarjlg6/modelshot/releases), or build the app from the source code.
 

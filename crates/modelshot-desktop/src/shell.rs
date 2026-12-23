@@ -748,10 +748,13 @@ impl App {
         if reading && side.is_some_and(|way| self.turn_book(ctx, way)) {
             return;
         }
+        // The keys are used up in any case. The tour below reads the arrow keys
+        // and does not look at Alt.
+        let way = side.or_else(|| visits::keys_pressed(ctx));
         if blocked || covered || matches!(book, Shape::Floating(_)) {
             return;
         }
-        if let Some(way) = side.or_else(|| visits::keys_pressed(ctx)) {
+        if let Some(way) = way {
             self.go(ctx, way);
         }
     }

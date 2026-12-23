@@ -7,7 +7,7 @@ quickstart f7cd3e6b41c8106c
 guided-tour 73b906d34a587175
 first-steps ac107dcaa67328f0
 interface-overview 4c8645d5046cdcaf
-back-and-forward 81c75e330f1e5964
+back-and-forward b106fd28e90baacd
 search fd172c224c8397e2
 contextual-help d88a3cfbd9f9197a
 closing-modelshot 50f635e228dddcb9
@@ -130,7 +130,7 @@ startup-page d771d94529b901a0
 restore-window-size 20c4e3df38bdb6d2
 restore-defaults 8dd4c5085659c197
 tools-menu dc34e310f060884b
-keyboard-shortcuts f34566261c4550ff
+keyboard-shortcuts 0988e82a295f742d
 rebuild-index 2faf5dd4d52cad15
 files-and-privacy 78c271fce4a35311
 data-folder 88971f89125de8d8
@@ -152,7 +152,7 @@ marketplace-account-commands 0e0c67d60392c7b5
 key-and-model-commands 64d8a2007f3725cc
 study-design-commands 31b91dc8ee4d9e50
 troubleshooting 80b733098ad4721d
-the-app-does-not-start 9840a117561d7e9a
+the-app-does-not-start 04bc0115e05c0c38
 a-run-does-not-start 6f120fb1ab369a7e
 requests-fail 0f1dfb6882de29cf
 a-file-does-not-open 3f2190fa87683b9a

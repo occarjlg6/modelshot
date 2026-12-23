@@ -68,6 +68,51 @@ fn opening(display: Vec2, scale: f32) -> Vec2 {
     (ROOMY * scale).min(inside(display)).round()
 }
 
+/// The size of text that applies on a display of this height.
+fn size_of_text(chosen: Option<TextSize>, height: Option<f32>) -> u16 {
+    match chosen {
+        None => TextSize::USUAL,
+        Some(TextSize::Percent(size)) => size,
+        Some(TextSize::Automatic) => suited(height),
+    }
+}
+
+/// The size a window opens with on a display, or none if the one it was left
+/// with has room there.
+fn fitting(left: Option<Window>, display: Vec2, scale: f32) -> Option<Vec2> {
+    let Some(left) = left else {
+        return Some(opening(display, scale));
+    };
+    let left = vec2(left.width.into(), left.height.into());
+    // It was left on a larger display.
+    let larger = left.x > display.x || left.y > display.y;
+    larger.then(|| left.min(inside(display)))
+}
+
+/// The size to open with where the display is known before the window is there.
+///
+/// Elsewhere the first picture has to be drawn before the size can be right. On
+/// a Mac without a graphics card, OpenGL draws some pictures slanted after such
+/// a change, for as long as the window has that size.
+pub(super) fn known_size(interface: &Interface) -> Option<Vec2> {
+    let display = main_display()?;
+    let scale = f32::from(size_of_text(interface.text_size, Some(display.y))) / 100.;
+    fitting(interface.window, display, scale)
+}
+
+/// The display that a new window opens on, in points.
+#[cfg(target_os = "macos")]
+fn main_display() -> Option<Vec2> {
+    let thread = objc2::MainThreadMarker::new()?;
+    let size = objc2_app_kit::NSScreen::mainScreen(thread)?.frame().size;
+    Some(vec2(size.width as f32, size.height as f32)).filter(|size| size.min_elem() > 1.)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn main_display() -> Option<Vec2> {
+    None
+}
+
 /// The part of a display that a window covers without its frame or the bars
 /// of the desktop getting in its way.
 fn inside(display: Vec2) -> Vec2 {
@@ -86,6 +131,8 @@ pub(super) struct Keeper {
     display: Option<Vec2>,
     /// The zoom of the last frame.
     scale: Option<f32>,
+    /// It opened with the size of `known_size` and needs no other.
+    pub sized: bool,
     /// What the window was last fitted to.
     fitted: Option<Fit>,
     /// Frames without a word about the display.
@@ -181,11 +228,7 @@ pub(super) fn mac_keys(ctx: &egui::Context) {
 impl App {
     /// The size of text and controls in percent.
     pub(super) fn text_size(&self) -> u16 {
-        match self.interface.text_size {
-            None => TextSize::USUAL,
-            Some(TextSize::Percent(size)) => size,
-            Some(TextSize::Automatic) => suited(self.window.display.map(|d| d.y)),
-        }
+        size_of_text(self.interface.text_size, self.window.display.map(|d| d.y))
     }
 
     /// Apply the choices to the window and keep them. Called once a frame.
@@ -294,17 +337,13 @@ impl App {
         if let Some(display) = fit.display {
             // Large text on a small display still has to leave the window whole.
             least = least.min(display * 0.8 / scale);
-            let size = match self.interface.window {
-                _ if !first => None,
-                None => Some(opening(display, scale)),
-                // It has the whole display already. A size would undo that.
-                Some(_) if ctx.input(|i| i.viewport().maximized == Some(true)) => None,
-                // It was left on a larger display.
-                Some(w) if f32::from(w.width) > display.x || f32::from(w.height) > display.y => {
-                    let left = vec2(w.width.into(), w.height.into());
-                    Some(left.min(inside(display)))
-                }
-                Some(_) => None,
+            // A maximized window has the whole display already. A size would undo
+            // that.
+            let left = self.interface.window;
+            let whole = left.is_some() && ctx.input(|i| i.viewport().maximized == Some(true));
+            let size = match first && !self.window.sized && !whole {
+                true => fitting(left, display, scale),
+                false => None,
             };
             if let Some(size) = size {
                 ctx.send_viewport_cmd(ViewportCommand::InnerSize(size / scale));

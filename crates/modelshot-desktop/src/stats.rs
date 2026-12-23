@@ -69,7 +69,7 @@ impl App {
             ),
             (t!("Kind"), kind(&row.kind).to_owned()),
             (t!("Integrity"), t!("SHA-256 verified").into()),
-            (t!("File"), row.path.display().to_string()),
+            (t!("File"), self.file_of(row).display().to_string()),
         ];
         help::about(ui, Topic::Record, |ui| facts(ui, &rows));
         ui.add_space(space::XS);

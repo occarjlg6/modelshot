@@ -159,8 +159,8 @@ Em um Mac, use Command em vez de Alt. Enquanto você digita em um campo, essas t
 - Outra página, outro snapshot, outro benchmark, outra aba ou outra seção do manual é um passo. Um filtro, uma resposta ou uma pesquisa não é.
 - Voltar nunca inicia nem repete uma execução e nunca restaura uma autorização. Um formulário que reaparece precisa das autorizações de novo, e a revisão antes de uma execução não é um passo.
 - Um rascunho de benchmark com alterações continua aberto até você salvar ou descartar.
-- Sobre o manual, ao lado de uma página ou por cima dela, os botões laterais levam à seção anterior e à seguinte do manual, também durante uma execução.
-- Fora isso, nada acontece durante uma execução iniciada por você nem enquanto uma caixa de diálogo ou outro painel está aberto.
+- Sobre o manual, ao lado de uma página ou por cima dela, os botões laterais levam à seção anterior e à seguinte do manual, também durante uma execução. Ao lado de uma página, quando não resta seção nesse sentido, eles mudam de página, exceto durante uma execução.
+- Fora isso, nada acontece durante uma execução iniciada por você nem enquanto uma caixa de diálogo, a pesquisa, o tour ou o formulário **Revisar resposta** está aberto. Um menu ou painel pequeno aberto, como o de **Exportar relatório**, se fecha.
 - Os últimos 50 passos são mantidos até você fechar o aplicativo.
 
 No terminal, não há páginas nem um comando para isso.
@@ -3588,7 +3588,7 @@ Outros detalhes:
 - A linha entre a lista de respostas e a resposta também é um controle. Vá até ela com Tab e pressione a seta para a esquerda ou para a direita para mudar a largura da lista. Você também pode arrastá-la. Um clique duplo restaura a largura original.
 - Para [voltar e avançar](#back-and-forward) em um Mac, use Command e uma seta. Em um campo, essas teclas movem o cursor.
 - Em um Mac, Command+W fecha a janela e Command+M a minimiza.
-- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página. Ctrl+B fica sem efeito nos mesmos casos, exceto durante uma execução.
+- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outra caixa de diálogo está aberta e enquanto este manual está sobre a página como painel. Ctrl+B fica sem efeito nos mesmos casos, exceto durante uma execução.
 - Um atalho segue o caractere que a tecla digita, seja qual for o layout do teclado. Em um teclado espanhol, Ctrl+`/` é Ctrl, Shift e 7. Com outro alfabeto, como o grego ou o russo, vale a tecla que está na mesma posição em um teclado americano.
 - As teclas de 1 a 4 e 0 contam como números mesmo onde precisam de Shift para isso, como na França. Se uma delas digita `+`, `-` ou `/`, como na Tchéquia, use o teclado numérico para esse sinal.
 - Durante o [Tour guiado](#guided-tour), as setas para a esquerda e para a direita mudam o passo, e Esc o encerra.
@@ -4592,7 +4592,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-No Windows, o aplicativo precisa do Direct3D 12. Se nenhuma janela aparecer, atualize o Windows e o driver de vídeo.
+No Windows, o aplicativo precisa do Direct3D 12. Se nenhuma janela aparecer, atualize o Windows e o driver de vídeo. Sem placa de vídeo, como em muitas máquinas virtuais, o processador desenha a janela, e uma mudança pode levar um segundo ou mais para aparecer.
 
 Se o sistema informar que o programa não pode ser executado, o pacote pode ser para outro processador ou sistema. Baixe o correto para o seu. Os pacotes não são assinados por um editor verificado, por isso o sistema pode mostrar um aviso. Mantenha a proteção dele ativada e nunca ignore um aviso de que o aplicativo está danificado ou é prejudicial. Compare o pacote com a soma de verificação dele na [página de versões](https://github.com/occarjlg6/modelshot/releases) ou compile o aplicativo a partir do código-fonte.
 

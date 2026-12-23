@@ -138,9 +138,13 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
     let (sender, outcome) = mpsc::channel();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png"))?;
     let home = Home::discover()?;
-    let before = home.interface().window.filter(|_| !check_window);
-    let size = before.map_or(window::OPENING, |w| {
-        egui::vec2(w.width.into(), w.height.into())
+    let interface = home.interface();
+    let before = interface.window.filter(|_| !check_window);
+    let known = window::known_size(&interface).filter(|_| !check_window);
+    let size = known.unwrap_or_else(|| {
+        before.map_or(window::OPENING, |w| {
+            egui::vec2(w.width.into(), w.height.into())
+        })
     });
     let mut viewport = egui::ViewportBuilder::default()
         .with_icon(icon)
@@ -188,6 +192,7 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             };
             let mut app = app.map_err(|e| e.to_string())?;
             app.checking = check_window;
+            app.window.sized = known.is_some();
             app.market.connect();
             if !check_window {
                 app.follow(&cc.egui_ctx);

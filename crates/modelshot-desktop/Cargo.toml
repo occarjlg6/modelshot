@@ -37,3 +37,9 @@ xkbcommon-dl = { version = "0.4", features = ["x11"] }
 # GNOME on Wayland gives a window no title bar. Without this one it could not be
 # moved, resized or closed with the mouse.
 winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Both are in the toolkit already. They name the size of the display before the
+# window opens.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSScreen"] }

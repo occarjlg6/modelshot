@@ -159,8 +159,8 @@ Su un Mac, premi Comando invece di Alt. Mentre scrivi in un campo, questi tasti 
 - Un’altra pagina, un altro snapshot, un altro benchmark, un’altra scheda o un’altra sezione della guida è un passo. Un filtro, una risposta o una ricerca non lo è.
 - Tornare indietro non avvia né ripete mai un’esecuzione e non ripristina mai un’autorizzazione. Un modulo che ricompare richiede di nuovo le autorizzazioni, e il controllo prima di un’esecuzione non è un passo.
 - Una bozza di benchmark modificata resta aperta finché non la salvi o la elimini.
-- Sopra la guida, accanto a una pagina o davanti a essa, i pulsanti laterali portano alla sezione precedente e a quella successiva della guida, anche durante un’esecuzione.
-- Negli altri casi non succede nulla durante un’esecuzione che hai avviato o mentre è aperta una finestra di dialogo o un altro pannello.
+- Sopra la guida, accanto a una pagina o davanti a essa, i pulsanti laterali portano alla sezione precedente e a quella successiva della guida, anche durante un’esecuzione. Accanto a una pagina, quando in quella direzione non restano sezioni, cambiano pagina, tranne durante un’esecuzione.
+- Negli altri casi non succede nulla durante un’esecuzione che hai avviato o mentre è aperta una finestra di dialogo, la ricerca, il tour o il modulo **Valuta la risposta**. Un menu o un piccolo pannello aperto, come quello di **Esporta report**, si chiude.
 - Gli ultimi 50 passi restano disponibili finché non chiudi l’app.
 
 Nel terminale non ci sono pagine, né un comando corrispondente.
@@ -3588,7 +3588,7 @@ Tieni inoltre presente che:
 - Anche la linea tra l’elenco delle risposte e la risposta è un controllo. Raggiungila con Tab, poi premi Freccia sinistra o Freccia destra per cambiare la larghezza dell’elenco. Puoi anche trascinarla. Un doppio clic ripristina la larghezza iniziale.
 - Per andare [indietro e avanti](#back-and-forward) su un Mac, premi Comando e un tasto freccia. In un campo questi tasti spostano il cursore.
 - Su un Mac, Comando e W chiudono la finestra, e Comando e M la riducono nel Dock.
-- I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, sono sospesi durante un’esecuzione che hai avviato. Lo sono anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un altro pannello, e mentre questa guida copre la pagina. Ctrl e B sono sospesi negli stessi casi, tranne durante un’esecuzione.
+- I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, sono sospesi durante un’esecuzione che hai avviato. Lo sono anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un’altra finestra di dialogo, e mentre questa guida è aperta come pannello sopra la pagina. Ctrl e B sono sospesi negli stessi casi, tranne durante un’esecuzione.
 - Una scorciatoia dipende dal carattere che il tasto scrive, qualunque sia il layout della tastiera. Su una tastiera spagnola, Ctrl e `/` equivale a Ctrl, Maiusc e 7. Con un altro alfabeto, come il greco o il russo, conta il tasto nella stessa posizione di una tastiera statunitense.
 - I tasti da 1 a 4 e 0 valgono come cifre anche dove richiedono Maiusc, come in Francia. Se uno di essi scrive `+`, `-` o `/`, come in Cechia, usa il tastierino numerico per quel segno.
 - Durante il [tour guidato](#guided-tour), Freccia sinistra e Freccia destra cambiano passo ed Esc lo termina.
@@ -4592,7 +4592,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-In Windows l’app richiede Direct3D 12. Se non compare nessuna finestra, aggiorna Windows e il driver grafico.
+In Windows l’app richiede Direct3D 12. Se non compare nessuna finestra, aggiorna Windows e il driver grafico. Senza scheda grafica, come in molte macchine virtuali, la finestra è disegnata dal processore e una modifica può impiegare un secondo o più per comparire.
 
 Se il sistema segnala che il programma non si può eseguire, il pacchetto può essere per un altro processore o sistema. Scarica quello adatto al tuo. I pacchetti non sono firmati da un editore verificato, quindi il sistema può mostrare un avviso. Lascia attiva la protezione del sistema, e non ignorare mai un avviso secondo cui l’app è danneggiata o dannosa. Confronta il pacchetto con il suo checksum nella [pagina Releases](https://github.com/occarjlg6/modelshot/releases), oppure compila l’app dal codice sorgente.
 
