@@ -29,6 +29,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | --- | --- |
 | `modelshot-bench/src/lib.rs` | Settings, plan construction, validation and replay |
 | `modelshot-bench/src/builtin.rs`, `code.rs`, `repository.rs`, `pack.rs` | Prompt families, trusted references, metamorphic cases, reductions and bounded community packs |
+| `modelshot-bench/src/short/`, `number.rs` | The final answer of a reply, its comparison with the reference, and exact decimals |
 | `modelshot-core/src/study/record.rs` | Checked creation, version 2 envelope, lineage, recovery and immutable derivation |
 | `modelshot-core/src/study/grade.rs`, `model.rs`, `money.rs` | Criteria, human and AI judgments, response metadata, exact decimal USD |
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |

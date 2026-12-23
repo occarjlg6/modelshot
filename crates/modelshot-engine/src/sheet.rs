@@ -526,7 +526,7 @@ A benchmark to change with any text editor. Modelshot ignores these lines.
 See what is missing: modelshot benchmark check {file}
 Save it to your library: modelshot benchmark save {file}
 rule says how a reply is checked: short, exact, json or written.
-short reads the answer at the end of a reply. With ask_to_finish, the model is asked to end with \"The answer is: X\".
+short reads the final answer of a reply. With ask_to_finish, the model is asked to end with \"The answer is: X\".
 exact wants the whole reply letter by letter, and json an object with the same fields.
 written is for a person, who scores each reply against criteria, a list of what a good answer must do.
 Long text can be a list of its lines, like this one. The model never reads the explanation.

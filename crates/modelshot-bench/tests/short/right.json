@@ -164,7 +164,8 @@
     ["42.0%", "42%"],
     ["5km", "5 km"],
     ["-3.50 °C", "-3.5 °C"],
-    ["5.0 m²", "5 m^2"]
+    ["5.0 m²", "5 m^2"],
+    ["4.5 km", "4,5 km"]
   ],
   "lists and outputs of programs": [
     ["2, 3, 4", "2,3,4"],
@@ -449,5 +450,70 @@
     ["Here is the final answer\n\n42", "42"],
     ["So the answer is:\n\n$$\n42\n$$", "42"],
     ["Is the answer 42?\n\n42", "42"]
+  ],
+  "dates and times": [
+    ["8:30", "08:30"],
+    ["The answer is: 8:30", "08:30"],
+    ["The answer is: 08:30", "8:30"],
+    ["The answer is: 8:03", "08:03"],
+    ["The answer is: 0:30", "00:30"],
+    ["The answer is: 8:30 AM", "08:30 AM"],
+    ["The answer is: 8:30-9:15", "08:30-09:15"],
+    ["The answer is: 2028-2-9", "2028-02-09"],
+    ["The answer is: 2028-02-09", "2028-2-9"],
+    ["The answer is: 5/6/2024", "05/06/2024"],
+    ["The answer is: 2026-12-30 7:35", "2026-12-30 07:35"]
+  ],
+  "lists with a word before the last item": [
+    ["The answer is: Ana, Berta and Carla", "Ana, Berta, Carla"],
+    ["The answer is: Ana, Berta, and Carla.", "Ana, Berta, Carla"],
+    ["The answer is: **Ana**, **Berta** and **Carla**", "Ana, Berta, Carla"],
+    ["The answer is: Ana and Berta", "Ana, Berta"],
+    ["Ana, Berta & Carla", "Ana, Berta, Carla"],
+    ["The answer is: 2, 3 and 4", "2, 3, 4"],
+    ["The answer is: A and C", "A, C"],
+    ["La respuesta es: Ana, Berta y Carla", "Ana, Berta, Carla"],
+    ["La réponse est : Ana, Berta et Carla", "Ana, Berta, Carla"],
+    ["Die Antwort ist: Ana, Berta und Carla", "Ana, Berta, Carla"],
+    ["A resposta é: Ana, Berta e Carla", "Ana, Berta, Carla"],
+    ["The answer is: salt and pepper", "salt and pepper"]
+  ],
+  "reasons and remarks after the answer": [
+    ["The answer is 42, since 6 × 7 = 42.", "42"],
+    ["The answer is 42 since 6 × 7 = 42.", "42"],
+    ["The answer is **42**, which equals 6 × 7.", "42"],
+    ["The answer is 9.9, not 9.11.", "9.9"],
+    ["The answer is Paris, since it lies on the Seine.", "Paris"],
+    ["The answer is Paris, as the text says.", "Paris"],
+    ["The answer is Paris, which lies on the Seine.", "Paris"],
+    ["The answer is **B** — dolphins are mammals.", "B"],
+    ["The answer is **42** — that's 6 × 7.", "42"],
+    ["The answer is 42—six times seven.", "42"],
+    ["The answer is 42 – the sum of 20 and 22.", "42"],
+    ["The answer is Paris — the capital of France.", "Paris"],
+    ["La respuesta es 42, ya que 6 × 7 = 42.", "42"],
+    ["La respuesta es 42, pues 6 × 7 = 42.", "42"],
+    ["La respuesta es 42, no 43.", "42"],
+    ["La réponse est 42, car 6 × 7 = 42.", "42"],
+    ["La réponse est 42 puisque 6 × 7 = 42.", "42"],
+    ["La réponse est 42, pas 43.", "42"],
+    ["Die Antwort ist 42, da 6 × 7 = 42.", "42"],
+    ["Die Antwort ist 42, denn 6 × 7 = 42.", "42"],
+    ["Die Antwort ist 42, nicht 43.", "42"],
+    ["A resposta é 42, já que 6 × 7 = 42.", "42"],
+    ["A resposta é 42, pois 6 × 7 = 42.", "42"],
+    ["La risposta è 42 poiché 6 × 7 = 42.", "42"],
+    ["La risposta è 42, dato che 6 × 7 = 42.", "42"],
+    ["Non, car Ana est ailleurs.", "Non"]
+  ],
+  "after the thoughts of a reasoning model": [
+    ["<think>The answer is: 41</think>\n42", "42"],
+    ["<thought>The answer is 41.</thought>\n**42**", "42"],
+    ["<reasoning>The answer is: 41</reasoning>\n42", "42"],
+    ["[THINK]The answer is: 41[/THINK]42", "42"],
+    ["◁think▷The answer is: 41◁/think▷\n\n42", "42"],
+    ["<|begin_of_thought|>The answer is: 41<|end_of_thought|>\n\n42", "42"],
+    ["<|START_THINKING|>The answer is: 41<|END_THINKING|>42", "42"],
+    ["<seed:think>The answer is: 41</seed:think>42", "42"]
   ]
 }

@@ -332,7 +332,7 @@
     "gradings": {
       "exact": "Coincidencia exacta: la respuesta completa debe ser igual a la esperada.",
       "json-fields": "Campos JSON: la respuesta es un objeto JSON y cada campo puntúa.",
-      "final-answer": "Respuesta final: solo puntúa el texto posterior a «The answer is:», así que el modelo puede razonar antes.",
+      "final-answer": "Respuesta final: solo puntúa la respuesta final, así que el modelo puede razonar antes.",
       "written": "Criterios de evaluación: tú o el modelo que elijas evalúa cada respuesta según unos criterios.",
       "rust": "Pruebas en Rust: la respuesta es un programa en Rust que debe superar las pruebas.",
       "other": "Reglas de calificación propias."

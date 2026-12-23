@@ -35,7 +35,7 @@ pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the crite
 /// Who decides whether a reply is right, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Grading {
-    /// The answer at the end of a reply, whatever surrounds it.
+    /// The final answer of a reply, whatever surrounds it.
     Final,
     /// The whole reply, letter by letter.
     Exact,
@@ -394,7 +394,7 @@ impl Question {
             difficulty: 2,
             grading,
             criteria: vec![String::new()],
-            // It counts once the answer is read from the end of a reply.
+            // It counts once the final answer of a reply is read.
             finish: true,
             versions: vec![blank()],
             selected: true,

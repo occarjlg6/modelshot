@@ -53,9 +53,9 @@ pub struct New {
     example: bool,
     /// How replies are checked: short, exact, json or written
     ///
-    /// short looks for the answer at the end of the reply. exact wants the whole reply letter by
-    /// letter. json wants an object with the same fields and values. written is for a person, who
-    /// scores each reply afterwards. In a sheet every question has a rule of its own.
+    /// short reads the final answer of the reply. exact wants the whole reply letter by letter. json
+    /// wants an object with the same fields and values. written is for a person, who scores each
+    /// reply afterwards. In a sheet every question has a rule of its own.
     #[arg(long, value_parser = rule, default_value = "short")]
     rule: Rule,
     /// Give each question several versions, so that a snapshot also asks one that changes. It needs

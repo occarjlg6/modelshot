@@ -3,7 +3,7 @@
 ## Desktop library
 
 1. Open **Benchmarks → New benchmark**. The first page asks how most answers are graded:
-   - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads it after “The answer is:” at the end of the reply, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter.
+   - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do.
    - **Written answers.** You write the criteria, and you or a judge model score each reply afterwards.
    - **JSON answers.** Every field is graded automatically.
 
@@ -52,7 +52,7 @@ Saving a pack includes its solutions. Keep test secrets and restricted content p
 
 ## Community format
 
-A `.modelshot-pack` is bounded UTF-8 JSON. Its optional schema 1 `manifest` adds a fixed/rotating switch, author, source, license, selection description, optional unsigned sampling seed, stable unique IDs aligned with the families, and lowercase SHA-256. Hash the compact UTF-8 Serde JSON array `[name,version,families,[schema,fixed,author,source,license,selection,seed,ids]]` in declaration order. The IDs and order are authoritative even if a seed is unknown. A digest detects content changes. It cannot certify authorship, safety or quality. Fixed families have exactly one variant. Only manifest packs can opt into `bbeh_v1`. Its reference rules are documented in the [pilot notes](../examples/BBEH.md).
+A `.modelshot-pack` is bounded UTF-8 JSON. Its optional schema 1 `manifest` adds a fixed/rotating switch, author, source, license, selection description, optional unsigned sampling seed, stable unique IDs aligned with the families, and lowercase SHA-256. Hash the compact UTF-8 Serde JSON array `[name,version,families,[schema,fixed,author,source,license,selection,seed,ids]]` in declaration order. The IDs and order are authoritative even if a seed is unknown. A digest detects content changes. It cannot certify authorship, safety or quality. Fixed families have exactly one variant. `short_v1` grades the final answer of a reply, as [the manual](MANUAL.md#grading-method) describes. A pack is refused when no reply could match one of its short answers, and for a reference such as `1,234`, which can mean two numbers. `bbeh_v1` is the older rule for short answers. Only manifest packs can use it, and its reference rules are documented in the [pilot notes](../examples/BBEH.md).
 
 ## Legacy private packs
 

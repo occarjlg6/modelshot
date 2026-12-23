@@ -28,8 +28,36 @@ const JOINS: [&str; 17] = [
     "também", "anche", "&", "+",
 ];
 
-/// What begins the reason for an answer.
-const REASONS: [&str; 5] = [" because ", " porque ", " parce que ", " weil ", " perché "];
+/// What begins the reason for an answer, or a remark about it as in "42, not
+/// 43".
+const REASONS: [&str; 26] = [
+    " because ",
+    " since ",
+    ", as it ",
+    ", as the ",
+    ", which ",
+    ", not ",
+    " porque ",
+    " ya que ",
+    " puesto que ",
+    ", pues ",
+    ", no ",
+    " parce que ",
+    " puisque ",
+    ", car ",
+    ", pas ",
+    " weil ",
+    ", da ",
+    ", denn ",
+    ", nicht ",
+    " já que ",
+    ", pois ",
+    ", não ",
+    " perché ",
+    " poiché ",
+    " dato che ",
+    ", non ",
+];
 
 /// Marks that stand around an answer. Those at the end can also belong to a
 /// name, such as __init__.
@@ -46,9 +74,22 @@ const PAIRS: [(&str, &str); 8] = [
 
 const BRACKETS: [(char, char); 3] = [('(', ')'), ('[', ']'), ('{', '}')];
 
-/// The first sentence of a text. The point of 3.5 ends nothing.
+/// Where a remark after a dash begins, as in "42 — six times seven". "London -
+/// Paris" and "7 - 3" have none.
+fn remark(text: &str) -> Option<usize> {
+    let at = text.find('—').or_else(|| text.find(" - "))?;
+    let after = text[at..].trim_start_matches([' ', '-', '—']);
+    let first = after.split(' ').next()?;
+    let words = first.starts_with(char::is_lowercase) && after.split(' ').count() > 2;
+    let more = JOINS.contains(&first) || after.contains('—') || after.contains(" - ");
+    (words && !more).then_some(at)
+}
+
+/// The first sentence of a text, without a remark after a dash. The point of
+/// 3.5 ends nothing.
 pub(super) fn sentence(text: &str) -> &str {
-    text.find(". ").map_or(text, |at| &text[..=at])
+    let text = text.find(". ").map_or(text, |at| &text[..=at]);
+    remark(text).map_or(text, |at| text[..at].trim_end())
 }
 
 /// An answer without the reason that follows it.
@@ -98,9 +139,15 @@ pub(super) fn option(text: &str, numbered: bool) -> Option<(&str, &str)> {
     let rest = rest.strip_prefix(' ')?;
     let name = rest.trim_start_matches("- ").trim();
     let mut words = name.split(' ').peekable();
-    let first = words.peek()?.trim_start_matches('(').to_lowercase();
-    // "A - B" and "A (B)" are two options.
-    let single = name.trim_matches(['(', ')']).len() < 2;
+    let first = words.peek()?.trim_matches(['(', ')']).to_lowercase();
+    // "A - B", "A (B)" and "A - B and C" name several options.
+    let single = match first.len() {
+        1 => name
+            .split(' ')
+            .nth(1)
+            .is_none_or(|next| JOINS.contains(&next)),
+        _ => false,
+    };
     let mut several = JOINS.contains(&&*first) || rest.starts_with(['-', '(']) && single;
     while let Some(word) = words.next() {
         several |= labels(word, words.peek().is_none());
@@ -201,10 +248,41 @@ fn forms(text: &str, reply: bool) -> Vec<String> {
     found
 }
 
+/// A date or a time without the zeros that only fill it up, as in 2028-02-09
+/// and 08:30. The minutes of 8:05 keep theirs.
+fn unpadded(digits: &str) -> String {
+    let short = |group: &str| match group.as_bytes() {
+        [b'0', b'1'..=b'9'] => group[1..].to_owned(),
+        _ => group.to_owned(),
+    };
+    if digits.contains(':') {
+        let hour = |time: &str| match time.as_bytes() {
+            [b'0', b'0'..=b'9', b':', ..] => time[1..].to_owned(),
+            _ => time.to_owned(),
+        };
+        return digits.split('-').map(hour).collect::<Vec<_>>().join("-");
+    }
+    let date = ["-", "/"].iter().find_map(|sign| {
+        let groups: Vec<_> = digits.split(sign).collect();
+        let whole = |group: &&str| {
+            (1..5).contains(&group.len()) && group.chars().all(|c| c.is_ascii_digit())
+        };
+        let three = groups.len() == 3 && groups.iter().all(whole);
+        three.then(|| groups.into_iter().map(short).collect::<Vec<_>>().join(sign))
+    });
+    date.unwrap_or_else(|| digits.to_owned())
+}
+
 /// Text to compare, without what never makes an answer another one.
 fn fold(text: &str) -> String {
     let words: Vec<_> = text.split_whitespace().collect();
-    let signs: Vec<char> = words.join(" ").to_lowercase().chars().collect();
+    let text = words.join(" ").to_lowercase();
+    let within = |c: char| c.is_ascii_digit() || ":-/".contains(c);
+    let runs = text.split_inclusive(|c| !within(c)).map(|run| {
+        let digits = run.trim_end_matches(|c| !within(c));
+        unpadded(digits) + &run[digits.len()..]
+    });
+    let signs: Vec<char> = runs.collect::<String>().chars().collect();
     let mut out = String::with_capacity(text.len());
     for (i, &c) in signs.iter().enumerate() {
         let before = i.checked_sub(1).map_or(' ', |at| signs[at]);
@@ -227,8 +305,13 @@ fn amount(text: &str) -> Option<(Number, String)> {
     if let Some(number) = Number::read(text) {
         return Some((number, String::new()));
     }
-    let text = fold(text);
     let digit = |c: char| c.is_ascii_digit();
+    // "4, 5 km" has two numbers.
+    let mut parts = text.split(',').skip(1);
+    if parts.any(|part| part.starts_with(' ') && part.trim_start().starts_with(digit)) {
+        return None;
+    }
+    let text = fold(text);
     let (minus, text) = text
         .strip_prefix('-')
         .map_or(("", &*text), |rest| ("-", rest));
@@ -255,6 +338,18 @@ fn amount(text: &str) -> Option<(Number, String)> {
         true => return None,
     };
     Some((number, unit.to_owned()))
+}
+
+/// A list with a comma in place of the word before its last item, as in "Ana,
+/// Berta and Carla".
+fn listed(text: &str) -> Option<String> {
+    let words = [" and ", " & ", " y ", " e ", " et ", " und "];
+    let last = words
+        .iter()
+        .filter_map(|word| Some((text.rfind(word)?, word)));
+    let (at, word) = last.max()?;
+    let before = text[..at].trim_end_matches(',');
+    Some(format!("{before}, {}", &text[at + word.len()..]))
 }
 
 /// A text ready to compare.
@@ -338,9 +433,11 @@ impl Forms {
         // The point after a letter or after the number of a step ends nothing.
         let first = sentence(text);
         let letter = first.len() == 2 && first.starts_with(|c: char| c.is_ascii_alphabetic());
+        let list = listed(first);
         if !letter && (announced || first != "1.") {
             parts.push(first);
             parts.extend(value(first));
+            parts.extend(list.as_deref());
         }
         texts.extend(parts.into_iter().flat_map(|part| forms(part, true)));
         Self::new(texts, option)

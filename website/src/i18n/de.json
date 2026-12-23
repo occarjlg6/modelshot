@@ -332,7 +332,7 @@
     "gradings": {
       "exact": "Exakte Übereinstimmung: Die gesamte Antwort muss der erwarteten Antwort entsprechen.",
       "json-fields": "JSON-Felder: Die Antwort ist ein JSON-Objekt, und jedes Feld wird bewertet.",
-      "final-answer": "Endantwort: Bewertet wird nur der Text nach „The answer is:“. Davor kann das Modell Überlegungen anstellen.",
+      "final-answer": "Endantwort: Bewertet wird nur die endgültige Antwort. Davor kann das Modell Überlegungen anstellen.",
       "written": "Bewertungsraster: Sie oder ein ausgewähltes Modell beurteilen jede Antwort anhand von Kriterien.",
       "rust": "Rust-Tests: Die Antwort ist ein Rust-Programm, das die Tests bestehen muss.",
       "other": "Eigene Bewertungsregeln."

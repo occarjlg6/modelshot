@@ -332,7 +332,7 @@
     "gradings": {
       "exact": "Exact match: the full response must equal the expected answer.",
       "json-fields": "JSON fields: the response is a JSON object, and each field is scored.",
-      "final-answer": "Final answer: only the text after “The answer is:” is scored, so the model can reason first.",
+      "final-answer": "Final answer: only the final answer of the response is scored, so the model can reason first.",
       "written": "Written rubric: each response is judged against criteria, by you or by a model you select.",
       "rust": "Rust tests: the response is a Rust program that must pass the tests.",
       "other": "Custom grading rules."

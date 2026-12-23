@@ -2000,11 +2000,13 @@ Chaque question a l’une de ces règles :
 | --- | --- | --- |
 | **Texte exact** | 1 | Les mêmes caractères que la réponse attendue. Un espace ou un mot de trop fait perdre le point. |
 | **Champs JSON** | 1 pour la forme, 1 par champ | Exactement les champs demandés, chacun avec la bonne valeur. |
-| **Réponse courte** | 1 | Le texte après « The answer is: » est juste. Sans ces mots, la première ligne doit être la réponse. Les majuscules et certaines mises en forme ne comptent pas. |
+| **Réponse courte** | 1 | La réponse finale du modèle est juste, comme dans « The answer is: 42 ». Sans mots de ce genre, la réponse doit être seule sur la première ou la dernière ligne. Les majuscules et le format d’un nombre ne comptent pas. |
 | **Réponse rédigée** | 1 par critère | Une personne ou un juge IA indique que le critère est rempli. |
 | **Programme Rust** | 31 | Le programme s’exécute, et chacun des 30 cas de test est juste. |
 
-Un exemple de réponse JSON est `{"total": 7}`. L’[Exemple public](#public-example) et certains benchmarks de la marketplace utilisent **Réponse courte**, également disponible pour [vos propres questions](#grading-method). Un programme Rust qui ne se compile pas, ou qui s’arrête sur une erreur, n’obtient aucun point. Un programme qui n’a pas été exécuté n’a pas de note.
+Un exemple de réponse JSON est `{"total": 7}`. Certains benchmarks de la marketplace utilisent **Réponse courte**, également disponible pour [vos propres questions](#grading-method). Un programme Rust qui ne se compile pas, ou qui s’arrête sur une erreur, n’obtient aucun point. Un programme qui n’a pas été exécuté n’a pas de note.
+
+**Réponse courte (BBEH v1)** est la première version de cette règle. L’[Exemple public](#public-example) et les versions précédentes des benchmarks partagés la conservent, pour que leurs scores restent comparables. Elle lit ce qui suit `The answer is:`, écrit exactement ainsi, ou bien une première ligne qui contient uniquement la réponse. Avec elle, `Answer: 42` et `**The answer is:** 42` n’obtiennent aucun point, et `1,000` est différent de `1000`.
 
 **Pas de score** à la place des points signifie qu’il n’y avait rien à noter, ou que personne n’a encore jugé la réponse. Elle est exclue de la moyenne. Voir [Réponses notées](#graded-coverage).
 
@@ -2468,13 +2470,13 @@ Un benchmark de 30 questions de raisonnement publiées, fourni avec l’applicat
 
 La ligne s’appelle **BIG-Bench Extra Hard**. La choisir ouvre l’[aperçu](#preview-a-benchmark) et ne télécharge rien. Dans l’aperçu, dans un nouvel instantané et dans les résultats, le benchmark s’appelle `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, ou BBEH, est un ensemble public de questions difficiles. Cette sélection en contient 10 sur le calcul en plusieurs étapes, 10 sur les positions dans l’espace et 10 sur l’ordre dans le temps. Toutes sont de niveau 3 et notées selon la méthode [Réponse courte](#grading-method). Chaque instantané pose les mêmes 30 questions, et chacune vaut 3,33 points d’un score sur 100.
+BIG-Bench Extra Hard, ou BBEH, est un ensemble public de questions difficiles. Cette sélection en contient 10 sur le calcul en plusieurs étapes, 10 sur les positions dans l’espace et 10 sur l’ordre dans le temps. Toutes sont de niveau 3 et notées selon la première version de la règle des réponses courtes, [Réponse courte (BBEH v1)](#grading). Chaque instantané pose les mêmes 30 questions, et chacune vaut 3,33 points d’un score sur 100.
 
 Avant de le lancer avec un modèle réel :
 
 - Les questions sont longues. Une exécution envoie environ 27 000 [tokens](#glossary) de texte, avant toute réponse. C’est une estimation, à raison de quatre caractères par token. Un fournisseur payant les facture.
 - Un modèle peut avoir besoin d’une longue réponse pour en résoudre une. Une réponse tronquée n’a pas de note. Dans ce cas, augmentez la [limite de sortie](#output-token-cap).
-- Les questions ne demandent pas de ligne contenant `The answer is:`, mais la vérification en cherche une. Sans elle, seule une réponse dont la première ligne est la réponse attendue et rien d’autre peut être juste. Ajoutez `End your reply with one line in this form: The answer is: X` dans le [prompt système](#system-prompt), et gardez-le identique à chaque exécution.
+- Les questions ne demandent pas de ligne contenant `The answer is:`, mais la vérification cherche exactement ces mots, sans gras. Sans eux, seule une réponse dont la première ligne est la réponse attendue et rien d’autre peut être juste. Ajoutez `End your reply with one line in this form: The answer is: X` dans le [prompt système](#system-prompt), et gardez-le identique à chaque exécution.
 - Les questions sont publiques. Un modèle les a peut-être vues pendant son entraînement : un score élevé peut donc provenir de sa mémoire.
 - La sélection est petite et non officielle. Ne comparez pas son score à des résultats publiés, et ne l’interprétez pas comme une mesure des capacités générales.
 
@@ -2644,7 +2646,7 @@ Les méthodes de notation sont celles que vous pouvez choisir quand vous [écriv
 | --- | --- |
 | **Texte exact** | La réponse entière doit correspondre à la réponse attendue, lettre pour lettre. |
 | **Champs JSON** | La réponse est une liste de valeurs nommées, et chaque valeur compte. |
-| **Réponse courte** | Seule la réponse finale compte : un modèle peut d’abord raisonner et terminer par « The answer is: ». |
+| **Réponse courte** | Seule la réponse finale compte. Un modèle peut donc raisonner d’abord. |
 | **Réponse rédigée** | Chaque réponse est jugée selon ses critères, par vous ou par un juge IA. |
 
 Les opinions des utilisateurs figurent sous **Notes**. Avec un compte, vous pouvez aussi y [noter](#rate-a-shared-benchmark) le benchmark. Votre [propre liste](#share-your-own-benchmark) n’a pas de comptes : **Publié par**, **Téléchargements**, **Note** et **Notes** y sont donc absents.
@@ -3004,24 +3006,27 @@ Définit la façon de noter la réponse : réponse courte, texte exact, champs 
 
 Les points d’une question sont divisés par le nombre de points possibles : toutes les questions ont donc le même poids. Un nouveau benchmark commence avec la méthode choisie sous [Nouveau benchmark](#new-benchmark), et une nouvelle question avec celle de la question précédente. Vérifiez votre choix avec [Tester une réponse](#test-an-answer).
 
-**Réponse courte** cherche dans la réponse du modèle le dernier `The answer is` ou `The final answer is`, avec ou sans deux-points, et lit la première ligne de texte qui suit. Si ces mots manquent, la première ligne de la réponse doit être la réponse attendue et rien d’autre.
+**Réponse courte** lit la réponse finale du modèle. Le modèle peut l’annoncer, comme dans `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. Les mêmes mots en espagnol, en français, en allemand, en portugais et en italien conviennent aussi, par exemple `Respuesta: 42`. Si le modèle n’annonce aucune réponse, celle-ci doit être seule sur la première ou la dernière ligne. S’il en annonce plusieurs, la dernière compte.
 
 | Bonne réponse | Réponse du modèle | Résultat |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Juste |
 | `Paris` | `Paris` | Juste |
-| `Paris` | `The answer is: **Paris**` | Juste |
-| `Paris` | `**The answer is:** Paris` | Aucun point, les marques de gras entourent les mauvais mots |
+| `Paris` | `**Answer:** Paris` | Juste |
 | `Paris` | `The capital is Paris` | Aucun point, la réponse n’est pas seule |
 | `Paris` | `The answer is: Paris, France` | Aucun point, il y a un mot de plus |
+| `42` | `$\boxed{42}$` | Juste, LaTeX signale ainsi une réponse |
+| `42` | `The answer is: 42 or 43` | Aucun point, il y a deux réponses |
 | `85` | `The answer is: 85.0` | Juste, les nombres sont égaux |
 | `85` | `The answer is: 85 minutes` | Aucun point, il y a une unité |
-| `1000` | `The answer is: 1,000` | Aucun point, écrivez les nombres sans séparateur |
-| `10.5` | `The answer is: 10,5` | Aucun point, le signe décimal diffère |
+| `1000` | `The answer is: 1,000` | Juste, le séparateur de milliers ne compte pas |
+| `10.5` | `The answer is: 10,5` | Juste, le signe décimal ne compte pas |
+| `08:30` | `The answer is: 8:30` | Juste, le premier zéro ne compte pas |
+| `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Juste, c’est la même liste |
 | `B` | `The answer is: (B)` | Juste |
 | `Velázquez` | `The answer is: Velazquez` | Aucun point, l’accent manque |
 
-Les majuscules, un point final, les marques de gras autour de la réponse et un espace après une virgule ne comptent pas. Dans `The answer is`, le T majuscule compte. Précisez dans votre question l’unité, la langue et le signe décimal attendus.
+Les majuscules, un point final, le gras, les signes de LaTeX et le format d’un nombre ne comptent pas. Les accents, les unités et les mots en trop comptent. Précisez dans votre question l’unité et la langue attendues. Dans votre propre réponse, n’écrivez pas de virgule devant trois chiffres, car `1,234` dépasse mille dans certains pays et représente un nombre décimal dans d’autres. Dans la réponse d’un modèle, il vaut `1234`.
 
 **Demander au modèle de terminer par « The answer is: … »** ajoute une ligne après votre question : `End your reply with one line in this form: The answer is: X`. Le modèle sait alors où placer sa réponse, et peut s’expliquer avant. Laissez la case cochée, sauf si votre question le demande déjà. La ligne fait partie de la question : elle est envoyée, enregistrée et affichée dans l’aperçu. Elle est en anglais, même quand votre question ne l’est pas. La case est cochée dans une nouvelle question, et aussi dans une question que vous faites passer d’une autre méthode à **Réponse courte**.
 
@@ -3054,7 +3059,8 @@ Ce champ existe pour chaque question que Modelshot vérifie lui-même. Il est ab
 | Message | Signification |
 | --- | --- |
 | **Correcte. Tous les points.** | Cette réponse obtient tous les points. |
-| **Aucun point. La réponse finale est différente.** | Modelshot a lu une réponse qui n’est pas la vôtre. Cherchez une unité, un second mot, un accent manquant, des marques de gras autour des mauvais mots ou une minuscule au début de `The answer is`. |
+| **Aucun point. La réponse finale est différente.** | Modelshot a lu une réponse qui n’est pas la vôtre. Cherchez une unité, un mot en trop ou un accent manquant. |
+| **Aucun point. Le modèle donne plusieurs réponses finales.** | Le modèle se corrige, comme dans `42. Actually, 41.`, et Modelshot ne peut pas déterminer quelle réponse compte. |
 | **Aucun point. Le modèle doit donner uniquement la réponse, ou terminer par « The answer is: … ».** | La réponse est une phrase, et Modelshot ne peut pas déterminer quelle partie est la réponse. |
 | **Aucun point. Le texte diffère, espaces et signes compris.** | Avec **Texte exact**, chaque caractère compte. |
 | **Aucun point. Il faut un seul objet JSON avec exactement ces champs.** | Avec **Champs JSON**, il y a un autre texte, ou un champ manque ou est en trop. |
@@ -3216,7 +3222,9 @@ S’il manque quelque chose, une ligne en haut donne le nombre de problèmes et 
 | **Même contenu que la question 1.** | Deux questions sont identiques. Modifiez-en ou supprimez-en une. |
 | **Cette variante en répète une autre de la même question.** | Changez les données dans l’une des variantes. |
 | **Ajoutez la bonne réponse.** | Seule une question que vous jugez vous-même peut s’en passer. |
-| **Cette réponse ne peut pas être vérifiée comme réponse courte.** suivi d’une consigne | La réponse contient un saut de ligne, ou des signes que la vérification supprime ou trouve dans une réponse vide. Raccourcissez-la, ou utilisez une autre [méthode de notation](#grading-method). |
+| **Cette réponse ne peut pas être vérifiée comme réponse courte.** suivi d’une consigne | La réponse contient un saut de ligne, ou uniquement des signes que la vérification ne compare pas. Écrivez-la sur une seule ligne, ou utilisez une autre [méthode de notation](#grading-method). |
+| **Une réponse courte contient jusqu’à 500 caractères. Pour une réponse plus longue, choisissez « Texte exact ».** | Raccourcissez la réponse, ou utilisez [Texte exact](#grading-method). |
+| **La virgule peut indiquer les milliers ou les décimales. Écrivez le nombre sans virgule, ou avec un point pour les décimales.** | `1,234` peut se lire de deux façons. Écrivez `1234` ou `1.234`. |
 | **Écrivez uniquement la réponse, sans « The answer is ».** | Ces mots signalent la réponse dans le texte du modèle et ne peuvent donc pas en faire partie. |
 | **2 questions collées ne sont pas encore ajoutées.** | Vous avez quitté la page [Importer depuis un tableur](#import-from-a-spreadsheet) sans les ajouter. **Afficher** y revient. **Supprimer** y renonce. |
 | **Écrivez la réponse en JSON, par exemple {"city": "Paris"}.** | Vérifiez les accolades, les guillemets et les virgules. |
@@ -3238,9 +3246,9 @@ S’il manque quelque chose, une ligne en haut donne le nombre de problèmes et 
 
 Deux autres messages peuvent s’afficher en rouge au-dessus de la page. **le fichier de benchmark dépasse 4 Mio** signifie que le benchmark entier contient trop de texte, soit environ quatre millions de caractères : divisez-le en deux. **des données qui contiennent la clé d’un fournisseur** signifie que l’une de vos clés API se trouve dans le texte. Supprimez-la.
 
-L’enregistrement écrit un fichier dans le dossier `benchmarks` de votre [dossier de données](#data-folder). Il contient en clair les questions, les réponses, les explications, les critères, les étiquettes et les crédits. Le texte saisi dans [Tester une réponse](#test-an-answer) n’y figure pas, pas plus que les questions décochées. Un point à la fin d’une réponse courte est supprimé, car la vérification l’ignore.
+L’enregistrement écrit un fichier dans le dossier `benchmarks` de votre [dossier de données](#data-folder). Il contient en clair les questions, les réponses, les explications, les critères, les étiquettes et les crédits. Le texte saisi dans [Tester une réponse](#test-an-answer) n’y figure pas, pas plus que les questions décochées.
 
-Une version enregistrée ne change jamais. **Enregistrer la nouvelle version** écrit un second fichier à côté du premier, même si vous n’avez rien modifié. Si le formulaire d’un nouvel instantané utilisait la version précédente, il prend la nouvelle, et le message est **Enregistré dans votre bibliothèque. « Nouvel instantané » utilise maintenant cette version.** Vos instantanés gardent les questions avec lesquelles ils ont été pris.
+Une version enregistrée ne change jamais. **Enregistrer la nouvelle version** écrit un second fichier à côté du premier, même si vous n’avez rien modifié. Si la version précédente utilisait [Réponse courte (BBEH v1)](#grading), la nouvelle suit la règle actuelle des réponses courtes. Si le formulaire d’un nouvel instantané utilisait la version précédente, il prend la nouvelle, et le message est **Enregistré dans votre bibliothèque. « Nouvel instantané » utilise maintenant cette version.** Vos instantanés gardent les questions avec lesquelles ils ont été pris.
 
 Des instantanés pris avec deux versions différentes ne peuvent pas être comparés, même si la modification est minime, comme un crédit. Corrigez donc vos questions avant de commencer une longue série. Voir [Instantanés non comparables](#two-snapshots-cannot-be-compared).
 
@@ -4759,7 +4767,8 @@ Pendant la rédaction d’un benchmark, l’[éditeur de benchmark](#benchmark-e
 | **Un benchmark contient au maximum 50 questions. Supprimez-en quelques-unes.** | Répartissez les questions entre deux benchmarks. |
 | **Même contenu que la question 3.** | Modifiez ou supprimez l’une des deux. |
 | **Ajoutez la bonne réponse.** | La [vérification de la réponse](#grading-method) a besoin d’un élément de comparaison. |
-| **Cette réponse ne peut pas être vérifiée comme réponse courte.** et ce qu’il faut faire | La vérification choisie ne lit qu’une ligne, et une réponse composée uniquement de signes peut correspondre à une réponse vide. Raccourcissez la réponse, ou choisissez une autre vérification. |
+| **Cette réponse ne peut pas être vérifiée comme réponse courte.** et ce qu’il faut faire | La vérification choisie ne lit qu’une ligne et ne compare pas la plupart des signes. Elle ne convient donc pas à une réponse composée uniquement de signes. Raccourcissez la réponse, ou choisissez une autre vérification. |
+| **La virgule peut indiquer les milliers ou les décimales. Écrivez le nombre sans virgule, ou avec un point pour les décimales.** | `1,234` dépasse mille dans certains pays et représente un nombre décimal dans d’autres. |
 | **Raccourcissez la question à 96 Kio.** | Le texte est trop long. Les limites sont de 8 Kio pour la réponse, de 4 Kio pour l’explication et de 1 Kio pour chaque critère. |
 | **Écrivez de 3 à 128 variantes de cette question.** | Voir [Variantes d’une question](#question-versions). |
 | **Ajoutez un critère.** | Une question jugée par une personne ou une IA exige de 1 à 12 critères. |
@@ -4786,7 +4795,8 @@ Pour un fichier de benchmark, le message nomme le fichier, puis affiche **benchm
 | **indiquez l’auteur, la licence, la source et la sélection, chacun sur une seule ligne** | Un crédit est vide ou contient un saut de ligne. |
 | **prompt en double, champ vide ou trop long** | Deux questions sont identiques, un champ est vide, ou un texte est trop long. |
 | **la difficulté doit être 1, 2 ou 3** et des messages semblables sur la catégorie, la compétence ou les variantes | Une étiquette manque ou n’est pas autorisée. Utilisez de 1 à 64 lettres, chiffres, traits d’union, tirets bas ou points. Toutes les questions ont une seule variante, ou toutes en ont de 3 à 128. |
-| **BBEH exige un manifeste avec un numéro de version** | Le fichier contient une question vérifiée comme une [réponse courte](#grading-method), mais pas de crédits. |
+| **BBEH exige un manifeste avec un numéro de version** | Le fichier contient une question notée selon la règle [Réponse courte (BBEH v1)](#grading), mais pas de crédits. |
+| **une réponse courte tient sur une seule ligne**, **une réponse courte contient jusqu’à 500 caractères**, **une virgule devant trois chiffres peut indiquer les milliers ou les décimales** ou **aucune réponse d’un modèle ne pourrait correspondre à cette réponse courte** | La réponse attendue d’une question ne convient pas à la [vérification des réponses courtes](#grading-method). |
 | **les questions à réponse rédigée exigent de 1 à 12 critères explicites** | Une question destinée à un juge n’a pas de critères ou en a trop. |
 | **json_fields attend un objet de 1 à 12 champs nommés** | La réponse attendue n’est pas une liste de valeurs nommées. |
 | **les variantes json_fields d’une même question doivent utiliser les mêmes noms de champs** | Les variantes d’une question ont des noms de champs différents dans leurs réponses attendues. |

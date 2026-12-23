@@ -34,20 +34,29 @@ pub enum Reading {
     None,
 }
 
+/// What stands around the thoughts of a reasoning model. A server that does not
+/// know the model leaves them in the reply.
+const THOUGHTS: [(&str, &str); 9] = [
+    ("<think>", "</think>"),
+    ("<thinking>", "</thinking>"),
+    ("<thought>", "</thought>"),
+    ("<reasoning>", "</reasoning>"),
+    ("<seed:think>", "</seed:think>"),
+    ("[THINK]", "[/THINK]"),
+    ("◁think▷", "◁/think▷"),
+    ("<|begin_of_thought|>", "<|end_of_thought|>"),
+    ("<|START_THINKING|>", "<|END_THINKING|>"),
+];
+
 /// Find the final answer of a reply. The reference plays no part in it.
 pub fn read(reply: &str) -> Reading {
     let text = clean(reply);
-    // What a reasoning model thinks before it answers.
-    let answer = ["</think>", "</thinking>"]
-        .iter()
-        .fold(&*text, |text, end| {
-            text.rsplit_once(end).map_or(text, |(_, answer)| answer)
-        });
-    let thinks = ["<think>", "<thinking>"];
-    if thinks
-        .iter()
-        .any(|start| answer.trim_start().starts_with(start))
-    {
+    let answer = THOUGHTS.iter().fold(&*text, |text, (_, end)| {
+        text.rsplit_once(end).map_or(text, |(_, answer)| answer)
+    });
+    // It never came to an answer.
+    let begins = answer.trim_start();
+    if THOUGHTS.iter().any(|(start, _)| begins.starts_with(start)) {
         return Reading::None;
     }
     match find::find(answer) {
@@ -61,7 +70,8 @@ pub fn read(reply: &str) -> Reading {
         },
         Some(Found::Two([one, other])) => {
             let [one, other] = [one, other].map(|at| unmarked(&answer[at]));
-            Reading::Several(format!("{} … {}", sentence(&one), other.trim()))
+            let other = other.trim_start_matches([' ', '—']).trim_end();
+            Reading::Several(format!("{} … {other}", sentence(&one)))
         }
     }
 }

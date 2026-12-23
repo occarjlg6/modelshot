@@ -415,7 +415,7 @@ modelshot benchmark new [OPTIONS]
 | `--name TEXT` |  | What the benchmark is called. Without it, the name of the file of --from. |
 | `--from ROWS` |  | Take the questions from a CSV or TSV file, or from standard input with -. |
 | `--example` | Off | Start from three finished questions. |
-| `--rule RULE` | `short` | How replies are checked: short, exact, json or written<br>short looks for the answer at the end of the reply. exact wants the whole reply letter by letter. json wants an object with the same fields and values. written is for a person, who scores each reply afterwards. In a sheet every question has a rule of its own. |
+| `--rule RULE` | `short` | How replies are checked: short, exact, json or written<br>short reads the final answer of the reply. exact wants the whole reply letter by letter. json wants an object with the same fields and values. written is for a person, who scores each reply afterwards. In a sheet every question has a rule of its own. |
 | `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. It needs --out, because you write the other versions in the sheet. |
 | `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X". |
 | `--out SHEET` |  | Write a sheet to this new .json file instead of saving to your library. |

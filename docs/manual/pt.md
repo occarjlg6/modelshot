@@ -2000,11 +2000,13 @@ Cada pergunta tem uma destas regras:
 | --- | --- | --- |
 | **Texto exato** | 1 | Os mesmos caracteres da resposta esperada. Um espaço ou uma palavra a mais perde o ponto. |
 | **Campos JSON** | 1 pela forma, 1 por campo | Exatamente os campos pedidos, cada um com o valor certo. |
-| **Resposta curta** | 1 | O texto depois de “The answer is:” está certo. Sem essas palavras, a primeira linha precisa ser a resposta. Maiúsculas e parte da formatação não importam. |
+| **Resposta curta** | 1 | A resposta final do modelo está certa, como em “The answer is: 42”. Sem palavras assim, a resposta precisa estar sozinha na primeira ou na última linha. Maiúsculas e o formato de um número não importam. |
 | **Texto livre** | 1 por critério | Uma pessoa ou um modelo juiz indica que o critério foi atendido. |
 | **Programa em Rust** | 31 | O programa é executado, e cada um dos 30 casos de teste está certo. |
 
-JSON é um formato rígido para escrever valores com nome, como `{"total": 7}`. O [Exemplo público](#public-example) e alguns benchmarks do marketplace usam **Resposta curta**, e [suas próprias perguntas](#grading-method) também podem usá-la. Rust é uma linguagem de programação. Um programa que não pode ser compilado ou que termina com um erro não recebe pontos. Um programa que não foi executado não tem nota.
+JSON é um formato rígido para escrever valores com nome, como `{"total": 7}`. Alguns benchmarks do marketplace usam **Resposta curta**, e [suas próprias perguntas](#grading-method) também podem usá-la. Rust é uma linguagem de programação. Um programa que não pode ser compilado ou que termina com um erro não recebe pontos. Um programa que não foi executado não tem nota.
+
+**Resposta curta (BBEH v1)** é a primeira versão dessa regra. O [Exemplo público](#public-example) e as versões anteriores dos benchmarks compartilhados a mantêm, para que as pontuações deles continuem comparáveis. Ela lê o que vem depois de `The answer is:`, escrito exatamente assim, ou então uma primeira linha que seja só a resposta. Com ela, `Answer: 42` e `**The answer is:** 42` não recebem pontos, e `1,000` é diferente de `1000`.
 
 **Sem nota** no lugar dos pontos significa que não havia nada para receber nota ou que ninguém revisou a resposta ainda. Uma resposta assim fica fora da média. Veja [Cobertura das notas](#graded-coverage).
 
@@ -2468,13 +2470,13 @@ Um benchmark com 30 perguntas de raciocínio já publicadas, incluído no aplica
 
 A linha é **BIG-Bench Extra Hard**. Selecioná-la abre a [prévia](#preview-a-benchmark) e não baixa nada. O nome dele na prévia, em um novo snapshot e nos resultados é `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, ou BBEH, é uma coleção pública de perguntas difíceis. Esta seleção tem 10 de aritmética em várias etapas, 10 sobre posições no espaço e 10 sobre ordem no tempo. Todas têm o nível 3 e são verificadas como [Resposta curta](#grading-method). Cada snapshot faz as mesmas 30, e cada uma vale 3,33 pontos de uma pontuação de 100.
+BIG-Bench Extra Hard, ou BBEH, é uma coleção pública de perguntas difíceis. Esta seleção tem 10 de aritmética em várias etapas, 10 sobre posições no espaço e 10 sobre ordem no tempo. Todas têm o nível 3 e são verificadas com a primeira versão da regra de resposta curta, [Resposta curta (BBEH v1)](#grading). Cada snapshot faz as mesmas 30, e cada uma vale 3,33 pontos de uma pontuação de 100.
 
 Saiba isto antes de executá-lo com um modelo real:
 
 - As perguntas são longas. Uma execução envia cerca de 27.000 [tokens](#glossary) de texto, sem contar as respostas. Essa é uma estimativa com quatro letras por token. Um provedor pago cobra por eles.
 - Um modelo pode precisar de uma resposta longa para resolver uma pergunta. Uma resposta truncada não recebe nota. Se isso acontecer, aumente o [limite de tokens de saída](#output-token-cap).
-- As perguntas não pedem uma linha com `The answer is:`, mas a verificação procura uma. Sem ela, só pode estar certa uma resposta cuja primeira linha é a solução e nada mais. Coloque `End your reply with one line in this form: The answer is: X` no [prompt do sistema](#system-prompt) e mantenha-o igual em todas as execuções.
+- As perguntas não pedem uma linha com `The answer is:`, mas a verificação procura exatamente essas palavras, sem negrito. Sem elas, só pode estar certa uma resposta cuja primeira linha é a solução e nada mais. Coloque `End your reply with one line in this form: The answer is: X` no [prompt do sistema](#system-prompt) e mantenha-o igual em todas as execuções.
 - As perguntas são públicas. Um modelo pode tê-las visto no treinamento, por isso uma pontuação alta pode ser resultado de memorização.
 - A seleção é pequena e não oficial. Não compare a pontuação dela com resultados publicados nem a interprete como uma medida de capacidade geral.
 
@@ -2644,7 +2646,7 @@ Os métodos são os mesmos que você pode selecionar ao [escrever um benchmark](
 | --- | --- |
 | **Texto exato** | A resposta inteira precisa ser a resposta esperada, letra por letra. |
 | **Campos JSON** | A resposta é uma lista de valores com nome, e cada valor conta. |
-| **Resposta curta** | Só a solução no fim conta, por isso um modelo pode raciocinar antes e terminar com “The answer is:”. |
+| **Resposta curta** | Só conta a resposta final, por isso um modelo pode raciocinar antes. |
 | **Texto livre** | Você ou um modelo juiz avalia cada resposta pelos critérios dela. |
 
 O que as pessoas escreveram sobre o benchmark aparece em **Avaliações**. Com uma conta, você também pode [avaliar](#rate-a-shared-benchmark) o benchmark ali. Uma [lista própria](#share-your-own-benchmark) não tem contas, por isso **Publicado por**, **Downloads**, **Avaliação** e **Avaliações** não aparecem.
@@ -3004,24 +3006,27 @@ Define como a resposta recebe nota: resposta curta, texto exato, campos JSON ou 
 
 Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas as perguntas têm o mesmo peso. Um novo benchmark começa com o método que você selecionou em [Novo benchmark](#new-benchmark), e uma nova pergunta, com o método da anterior. Teste sua opção com [Testar uma resposta](#test-an-answer).
 
-**Resposta curta** procura na resposta do modelo o último `The answer is` ou `The final answer is`, com ou sem dois-pontos, e lê a primeira linha de texto depois dele. Se essas palavras faltarem, a primeira linha precisa ser a solução e nada mais.
+**Resposta curta** lê a resposta final do modelo. O modelo pode anunciá-la, como em `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` ou `\boxed{42}`. As mesmas palavras em espanhol, francês, alemão, português e italiano também valem, como `Respuesta: 42`. Se o modelo não anunciar nenhuma, a resposta precisa estar sozinha na primeira ou na última linha. Se anunciar várias, vale a última.
 
 | Resposta correta | Resposta do modelo | Resultado |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Certa |
 | `Paris` | `Paris` | Certa |
-| `Paris` | `The answer is: **Paris**` | Certa |
-| `Paris` | `**The answer is:** Paris` | Nenhum ponto, os sinais de negrito estão nas palavras erradas |
+| `Paris` | `**Answer:** Paris` | Certa |
 | `Paris` | `The capital is Paris` | Nenhum ponto, a solução não está sozinha |
 | `Paris` | `The answer is: Paris, France` | Nenhum ponto, há outra palavra |
+| `42` | `$\boxed{42}$` | Certa, o LaTeX indica assim uma resposta |
+| `42` | `The answer is: 42 or 43` | Nenhum ponto, há duas respostas |
 | `85` | `The answer is: 85.0` | Certa, os números são iguais |
 | `85` | `The answer is: 85 minutes` | Nenhum ponto, há uma unidade |
-| `1000` | `The answer is: 1,000` | Nenhum ponto, escreva os números sem separador |
-| `10.5` | `The answer is: 10,5` | Nenhum ponto, o sinal decimal é diferente |
+| `1000` | `The answer is: 1,000` | Certa, o separador de milhares não importa |
+| `10.5` | `The answer is: 10,5` | Certa, o sinal decimal não importa |
+| `08:30` | `The answer is: 8:30` | Certa, o primeiro zero não importa |
+| `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Certa, é a mesma lista |
 | `B` | `The answer is: (B)` | Certa |
 | `Velázquez` | `The answer is: Velazquez` | Nenhum ponto, falta o acento |
 
-Maiúsculas, um ponto final, sinais de negrito em volta da solução e um espaço depois de uma vírgula não importam. Em `The answer is`, o T maiúsculo importa. Indique na sua pergunta que unidade, idioma e sinal decimal você espera.
+Maiúsculas, um ponto final, o negrito, os sinais de LaTeX e o formato de um número não importam. Acentos, unidades e palavras a mais importam. Indique na sua pergunta que unidade e que idioma você espera. Na sua própria resposta, não escreva uma vírgula antes de três dígitos, porque `1,234` é mais de mil em alguns países e um número decimal em outros. Na resposta de um modelo, vale como `1234`.
 
 **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha depois da sua pergunta: `End your reply with one line in this form: The answer is: X`. O modelo sabe então onde colocar a solução e pode se explicar antes. Deixe a caixa marcada, a não ser que sua pergunta já peça isso. A linha faz parte da pergunta, por isso é enviada, salva e mostrada na prévia. Ela está em inglês, mesmo que sua pergunta esteja em outro idioma. A caixa vem marcada em uma nova pergunta e também em uma que você muda de outro método para **Resposta curta**.
 
@@ -3054,7 +3059,8 @@ O campo existe em toda pergunta que o próprio Modelshot verifica. Ele não apar
 | Mensagem | O que significa |
 | --- | --- |
 | **Correta. Nota máxima.** | Esta resposta ganha todos os pontos. |
-| **Nenhum ponto. A resposta final é diferente.** | O Modelshot leu uma resposta que não é a sua. Procure uma unidade, uma segunda palavra, um acento que falta, sinais de negrito nas palavras erradas ou uma letra minúscula no início de `The answer is`. |
+| **Nenhum ponto. A resposta final é diferente.** | O Modelshot leu uma resposta que não é a sua. Procure uma unidade, uma palavra a mais ou um acento que falta. |
+| **Nenhum ponto. O modelo dá mais de uma resposta final.** | O modelo se corrige, como em `42. Actually, 41.`, e o Modelshot não consegue saber qual resposta conta. |
 | **Nenhum ponto. A mensagem precisa conter só a resposta ou terminar com “The answer is: …”.** | A resposta é uma frase, e o Modelshot não consegue saber qual parte é a solução. |
 | **Nenhum ponto. O texto é diferente, considerando também espaços e sinais.** | Com **Texto exato**, cada caractere conta. |
 | **Nenhum ponto. A resposta precisa ser um único objeto JSON com exatamente estes campos.** | Com **Campos JSON**, há outro texto, ou um campo falta ou sobra. |
@@ -3216,7 +3222,9 @@ Se faltar algo, uma linha no alto mostra quantos problemas há e cita o primeiro
 | **Esta pergunta é igual à pergunta 1.** | Duas perguntas são iguais. Mude ou remova uma delas. |
 | **Esta variante é igual a outra da mesma pergunta.** | Mude os dados em uma das variantes. |
 | **Adicione a resposta correta.** | Só uma pergunta que você mesmo avalia pode ficar sem uma. |
-| **Não é possível verificar isto como resposta curta.** e o que fazer | A resposta tem uma quebra de linha ou sinais que a verificação retira ou encontra em uma resposta vazia. Encurte-a ou use outro [método de avaliação](#grading-method). |
+| **Não é possível verificar isto como resposta curta.** e o que fazer | A resposta tem uma quebra de linha ou só sinais que a verificação não compara. Escreva-a em uma única linha ou use outro [método de avaliação](#grading-method). |
+| **Uma resposta curta tem até 500 caracteres. Para uma mais longa, escolha “Texto exato”.** | Encurte a resposta ou use [Texto exato](#grading-method). |
+| **A vírgula pode indicar milhares ou decimais. Escreva o número sem vírgula, ou com um ponto para os decimais.** | `1,234` pode ser lido de duas maneiras. Escreva `1234` ou `1.234`. |
 | **Escreva só a resposta, sem “The answer is”.** | Essas palavras indicam a solução em uma resposta, por isso não podem fazer parte dela. |
 | **2 perguntas coladas ainda não foram adicionadas.** | Você saiu da página [Importar de uma planilha](#import-from-a-spreadsheet) sem adicioná-las. **Mostrar** volta a elas. **Descartar** as abandona. |
 | **Escreva a resposta em JSON, como {"cidade": "Paris"}.** | Verifique as chaves, as aspas e as vírgulas. |
@@ -3238,9 +3246,9 @@ Se faltar algo, uma linha no alto mostra quantos problemas há e cita o primeiro
 
 Mais duas mensagens podem aparecer em vermelho acima da página. **o arquivo de benchmark ultrapassa 4 MiB** significa que o benchmark inteiro tem texto demais, cerca de quatro milhões de letras, por isso divida-o em dois. **dados que contêm uma credencial de provedor** significa que uma das suas chaves de API está em algum lugar do texto. Remova-a.
 
-Salvar grava um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). Ele contém as perguntas, as respostas, as explicações, os critérios de avaliação, os rótulos e os créditos como texto legível. O que você digitou em [Testar uma resposta](#test-an-answer) não está nele, nem as perguntas desmarcadas. Um ponto no fim de uma resposta curta fica de fora, porque a verificação o ignora.
+Salvar grava um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). Ele contém as perguntas, as respostas, as explicações, os critérios de avaliação, os rótulos e os créditos como texto legível. O que você digitou em [Testar uma resposta](#test-an-answer) não está nele, nem as perguntas desmarcadas.
 
-Uma versão salva nunca muda. **Salvar nova versão** grava um segundo arquivo ao lado do primeiro, mesmo que você não tenha mudado nada. Se o formulário de um novo snapshot estava usando a versão anterior, ele passa para a nova, e a mensagem é **Salvo na sua biblioteca. A página Novo snapshot usa esta versão agora.** Seus snapshots mantêm as perguntas com que foram feitos.
+Uma versão salva nunca muda. **Salvar nova versão** grava um segundo arquivo ao lado do primeiro, mesmo que você não tenha mudado nada. Se a versão anterior usava [Resposta curta (BBEH v1)](#grading), a nova usa a regra atual de resposta curta. Se o formulário de um novo snapshot estava usando a versão anterior, ele passa para a nova, e a mensagem é **Salvo na sua biblioteca. A página Novo snapshot usa esta versão agora.** Seus snapshots mantêm as perguntas com que foram feitos.
 
 Snapshots feitos com duas versões não podem ser comparados, por menor que seja a mudança, mesmo que seja só um crédito. Por isso, corrija suas perguntas antes de começar uma série longa. Veja [Não é possível comparar dois snapshots](#two-snapshots-cannot-be-compared).
 
@@ -4759,7 +4767,8 @@ Enquanto você escreve um benchmark, o [editor de benchmarks](#benchmark-editor)
 | **Um benchmark pode ter até 50 perguntas. Remova algumas.** | Divida as perguntas entre dois benchmarks. |
 | **Esta pergunta é igual à pergunta 3.** | Mude ou remova uma das duas. |
 | **Adicione a resposta correta.** | A [verificação da resposta](#grading-method) precisa de algo com que comparar. |
-| **Não é possível verificar isto como resposta curta.** e o que fazer | O método selecionado lê só uma linha, e uma resposta feita só de sinais pode corresponder a uma resposta vazia. Encurte a resposta ou selecione outro método. |
+| **Não é possível verificar isto como resposta curta.** e o que fazer | O método selecionado lê só uma linha e não compara a maioria dos sinais, por isso não serve para uma resposta feita só de sinais. Encurte a resposta ou selecione outro método. |
+| **A vírgula pode indicar milhares ou decimais. Escreva o número sem vírgula, ou com um ponto para os decimais.** | `1,234` é mais de mil em alguns países e um número decimal em outros. |
 | **Encurte a pergunta para 96 KiB.** | O texto é longo demais. Os limites são 8 KiB para a resposta, 4 KiB para a explicação e 1 KiB para cada critério. |
 | **Escreva de 3 a 128 variantes desta pergunta.** | Veja [Variantes de uma pergunta](#question-versions). |
 | **Adicione um critério.** | Uma pergunta avaliada por uma pessoa ou por um modelo juiz precisa de 1 a 12 critérios. |
@@ -4786,7 +4795,8 @@ Para um arquivo de benchmark, a mensagem cita o arquivo, depois **benchmark inv�
 | **informe autor, licença, fonte e seleção, cada um em uma linha** | Um crédito está vazio ou tem uma quebra de linha. |
 | **prompt duplicado ou campo vazio ou grande demais** | Duas perguntas são iguais, um campo está vazio, ou um texto é longo demais. |
 | **a dificuldade precisa ser 1, 2 ou 3** e mensagens parecidas sobre a categoria, a habilidade ou as variantes | Um rótulo falta ou não é permitido. Use de 1 a 64 letras, dígitos, hifens, sublinhados ou pontos. Ou todas as perguntas têm uma só variante, ou todas têm de 3 a 128. |
-| **o BBEH exige um manifesto com versão** | O arquivo tem uma pergunta que é verificada como [resposta curta](#grading-method), mas não tem créditos. |
+| **o BBEH exige um manifesto com versão** | O arquivo tem uma pergunta com a regra [Resposta curta (BBEH v1)](#grading), mas não tem créditos. |
+| **uma resposta curta tem uma única linha**, **uma resposta curta tem até 500 caracteres**, **uma vírgula antes de três dígitos pode indicar milhares ou decimais** ou **nenhuma resposta de um modelo poderia coincidir com esta resposta curta** | A resposta esperada de uma pergunta não serve para a [verificação como resposta curta](#grading-method). |
 | **textos avaliados por critérios precisam de 1 a 12 critérios explícitos** | Uma pergunta de texto livre não tem critérios ou tem critérios demais. |
 | **json_fields exige um objeto com 1 a 12 campos nomeados** | A resposta esperada não é uma lista de valores com nome. |
 | **as variantes json_fields de uma mesma pergunta precisam usar os mesmos nomes de campo** | As variantes de uma pergunta têm nomes de campo diferentes nas respostas esperadas. |

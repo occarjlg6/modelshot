@@ -103,7 +103,19 @@ The owner had two other AI models review the code and the program, without seein
 
 **Not verified.** The new limit of the sandbox was tried with a stand-in for Docker, because this computer cannot offer the container. Run the [sandbox checks](THREAT_MODEL.md#optional-rust-execution) on one that can. Nothing was run on Windows or macOS by hand.
 
-**Next.** The rule for short answers gives no points to `Answer: 42` or to `**The answer is:** 42`. It needs a new version, so that older snapshots keep their grades. An AI judge still takes one answer at a time. Screen readers remain [a decision for the owner](DECISIONS.md#adr-036--check-every-screen-as-painted-shapes).
+**Next.** The new rule for short answers, in the section below, closes three more points. An AI judge still takes one answer at a time. Screen readers remain [a decision for the owner](DECISIONS.md#adr-036--check-every-screen-as-painted-shapes).
+
+## A new rule for short answers
+
+Both reviews found right answers that got no credit because of the way they were written. [ADR 061](DECISIONS.md#adr-061--read-the-final-answer-of-a-reply-and-do-not-guess) holds the decisions and [the manual](MANUAL.md#grading-method) the use.
+
+- New benchmarks, and new versions of old ones, are graded by the final answer of a reply, whatever form it has. `**Answer:** 42`, `$\boxed{42}$` and the answer on the line below `The answer is:` count, and so does `1,000` for `1000`. Two answers in one reply, another unit or another word get no credit.
+- Older benchmarks, their snapshots and the BBEH selection keep BBEH v1 and their scores. The program names that rule **Short answer (BBEH v1)**.
+- A benchmark from the editor, a sheet or a file is refused when no reply could match one of its short answers, and for `1,234`, which can mean two numbers. The editor and a sheet also refuse a JSON number that would lose digits in the comparison.
+
+@@CHECKS@@
+
+**Next steps for the owner.** The marketplace server refuses the new rule until its copy of the checks is updated and deployed. After that, the six shared benchmarks with BBEH v1 need a new version. Both are publishing.
 
 ## Manual and help under review
 
@@ -219,8 +231,8 @@ An independent reading of that change found 13 faults in it, all corrected. Thre
 
 **Left as they are.** These need a decision or belong to other work.
 
-- BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. The editor accepts it without a warning.
-- JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. Two different values can count as equal.
+- BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. New benchmarks no longer use that rule.
+- JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. The editor and a sheet refuse such a number in an answer. A reply that differs from the answer only beyond those digits still counts as equal.
 - A JSON answer that repeats a field at its outer level is refused. Inside a nested object the last one counts.
 - The bundled fonts have no Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai or emoji shapes. Such text appears as empty boxes. The stored text is not affected.
 - The System theme is always light on Linux. The file dialog names a file that exists already only when the pointer rests on its button.
