@@ -3070,13 +3070,15 @@ Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas
 | `85` | `The answer is: 85.0` | Certa, os números são iguais |
 | `1000` | `The answer is: 1,000` | Certa, o separador de milhares não importa |
 | `10.5` | `The answer is: 10,5` | Certa, o sinal decimal não importa |
+| `0.25` | `The answer is: 1/4` | Certa, os valores são iguais |
+| `7` | `The answer is: seven` | Certa, números por extenso valem até vinte |
 | `08:30` | `The answer is: 8:30` | Certa, o primeiro zero não importa |
 | `08:30` | `The answer is: 8:30 AM` | Certa, é a mesma hora |
 | `15 March 2024` | `The answer is: March 15, 2024` | Certa, é a mesma data |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Certa, é a mesma lista |
 | `Velázquez` | `The answer is: Velazquez` | Nenhum ponto, falta o acento |
 
-Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Datas e horas valem em qualquer forma comum, então `8:30 PM` está certa para `20:30`. Se a sua pergunta pedir uma, como em `Use the form YYYY-MM-DD.`, só essa vale. `5/4/2024` pode ser em abril ou em maio, então precisa estar escrita do mesmo jeito. Acentos e palavras a mais importam, e `1:25` não é `85 minutes`. Um número por extenso, como `forty-two`, não é `42`. Indique na sua pergunta que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
+Maiúsculas, um ponto final, o negrito, os sinais de LaTeX, o formato de um número e um `about` antes dele não importam. Os números são comparados pelo valor, então `1/4` e `25%` estão certos para `0.25`. Um valor arredondado é outro, então `0.33` não está certo para `1/3`. Números por extenso valem até vinte: `seven` está certo para `7`, mas `forty-two` não está certo para `42`. Datas e horas valem em qualquer forma comum, então `8:30 PM` está certa para `20:30`. Se a sua pergunta pedir uma, como em `Use the form YYYY-MM-DD.`, só essa vale. `5/4/2024` pode ser em abril ou em maio, então precisa estar escrita do mesmo jeito. Acentos e palavras a mais importam, e `1:25` não é `85 minutes`. Indique na sua pergunta que forma e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
 
 Com unidades, opções e frases inteiras, a sua pergunta também conta:
 
@@ -3093,6 +3095,8 @@ Com unidades, opções e frases inteiras, a sua pergunta também conta:
 | `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Certa, a frase repete a pergunta |
 | `Where is the key?` | `kitchen` | `in the kitchen` | Certa, as palavras pequenas antes da resposta não importam |
 | `What does print("Yes") show?` | `Yes` | `yes` | Nenhum ponto, na saída de um programa as maiúsculas contam |
+| `Which version is installed?` | `3.10` | `3.1` | Nenhum ponto, uma versão não é um número decimal |
+| `Solve x² − 5x + 6 = 0.` | `2, 3` | `x = 3 or x = 2` | Certa, as soluções podem estar em qualquer ordem |
 
 Por isso, indique a unidade na sua pergunta, como em `How many minutes?` ou `Give the price in euros.` Se a pergunta deixar a unidade em aberto, escreva-a na sua resposta, porque senão só o número é verificado. Escreva as opções como uma lista, cada uma com a letra ou o número, como `A) Shark`.
 

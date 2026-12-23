@@ -3070,13 +3070,15 @@ Les points d’une question sont divisés par le nombre de points possibles : t
 | `85` | `The answer is: 85.0` | Juste, les nombres sont égaux |
 | `1000` | `The answer is: 1,000` | Juste, le séparateur de milliers ne compte pas |
 | `10.5` | `The answer is: 10,5` | Juste, le signe décimal ne compte pas |
+| `0.25` | `The answer is: 1/4` | Juste, les valeurs sont égales |
+| `7` | `The answer is: seven` | Juste, les nombres en lettres sont acceptés jusqu’à vingt |
 | `08:30` | `The answer is: 8:30` | Juste, le premier zéro ne compte pas |
 | `08:30` | `The answer is: 8:30 AM` | Juste, c’est la même heure |
 | `15 March 2024` | `The answer is: March 15, 2024` | Juste, c’est la même date |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Juste, c’est la même liste |
 | `Velázquez` | `The answer is: Velazquez` | Aucun point, l’accent manque |
 
-Les majuscules, un point final, le gras, les signes de LaTeX, le format d’un nombre et un `about` devant lui ne comptent pas. Les dates et les heures sont acceptées sous toute forme courante, donc `8:30 PM` est juste pour `20:30`. Si votre question en demande une, comme dans `Use the form YYYY-MM-DD.`, seule cette forme compte. `5/4/2024` peut tomber en avril ou en mai, et doit donc être écrite de la même façon. Les accents et les mots en trop comptent, et `1:25` n’est pas `85 minutes`. Un nombre écrit en lettres, comme `forty-two`, n’est pas `42`. Précisez dans votre question la forme et la langue attendues. `1,234` et `1.234` dépassent mille dans certains pays et représentent un nombre décimal dans d’autres. Une réponse du modèle avec l’un ou l’autre est donc juste pour `1234` et pour `1.234`. Dans votre propre réponse, écrivez les milliers sans séparateur et les décimales avec un point. Si votre réponse est un nombre comme `1.234`, un message signale qu’il est lu comme un nombre décimal.
+Les majuscules, un point final, le gras, les signes de LaTeX, le format d’un nombre et un `about` devant lui ne comptent pas. Les nombres sont comparés par leur valeur, donc `1/4` et `25%` sont justes pour `0.25`. Une valeur arrondie en est une autre, donc `0.33` n’est pas juste pour `1/3`. Les nombres écrits en lettres sont acceptés jusqu’à vingt : `seven` est juste pour `7`, mais `forty-two` ne l’est pas pour `42`. Les dates et les heures sont acceptées sous toute forme courante, donc `8:30 PM` est juste pour `20:30`. Si votre question en demande une, comme dans `Use the form YYYY-MM-DD.`, seule cette forme compte. `5/4/2024` peut tomber en avril ou en mai, et doit donc être écrite de la même façon. Les accents et les mots en trop comptent, et `1:25` n’est pas `85 minutes`. Précisez dans votre question la forme et la langue attendues. `1,234` et `1.234` dépassent mille dans certains pays et représentent un nombre décimal dans d’autres. Une réponse du modèle avec l’un ou l’autre est donc juste pour `1234` et pour `1.234`. Dans votre propre réponse, écrivez les milliers sans séparateur et les décimales avec un point. Si votre réponse est un nombre comme `1.234`, un message signale qu’il est lu comme un nombre décimal.
 
 Pour les unités, les options et les phrases entières, votre question compte aussi :
 
@@ -3093,6 +3095,8 @@ Pour les unités, les options et les phrases entières, votre question compte au
 | `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Juste, la phrase répète la question |
 | `Where is the key?` | `kitchen` | `in the kitchen` | Juste, les petits mots placés devant ne comptent pas |
 | `What does print("Yes") show?` | `Yes` | `yes` | Aucun point, les majuscules comptent dans ce qu’affiche un programme |
+| `Which version is installed?` | `3.10` | `3.1` | Aucun point, une version n’est pas un nombre décimal |
+| `Solve x² − 5x + 6 = 0.` | `2, 3` | `x = 3 or x = 2` | Juste, l’ordre des solutions ne compte pas |
 
 Nommez donc l’unité dans votre question, comme dans `How many minutes?` ou `Give the price in euros.` Si la question laisse l’unité ouverte, écrivez-la dans votre réponse, car sinon seul le nombre est vérifié. Écrivez les options sous forme de liste, chacune avec sa lettre ou son numéro, comme `A) Shark`.
 

@@ -11107,7 +11107,7 @@
     {
       "question": "Solve x² = 4.",
       "reference": "2, -2",
-      "right": ["x = 2, x = -2", "x = 2 and x = -2"],
+      "right": ["x = 2, x = -2", "x = 2 and x = -2", "The answer is: x = -2, x = 2", "The answer is: -2, 2"],
       "wrong": []
     },
     {
@@ -11119,7 +11119,7 @@
     {
       "question": "Solve x² = 4.",
       "reference": "x = 2 or x = -2",
-      "right": ["x = 2 or x = -2"],
+      "right": ["x = 2 or x = -2", "The answer is: x = -2 or x = 2"],
       "wrong": []
     },
     {
@@ -11307,6 +11307,66 @@
       "reference": "x = 4, y = 3",
       "right": ["x = 4 and y = 3"],
       "wrong": []
+    },
+    {
+      "question": "Solve the system 2x + y = 7, x − y = 2.",
+      "reference": "x = 3, y = 1",
+      "right": ["The answer is: y = 1, x = 3", "The answer is: x = 3 and y = 1", "The answer is: x=3; y=1"],
+      "wrong": ["The answer is: x = 1, y = 3", "The answer is: y = 3, x = 1", "The answer is: 1, 3", "The answer is: (1, 3)"]
+    },
+    {
+      "question": "Solve the system 2x + y = 7, x − y = 2.",
+      "reference": "(3, 1)",
+      "right": [],
+      "wrong": ["The answer is: x = 1, y = 3", "The answer is: (1, 3)"]
+    },
+    {
+      "question": "Solve the system 2x + y = 7, x − y = 2.",
+      "reference": "3, 1",
+      "right": [],
+      "wrong": ["The answer is: 1, 3", "The answer is: x = 1, y = 3"]
+    },
+    {
+      "question": "Solve x² = 4.",
+      "reference": "x = 2, x = -2",
+      "right": ["The answer is: -2, 2"],
+      "wrong": []
+    },
+    {
+      "question": "Resuelve el sistema x + y = 10, x − y = 2.",
+      "reference": "x = 6, y = 4",
+      "right": ["La respuesta es: y = 4, x = 6", "La respuesta es: x = 6 e y = 4"],
+      "wrong": ["La respuesta es: x = 4, y = 6"]
+    },
+    {
+      "question": "Find a and b if a + b = 5 and a − b = 1.",
+      "reference": "a = 3, b = 2",
+      "right": ["The answer is: b = 2, a = 3"],
+      "wrong": ["The answer is: a = 2, b = 3"]
+    },
+    {
+      "question": "Solve for x and y: x + y = 3, xy = 2.",
+      "reference": "x = 1, y = 2",
+      "right": [],
+      "wrong": ["The answer is: x = 2, y = 1"]
+    },
+    {
+      "question": "Solve the system. x + y + z = 6, x − y = −1, z = 3",
+      "reference": "x = 1, y = 2, z = 3",
+      "right": ["The answer is: z = 3, y = 2, x = 1"],
+      "wrong": ["The answer is: x = 2, y = 1, z = 3", "The answer is: x = 3, y = 2, z = 1"]
+    },
+    {
+      "question": "Ana has twice as many as Ben. Together they have 9.",
+      "reference": "Ana = 6, Ben = 3",
+      "right": [],
+      "wrong": ["The answer is: Ana = 3, Ben = 6"]
+    },
+    {
+      "question": "Ana has twice as many as Ben. Together they have 9.",
+      "reference": "Ana: 6, Ben: 3",
+      "right": [],
+      "wrong": ["The answer is: Ana: 3, Ben: 6"]
     }
   ],
   "whole sentences, from another tester": [

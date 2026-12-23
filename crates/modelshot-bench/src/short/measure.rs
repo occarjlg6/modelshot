@@ -1196,11 +1196,15 @@ impl Measure {
         (other || self.shape).then_some(other)
     }
 
-    /// Whether the question asks for the solutions of an equation, or whether a name is its
-    /// unknown.
+    /// Whether the question asks for the solutions of one equation, or whether a name is
+    /// its unknown. The solutions of a system belong to several of them.
     pub(super) fn solves(&self, name: &str) -> bool {
         if name.is_empty() {
-            return self.solves;
+            let several = || {
+                let unknowns = ('a'..='z').filter(|letter| self.solves(&letter.to_string()));
+                self.text.matches('=').count() > 1 && unknowns.count() > 1
+            };
+            return self.solves && !several();
         }
         let near = |c: Option<char>| c.is_none_or(|c| !c.is_alphabetic());
         let text = &self.text;

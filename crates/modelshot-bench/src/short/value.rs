@@ -264,17 +264,22 @@ impl Solutions {
         // Nobody writes so many of them.
         const LONG: usize = 200;
         let mut text = Some(text).filter(|text| text.len() < LONG).map(unmarked)?;
+        // The y of "x = 3, y = 1" is no word.
+        let named = |rest: &str| rest.trim_start().starts_with(['=', '∈']);
         for sign in APART {
-            text = text.replace(sign, "\n");
+            let mut parts = text.split(sign);
+            let first = parts.next().unwrap_or_default().to_owned();
+            text = parts.fold(first, |text, part| {
+                text + if named(part) { sign } else { "\n" } + part
+            });
         }
         let mut found = Vec::new();
         let mut name = String::new();
         for item in text.split('\n') {
             let item = item.trim_matches(|c: char| " .,".contains(c));
             // "x = 2, or x = -2"
-            let joined = APART
-                .iter()
-                .find_map(|word| item.strip_prefix(word.trim_start()));
+            let mut words = APART.iter().map(|word| word.trim_start());
+            let joined = words.find_map(|word| item.strip_prefix(word).filter(|rest| !named(rest)));
             let item = fold(joined.unwrap_or(item));
             if item.is_empty() {
                 continue;
@@ -325,7 +330,7 @@ impl Solutions {
     }
 
     /// Whether these are the solutions of the reference. `solves` tells whether the
-    /// question asks for the solutions of an equation, and for a name whether this
+    /// question asks for the solutions of one equation, and for a name whether this
     /// is its unknown.
     pub(super) fn are(&self, reference: &Self, solves: impl Fn(&str) -> bool) -> bool {
         let values = |all: &Self| {

@@ -3070,13 +3070,15 @@ Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sin
 | `85` | `The answer is: 85.0` | Richtig, die Zahlen sind gleich |
 | `1000` | `The answer is: 1,000` | Richtig, das Tausendertrennzeichen spielt keine Rolle |
 | `10.5` | `The answer is: 10,5` | Richtig, das Dezimalzeichen spielt keine Rolle |
+| `0.25` | `The answer is: 1/4` | Richtig, die Werte sind gleich |
+| `7` | `The answer is: seven` | Richtig, Zahlen in Worten zählen bis zwanzig |
 | `08:30` | `The answer is: 8:30` | Richtig, die erste Null spielt keine Rolle |
 | `08:30` | `The answer is: 8:30 AM` | Richtig, es ist dieselbe Uhrzeit |
 | `15 March 2024` | `The answer is: March 15, 2024` | Richtig, es ist dasselbe Datum |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Richtig, es ist dieselbe Liste |
 | `Velázquez` | `The answer is: Velazquez` | Kein Punkt, der Akzent fehlt |
 
-Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Ein Datum und eine Uhrzeit zählen in jeder üblichen Form, also ist `8:30 PM` für `20:30` richtig. Verlangt Ihre Frage eine bestimmte Form, wie in `Use the form YYYY-MM-DD.`, zählt nur diese. `5/4/2024` kann im April oder im Mai liegen und muss deshalb genauso geschrieben sein. Akzente und zusätzliche Wörter zählen, und `1:25` ist nicht `85 minutes`. Eine Zahl in Worten wie `forty-two` ist nicht `42`. Sagen Sie in Ihrer Frage, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
+Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Zahlen werden nach ihrem Wert verglichen, also sind `1/4` und `25%` für `0.25` richtig. Ein gerundeter Wert ist ein anderer, also ist `0.33` für `1/3` nicht richtig. Zahlen in Worten zählen bis zwanzig: `seven` ist für `7` richtig, `forty-two` für `42` aber nicht. Ein Datum und eine Uhrzeit zählen in jeder üblichen Form, also ist `8:30 PM` für `20:30` richtig. Verlangt Ihre Frage eine bestimmte Form, wie in `Use the form YYYY-MM-DD.`, zählt nur diese. `5/4/2024` kann im April oder im Mai liegen und muss deshalb genauso geschrieben sein. Akzente und zusätzliche Wörter zählen, und `1:25` ist nicht `85 minutes`. Sagen Sie in Ihrer Frage, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
 
 Bei Einheiten, Optionen und ganzen Sätzen zählt auch Ihre Frage:
 
@@ -3093,6 +3095,8 @@ Bei Einheiten, Optionen und ganzen Sätzen zählt auch Ihre Frage:
 | `What is the capital of France?` | `Paris` | `The capital of France is Paris.` | Richtig, der Satz wiederholt die Frage |
 | `Where is the key?` | `kitchen` | `in the kitchen` | Richtig, kleine Wörter davor spielen keine Rolle |
 | `What does print("Yes") show?` | `Yes` | `yes` | Kein Punkt, in der Ausgabe eines Programms zählt die Großschreibung |
+| `Which version is installed?` | `3.10` | `3.1` | Kein Punkt, eine Version ist keine Dezimalzahl |
+| `Solve x² − 5x + 6 = 0.` | `2, 3` | `x = 3 or x = 2` | Richtig, die Reihenfolge der Lösungen spielt keine Rolle |
 
 Nennen Sie deshalb die Einheit in Ihrer Frage, wie in `How many minutes?` oder `Give the price in euros.` Lässt die Frage die Einheit offen, schreiben Sie sie in Ihre Antwort, denn sonst wird nur die Zahl geprüft. Schreiben Sie Optionen als Liste, jede mit ihrem Buchstaben oder ihrer Zahl, zum Beispiel `A) Shark`.
 
