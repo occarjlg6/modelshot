@@ -348,7 +348,7 @@
     "terms": "Marketplace terms",
     "privacy": "Privacy",
     "website": "On this website",
-    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer."
+    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. If it blocks a request, it keeps a record of it with your IP address for up to 31 days. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer."
   },
   "missing": {
     "title": "Page not found",
