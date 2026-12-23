@@ -114,11 +114,23 @@ fn long_questions_and_replies_take_little_time() {
     let long = |piece: &str| piece.repeat((1 << 16) / piece.len());
     let options = "(A) red (B) green ";
     // Every list was compared with the whole text after it, which took minutes.
-    let questions = ["1) x 2) y ", options, "a a a ", "in km ", "5 h "];
+    let questions = [
+        "1) x 2) y ",
+        options,
+        "a a a ",
+        "in km ",
+        "5 h ",
+        "5 kW to W? ",
+    ];
     let mut texts = questions
         .map(|piece| (piece, "The answer is: 2) y".to_owned()))
         .to_vec();
-    let replies = ["It is the green one. ", "B) Blue: a color.\n", "A\n"];
+    let replies = [
+        "It is the green one. ",
+        "B) Blue: a color.\n",
+        "A\n",
+        "A > ",
+    ];
     texts.extend(replies.map(|piece| (options, format!("A\n\n{}", long(piece)))));
     for (piece, reply) in texts {
         let question = long(piece);

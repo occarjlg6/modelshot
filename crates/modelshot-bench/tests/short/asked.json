@@ -2638,5 +2638,3169 @@
       "right": ["**Ana**. Ben is wrong.", "**Ana**. The clue is correct."],
       "wrong": []
     }
+  ],
+  "units by any of their names": [
+    {
+      "question": "How many watts is that in total?",
+      "reference": "12",
+      "right": ["12 W", "12W", "12 watts", "12 vatios", "12 Watt", "12 watt"],
+      "wrong": ["12 mph", "12 mW"]
+    },
+    {
+      "question": "How many milliwatts is that in total?",
+      "reference": "12",
+      "right": ["12 mW", "12mW", "12 milliwatts", "12 milivatios", "12 Milliwatt"],
+      "wrong": ["12 W", "12 kW"]
+    },
+    {
+      "question": "How many kilowatts is that in total?",
+      "reference": "12",
+      "right": ["12 kW", "12 KW", "12kW", "12 kilowatts", "12 kilovatios", "12 Kilowatt", "12 quilowatts", "12 chilowatt"],
+      "wrong": ["12 mW", "12 MW"]
+    },
+    {
+      "question": "How many megawatts is that in total?",
+      "reference": "12",
+      "right": ["12 MW", "12MW", "12 megawatts", "12 megavatios", "12 mégawatts", "12 Megawatt"],
+      "wrong": ["12 kW", "12 GW"]
+    },
+    {
+      "question": "How many gigawatts is that in total?",
+      "reference": "12",
+      "right": ["12 GW", "12GW", "12 gigawatts", "12 gigavatios", "12 Gigawatt"],
+      "wrong": ["12 MW", "12 V"]
+    },
+    {
+      "question": "How many volts is that in total?",
+      "reference": "12",
+      "right": ["12 V", "12V", "12 volts", "12 voltios", "12 Volt"],
+      "wrong": ["12 GW", "12 mV"]
+    },
+    {
+      "question": "How many millivolts is that in total?",
+      "reference": "12",
+      "right": ["12 mV", "12mV", "12 millivolts", "12 milivoltios", "12 Millivolt", "12 milivolts"],
+      "wrong": ["12 V", "12 kV"]
+    },
+    {
+      "question": "How many kilovolts is that in total?",
+      "reference": "12",
+      "right": ["12 kV", "12kV", "12 kilovolts", "12 kilovoltios", "12 Kilovolt"],
+      "wrong": ["12 mV", "12 A"]
+    },
+    {
+      "question": "How many amperes is that in total?",
+      "reference": "12",
+      "right": ["12 A", "12A", "12 amperes", "12 amps", "12 amperios", "12 ampères", "12 Ampere"],
+      "wrong": ["12 kV", "12 mA"]
+    },
+    {
+      "question": "How many milliamperes is that in total?",
+      "reference": "12",
+      "right": ["12 mA", "12mA", "12 milliamperes", "12 milliamps", "12 miliamperios", "12 milliampères", "12 Milliampere"],
+      "wrong": ["12 A", "12 Ω"]
+    },
+    {
+      "question": "How many ohms is that in total?",
+      "reference": "12",
+      "right": ["12 Ω", "12 ohm", "12Ω", "12 ohms", "12 ohmios", "12 Ohm"],
+      "wrong": ["12 mA", "12 kΩ"]
+    },
+    {
+      "question": "How many kiloohms is that in total?",
+      "reference": "12",
+      "right": ["12 kΩ", "12kΩ", "12 kiloohms", "12 kiloohmios", "12 kilo-ohms", "12 Kiloohm"],
+      "wrong": ["12 Ω", "12 Hz"]
+    },
+    {
+      "question": "How many hertz is that in total?",
+      "reference": "12",
+      "right": ["12 Hz", "12Hz", "12 hertz", "12 hercios", "12 Hertz"],
+      "wrong": ["12 kΩ", "12 kHz"]
+    },
+    {
+      "question": "How many kilohertz is that in total?",
+      "reference": "12",
+      "right": ["12 kHz", "12kHz", "12 kilohertz", "12 kilohercios", "12 Kilohertz"],
+      "wrong": ["12 Hz", "12 MHz"]
+    },
+    {
+      "question": "How many megahertz is that in total?",
+      "reference": "12",
+      "right": ["12 MHz", "12MHz", "12 megahertz", "12 megahercios", "12 mégahertz", "12 Megahertz"],
+      "wrong": ["12 kHz", "12 GHz"]
+    },
+    {
+      "question": "How many gigahertz is that in total?",
+      "reference": "12",
+      "right": ["12 GHz", "12GHz", "12 gigahertz", "12 gigahercios", "12 Gigahertz"],
+      "wrong": ["12 MHz", "12 N"]
+    },
+    {
+      "question": "How many newtons is that in total?",
+      "reference": "12",
+      "right": ["12 N", "12N", "12 newtons", "12 Newton"],
+      "wrong": ["12 GHz", "12 kN"]
+    },
+    {
+      "question": "How many kilonewtons is that in total?",
+      "reference": "12",
+      "right": ["12 kN", "12kN", "12 kilonewtons", "12 Kilonewton"],
+      "wrong": ["12 N", "12 J"]
+    },
+    {
+      "question": "How many joules is that in total?",
+      "reference": "12",
+      "right": ["12 J", "12J", "12 joules", "12 julios", "12 Joule"],
+      "wrong": ["12 kN", "12 kJ"]
+    },
+    {
+      "question": "How many kilojoules is that in total?",
+      "reference": "12",
+      "right": ["12 kJ", "12kJ", "12 kilojoules", "12 kilojulios", "12 Kilojoule", "12 quilojoules"],
+      "wrong": ["12 J", "12 MJ"]
+    },
+    {
+      "question": "How many megajoules is that in total?",
+      "reference": "12",
+      "right": ["12 MJ", "12MJ", "12 megajoules", "12 megajulios", "12 mégajoules"],
+      "wrong": ["12 kJ", "12 Pa"]
+    },
+    {
+      "question": "How many pascals is that in total?",
+      "reference": "12",
+      "right": ["12 Pa", "12Pa", "12 pascals", "12 pascales", "12 Pascal"],
+      "wrong": ["12 MJ", "12 hPa"]
+    },
+    {
+      "question": "How many hectopascals is that in total?",
+      "reference": "12",
+      "right": ["12 hPa", "12hPa", "12 hectopascals", "12 hectopascales", "12 Hektopascal"],
+      "wrong": ["12 Pa", "12 kPa"]
+    },
+    {
+      "question": "How many kilopascals is that in total?",
+      "reference": "12",
+      "right": ["12 kPa", "12kPa", "12 kilopascals", "12 kilopascales", "12 Kilopascal"],
+      "wrong": ["12 hPa", "12 cal"]
+    },
+    {
+      "question": "How many calories is that in total?",
+      "reference": "12",
+      "right": ["12 cal", "12cal", "12 calories", "12 calorías", "12 Kalorien", "12 calorias", "12 calorie"],
+      "wrong": ["12 kPa"]
+    },
+    {
+      "question": "How many kilocalories is that in total?",
+      "reference": "12",
+      "right": ["12 kcal", "12kcal", "12 kilocalories", "12 kilocalorías", "12 Kilokalorien"],
+      "wrong": ["12 kWh"]
+    },
+    {
+      "question": "How many kilowatt hours is that in total?",
+      "reference": "12",
+      "right": ["12 kWh", "12kWh", "12 kilowatt hours", "12 kilowatt-hours", "12 kilovatios hora", "12 kilovatios-hora", "12 kilowattheures", "12 kilowatt-heures", "12 Kilowattstunden", "12 quilowatts-hora", "12 chilowattora"],
+      "wrong": ["12 kcal", "12 Wh"]
+    },
+    {
+      "question": "How many watt hours is that in total?",
+      "reference": "12",
+      "right": ["12 Wh", "12Wh", "12 watt hours", "12 watt-hours", "12 vatios hora", "12 wattheures", "12 Wattstunden"],
+      "wrong": ["12 kWh", "12 mAh"]
+    },
+    {
+      "question": "How many milliampere hours is that in total?",
+      "reference": "12",
+      "right": ["12 mAh", "12mAh", "12 milliampere hours", "12 milliamp hours", "12 miliamperios hora", "12 Milliamperestunden"],
+      "wrong": ["12 Wh", "12 B"]
+    },
+    {
+      "question": "How many bytes is that in total?",
+      "reference": "12",
+      "right": ["12 B", "12B", "12 bytes", "12 octets", "12 Byte"],
+      "wrong": ["12 mAh", "12 b"]
+    },
+    {
+      "question": "How many bits is that in total?",
+      "reference": "12",
+      "right": ["12 b", "12 bit", "12b", "12 bits", "12 Bit"],
+      "wrong": ["12 B", "12 KB"]
+    },
+    {
+      "question": "How many kilobytes is that in total?",
+      "reference": "12",
+      "right": ["12 KB", "12 kB", "12KB", "12 kilobytes", "12 kilooctets", "12 kilo-octets", "12 Kilobyte", "12 quilobytes"],
+      "wrong": ["12 b", "12 MB"]
+    },
+    {
+      "question": "How many megabytes is that in total?",
+      "reference": "12",
+      "right": ["12 MB", "12MB", "12 megabytes", "12 mégaoctets", "12 Megabyte"],
+      "wrong": ["12 KB", "12 GB"]
+    },
+    {
+      "question": "How many gigabytes is that in total?",
+      "reference": "12",
+      "right": ["12 GB", "12GB", "12 gigabytes", "12 gigaoctets", "12 Gigabyte"],
+      "wrong": ["12 MB", "12 TB"]
+    },
+    {
+      "question": "How many terabytes is that in total?",
+      "reference": "12",
+      "right": ["12 TB", "12TB", "12 terabytes", "12 téraoctets", "12 Terabyte"],
+      "wrong": ["12 GB", "12 kb"]
+    },
+    {
+      "question": "How many kilobits is that in total?",
+      "reference": "12",
+      "right": ["12 kb", "12 kbit", "12 Kb", "12kb", "12 kilobits", "12 Kilobit"],
+      "wrong": ["12 TB", "12 Mb"]
+    },
+    {
+      "question": "How many megabits is that in total?",
+      "reference": "12",
+      "right": ["12 Mb", "12 Mbit", "12Mb", "12 megabits", "12 mégabits", "12 Megabit"],
+      "wrong": ["12 kb", "12 Gb"]
+    },
+    {
+      "question": "How many gigabits is that in total?",
+      "reference": "12",
+      "right": ["12 Gb", "12 Gbit", "12Gb", "12 gigabits", "12 Gigabit"],
+      "wrong": ["12 Mb", "12 KiB"]
+    },
+    {
+      "question": "How many kibibytes is that in total?",
+      "reference": "12",
+      "right": ["12 KiB", "12KiB", "12 kibibytes"],
+      "wrong": ["12 Gb", "12 MiB"]
+    },
+    {
+      "question": "How many mebibytes is that in total?",
+      "reference": "12",
+      "right": ["12 MiB", "12MiB", "12 mebibytes"],
+      "wrong": ["12 KiB", "12 GiB"]
+    },
+    {
+      "question": "How many gibibytes is that in total?",
+      "reference": "12",
+      "right": ["12 GiB", "12GiB", "12 gibibytes"],
+      "wrong": ["12 MiB", "12 Mbps"]
+    },
+    {
+      "question": "How many megabits per second is that in total?",
+      "reference": "12",
+      "right": ["12 Mbps", "12 Mb/s", "12 Mbit/s", "12Mbps", "12 megabits per second", "12 megabits por segundo", "12 mégabits par seconde", "12 Megabit pro Sekunde"],
+      "wrong": ["12 GiB", "12 MB/s"]
+    },
+    {
+      "question": "How many megabytes per second is that in total?",
+      "reference": "12",
+      "right": ["12 MB/s", "12MB/s", "12 megabytes per second", "12 megabytes por segundo"],
+      "wrong": ["12 Mbps", "12 ms"]
+    },
+    {
+      "question": "How many milliseconds is that in total?",
+      "reference": "12",
+      "right": ["12 ms", "12ms", "12 milliseconds", "12 milisegundos", "12 millisecondes", "12 Millisekunden", "12 millisecondi"],
+      "wrong": ["12 MB/s", "12 µs"]
+    },
+    {
+      "question": "How many microseconds is that in total?",
+      "reference": "12",
+      "right": ["12 µs", "12 μs", "12 us", "12µs", "12 microseconds", "12 microsegundos", "12 microsecondes", "12 Mikrosekunden", "12 microsecondi"],
+      "wrong": ["12 ms", "12 ns"]
+    },
+    {
+      "question": "How many nanoseconds is that in total?",
+      "reference": "12",
+      "right": ["12 ns", "12ns", "12 nanoseconds", "12 nanosegundos", "12 nanosecondes", "12 Nanosekunden", "12 nanosecondi"],
+      "wrong": ["12 µs", "12 µm"]
+    },
+    {
+      "question": "How many micrometers is that in total?",
+      "reference": "12",
+      "right": ["12 µm", "12 μm", "12µm", "12 micrometers", "12 micrometres", "12 micrómetros", "12 micromètres", "12 Mikrometer", "12 micrômetros", "12 micrometri"],
+      "wrong": ["12 ns", "12 nm"]
+    },
+    {
+      "question": "How many nanometers is that in total?",
+      "reference": "12",
+      "right": ["12 nm", "12nm", "12 nanometers", "12 nanometres", "12 nanómetros", "12 nanomètres", "12 Nanometer", "12 nanômetros", "12 nanometri"],
+      "wrong": ["12 µm", "12 µg"]
+    },
+    {
+      "question": "How many micrograms is that in total?",
+      "reference": "12",
+      "right": ["12 µg", "12 mcg", "12µg", "12 micrograms", "12 microgramos", "12 microgrammes", "12 Mikrogramm", "12 microgramas", "12 microgrammi"],
+      "wrong": ["12 nm", "12 dl"]
+    },
+    {
+      "question": "How many deciliters is that in total?",
+      "reference": "12",
+      "right": ["12 dl", "12 dL", "12dl", "12 deciliters", "12 decilitres", "12 decilitros", "12 décilitres", "12 Deziliter", "12 decilitri"],
+      "wrong": ["12 µg", "12 yd"]
+    },
+    {
+      "question": "How many yards is that in total?",
+      "reference": "12",
+      "right": ["12 yd", "12 yds", "12yd", "12 yards", "12 yardas", "12 Yards", "12 jardas", "12 iarde"],
+      "wrong": ["12 dl", "12 in"]
+    },
+    {
+      "question": "How many inches is that in total?",
+      "reference": "12",
+      "right": ["12 in", "12in", "12 inches", "12 pulgadas", "12 Zoll", "12 pouces", "12 polegadas", "12 pollici"],
+      "wrong": ["12 yd", "12 d"]
+    },
+    {
+      "question": "How many days is that in total?",
+      "reference": "12",
+      "right": ["12 d", "12d", "12 days", "12 días", "12 jours", "12 Tage", "12 dias", "12 giorni"],
+      "wrong": ["12 in", "12 wk"]
+    },
+    {
+      "question": "How many weeks is that in total?",
+      "reference": "12",
+      "right": ["12 wk", "12 wks", "12wk", "12 weeks", "12 semanas", "12 semaines", "12 Wochen", "12 settimane"],
+      "wrong": ["12 d", "12 yr"]
+    },
+    {
+      "question": "How many years is that in total?",
+      "reference": "12",
+      "right": ["12 yr", "12 yrs", "12yr", "12 years", "12 años", "12 ans", "12 Jahre", "12 anos", "12 anni"],
+      "wrong": ["12 wk", "12 ha"]
+    },
+    {
+      "question": "How many hectares is that in total?",
+      "reference": "12",
+      "right": ["12 ha", "12ha", "12 hectares", "12 hectáreas", "12 Hektar", "12 ettari"],
+      "wrong": ["12 yr", "12 ac"]
+    },
+    {
+      "question": "How many acres is that in total?",
+      "reference": "12",
+      "right": ["12 ac", "12ac", "12 acres"],
+      "wrong": ["12 ha", "12 K"]
+    },
+    {
+      "question": "How many kelvin is that in total?",
+      "reference": "12",
+      "right": ["12 K", "12K", "12 kelvin", "12 kelvins", "12 Kelvin"],
+      "wrong": ["12 ac", "12 °C"]
+    },
+    {
+      "question": "How many degrees Celsius is that in total?",
+      "reference": "12",
+      "right": ["12 °C", "12 C", "12 ºC", "12°C", "12 degrees Celsius", "12 grados Celsius", "12 degrés Celsius", "12 Grad Celsius", "12 graus Celsius", "12 gradi Celsius"],
+      "wrong": ["12 K", "12 °F"]
+    },
+    {
+      "question": "How many degrees Fahrenheit is that in total?",
+      "reference": "12",
+      "right": ["12 °F", "12 F", "12°F", "12 degrees Fahrenheit", "12 grados Fahrenheit", "12 Grad Fahrenheit"],
+      "wrong": ["12 °C"]
+    },
+    {
+      "question": "How many farads is that in total?",
+      "reference": "12",
+      "right": ["12 F", "12F", "12 farads", "12 faradios", "12 Farad"],
+      "wrong": ["12 C"]
+    },
+    {
+      "question": "How many coulombs is that in total?",
+      "reference": "12",
+      "right": ["12 C", "12C", "12 coulombs", "12 culombios", "12 Coulomb"],
+      "wrong": ["12 F", "£12"]
+    },
+    {
+      "question": "How many pounds is that in total?",
+      "reference": "12",
+      "right": ["£12", "12 GBP", "12GBP", "12 pounds", "12 libras", "12 pounds sterling", "12 Pfund", "12 lb", "12 lbs", "12lb"],
+      "wrong": ["12 C", "¥12"]
+    },
+    {
+      "question": "How many yen is that in total?",
+      "reference": "12",
+      "right": ["¥12", "12 JPY", "12JPY", "12 yen", "12 yenes", "12 ienes", "12 Yen"],
+      "wrong": ["12 lb", "₹12"]
+    },
+    {
+      "question": "How many rupees is that in total?",
+      "reference": "12",
+      "right": ["₹12", "12 INR", "12INR", "12 rupees", "12 rupias", "12 roupies", "12 Rupien"],
+      "wrong": ["¥12", "12 CHF"]
+    },
+    {
+      "question": "How many francs is that in total?",
+      "reference": "12",
+      "right": ["12 CHF", "12CHF", "12 francs", "12 francos", "12 Franken", "12 franchi"],
+      "wrong": ["₹12", "12 dB"]
+    },
+    {
+      "question": "How many decibels is that in total?",
+      "reference": "12",
+      "right": ["12 dB", "12dB", "12 decibels", "12 decibelios", "12 décibels", "12 Dezibel", "12 decibéis"],
+      "wrong": ["12 CHF", "12 px"]
+    },
+    {
+      "question": "How many pixels is that in total?",
+      "reference": "12",
+      "right": ["12 px", "12px", "12 pixels", "12 píxeles", "12 Pixel", "12 pixel"],
+      "wrong": ["12 dB", "12 lm"]
+    },
+    {
+      "question": "How many lumens is that in total?",
+      "reference": "12",
+      "right": ["12 lm", "12lm", "12 lumens", "12 lúmenes", "12 Lumen"],
+      "wrong": ["12 px", "12 lx"]
+    },
+    {
+      "question": "How many lux is that in total?",
+      "reference": "12",
+      "right": ["12 lx", "12lx", "12 lux"],
+      "wrong": ["12 lm", "12 N·m"]
+    },
+    {
+      "question": "How many newton meters is that in total?",
+      "reference": "12",
+      "right": ["12 N·m", "12 Nm", "12N·m", "12 newton meters", "12 newton metres", "12 newton-metres", "12 newtons metro", "12 Newtonmeter", "12 newtonmetri"],
+      "wrong": ["12 lx", "12 fps"]
+    },
+    {
+      "question": "How many frames per second is that in total?",
+      "reference": "12",
+      "right": ["12 fps", "12fps", "12 frames per second", "12 fotogramas por segundo", "12 images par seconde", "12 Bilder pro Sekunde"],
+      "wrong": ["12 N·m", "12 bpm"]
+    },
+    {
+      "question": "How many beats per minute is that in total?",
+      "reference": "12",
+      "right": ["12 bpm", "12bpm", "12 beats per minute", "12 latidos por minuto", "12 battements par minute", "12 Schläge pro Minute", "12 batimentos por minuto", "12 battiti al minuto"],
+      "wrong": ["12 fps", "12 rpm"]
+    },
+    {
+      "question": "How many revolutions per minute is that in total?",
+      "reference": "12",
+      "right": ["12 rpm", "12rpm", "12 revolutions per minute", "12 revoluciones por minuto", "12 tours par minute", "12 Umdrehungen pro Minute", "12 rotações por minuto", "12 giri al minuto"],
+      "wrong": ["12 bpm", "12 dpi"]
+    },
+    {
+      "question": "How many dots per inch is that in total?",
+      "reference": "12",
+      "right": ["12 dpi", "12dpi", "12 dots per inch", "12 puntos por pulgada"],
+      "wrong": ["12 rpm", "12 atm"]
+    },
+    {
+      "question": "How many atmospheres is that in total?",
+      "reference": "12",
+      "right": ["12 atm", "12atm", "12 atmospheres", "12 atmósferas"],
+      "wrong": ["12 dpi", "12 tbsp"]
+    },
+    {
+      "question": "How many tablespoons is that in total?",
+      "reference": "12",
+      "right": ["12 tbsp", "12tbsp", "12 tablespoons"],
+      "wrong": ["12 atm", "12 tsp"]
+    },
+    {
+      "question": "How many teaspoons is that in total?",
+      "reference": "12",
+      "right": ["12 tsp", "12tsp", "12 teaspoons"],
+      "wrong": ["12 tbsp", "12 m/s²"]
+    },
+    {
+      "question": "How many metres per second squared is that in total?",
+      "reference": "12",
+      "right": ["12 m/s²", "12 m/s^2", "12m/s²", "12 metres per second squared", "12 meters per second squared"],
+      "wrong": ["12 tsp", "12 cm³"]
+    },
+    {
+      "question": "How many cubic centimeters is that in total?",
+      "reference": "12",
+      "right": ["12 cm³", "12 cc", "12 cm^3", "12cm³", "12 cubic centimeters", "12 centímetros cúbicos", "12 centimètres cubes", "12 Kubikzentimeter"],
+      "wrong": ["12 m/s²", "12 sq ft"]
+    },
+    {
+      "question": "How many square feet is that in total?",
+      "reference": "12",
+      "right": ["12 sq ft", "12 sqft", "12 ft²", "12sq ft", "12 square feet"],
+      "wrong": ["12 cm³", "12 m²"]
+    },
+    {
+      "question": "How many square meters is that in total?",
+      "reference": "12",
+      "right": ["12 m²", "12 m2", "12 sq m", "12m²", "12 square meters", "12 metros cuadrados", "12 mètres carrés", "12 Quadratmeter", "12 metros quadrados", "12 metri quadrati"],
+      "wrong": ["12 sq ft", "12 km"]
+    },
+    {
+      "question": "How many kilometers is that in total?",
+      "reference": "12",
+      "right": ["12 km", "12km", "12 kilometers", "12 kilómetros", "12 kilomètres", "12 Kilometer", "12 quilômetros", "12 chilometri"],
+      "wrong": ["12 m²", "12 s"]
+    },
+    {
+      "question": "How many seconds is that in total?",
+      "reference": "12",
+      "right": ["12 s", "12 sec", "12s", "12 seconds", "12 segundos", "12 secondes", "12 Sekunden", "12 secondi"],
+      "wrong": ["12 km", "12 min"]
+    },
+    {
+      "question": "How many minutes is that in total?",
+      "reference": "12",
+      "right": ["12 min", "12min", "12 minutes", "12 minutos", "12 Minuten", "12 minuti"],
+      "wrong": ["12 s", "12 kg"]
+    },
+    {
+      "question": "How many kilograms is that in total?",
+      "reference": "12",
+      "right": ["12 kg", "12kg", "12 kilograms", "12 kilos", "12 kilogramos", "12 kilogrammes", "12 Kilogramm", "12 quilos", "12 chili"],
+      "wrong": ["12 min", "12 g"]
+    },
+    {
+      "question": "How many grams is that in total?",
+      "reference": "12",
+      "right": ["12 g", "12g", "12 grams", "12 gramos", "12 grammes", "12 Gramm", "12 gramas", "12 grammi"],
+      "wrong": ["12 kg", "12 t"]
+    },
+    {
+      "question": "How many tonnes is that in total?",
+      "reference": "12",
+      "right": ["12 t", "12t", "12 tonnes", "12 toneladas", "12 Tonnen", "12 tonnellate"],
+      "wrong": ["12 g", "12 L"]
+    },
+    {
+      "question": "How many liters is that in total?",
+      "reference": "12",
+      "right": ["12 L", "12 l", "12L", "12 liters", "12 litres", "12 litros", "12 Liter", "12 litri"],
+      "wrong": ["12 t", "12 m"]
+    },
+    {
+      "question": "How many meters is that in total?",
+      "reference": "12",
+      "right": ["12 m", "12m", "12 meters", "12 metros", "12 mètres", "12 Meter", "12 metri"],
+      "wrong": ["12 L", "12 h"]
+    },
+    {
+      "question": "How many hours is that in total?",
+      "reference": "12",
+      "right": ["12 h", "12 hr", "12 hrs", "12h", "12 hours", "12 horas", "12 heures", "12 Stunden", "12 ore"],
+      "wrong": ["12 m", "€12"]
+    },
+    {
+      "question": "How many euros is that in total?",
+      "reference": "12",
+      "right": ["€12", "12 EUR", "12EUR", "12 euros", "12 Euro", "12 euro"],
+      "wrong": ["12 h", "$12"]
+    },
+    {
+      "question": "How many dollars is that in total?",
+      "reference": "12",
+      "right": ["$12", "12 USD", "12USD", "12 dollars", "12 dólares", "12 Dollar"],
+      "wrong": ["€12", "12 %"]
+    },
+    {
+      "question": "How many percent is that in total?",
+      "reference": "12",
+      "right": ["12 %", "12%", "12 percent"],
+      "wrong": ["$12", "12 mph"]
+    },
+    {
+      "question": "How many miles per hour is that in total?",
+      "reference": "12",
+      "right": ["12 mph", "12mph", "12 miles per hour"],
+      "wrong": ["12 %", "12 W"]
+    }
+  ],
+  "units by their symbols": [
+    {
+      "question": "What is the value in W?",
+      "reference": "12",
+      "right": ["12 W"],
+      "wrong": ["12 mph", "12 mW"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 W",
+      "right": ["12 W", "12 watts", "12W"],
+      "wrong": ["12", "12 mW"]
+    },
+    {
+      "question": "What is the value in mW?",
+      "reference": "12",
+      "right": ["12 mW"],
+      "wrong": ["12 W", "12 kW"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 mW",
+      "right": ["12 mW", "12 milliwatts", "12mW"],
+      "wrong": ["12", "12 kW"]
+    },
+    {
+      "question": "What is the value in kW?",
+      "reference": "12",
+      "right": ["12 kW"],
+      "wrong": ["12 mW", "12 MW"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kW",
+      "right": ["12 kW", "12 kilowatts", "12kW"],
+      "wrong": ["12", "12 MW"]
+    },
+    {
+      "question": "What is the value in MW?",
+      "reference": "12",
+      "right": ["12 MW"],
+      "wrong": ["12 kW", "12 GW"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MW",
+      "right": ["12 MW", "12 megawatts", "12MW"],
+      "wrong": ["12", "12 GW"]
+    },
+    {
+      "question": "What is the value in GW?",
+      "reference": "12",
+      "right": ["12 GW"],
+      "wrong": ["12 MW", "12 V"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 GW",
+      "right": ["12 GW", "12 gigawatts", "12GW"],
+      "wrong": ["12", "12 V"]
+    },
+    {
+      "question": "What is the value in V?",
+      "reference": "12",
+      "right": ["12 V"],
+      "wrong": ["12 GW", "12 mV"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 V",
+      "right": ["12 V", "12 volts", "12V"],
+      "wrong": ["12", "12 mV"]
+    },
+    {
+      "question": "What is the value in mV?",
+      "reference": "12",
+      "right": ["12 mV"],
+      "wrong": ["12 V", "12 kV"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 mV",
+      "right": ["12 mV", "12 millivolts", "12mV"],
+      "wrong": ["12", "12 kV"]
+    },
+    {
+      "question": "What is the value in kV?",
+      "reference": "12",
+      "right": ["12 kV"],
+      "wrong": ["12 mV", "12 A"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kV",
+      "right": ["12 kV", "12 kilovolts", "12kV"],
+      "wrong": ["12", "12 A"]
+    },
+    {
+      "question": "What is the temperature or current in A?",
+      "reference": "12",
+      "right": ["12 A"],
+      "wrong": ["12 kV", "12 mA"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 A",
+      "right": ["12 A", "12 amperes", "12A"],
+      "wrong": ["12", "12 mA"]
+    },
+    {
+      "question": "What is the value in mA?",
+      "reference": "12",
+      "right": ["12 mA"],
+      "wrong": ["12 A", "12 Ω"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 mA",
+      "right": ["12 mA", "12 milliamperes", "12mA"],
+      "wrong": ["12", "12 Ω"]
+    },
+    {
+      "question": "What is the value in Ω?",
+      "reference": "12",
+      "right": ["12 Ω"],
+      "wrong": ["12 mA", "12 kΩ"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Ω",
+      "right": ["12 Ω", "12 ohms", "12Ω"],
+      "wrong": ["12", "12 kΩ"]
+    },
+    {
+      "question": "What is the value in kΩ?",
+      "reference": "12",
+      "right": ["12 kΩ"],
+      "wrong": ["12 Ω", "12 Hz"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kΩ",
+      "right": ["12 kΩ", "12 kiloohms", "12kΩ"],
+      "wrong": ["12", "12 Hz"]
+    },
+    {
+      "question": "What is the value in Hz?",
+      "reference": "12",
+      "right": ["12 Hz"],
+      "wrong": ["12 kΩ", "12 kHz"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Hz",
+      "right": ["12 Hz", "12 hertz", "12Hz"],
+      "wrong": ["12", "12 kHz"]
+    },
+    {
+      "question": "What is the value in kHz?",
+      "reference": "12",
+      "right": ["12 kHz"],
+      "wrong": ["12 Hz", "12 MHz"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kHz",
+      "right": ["12 kHz", "12 kilohertz", "12kHz"],
+      "wrong": ["12", "12 MHz"]
+    },
+    {
+      "question": "What is the value in MHz?",
+      "reference": "12",
+      "right": ["12 MHz"],
+      "wrong": ["12 kHz", "12 GHz"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MHz",
+      "right": ["12 MHz", "12 megahertz", "12MHz"],
+      "wrong": ["12", "12 GHz"]
+    },
+    {
+      "question": "What is the value in GHz?",
+      "reference": "12",
+      "right": ["12 GHz"],
+      "wrong": ["12 MHz", "12 N"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 GHz",
+      "right": ["12 GHz", "12 gigahertz", "12GHz"],
+      "wrong": ["12", "12 N"]
+    },
+    {
+      "question": "What is the value in N?",
+      "reference": "12",
+      "right": ["12 N"],
+      "wrong": ["12 GHz", "12 kN"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 N",
+      "right": ["12 N", "12 newtons", "12N"],
+      "wrong": ["12", "12 kN"]
+    },
+    {
+      "question": "What is the value in kN?",
+      "reference": "12",
+      "right": ["12 kN"],
+      "wrong": ["12 N", "12 J"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kN",
+      "right": ["12 kN", "12 kilonewtons", "12kN"],
+      "wrong": ["12", "12 J"]
+    },
+    {
+      "question": "What is the value in J?",
+      "reference": "12",
+      "right": ["12 J"],
+      "wrong": ["12 kN", "12 kJ"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 J",
+      "right": ["12 J", "12 joules", "12J"],
+      "wrong": ["12", "12 kJ"]
+    },
+    {
+      "question": "What is the value in kJ?",
+      "reference": "12",
+      "right": ["12 kJ"],
+      "wrong": ["12 J", "12 MJ"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kJ",
+      "right": ["12 kJ", "12 kilojoules", "12kJ"],
+      "wrong": ["12", "12 MJ"]
+    },
+    {
+      "question": "What is the value in MJ?",
+      "reference": "12",
+      "right": ["12 MJ"],
+      "wrong": ["12 kJ", "12 Pa"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MJ",
+      "right": ["12 MJ", "12 megajoules", "12MJ"],
+      "wrong": ["12", "12 Pa"]
+    },
+    {
+      "question": "What is the value in Pa?",
+      "reference": "12",
+      "right": ["12 Pa"],
+      "wrong": ["12 MJ", "12 hPa"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Pa",
+      "right": ["12 Pa", "12 pascals", "12Pa"],
+      "wrong": ["12", "12 hPa"]
+    },
+    {
+      "question": "What is the value in hPa?",
+      "reference": "12",
+      "right": ["12 hPa"],
+      "wrong": ["12 Pa", "12 kPa"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 hPa",
+      "right": ["12 hPa", "12 hectopascals", "12hPa"],
+      "wrong": ["12", "12 kPa"]
+    },
+    {
+      "question": "What is the value in kPa?",
+      "reference": "12",
+      "right": ["12 kPa"],
+      "wrong": ["12 hPa", "12 cal"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kPa",
+      "right": ["12 kPa", "12 kilopascals", "12kPa"],
+      "wrong": ["12", "12 cal"]
+    },
+    {
+      "question": "What is the value in cal?",
+      "reference": "12",
+      "right": ["12 cal"],
+      "wrong": ["12 kPa"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 cal",
+      "right": ["12 cal", "12 calories", "12cal"],
+      "wrong": ["12", "12 kPa"]
+    },
+    {
+      "question": "What is the value in kcal?",
+      "reference": "12",
+      "right": ["12 kcal"],
+      "wrong": ["12 kWh"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kcal",
+      "right": ["12 kcal", "12 kilocalories", "12kcal"],
+      "wrong": ["12", "12 kWh"]
+    },
+    {
+      "question": "What is the value in kWh?",
+      "reference": "12",
+      "right": ["12 kWh"],
+      "wrong": ["12 kcal", "12 Wh"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kWh",
+      "right": ["12 kWh", "12 kilowatt hours", "12kWh"],
+      "wrong": ["12", "12 Wh"]
+    },
+    {
+      "question": "What is the value in Wh?",
+      "reference": "12",
+      "right": ["12 Wh"],
+      "wrong": ["12 kWh", "12 mAh"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Wh",
+      "right": ["12 Wh", "12 watt hours", "12Wh"],
+      "wrong": ["12", "12 mAh"]
+    },
+    {
+      "question": "What is the value in mAh?",
+      "reference": "12",
+      "right": ["12 mAh"],
+      "wrong": ["12 Wh", "12 B"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 mAh",
+      "right": ["12 mAh", "12 milliampere hours", "12mAh"],
+      "wrong": ["12", "12 B"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 B",
+      "right": ["12 B", "12 bytes", "12B"],
+      "wrong": ["12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 b",
+      "right": ["12 b", "12 bits"],
+      "wrong": ["12", "12 KB"]
+    },
+    {
+      "question": "What is the value in KB?",
+      "reference": "12",
+      "right": ["12 KB"],
+      "wrong": ["12 b", "12 MB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 KB",
+      "right": ["12 KB", "12 kilobytes", "12KB"],
+      "wrong": ["12", "12 MB"]
+    },
+    {
+      "question": "What is the value in MB?",
+      "reference": "12",
+      "right": ["12 MB"],
+      "wrong": ["12 KB", "12 GB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MB",
+      "right": ["12 MB", "12 megabytes", "12MB"],
+      "wrong": ["12", "12 GB"]
+    },
+    {
+      "question": "What is the value in GB?",
+      "reference": "12",
+      "right": ["12 GB"],
+      "wrong": ["12 MB", "12 TB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 GB",
+      "right": ["12 GB", "12 gigabytes", "12GB"],
+      "wrong": ["12", "12 TB"]
+    },
+    {
+      "question": "What is the value in TB?",
+      "reference": "12",
+      "right": ["12 TB"],
+      "wrong": ["12 GB", "12 kb"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 TB",
+      "right": ["12 TB", "12 terabytes", "12TB"],
+      "wrong": ["12", "12 kb"]
+    },
+    {
+      "question": "What is the value in kb?",
+      "reference": "12",
+      "right": ["12 kb"],
+      "wrong": ["12 TB", "12 Mb"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kb",
+      "right": ["12 kb", "12 kilobits", "12kb"],
+      "wrong": ["12", "12 Mb"]
+    },
+    {
+      "question": "What is the value in Mb?",
+      "reference": "12",
+      "right": ["12 Mb"],
+      "wrong": ["12 kb", "12 Gb"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Mb",
+      "right": ["12 Mb", "12 megabits", "12Mb"],
+      "wrong": ["12", "12 Gb"]
+    },
+    {
+      "question": "What is the value in Gb?",
+      "reference": "12",
+      "right": ["12 Gb"],
+      "wrong": ["12 Mb", "12 KiB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Gb",
+      "right": ["12 Gb", "12 gigabits", "12Gb"],
+      "wrong": ["12", "12 KiB"]
+    },
+    {
+      "question": "What is the value in KiB?",
+      "reference": "12",
+      "right": ["12 KiB"],
+      "wrong": ["12 Gb", "12 MiB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 KiB",
+      "right": ["12 KiB", "12 kibibytes", "12KiB"],
+      "wrong": ["12", "12 MiB"]
+    },
+    {
+      "question": "What is the value in MiB?",
+      "reference": "12",
+      "right": ["12 MiB"],
+      "wrong": ["12 KiB", "12 GiB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MiB",
+      "right": ["12 MiB", "12 mebibytes", "12MiB"],
+      "wrong": ["12", "12 GiB"]
+    },
+    {
+      "question": "What is the value in GiB?",
+      "reference": "12",
+      "right": ["12 GiB"],
+      "wrong": ["12 MiB", "12 Mbps"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 GiB",
+      "right": ["12 GiB", "12 gibibytes", "12GiB"],
+      "wrong": ["12", "12 Mbps"]
+    },
+    {
+      "question": "What is the value in Mbps?",
+      "reference": "12",
+      "right": ["12 Mbps"],
+      "wrong": ["12 GiB", "12 MB/s"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 Mbps",
+      "right": ["12 Mbps", "12 megabits per second", "12Mbps"],
+      "wrong": ["12", "12 MB/s"]
+    },
+    {
+      "question": "What is the value in MB/s?",
+      "reference": "12",
+      "right": ["12 MB/s"],
+      "wrong": ["12 Mbps", "12 ms"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 MB/s",
+      "right": ["12 MB/s", "12 megabytes per second", "12MB/s"],
+      "wrong": ["12", "12 ms"]
+    },
+    {
+      "question": "What is the value in ms?",
+      "reference": "12",
+      "right": ["12 ms"],
+      "wrong": ["12 MB/s", "12 µs"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 ms",
+      "right": ["12 ms", "12 milliseconds", "12ms"],
+      "wrong": ["12", "12 µs"]
+    },
+    {
+      "question": "What is the value in µs?",
+      "reference": "12",
+      "right": ["12 µs"],
+      "wrong": ["12 ms", "12 ns"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 µs",
+      "right": ["12 µs", "12 microseconds", "12µs"],
+      "wrong": ["12", "12 ns"]
+    },
+    {
+      "question": "What is the value in ns?",
+      "reference": "12",
+      "right": ["12 ns"],
+      "wrong": ["12 µs", "12 µm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 ns",
+      "right": ["12 ns", "12 nanoseconds", "12ns"],
+      "wrong": ["12", "12 µm"]
+    },
+    {
+      "question": "What is the value in µm?",
+      "reference": "12",
+      "right": ["12 µm"],
+      "wrong": ["12 ns", "12 nm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 µm",
+      "right": ["12 µm", "12 micrometers", "12µm"],
+      "wrong": ["12", "12 nm"]
+    },
+    {
+      "question": "What is the value in nm?",
+      "reference": "12",
+      "right": ["12 nm"],
+      "wrong": ["12 µm", "12 µg"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 nm",
+      "right": ["12 nm", "12 nanometers", "12nm"],
+      "wrong": ["12", "12 µg"]
+    },
+    {
+      "question": "What is the value in µg?",
+      "reference": "12",
+      "right": ["12 µg"],
+      "wrong": ["12 nm", "12 dl"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 µg",
+      "right": ["12 µg", "12 micrograms", "12µg"],
+      "wrong": ["12", "12 dl"]
+    },
+    {
+      "question": "What is the value in dl?",
+      "reference": "12",
+      "right": ["12 dl"],
+      "wrong": ["12 µg", "12 yd"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 dl",
+      "right": ["12 dl", "12 deciliters", "12dl"],
+      "wrong": ["12", "12 yd"]
+    },
+    {
+      "question": "What is the value in yd?",
+      "reference": "12",
+      "right": ["12 yd"],
+      "wrong": ["12 dl", "12 in"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 yd",
+      "right": ["12 yd", "12 yards", "12yd"],
+      "wrong": ["12", "12 in"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 in",
+      "right": ["12 in", "12 inches", "12in"],
+      "wrong": ["12", "12 d"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 d",
+      "right": ["12 d", "12 days"],
+      "wrong": ["12", "12 wk"]
+    },
+    {
+      "question": "What is the value in wk?",
+      "reference": "12",
+      "right": ["12 wk"],
+      "wrong": ["12 d", "12 yr"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 wk",
+      "right": ["12 wk", "12 weeks", "12wk"],
+      "wrong": ["12", "12 yr"]
+    },
+    {
+      "question": "What is the value in yr?",
+      "reference": "12",
+      "right": ["12 yr"],
+      "wrong": ["12 wk", "12 ha"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 yr",
+      "right": ["12 yr", "12 years", "12yr"],
+      "wrong": ["12", "12 ha"]
+    },
+    {
+      "question": "What is the value in ha?",
+      "reference": "12",
+      "right": ["12 ha"],
+      "wrong": ["12 yr", "12 ac"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 ha",
+      "right": ["12 ha", "12 hectares", "12ha"],
+      "wrong": ["12", "12 ac"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 ac",
+      "right": ["12 ac", "12 acres", "12ac"],
+      "wrong": ["12", "12 K"]
+    },
+    {
+      "question": "What is the value in K?",
+      "reference": "12",
+      "right": ["12 K"],
+      "wrong": ["12 ac", "12 °C"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 K",
+      "right": ["12 K", "12 kelvin", "12K"],
+      "wrong": ["12", "12 °C"]
+    },
+    {
+      "question": "What is the value in °C?",
+      "reference": "12",
+      "right": ["12 °C"],
+      "wrong": ["12 K", "12 °F"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 °C",
+      "right": ["12 °C", "12 degrees Celsius", "12°C"],
+      "wrong": ["12", "12 °F"]
+    },
+    {
+      "question": "What is the value in °F?",
+      "reference": "12",
+      "right": ["12 °F"],
+      "wrong": ["12 °C"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 °F",
+      "right": ["12 °F", "12 degrees Fahrenheit", "12°F"],
+      "wrong": ["12", "12 °C"]
+    },
+    {
+      "question": "What is the temperature or current in F?",
+      "reference": "12",
+      "right": ["12 F"],
+      "wrong": ["12 C"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 F",
+      "right": ["12 F", "12 farads", "12F"],
+      "wrong": ["12", "12 C"]
+    },
+    {
+      "question": "What is the temperature or current in C?",
+      "reference": "12",
+      "right": ["12 C"],
+      "wrong": ["12 F", "£12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 C",
+      "right": ["12 C", "12 coulombs", "12C"],
+      "wrong": ["12", "£12"]
+    },
+    {
+      "question": "What is the value in £?",
+      "reference": "12",
+      "right": ["£12"],
+      "wrong": ["12 C"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "£12",
+      "right": ["£12", "12 pounds"],
+      "wrong": ["12", "12 C"]
+    },
+    {
+      "question": "What is the value in lb?",
+      "reference": "12",
+      "right": ["12 lb"],
+      "wrong": ["¥12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 lb",
+      "right": ["12 lb", "12 pounds", "12lb"],
+      "wrong": ["12", "¥12"]
+    },
+    {
+      "question": "What is the value in ¥?",
+      "reference": "12",
+      "right": ["¥12"],
+      "wrong": ["12 lb", "₹12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "¥12",
+      "right": ["¥12", "12 yen"],
+      "wrong": ["12", "₹12"]
+    },
+    {
+      "question": "What is the value in ₹?",
+      "reference": "12",
+      "right": ["₹12"],
+      "wrong": ["¥12", "12 CHF"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "₹12",
+      "right": ["₹12", "12 rupees"],
+      "wrong": ["12", "12 CHF"]
+    },
+    {
+      "question": "What is the value in CHF?",
+      "reference": "12",
+      "right": ["12 CHF"],
+      "wrong": ["₹12", "12 dB"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 CHF",
+      "right": ["12 CHF", "12 francs", "12CHF"],
+      "wrong": ["12", "12 dB"]
+    },
+    {
+      "question": "What is the value in dB?",
+      "reference": "12",
+      "right": ["12 dB"],
+      "wrong": ["12 CHF", "12 px"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 dB",
+      "right": ["12 dB", "12 decibels", "12dB"],
+      "wrong": ["12", "12 px"]
+    },
+    {
+      "question": "What is the value in px?",
+      "reference": "12",
+      "right": ["12 px"],
+      "wrong": ["12 dB", "12 lm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 px",
+      "right": ["12 px", "12 pixels", "12px"],
+      "wrong": ["12", "12 lm"]
+    },
+    {
+      "question": "What is the value in lm?",
+      "reference": "12",
+      "right": ["12 lm"],
+      "wrong": ["12 px", "12 lx"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 lm",
+      "right": ["12 lm", "12 lumens", "12lm"],
+      "wrong": ["12", "12 lx"]
+    },
+    {
+      "question": "What is the value in lx?",
+      "reference": "12",
+      "right": ["12 lx"],
+      "wrong": ["12 lm", "12 N·m"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 lx",
+      "right": ["12 lx", "12 lux", "12lx"],
+      "wrong": ["12", "12 N·m"]
+    },
+    {
+      "question": "What is the value in N·m?",
+      "reference": "12",
+      "right": ["12 N·m"],
+      "wrong": ["12 lx", "12 fps"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 N·m",
+      "right": ["12 N·m", "12 newton meters", "12N·m"],
+      "wrong": ["12", "12 fps"]
+    },
+    {
+      "question": "What is the value in fps?",
+      "reference": "12",
+      "right": ["12 fps"],
+      "wrong": ["12 N·m", "12 bpm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 fps",
+      "right": ["12 fps", "12 frames per second", "12fps"],
+      "wrong": ["12", "12 bpm"]
+    },
+    {
+      "question": "What is the value in bpm?",
+      "reference": "12",
+      "right": ["12 bpm"],
+      "wrong": ["12 fps", "12 rpm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 bpm",
+      "right": ["12 bpm", "12 beats per minute", "12bpm"],
+      "wrong": ["12", "12 rpm"]
+    },
+    {
+      "question": "What is the value in rpm?",
+      "reference": "12",
+      "right": ["12 rpm"],
+      "wrong": ["12 bpm", "12 dpi"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 rpm",
+      "right": ["12 rpm", "12 revolutions per minute", "12rpm"],
+      "wrong": ["12", "12 dpi"]
+    },
+    {
+      "question": "What is the value in dpi?",
+      "reference": "12",
+      "right": ["12 dpi"],
+      "wrong": ["12 rpm", "12 atm"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 dpi",
+      "right": ["12 dpi", "12 dots per inch", "12dpi"],
+      "wrong": ["12", "12 atm"]
+    },
+    {
+      "question": "What is the value in atm?",
+      "reference": "12",
+      "right": ["12 atm"],
+      "wrong": ["12 dpi", "12 tbsp"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 atm",
+      "right": ["12 atm", "12 atmospheres", "12atm"],
+      "wrong": ["12", "12 tbsp"]
+    },
+    {
+      "question": "What is the value in tbsp?",
+      "reference": "12",
+      "right": ["12 tbsp"],
+      "wrong": ["12 atm", "12 tsp"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 tbsp",
+      "right": ["12 tbsp", "12 tablespoons", "12tbsp"],
+      "wrong": ["12", "12 tsp"]
+    },
+    {
+      "question": "What is the value in tsp?",
+      "reference": "12",
+      "right": ["12 tsp"],
+      "wrong": ["12 tbsp", "12 m/s²"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 tsp",
+      "right": ["12 tsp", "12 teaspoons", "12tsp"],
+      "wrong": ["12", "12 m/s²"]
+    },
+    {
+      "question": "What is the value in m/s²?",
+      "reference": "12",
+      "right": ["12 m/s²"],
+      "wrong": ["12 tsp", "12 cm³"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 m/s²",
+      "right": ["12 m/s²", "12 metres per second squared", "12m/s²"],
+      "wrong": ["12", "12 cm³"]
+    },
+    {
+      "question": "What is the value in cm³?",
+      "reference": "12",
+      "right": ["12 cm³"],
+      "wrong": ["12 m/s²", "12 sq ft"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 cm³",
+      "right": ["12 cm³", "12 cubic centimeters", "12cm³"],
+      "wrong": ["12", "12 sq ft"]
+    },
+    {
+      "question": "What is the value in sq ft?",
+      "reference": "12",
+      "right": ["12 sq ft"],
+      "wrong": ["12 cm³", "12 m²"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 sq ft",
+      "right": ["12 sq ft", "12 square feet", "12sq ft"],
+      "wrong": ["12", "12 m²"]
+    },
+    {
+      "question": "What is the value in m²?",
+      "reference": "12",
+      "right": ["12 m²"],
+      "wrong": ["12 sq ft", "12 km"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 m²",
+      "right": ["12 m²", "12 square meters", "12m²"],
+      "wrong": ["12", "12 km"]
+    },
+    {
+      "question": "What is the value in km?",
+      "reference": "12",
+      "right": ["12 km"],
+      "wrong": ["12 m²", "12 s"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 km",
+      "right": ["12 km", "12 kilometers", "12km"],
+      "wrong": ["12", "12 s"]
+    },
+    {
+      "question": "What is the value in s?",
+      "reference": "12",
+      "right": ["12 s"],
+      "wrong": ["12 km", "12 min"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 s",
+      "right": ["12 s", "12 seconds", "12s"],
+      "wrong": ["12", "12 min"]
+    },
+    {
+      "question": "What is the value in min?",
+      "reference": "12",
+      "right": ["12 min"],
+      "wrong": ["12 s", "12 kg"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 min",
+      "right": ["12 min", "12 minutes", "12min"],
+      "wrong": ["12", "12 kg"]
+    },
+    {
+      "question": "What is the value in kg?",
+      "reference": "12",
+      "right": ["12 kg"],
+      "wrong": ["12 min", "12 g"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 kg",
+      "right": ["12 kg", "12 kilograms", "12kg"],
+      "wrong": ["12", "12 g"]
+    },
+    {
+      "question": "What is the value in g?",
+      "reference": "12",
+      "right": ["12 g"],
+      "wrong": ["12 kg", "12 t"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 g",
+      "right": ["12 g", "12 grams", "12g"],
+      "wrong": ["12", "12 t"]
+    },
+    {
+      "question": "What is the value in t?",
+      "reference": "12",
+      "right": ["12 t"],
+      "wrong": ["12 g", "12 L"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 t",
+      "right": ["12 t", "12 tonnes", "12t"],
+      "wrong": ["12", "12 L"]
+    },
+    {
+      "question": "What is the value in L?",
+      "reference": "12",
+      "right": ["12 L"],
+      "wrong": ["12 t", "12 m"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 L",
+      "right": ["12 L", "12 liters", "12L"],
+      "wrong": ["12", "12 m"]
+    },
+    {
+      "question": "What is the value in m?",
+      "reference": "12",
+      "right": ["12 m"],
+      "wrong": ["12 L", "12 h"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 m",
+      "right": ["12 m", "12 meters", "12m"],
+      "wrong": ["12", "12 h"]
+    },
+    {
+      "question": "What is the value in h?",
+      "reference": "12",
+      "right": ["12 h"],
+      "wrong": ["12 m", "€12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 h",
+      "right": ["12 h", "12 hours", "12h"],
+      "wrong": ["12", "€12"]
+    },
+    {
+      "question": "What is the value in €?",
+      "reference": "12",
+      "right": ["€12"],
+      "wrong": ["12 h", "$12"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "€12",
+      "right": ["€12", "12 euros"],
+      "wrong": ["12", "$12"]
+    },
+    {
+      "question": "What is the value in $?",
+      "reference": "12",
+      "right": ["$12"],
+      "wrong": ["€12", "12 %"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "$12",
+      "right": ["$12", "12 dollars"],
+      "wrong": ["12", "12 %"]
+    },
+    {
+      "question": "What is the value in %?",
+      "reference": "12",
+      "right": ["12 %"],
+      "wrong": ["$12", "12 mph"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 %",
+      "right": ["12 %", "12 percent", "12%"],
+      "wrong": ["12", "12 mph"]
+    },
+    {
+      "question": "What is the value in mph?",
+      "reference": "12",
+      "right": ["12 mph"],
+      "wrong": ["12 %", "12 W"]
+    },
+    {
+      "question": "What is the value?",
+      "reference": "12 mph",
+      "right": ["12 mph", "12 miles per hour", "12mph"],
+      "wrong": ["12", "12 W"]
+    }
+  ],
+  "units in usual questions": [
+    {
+      "question": "How many gigabytes does the file have?",
+      "reference": "12",
+      "right": ["The answer is: 12 GB", "The answer is: 12GB", "The answer is: 12 gb"],
+      "wrong": ["The answer is: 12 MB"]
+    },
+    {
+      "question": "How many megabytes does the file have?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["The answer is: 12 GB"]
+    },
+    {
+      "question": "How many megabits per second is that?",
+      "reference": "100",
+      "right": ["The answer is: 100 Mbps", "The answer is: 100 Mb/s", "The answer is: 100 Mbit/s"],
+      "wrong": ["The answer is: 100 MB/s"]
+    },
+    {
+      "question": "How many megabytes per second is that?",
+      "reference": "12.5",
+      "right": ["The answer is: 12.5 MB/s"],
+      "wrong": ["The answer is: 12.5 Mb/s"]
+    },
+    {
+      "question": "How many volts does the source have?",
+      "reference": "12",
+      "right": ["The answer is: 12 V", "12V"],
+      "wrong": ["The answer is: 12 W"]
+    },
+    {
+      "question": "A 12 V battery drives a current of 3 A. What is the power in W?",
+      "reference": "36",
+      "right": ["The answer is: 36 W", "The answer is: 36", "The answer is: 36 watts"],
+      "wrong": ["The answer is: 36 V"]
+    },
+    {
+      "question": "A 12 V battery drives a current of 3 A. What is the power in watts?",
+      "reference": "36",
+      "right": ["P = U · I = 12 V · 3 A = 36 W\n\nThe answer is: 36 W"],
+      "wrong": []
+    },
+    {
+      "question": "What is the power?",
+      "reference": "36 W",
+      "right": ["The answer is: 36W", "The answer is: 36 watts"],
+      "wrong": ["The answer is: 36"]
+    },
+    {
+      "question": "What is the power?",
+      "reference": "1500 W",
+      "right": ["The answer is: 1.5 kW"],
+      "wrong": ["The answer is: 1.5 MW", "The answer is: 15 kW"]
+    },
+    {
+      "question": "What is the power?",
+      "reference": "5 MW",
+      "right": ["The answer is: 5000 kW"],
+      "wrong": ["The answer is: 5 mW"]
+    },
+    {
+      "question": "What is the power in W?",
+      "reference": "1500 W",
+      "right": [],
+      "wrong": ["The answer is: 1.5 kW"]
+    },
+    {
+      "question": "What is the voltage?",
+      "reference": "12 V",
+      "right": ["The answer is: 12V", "The answer is: 12 volts", "The answer is: 12,000 mV"],
+      "wrong": []
+    },
+    {
+      "question": "What is the current?",
+      "reference": "0.5 A",
+      "right": ["The answer is: 500 mA", "The answer is: 0.5 amperes"],
+      "wrong": ["The answer is: 0.5 mA"]
+    },
+    {
+      "question": "What is the force?",
+      "reference": "20 N",
+      "right": ["The answer is: 20 newtons", "The answer is: 20 N."],
+      "wrong": []
+    },
+    {
+      "question": "What is the torque?",
+      "reference": "20 N·m",
+      "right": ["The answer is: 20 Nm", "The answer is: 20 newton metres"],
+      "wrong": []
+    },
+    {
+      "question": "What is the torque?",
+      "reference": "20 Nm",
+      "right": [],
+      "wrong": ["The answer is: 20 nm"]
+    },
+    {
+      "question": "What is the wavelength?",
+      "reference": "500 nm",
+      "right": ["The answer is: 500 nanometers", "The answer is: 0.5 µm"],
+      "wrong": ["The answer is: 500 Nm"]
+    },
+    {
+      "question": "What is the frequency?",
+      "reference": "2.4 GHz",
+      "right": ["The answer is: 2400 MHz", "The answer is: 2.4 gigahertz"],
+      "wrong": []
+    },
+    {
+      "question": "How long does the request take?",
+      "reference": "1500 ms",
+      "right": ["The answer is: 1.5 s", "The answer is: 1.5 seconds", "The answer is: 1500 milliseconds"],
+      "wrong": ["The answer is: 1500 s"]
+    },
+    {
+      "question": "How long does the request take?",
+      "reference": "1.5 s",
+      "right": ["The answer is: 1,500 ms"],
+      "wrong": []
+    },
+    {
+      "question": "How long does the request take in ms?",
+      "reference": "1500",
+      "right": ["The answer is: 1500 ms"],
+      "wrong": []
+    },
+    {
+      "question": "How long does the request take in milliseconds?",
+      "reference": "1500",
+      "right": ["The answer is: 1500 ms"],
+      "wrong": ["The answer is: 1.5 s"]
+    },
+    {
+      "question": "Each step takes 5 ms. How long do 4 steps take?",
+      "reference": "20",
+      "right": ["The answer is: 20 ms"],
+      "wrong": []
+    },
+    {
+      "question": "The voltage was 12 V and rose by 3 V. What is it now?",
+      "reference": "15",
+      "right": ["The answer is: 15 V"],
+      "wrong": []
+    },
+    {
+      "question": "A 12 V battery lasts 5 hours. How long do 3 of them last, one after the other?",
+      "reference": "15",
+      "right": ["The answer is: 15 hours"],
+      "wrong": []
+    },
+    {
+      "question": "A 12 V battery lasts 5 h. How long do 3 of them last, one after the other?",
+      "reference": "15",
+      "right": ["The answer is: 15 h"],
+      "wrong": []
+    },
+    {
+      "question": "A 60 W lamp burns for 5 hours each day. How much energy does it use in 30 days, in kWh?",
+      "reference": "9",
+      "right": ["The answer is: 9 kWh", "The answer is: 9 kilowatt-hours"],
+      "wrong": []
+    },
+    {
+      "question": "A 60 W lamp burns for 5 hours each day. How many kilowatt-hours does it use in 30 days?",
+      "reference": "9",
+      "right": ["The answer is: 9 kWh", "The answer is: 9 kilowatt-hours"],
+      "wrong": ["The answer is: 9 kW"]
+    },
+    {
+      "question": "¿Cuántos kilovatios hora consume?",
+      "reference": "9",
+      "right": ["La respuesta es: 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos kilovatios-hora consume?",
+      "reference": "9",
+      "right": ["La respuesta es: 9 kilovatios hora"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de kilowattheures consomme-t-elle ?",
+      "reference": "9",
+      "right": ["La réponse est : 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de kilowatts-heures consomme-t-elle ?",
+      "reference": "9",
+      "right": ["La réponse est : 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Kilowattstunden verbraucht sie?",
+      "reference": "9",
+      "right": ["Die Antwort ist: 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "Quantos quilowatts-hora consome?",
+      "reference": "9",
+      "right": ["A resposta é: 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "Quanti chilowattora consuma?",
+      "reference": "9",
+      "right": ["La risposta è: 9 kWh"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de gigaoctets fait le fichier ?",
+      "reference": "12",
+      "right": ["La réponse est : 12 Go"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de mégaoctets fait le fichier ?",
+      "reference": "12",
+      "right": ["La réponse est : 12 Mo"],
+      "wrong": []
+    },
+    {
+      "question": "Quelle est la taille en Go ?",
+      "reference": "12",
+      "right": ["La réponse est : 12 Go"],
+      "wrong": []
+    },
+    {
+      "question": "Le fichier fait 5 Go et grandit de 2 Go. Quelle est sa taille ?",
+      "reference": "7",
+      "right": ["La réponse est : 7 Go"],
+      "wrong": []
+    },
+    {
+      "question": "Quantos gigabytes são 5.120 MB, considerando 1 GB = 1.024 MB?",
+      "reference": "5",
+      "right": ["The answer is: 5 GB", "5 GB"],
+      "wrong": []
+    },
+    {
+      "question": "At noon the temperature in Oslo was -4 °C. By midnight it had dropped by 7 degrees. What was the temperature at midnight?",
+      "reference": "-11",
+      "right": ["The answer is: -11 °C", "-11°C", "The answer is: -11 degrees"],
+      "wrong": ["The answer is: -11 °F", "The answer is: 11 °C"]
+    },
+    {
+      "question": "How many degrees is it outside?",
+      "reference": "25",
+      "right": ["The answer is: 25 °C", "The answer is: 25 degrees", "The answer is: 25°"],
+      "wrong": []
+    },
+    {
+      "question": "It was 70 °F. How many degrees is it now, after a rise of 5 degrees?",
+      "reference": "75",
+      "right": ["The answer is: 75 °F"],
+      "wrong": ["The answer is: 75 °C"]
+    },
+    {
+      "question": "What is the temperature?",
+      "reference": "25 °C",
+      "right": ["The answer is: 25 C"],
+      "wrong": ["The answer is: 25 °F"]
+    },
+    {
+      "question": "What is the temperature in C?",
+      "reference": "25",
+      "right": ["The answer is: 25 C", "The answer is: 25 °C"],
+      "wrong": []
+    },
+    {
+      "question": "What is the temperature in K?",
+      "reference": "298",
+      "right": ["The answer is: 298 K"],
+      "wrong": []
+    },
+    {
+      "question": "What is the acceleration in m/s²?",
+      "reference": "9.8",
+      "right": ["The answer is: 9.8 m/s²", "The answer is: $9.8\\,\\text{m/s}^2$"],
+      "wrong": ["The answer is: 9.8 m/s"]
+    },
+    {
+      "question": "What is the acceleration in metres per second squared?",
+      "reference": "9.8",
+      "right": ["The answer is: 9.8 m/s^2"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es la aceleración en metros por segundo al cuadrado?",
+      "reference": "9.8",
+      "right": ["La respuesta es: 9,8 m/s²"],
+      "wrong": []
+    },
+    {
+      "question": "A coat costs £64 and is reduced by 35% in a sale. What is the sale price?",
+      "reference": "41.60",
+      "right": ["The answer is: £41.60", "The answer is: 41.60 pounds", "The answer is: 41 pounds and 60 pence"],
+      "wrong": []
+    },
+    {
+      "question": "A coat costs 64 pounds and is reduced by 35% in a sale. What is the sale price?",
+      "reference": "41.60",
+      "right": ["The answer is: £41.60"],
+      "wrong": []
+    },
+    {
+      "question": "A coat costs 64 pounds. How many pounds do 2 coats cost?",
+      "reference": "128",
+      "right": ["The answer is: £128"],
+      "wrong": []
+    },
+    {
+      "question": "Three pounds of apples cost $5. How much do 6 pounds cost?",
+      "reference": "10",
+      "right": ["The answer is: $10"],
+      "wrong": []
+    },
+    {
+      "question": "3 pounds of apples cost $5. How much do 6 pounds cost?",
+      "reference": "10",
+      "right": ["The answer is: $10"],
+      "wrong": []
+    },
+    {
+      "question": "3 pounds of apples cost $5. How many pounds do you get for $10?",
+      "reference": "6",
+      "right": ["The answer is: 6 lb"],
+      "wrong": ["The answer is: $6"]
+    },
+    {
+      "question": "5 kg of rice cost 10 €. How much does a kg cost?",
+      "reference": "2",
+      "right": ["The answer is: 2 €"],
+      "wrong": []
+    },
+    {
+      "question": "5 kg of rice cost 10 €. How much does a kilo cost?",
+      "reference": "2",
+      "right": ["The answer is: 2 €"],
+      "wrong": []
+    },
+    {
+      "question": "100 kWh cost 30 €. How much does a kWh cost?",
+      "reference": "0.3",
+      "right": ["The answer is: 0.30 €"],
+      "wrong": []
+    },
+    {
+      "question": "100 kWh cost 30 €. How much does one kWh cost?",
+      "reference": "0.3",
+      "right": ["The answer is: €0.30"],
+      "wrong": []
+    },
+    {
+      "question": "The bus leaves A, takes 40 minutes to B and 45 minutes more to C. How long does it take from A to C?",
+      "reference": "85",
+      "right": ["The answer is: 85 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "El autobús sale de A, tarda 40 minutos a B y 45 minutos más a C. ¿Cuánto tarda de A a C?",
+      "reference": "85",
+      "right": ["La respuesta es: 85 minutos"],
+      "wrong": []
+    },
+    {
+      "question": "Gastó 30 € en junio y 15 € en julio. ¿Cuánto gastó en junio y julio?",
+      "reference": "45",
+      "right": ["La respuesta es: 45 €"],
+      "wrong": []
+    },
+    {
+      "question": "Gastó 30 € en junio y 15 € en julio. ¿Cuánto gastó en julio?",
+      "reference": "15",
+      "right": ["La respuesta es: 15 €"],
+      "wrong": []
+    },
+    {
+      "question": "Ana llegó el 5 julio 2020 y trabajó 3 horas por la mañana y 4 horas por la tarde. ¿Cuánto trabajó?",
+      "reference": "7",
+      "right": ["La respuesta es: 7 horas"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos julios se liberan?",
+      "reference": "40",
+      "right": ["La respuesta es: 40 J"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántas pulgadas mide la pantalla?",
+      "reference": "27",
+      "right": ["La respuesta es: 27 in"],
+      "wrong": []
+    },
+    {
+      "question": "How many inches is the screen?",
+      "reference": "27",
+      "right": ["The answer is: 27 in", "The answer is: 27 in total"],
+      "wrong": ["The answer is: 27 cm"]
+    },
+    {
+      "question": "How long was the dog in the yard, if it went out at 9:00 and came in at 10:25?",
+      "reference": "85 minutes",
+      "right": ["The answer is: 1 hour 25 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "Ana worked 3 hours on 5 US stamps and 4 hours more on the rest. How long did Ana work?",
+      "reference": "7",
+      "right": ["The answer is: 7 hours"],
+      "wrong": []
+    },
+    {
+      "question": "How much is it in US dollars?",
+      "reference": "12",
+      "right": ["The answer is: 12 US dollars"],
+      "wrong": []
+    },
+    {
+      "question": "How many dollars does she pay?",
+      "reference": "12",
+      "right": ["The answer is: 12 US dollars"],
+      "wrong": []
+    },
+    {
+      "question": "How many yen does the ticket cost?",
+      "reference": "500",
+      "right": ["The answer is: ¥500", "The answer is: 500 JPY"],
+      "wrong": []
+    },
+    {
+      "question": "A ticket costs ¥250. How much do 2 tickets cost?",
+      "reference": "500",
+      "right": ["The answer is: ¥500", "The answer is: 500 yen"],
+      "wrong": []
+    },
+    {
+      "question": "A ticket costs ₹250. How much do 2 tickets cost?",
+      "reference": "500",
+      "right": ["The answer is: ₹500"],
+      "wrong": []
+    },
+    {
+      "question": "How many calories does the meal have?",
+      "reference": "650",
+      "right": ["The answer is: 650 kcal", "The answer is: 650 calories"],
+      "wrong": ["The answer is: 650 kJ"]
+    },
+    {
+      "question": "How many frames per second does the game reach?",
+      "reference": "60",
+      "right": ["The answer is: 60 fps", "The answer is: 60 frames", "The answer is: 60 frames per second"],
+      "wrong": []
+    },
+    {
+      "question": "How many beats per minute are that?",
+      "reference": "72",
+      "right": ["The answer is: 72 bpm", "The answer is: 72 beats"],
+      "wrong": []
+    },
+    {
+      "question": "How many square feet does the house have?",
+      "reference": "1200",
+      "right": ["The answer is: 1,200 sq ft", "The answer is: 1200 sqft", "The answer is: 1200 ft²"],
+      "wrong": ["The answer is: 1200 ft"]
+    },
+    {
+      "question": "How many hectares does the farm have?",
+      "reference": "40",
+      "right": ["The answer is: 40 ha"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántas hectáreas tiene la finca?",
+      "reference": "40",
+      "right": ["La respuesta es: 40 ha"],
+      "wrong": []
+    },
+    {
+      "question": "How large is the farm?",
+      "reference": "40 ha",
+      "right": ["The answer is: 40 hectares"],
+      "wrong": []
+    },
+    {
+      "question": "What does this program print?",
+      "reference": "3 a",
+      "right": ["3 a"],
+      "wrong": ["3a"]
+    },
+    {
+      "question": "What does this program print?",
+      "reference": "3 b",
+      "right": [],
+      "wrong": ["3b"]
+    },
+    {
+      "question": "In which seat does Ana sit?",
+      "reference": "5B",
+      "right": ["The answer is: 5b", "The answer is: 5B"],
+      "wrong": []
+    },
+    {
+      "question": "In which seat does Ana sit?",
+      "reference": "5A",
+      "right": [],
+      "wrong": ["The answer is: 5B"]
+    },
+    {
+      "question": "In which seat does Ana sit?",
+      "reference": "12C",
+      "right": [],
+      "wrong": ["The answer is: 12D"]
+    },
+    {
+      "question": "What does 0x2F plus 1 give in hexadecimal?",
+      "reference": "30",
+      "right": [],
+      "wrong": ["The answer is: 30 F"]
+    },
+    {
+      "question": "What does 0x2E plus 1 give in hexadecimal?",
+      "reference": "2F",
+      "right": ["The answer is: 2F"],
+      "wrong": []
+    },
+    {
+      "question": "What is the capacitance?",
+      "reference": "5 µF",
+      "right": ["The answer is: 5 microfarads", "The answer is: 5 μF"],
+      "wrong": []
+    },
+    {
+      "question": "What is the resistance?",
+      "reference": "5 kΩ",
+      "right": ["The answer is: 5000 Ω", "The answer is: 5,000 ohms", "The answer is: $5\\,\\text{k}\\Omega$"],
+      "wrong": []
+    },
+    {
+      "question": "What is the resistance in ohms?",
+      "reference": "5000",
+      "right": ["The answer is: 5000 Ω"],
+      "wrong": []
+    },
+    {
+      "question": "What is the size of the file?",
+      "reference": "2 GB",
+      "right": ["The answer is: 2 gigabytes"],
+      "wrong": ["The answer is: 2 Gb", "The answer is: 2 MB"]
+    },
+    {
+      "question": "What is the size in MB?",
+      "reference": "12",
+      "right": ["The answer is: 12 MB", "The answer is: 12 megabytes"],
+      "wrong": ["The answer is: 12 Mb"]
+    },
+    {
+      "question": "What is the size (MB)?",
+      "reference": "12",
+      "right": ["The answer is: 12 MB"],
+      "wrong": []
+    },
+    {
+      "question": "What is the pressure?",
+      "reference": "101.3 kPa",
+      "right": ["The answer is: 1013 hPa"],
+      "wrong": []
+    },
+    {
+      "question": "How many tablespoons of sugar are needed?",
+      "reference": "3",
+      "right": ["The answer is: 3 tbsp"],
+      "wrong": []
+    },
+    {
+      "question": "The recipe needs 3 tablespoons of sugar and bakes for 40 minutes. How long do 2 cakes bake, one after the other?",
+      "reference": "80",
+      "right": ["The answer is: 80 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "How many days does the trip last?",
+      "reference": "5",
+      "right": ["The answer is: 5 d"],
+      "wrong": []
+    },
+    {
+      "question": "How many bits are in a byte?",
+      "reference": "8",
+      "right": ["The answer is: 8 bits"],
+      "wrong": ["The answer is: 8 bytes"]
+    },
+    {
+      "question": "How many people live in GB?",
+      "reference": "67 million",
+      "right": ["The answer is: 67 million"],
+      "wrong": []
+    },
+    {
+      "question": "How many km does she have to go?",
+      "reference": "12",
+      "right": ["The answer is: 12 km"],
+      "wrong": []
+    },
+    {
+      "question": "Which letter comes next: A, C, E?",
+      "reference": "G",
+      "right": ["The answer is: G"],
+      "wrong": []
+    },
+    {
+      "question": "What is 2 + 3? A) 5 B) 6 C) 7",
+      "reference": "A",
+      "right": ["The answer is: 5", "The answer is: A"],
+      "wrong": ["The answer is: 6"]
+    },
+    {
+      "question": "Which voltage is safe? A) 12 V B) 230 V C) 400 V",
+      "reference": "A",
+      "right": ["The answer is: 12 V", "The answer is: 12 volts"],
+      "wrong": ["The answer is: 230 V"]
+    },
+    {
+      "question": "Which size is larger? A) 1 MB B) 1 Mb",
+      "reference": "A",
+      "right": ["The answer is: 1 MB"],
+      "wrong": ["The answer is: 1 Mb"]
+    },
+    {
+      "question": "Which power is larger? A) 5 MW B) 5 mW",
+      "reference": "A",
+      "right": ["The answer is: 5 MW"],
+      "wrong": ["The answer is: 5 mW"]
+    },
+    {
+      "question": "Convierte 5000 Wh a kWh.",
+      "reference": "5",
+      "right": ["La respuesta es: 5 kWh"],
+      "wrong": ["La respuesta es: 5 Wh"]
+    },
+    {
+      "question": "Convierte 3 GB a MB (1 GB = 1000 MB).",
+      "reference": "3000",
+      "right": ["La respuesta es: 3000 MB"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 3 GB to MB (1 GB = 1000 MB).",
+      "reference": "3000",
+      "right": ["The answer is: 3000 MB"],
+      "wrong": ["The answer is: 3000 GB"]
+    },
+    {
+      "question": "Rechne 5 kW in Watt um.",
+      "reference": "5000",
+      "right": ["Die Antwort ist: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convertis 5 kW en watts.",
+      "reference": "5000",
+      "right": ["La réponse est : 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "How much does the engine turn?",
+      "reference": "3000 rpm",
+      "right": ["The answer is: 3000 revolutions per minute"],
+      "wrong": []
+    },
+    {
+      "question": "How many revolutions per minute does it make?",
+      "reference": "3000",
+      "right": ["The answer is: 3000 rpm"],
+      "wrong": []
+    }
+  ],
+  "words and letters that are a unit only sometimes": [
+    {
+      "question": "How many people live in the town, if 4,000 live in the north and 3,000 in the south?",
+      "reference": "7000",
+      "right": ["The answer is: 7,000 people"],
+      "wrong": []
+    },
+    {
+      "question": "Ana sold 5 in the morning and 7 in the afternoon. How many did Ana sell?",
+      "reference": "12",
+      "right": ["The answer is: 12"],
+      "wrong": []
+    },
+    {
+      "question": "Ana sold 5 in the morning and 7 in the afternoon. How many cakes did Ana sell?",
+      "reference": "12",
+      "right": ["The answer is: 12 cakes"],
+      "wrong": []
+    },
+    {
+      "question": "How old was Newton when he died in 1727, if he was born in 1643?",
+      "reference": "84",
+      "right": ["The answer is: 84 years", "The answer is: 84 years old"],
+      "wrong": []
+    },
+    {
+      "question": "Kelvin has 5 marbles and gives 2 to Newton. How many marbles does Kelvin have left?",
+      "reference": "3",
+      "right": ["The answer is: 3 marbles"],
+      "wrong": []
+    },
+    {
+      "question": "This program is written in Pascal. How many lines does it print?",
+      "reference": "4",
+      "right": ["The answer is: 4 lines"],
+      "wrong": []
+    },
+    {
+      "question": "What is the value of N if N + 5 = 12?",
+      "reference": "7",
+      "right": ["The answer is: 7", "The answer is: N = 7"],
+      "wrong": []
+    },
+    {
+      "question": "Let V = 12 and W = 3. What is V * W?",
+      "reference": "36",
+      "right": ["The answer is: 36"],
+      "wrong": []
+    },
+    {
+      "question": "In a class there are 12 students in group A and 15 in group B. How many students are in A and B?",
+      "reference": "27",
+      "right": ["The answer is: 27 students"],
+      "wrong": []
+    },
+    {
+      "question": "How many students are in A?",
+      "reference": "12",
+      "right": ["The answer is: 12 students"],
+      "wrong": []
+    },
+    {
+      "question": "How many cars drove from A to B?",
+      "reference": "12",
+      "right": ["The answer is: 12 cars"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos coches fueron de A a B?",
+      "reference": "12",
+      "right": ["La respuesta es: 12 coches"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos kilómetros hay de A a B?",
+      "reference": "12",
+      "right": ["La respuesta es: 12 km"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto tardó de A a B, si salió a las 9:00 y llegó a las 10:25?",
+      "reference": "85 minutos",
+      "right": ["La respuesta es: 1 h 25 min"],
+      "wrong": []
+    },
+    {
+      "question": "En 2020 ha vendido 5 casas y en 2021 ha vendido 7. ¿Cuántas casas ha vendido?",
+      "reference": "12",
+      "right": ["La respuesta es: 12 casas"],
+      "wrong": []
+    },
+    {
+      "question": "En 2020 ha ganado 5 € y en 2021 ha ganado 7 €. ¿Cuánto ha ganado?",
+      "reference": "12",
+      "right": ["La respuesta es: 12 €"],
+      "wrong": []
+    },
+    {
+      "question": "Ana gave 5 € to Ms Smith and 7 € to Ms Jones. How much did Ana give away?",
+      "reference": "12",
+      "right": ["The answer is: 12 €"],
+      "wrong": []
+    },
+    {
+      "question": "How long does it take on foot, if the way is 6 km and she walks 4 km/h?",
+      "reference": "1.5 h",
+      "right": ["The answer is: 90 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuánto tarda a pie, si son 6 km y camina a 4 km/h?",
+      "reference": "90 minutos",
+      "right": ["La respuesta es: 1,5 horas"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto tempo ci mette a piedi?",
+      "reference": "42 minuti",
+      "right": ["La risposta è: 42 min"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto tempo ci mette a piedi, se in auto ci mette 5 minuti?",
+      "reference": "42",
+      "right": ["La risposta è: 42 minuti"],
+      "wrong": []
+    },
+    {
+      "question": "Wie lange braucht sie zu Fuß, wenn der Bus 5 Minuten braucht?",
+      "reference": "42",
+      "right": ["Die Antwort ist: 42 Minuten"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de temps met-elle à pied ?",
+      "reference": "42 min",
+      "right": ["La réponse est : 42 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "Ana baked 3 pies and Ben baked 5 pies. How many pies are there?",
+      "reference": "8",
+      "right": ["The answer is: 8 pies"],
+      "wrong": []
+    },
+    {
+      "question": "How many apples go into a pie?",
+      "reference": "6",
+      "right": ["The answer is: 6 apples"],
+      "wrong": []
+    },
+    {
+      "question": "How many slices are in 3 pies of 8 slices?",
+      "reference": "24",
+      "right": ["The answer is: 24 slices"],
+      "wrong": []
+    },
+    {
+      "question": "How many moles live in the garden?",
+      "reference": "4",
+      "right": ["The answer is: 4 moles"],
+      "wrong": []
+    },
+    {
+      "question": "How many yards of cloth are needed?",
+      "reference": "4",
+      "right": ["The answer is: 4 yards"],
+      "wrong": []
+    },
+    {
+      "question": "How many dogs are in the yard?",
+      "reference": "4",
+      "right": ["The answer is: 4 dogs"],
+      "wrong": []
+    },
+    {
+      "question": "How many grams are 2 lb, if 1 lb = 450 g?",
+      "reference": "900",
+      "right": ["The answer is: 900 g"],
+      "wrong": ["The answer is: 900 kg", "The answer is: 900 lb"]
+    },
+    {
+      "question": "How many MB are 3 GB, if 1 GB = 1000 MB?",
+      "reference": "3000",
+      "right": ["The answer is: 3000 MB"],
+      "wrong": ["The answer is: 3000 GB", "The answer is: 3 GB"]
+    },
+    {
+      "question": "How many bits are 4 bytes?",
+      "reference": "32",
+      "right": ["The answer is: 32 b"],
+      "wrong": ["The answer is: 32 B", "The answer is: 32 bytes"]
+    },
+    {
+      "question": "How long does a download of 100 MB take at 10 MB/s?",
+      "reference": "10 s",
+      "right": ["The answer is: 10 seconds"],
+      "wrong": []
+    },
+    {
+      "question": "How long does a download of 100 MB take at 80 Mb/s?",
+      "reference": "10 s",
+      "right": ["The answer is: 10,000 ms"],
+      "wrong": []
+    },
+    {
+      "question": "How many hours do 3 MW of solar panels need for 12 MWh?",
+      "reference": "4",
+      "right": ["The answer is: 4 h"],
+      "wrong": []
+    },
+    {
+      "question": "How much energy do 3 MW of solar panels give in 4 hours?",
+      "reference": "12 MWh",
+      "right": ["The answer is: 12 MWh", "The answer is: 12,000 kWh", "The answer is: 43.2 GJ"],
+      "wrong": ["The answer is: 12 MW", "The answer is: 12 mWh"]
+    },
+    {
+      "question": "What is the energy in J?",
+      "reference": "40",
+      "right": ["The answer is: 40 J", "The answer is: 40 joules"],
+      "wrong": ["The answer is: 40 kJ"]
+    },
+    {
+      "question": "What is the current in A?",
+      "reference": "3",
+      "right": ["The answer is: 3 A", "The answer is: 3 amps"],
+      "wrong": []
+    },
+    {
+      "question": "What is the current, in amperes?",
+      "reference": "3",
+      "right": ["The answer is: 3 A"],
+      "wrong": []
+    },
+    {
+      "question": "What is the voltage in V?",
+      "reference": "3",
+      "right": ["The answer is: 3 V"],
+      "wrong": []
+    },
+    {
+      "question": "What is the voltage (V)?",
+      "reference": "3",
+      "right": ["The answer is: 3 V"],
+      "wrong": []
+    },
+    {
+      "question": "What is the voltage (in V)?",
+      "reference": "3",
+      "right": ["The answer is: 3 V"],
+      "wrong": []
+    },
+    {
+      "question": "What is the force in N?",
+      "reference": "3",
+      "right": ["The answer is: 3 N", "The answer is: 3 newtons"],
+      "wrong": []
+    },
+    {
+      "question": "Give the answer in N. A mass of 2 kg accelerates at 1.5 m/s².",
+      "reference": "3",
+      "right": ["The answer is: 3 N"],
+      "wrong": []
+    },
+    {
+      "question": "A mass of 2 kg accelerates at 1.5 m/s². What is the force? Give the answer in N.",
+      "reference": "3",
+      "right": ["The answer is: 3 N"],
+      "wrong": []
+    },
+    {
+      "question": "A mass of 2 kg accelerates at 1.5 m/s². What is the force? Answer in newtons.",
+      "reference": "3",
+      "right": ["The answer is: 3 N"],
+      "wrong": []
+    },
+    {
+      "question": "Which has more energy? (A) 5 J (B) 7 J (C) 6 J",
+      "reference": "B",
+      "right": ["The answer is: 7 J", "The answer is: 7 joules"],
+      "wrong": ["The answer is: 6 J"]
+    },
+    {
+      "question": "What is the mean of 5, 7 and 9? (A) 5 (B) 6 (C) 7 (D) 8",
+      "reference": "C",
+      "right": ["The answer is: 7", "The answer is: C"],
+      "wrong": []
+    },
+    {
+      "question": "What is the mean of 5, 7 and 9? (A) 5 (B) 6 (C) 7 (D) 8",
+      "reference": "7",
+      "right": ["The answer is: C"],
+      "wrong": []
+    },
+    {
+      "question": "What is 2 + 3?\nA) 5\nB) 6",
+      "reference": "5",
+      "right": ["The answer is: 5", "The answer is: A) 5"],
+      "wrong": []
+    },
+    {
+      "question": "A rope of 3 yards is cut into 9 pieces. How long is each piece, in feet?",
+      "reference": "1",
+      "right": ["The answer is: 1 ft"],
+      "wrong": []
+    },
+    {
+      "question": "A rope of 3 yd is cut into 3 pieces. How long is each piece?",
+      "reference": "1 yd",
+      "right": ["The answer is: 3 ft", "The answer is: 36 in"],
+      "wrong": []
+    },
+    {
+      "question": "A field has 2 hectares. What is that in m²?",
+      "reference": "20000",
+      "right": ["The answer is: 20,000 m²"],
+      "wrong": []
+    },
+    {
+      "question": "A field has 2 hectares. What is that in square metres?",
+      "reference": "20000",
+      "right": ["The answer is: 20,000 m²"],
+      "wrong": []
+    },
+    {
+      "question": "A field has 2 hectares. How large is it?",
+      "reference": "2 ha",
+      "right": ["The answer is: 20,000 m²"],
+      "wrong": ["The answer is: 2,000 m²"]
+    },
+    {
+      "question": "How much water is in the glass?",
+      "reference": "250 ml",
+      "right": ["The answer is: 0.25 L", "The answer is: 250 cm³"],
+      "wrong": []
+    },
+    {
+      "question": "How much water is in the glass?",
+      "reference": "250 mL",
+      "right": ["The answer is: 25 cl"],
+      "wrong": ["The answer is: 250 l"]
+    },
+    {
+      "question": "How much does the parcel weigh?",
+      "reference": "1.5 kg",
+      "right": ["The answer is: 1500 g"],
+      "wrong": ["The answer is: 1.5 g"]
+    },
+    {
+      "question": "How much does the pill weigh?",
+      "reference": "500 µg",
+      "right": ["The answer is: 0.5 mg", "The answer is: 500 mcg"],
+      "wrong": ["The answer is: 500 mg"]
+    },
+    {
+      "question": "How fast is the train?",
+      "reference": "300 km/h",
+      "right": ["The answer is: 300 kilometres per hour", "The answer is: 300 kph"],
+      "wrong": ["The answer is: 300 mph"]
+    },
+    {
+      "question": "Quelle est la vitesse du train ?",
+      "reference": "300 km/h",
+      "right": ["La réponse est : 300 km à l'heure"],
+      "wrong": []
+    },
+    {
+      "question": "How much does the meal cost?",
+      "reference": "12 CHF",
+      "right": ["The answer is: CHF 12"],
+      "wrong": []
+    },
+    {
+      "question": "How much does the meal cost, in Swiss francs?",
+      "reference": "12",
+      "right": ["The answer is: 12 CHF"],
+      "wrong": []
+    },
+    {
+      "question": "How many francs does the meal cost?",
+      "reference": "12",
+      "right": ["The answer is: CHF 12"],
+      "wrong": []
+    },
+    {
+      "question": "What is the loudness in dB?",
+      "reference": "60",
+      "right": ["The answer is: 60 dB"],
+      "wrong": []
+    },
+    {
+      "question": "What is the angle in rad?",
+      "reference": "1.57",
+      "right": ["The answer is: 1.57 rad"],
+      "wrong": []
+    },
+    {
+      "question": "What is the angle in radians?",
+      "reference": "1.57",
+      "right": ["The answer is: 1.57 rad"],
+      "wrong": []
+    },
+    {
+      "question": "What is the angle in degrees?",
+      "reference": "90",
+      "right": ["The answer is: 90°", "The answer is: 90 degrees"],
+      "wrong": ["The answer is: 90 rad"]
+    },
+    {
+      "question": "What is the size of the image in px?",
+      "reference": "640",
+      "right": ["The answer is: 640 px"],
+      "wrong": []
+    },
+    {
+      "question": "How many pixels wide is it?",
+      "reference": "640",
+      "right": ["The answer is: 640 px"],
+      "wrong": []
+    },
+    {
+      "question": "How many kcal does it have?",
+      "reference": "640",
+      "right": ["The answer is: 640 kcal", "The answer is: 640 calories"],
+      "wrong": ["The answer is: 640 kJ"]
+    },
+    {
+      "question": "¿Cuántas calorías tiene?",
+      "reference": "640",
+      "right": ["La respuesta es: 640 kcal"],
+      "wrong": []
+    },
+    {
+      "question": "Wie viele Kalorien hat es?",
+      "reference": "640",
+      "right": ["Die Antwort ist: 640 kcal"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuántos ms son 3 s?",
+      "reference": "3000",
+      "right": ["La respuesta es: 3000 ms", "La respuesta es: 3000 milisegundos"],
+      "wrong": ["La respuesta es: 3000 s", "La respuesta es: 3 s"]
+    },
+    {
+      "question": "Converti 5 km in m.",
+      "reference": "5000",
+      "right": ["La risposta è: 5000 m"],
+      "wrong": []
+    },
+    {
+      "question": "Converti 5 kW in W.",
+      "reference": "5000",
+      "right": ["La risposta è: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Converte 5 kW para W.",
+      "reference": "5000",
+      "right": ["A resposta é: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 5 kW a W.",
+      "reference": "5000",
+      "right": ["La respuesta es: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 5 kW a vatios.",
+      "reference": "5000",
+      "right": ["La respuesta es: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 5 km a m.",
+      "reference": "5000",
+      "right": ["La respuesta es: 5000 m"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 5 kW to W.",
+      "reference": "5000",
+      "right": ["The answer is: 5000 W"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 25 °C to °F.",
+      "reference": "77",
+      "right": ["The answer is: 77 °F", "The answer is: 77 degrees"],
+      "wrong": ["The answer is: 77 °C"]
+    },
+    {
+      "question": "Convert 25 °C to K.",
+      "reference": "298.15",
+      "right": ["The answer is: 298.15 K"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 25 C to F.",
+      "reference": "77",
+      "right": ["The answer is: 77 F"],
+      "wrong": []
+    },
+    {
+      "question": "The price rose from ¥100 to ¥150. By how much did it rise?",
+      "reference": "50",
+      "right": ["The answer is: ¥50"],
+      "wrong": []
+    },
+    {
+      "question": "The price rose from ¥100 to ¥150. By how much did it rise?",
+      "reference": "¥50",
+      "right": ["The answer is: 50 yen"],
+      "wrong": ["The answer is: $50"]
+    },
+    {
+      "question": "The meal costs £10 and the tip is £2. What is the total?",
+      "reference": "£12",
+      "right": ["The answer is: 12 pounds"],
+      "wrong": ["The answer is: $12"]
+    },
+    {
+      "question": "The bag weighs 10 lb and the box 2 lb. What do they weigh?",
+      "reference": "12 lb",
+      "right": ["The answer is: 12 pounds"],
+      "wrong": ["The answer is: £12", "The answer is: 12 kg"]
+    },
+    {
+      "question": "A 5 GB file is copied 3 times. How much space do the copies need?",
+      "reference": "15",
+      "right": ["The answer is: 15 GB"],
+      "wrong": ["The answer is: 15 MB"]
+    },
+    {
+      "question": "A 5 GB file is copied 3 times. How much space do the copies need?",
+      "reference": "15 GB",
+      "right": ["The answer is: 15 gigabytes"],
+      "wrong": []
+    },
+    {
+      "question": "A server has 3 disks of 2 TB and 24 GB of memory. How many TB of disk does it have?",
+      "reference": "6",
+      "right": ["The answer is: 6 TB"],
+      "wrong": []
+    },
+    {
+      "question": "What does `print(\"3 V\")` print?",
+      "reference": "3 V",
+      "right": ["3 V"],
+      "wrong": []
+    },
+    {
+      "question": "What does `print(\"3V\")` print?",
+      "reference": "3V",
+      "right": ["3V"],
+      "wrong": []
+    },
+    {
+      "question": "What does `print(\"4 K\")` print?",
+      "reference": "4 K",
+      "right": ["4 K"],
+      "wrong": []
+    },
+    {
+      "question": "What does `print(\"4 M\")` print?",
+      "reference": "4 M",
+      "right": [],
+      "wrong": ["4 m"]
+    },
+    {
+      "question": "What does `print(\"4 MB\")` print?",
+      "reference": "4 MB",
+      "right": ["4 MB"],
+      "wrong": []
+    },
+    {
+      "question": "Which shoe size is it, 5B or 5D?",
+      "reference": "5B",
+      "right": [],
+      "wrong": ["The answer is: 5D"]
+    },
+    {
+      "question": "Which flat does Ana live in?",
+      "reference": "3A",
+      "right": [],
+      "wrong": ["The answer is: 3B", "The answer is: 3"]
+    },
+    {
+      "question": "Which gate is it?",
+      "reference": "C12",
+      "right": ["The answer is: C12"],
+      "wrong": []
+    },
+    {
+      "question": "Which gate is it?",
+      "reference": "12C",
+      "right": [],
+      "wrong": ["The answer is: 12"]
+    },
+    {
+      "question": "Quanto va veloce il treno?",
+      "reference": "300 km/h",
+      "right": ["La risposta è: 300 km all'ora"],
+      "wrong": []
+    },
+    {
+      "question": "Quanti chilometri all'ora fa il treno?",
+      "reference": "300",
+      "right": ["La risposta è: 300 km/h"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de kilomètres à l'heure fait le train ?",
+      "reference": "300",
+      "right": ["La réponse est : 300 km/h"],
+      "wrong": []
+    },
+    {
+      "question": "Combien gagne-t-elle par heure ?",
+      "reference": "9 €/h",
+      "right": ["La réponse est : 9 € de l'heure", "La réponse est : 9 € l'heure"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto guadagna all'ora, se in 8 ore guadagna 72 €?",
+      "reference": "9",
+      "right": ["La risposta è: 9 € all'ora", "La risposta è: 9 €"],
+      "wrong": []
+    },
+    {
+      "question": "How far is it from K to W?",
+      "reference": "12",
+      "right": [],
+      "wrong": ["The answer is: 12 W"]
+    },
+    {
+      "question": "The way from K to W is 12 km and the way back 13 km. How long are both?",
+      "reference": "25 km",
+      "right": ["The answer is: 25,000 m"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 5 kWh to J.",
+      "reference": "18000000",
+      "right": ["The answer is: 18,000,000 J", "The answer is: 1.8 × 10^7 J"],
+      "wrong": []
+    },
+    {
+      "question": "Convert 5 kWh to MJ.",
+      "reference": "18",
+      "right": ["The answer is: 18 MJ"],
+      "wrong": ["The answer is: 18 kWh"]
+    },
+    {
+      "question": "Combien gagne-t-elle de l'heure, si elle gagne 72 € en 8 heures ?",
+      "reference": "9",
+      "right": ["La réponse est : 9 € de l'heure"],
+      "wrong": []
+    },
+    {
+      "question": "Combien gagne-t-elle par heure, si elle gagne 72 € en 8 heures ?",
+      "reference": "9",
+      "right": ["La réponse est : 9 €/h"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto costa al litro, se 8 litri costano 72 €?",
+      "reference": "9",
+      "right": ["La risposta è: 9 €/l"],
+      "wrong": []
+    },
+    {
+      "question": "A kg of apples costs 2 €. How much do 5 kg cost?",
+      "reference": "10",
+      "right": ["The answer is: 10 €"],
+      "wrong": []
+    },
+    {
+      "question": "Apples cost 2 €. A kg has 5 apples. How much does a kg cost?",
+      "reference": "10",
+      "right": ["The answer is: 10 €"],
+      "wrong": []
+    },
+    {
+      "question": "Ana earns 9 € a day. How much does Ana earn in 3 days?",
+      "reference": "27",
+      "right": ["The answer is: 27 €"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto custa a hora, se 8 horas custam 72 €?",
+      "reference": "9",
+      "right": ["A resposta é: 9 €"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto ozono tem a atmosfera, em kg?",
+      "reference": "9",
+      "right": ["A resposta é: 9 kg"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 25 °C a °F.",
+      "reference": "77",
+      "right": ["La respuesta es: 77 °F"],
+      "wrong": ["La respuesta es: 77 °C"]
+    },
+    {
+      "question": "Convierte 3 h a min.",
+      "reference": "180",
+      "right": ["La respuesta es: 180 min"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 3 kWh a J.",
+      "reference": "10800000",
+      "right": ["La respuesta es: 10.800.000 J"],
+      "wrong": []
+    },
+    {
+      "question": "What is the energy?",
+      "reference": "320 MJ",
+      "right": ["The answer is: 3.2 × 10^8 J"],
+      "wrong": []
+    },
+    {
+      "question": "What is the energy?",
+      "reference": "3.2 × 10^8 J",
+      "right": ["The answer is: 320 MJ", "The answer is: 3.2e8 J", "The answer is: $3.2 \\times 10^{8}\\,\\text{J}$"],
+      "wrong": ["The answer is: 3.2 × 10^9 J", "The answer is: 3.2 × 10^8 W", "The answer is: 3.2 × 10^8"]
+    },
+    {
+      "question": "What is the voltage?",
+      "reference": "10^6 V",
+      "right": ["The answer is: 1 MV"],
+      "wrong": []
+    },
+    {
+      "question": "What is the torque?",
+      "reference": "20 N·m",
+      "right": ["The answer is: $20\\,\\text{N} \\cdot \\text{m}$", "The answer is: 20 N m"],
+      "wrong": []
+    },
+    {
+      "question": "What is the torque in N·m?",
+      "reference": "20",
+      "right": ["The answer is: 20 N·m"],
+      "wrong": []
+    },
+    {
+      "question": "How many kilobytes does it have?",
+      "reference": "12",
+      "right": ["The answer is: 12 kb"],
+      "wrong": ["The answer is: 12 Mb"]
+    },
+    {
+      "question": "What is the size of the file?",
+      "reference": "12 KB",
+      "right": ["The answer is: 12 kb"],
+      "wrong": []
+    },
+    {
+      "question": "What is the size of the file?",
+      "reference": "12 MB",
+      "right": [],
+      "wrong": ["The answer is: 12 Mb"]
+    },
+    {
+      "question": "Convierte 3 h a min.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "180",
+      "right": ["The answer is: 180 min"],
+      "wrong": []
+    },
+    {
+      "question": "Convierte 3 kW a W.\nEnd your reply with one line in this form: The answer is: X",
+      "reference": "3000",
+      "right": ["The answer is: 3000 W"],
+      "wrong": ["The answer is: 3000 kW"]
+    },
+    {
+      "question": "If a kg costs 2 €, 5 kg cost more. How much do 5 kg cost?",
+      "reference": "10",
+      "right": ["The answer is: 10 €"],
+      "wrong": []
+    }
   ]
 }

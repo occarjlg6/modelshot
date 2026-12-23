@@ -1,6 +1,6 @@
 //! What a question asks to count or to measure, as minutes in "How many minutes
 //! does it take?". The answer to it is right with this unit and without it.
-use super::units::{EACH, currency, rate, sign, spatial};
+use super::units::{EACH, alike, begins, behind, currency, letter, sign, spatial, spelled, usual};
 
 /// Words after which a question names what it counts.
 const COUNTS: [&str; 22] = [
@@ -147,17 +147,27 @@ const MULTIPLES: [&str; 28] = [
 
 /// Names of units that are also other words, as in "mi hermana", "the second
 /// number" and "real numbers".
-const WORDS: [&str; 14] = [
-    "mi", "mes", "real", "ton", "second", "tag", "cent", "ore", "s", "m", "l", "h", "g", "t",
+const WORDS: [&str; 20] = [
+    "mi", "mes", "real", "ton", "second", "tag", "cent", "ore", "pie", "pied", "piedi", "fuß",
+    "yard", "bit", "s", "m", "l", "h", "g", "t",
 ];
 
 /// Units of time. Only their plural names the unit of an answer, because "in
 /// day 3" and "para año nuevo" name none.
 const TIMES: [&str; 7] = ["s", "min", "h", "day", "week", "month", "year"];
 
+/// Words of an English sentence, where "a kg" is one kilogram. In other
+/// languages "a" can also be "to", as in "convierte 5 lb a kg".
+const ENGLISH: [&str; 11] = [
+    "the", "how", "what", "which", "is", "are", "of", "if", "and", "does", "with",
+];
+
 /// How many words can stand after a number and still be its unit, as in "42
 /// boxes of red apples in total".
 const UNIT: usize = 12;
+
+/// How many of them can be its name, as in "metros por segundo al cuadrado".
+const NAME: usize = 5;
 
 /// Words that ask for an age.
 const AGES: [&str; 7] = ["how old", "edad", "âge", "wie alt", "idade", "età", "age"];
@@ -184,7 +194,7 @@ fn atom(text: &str) -> usize {
     let mut letters = text.chars();
     let next = |text: &str, sign: char| text.starts_with(sign);
     match letters.next() {
-        Some(c) if "€$£¢%".contains(c) => c.len_utf8(),
+        Some(c) if "€$£¥₹¢%".contains(c) => c.len_utf8(),
         Some('°') => {
             let named = letters.next().is_some_and(|c| ['c', 'f'].contains(&c));
             let ends = !letters.next().is_some_and(char::is_alphabetic);
@@ -194,12 +204,18 @@ fn atom(text: &str) -> usize {
             let end = text.find(|c: char| !c.is_alphabetic());
             let (word, after) = text.split_at(end.unwrap_or(text.len()));
             let digit = |text: &str| text.starts_with(|c: char| c.is_ascii_digit());
+            // "kilowatt-hours"
+            let joined = after.strip_prefix('-').and_then(|next| {
+                let size = next.find(|c: char| !c.is_alphabetic());
+                let end = word.len() + 1 + size.unwrap_or(next.len());
+                sign(&text[..end]).map(|_| end - word.len())
+            });
             word.len()
                 + match after.strip_prefix('^') {
                     Some(power) if digit(power) => 2,
                     _ if next(after, '$') && ["r", "us"].contains(&word) => 1,
                     _ if digit(after) && sign(&text[..=word.len()]).is_some() => 1,
-                    _ => 0,
+                    _ => joined.unwrap_or(0),
                 }
         }
         _ => 0,
@@ -262,11 +278,20 @@ impl Unit<'_> {
 }
 
 fn unit<'a>(tokens: &[Token<'a>], at: usize) -> Option<Unit<'a>> {
-    let name = tokens.get(at)?.word()?;
-    let (sign, end) = (1..=4).rev().find_map(|size| {
-        let words = tokens.get(at..at + size)?.iter().map(|token| token.word());
-        let words = words.collect::<Option<Vec<_>>>()?;
-        Some((sign(&words.join(" "))?, at + size))
+    let name = tokens.get(at)?.word().filter(|word| begins(word))?;
+    let (sign, end) = (1..=NAME).rev().find_map(|size| {
+        let part = tokens.get(at..at + size)?;
+        part.last()?.word()?;
+        let mut words = String::new();
+        for token in part {
+            match token {
+                Token::Word(word) => words.extend([*word, " "]),
+                // "à l'heure" loses its sign in answers, too.
+                Token::Sign('\'') => drop(words.pop()),
+                _ => return None,
+            }
+        }
+        Some((sign(words.trim_end())?, at + size))
     })?;
     let number = |token: Option<&Token>| token == Some(&Token::Number);
     let before = |back: usize| at.checked_sub(back).and_then(|at| tokens.get(at));
@@ -285,6 +310,8 @@ fn unit<'a>(tokens: &[Token<'a>], at: usize) -> Option<Unit<'a>> {
 struct Wanted {
     units: Vec<String>,
     things: Vec<String>,
+    /// The words of the unit that it counts, as in "how many frames per second".
+    named: Vec<String>,
 }
 
 /// What a sentence counts from some place on, as in "how many whole apples are
@@ -297,9 +324,11 @@ fn counted(tokens: &[Token], at: usize) -> Wanted {
         match (token, unit(tokens, at)) {
             (Token::Sign('\''), _) => {}
             (_, Some(unit)) if sizes && !unit.numbered => {
+                let words = tokens[at..unit.end].iter().filter_map(|token| token.word());
                 return Wanted {
                     units: vec![unit.sign],
                     things: Vec::new(),
+                    named: words.map(str::to_owned).collect(),
                 };
             }
             (Token::Word(word), _) if !STOPS.contains(word) && wanted.things.len() < 4 => {
@@ -315,7 +344,7 @@ fn counted(tokens: &[Token], at: usize) -> Wanted {
 
 /// Whether a sentence asks for a unit after a word such as "in" or "to". "2 € a
 /// kilo" and "in second place" do not.
-fn asks(tokens: &[Token], before: usize, unit: &Unit) -> bool {
+fn asks(tokens: &[Token], before: usize, unit: &Unit, english: bool) -> bool {
     let word = tokens[before].word();
     // "in Cent" is German, and "in ore" is Italian.
     if word == Some("in") && ["cent", "ore"].contains(&unit.name) {
@@ -324,7 +353,7 @@ fn asks(tokens: &[Token], before: usize, unit: &Unit) -> bool {
     if WORDS.contains(&unit.name) && unit.name.len() > 1 {
         return false;
     }
-    let short = unit.name.len() < 3;
+    let short = unit.name.len() < 3 || ["min", "sec"].contains(&unit.name);
     let plural = unit.name.ends_with(['s', 'i']);
     match word {
         Some("a") => {
@@ -332,11 +361,13 @@ fn asks(tokens: &[Token], before: usize, unit: &Unit) -> bool {
             let price = price.is_some_and(|token| {
                 token == Token::Number || token.word().and_then(sign).is_some_and(|s| currency(&s))
             });
-            (short || plural) && !price
+            // "a kW", which has its name here, and not "a caloria".
+            let symbol = unit.sign.starts_with(unit.name) && !usual(&unit.sign);
+            let symbol = symbol || unit.name.starts_with('°');
+            // Nothing stands before the "a" of "A kg costs 2 €".
+            before > 0 && !english && !price && (short || plural || symbol)
         }
-        _ if TIMES.contains(&&*unit.sign) => {
-            short || plural || unit.name.ends_with('n') || unit.name == "min"
-        }
+        _ if TIMES.contains(&&*unit.sign) => short || plural || unit.name.ends_with('n'),
         _ => true,
     }
 }
@@ -345,6 +376,8 @@ fn asks(tokens: &[Token], before: usize, unit: &Unit) -> bool {
 /// "(km)" and "what percentage".
 fn named(tokens: &[Token]) -> Vec<String> {
     let mut found = Vec::new();
+    let known = |token: &Token| token.word().is_some_and(|word| ENGLISH.contains(&word));
+    let english = tokens.iter().any(known);
     for at in 0..tokens.len() {
         let bracket = tokens[at] == Token::Sign('(');
         let before = tokens[at].word().is_some_and(|word| BEFORE.contains(&word));
@@ -358,7 +391,7 @@ fn named(tokens: &[Token]) -> Vec<String> {
             let closed = tokens.get(unit.end) == Some(&Token::Sign(')'));
             // "in week 3" and "apple(s)"
             let other = unit.numbered || number(unit.end);
-            let asks = before && asks(tokens, at, unit);
+            let asks = before && asks(tokens, at, unit, english);
             !other && (asks || bracket && closed && unit.name != "s")
         });
         found.extend(named.map(|unit| unit.sign));
@@ -385,8 +418,19 @@ fn wanted(tokens: &[Token]) -> Option<Wanted> {
         return Some(count);
     }
     let units = named(tokens);
-    let things = count.things;
-    (!units.is_empty() || !things.is_empty()).then_some(Wanted { units, things })
+    let asks = !units.is_empty() || !count.things.is_empty();
+    asks.then_some(Wanted { units, ..count })
+}
+
+/// The scale of a question that has only one, as in "It was 70 °F. How many
+/// degrees is it now?".
+fn degrees(tokens: &[Token]) -> Option<String> {
+    let units = (0..tokens.len()).filter_map(|at| unit(tokens, at));
+    let mut scales = units
+        .map(|unit| unit.sign)
+        .filter(|sign| ["°c", "°f"].contains(&&**sign));
+    let first = scales.next()?;
+    scales.all(|sign| sign == first).then_some(first)
 }
 
 /// The only unit of the numbers in a question, if none is asked for. A
@@ -398,14 +442,24 @@ fn only(tokens: &[Token]) -> Option<String> {
         .map(|unit| unit.sign)
         .filter(|sign| sign != "%")
         .collect();
-    let one = |mut signs: Vec<&String>| {
-        signs.dedup();
-        let [only] = signs[..] else { return None };
-        Some(only.clone())
+    let one = |fits: &dyn Fn(&str) -> bool| {
+        let signs = || signs.iter().filter(|sign| fits(sign));
+        // "£64" and "20 pounds" have the same unit.
+        let first = signs().min_by_key(|sign| sign.len())?;
+        signs().all(|sign| same(sign, first)).then(|| first.clone())
     };
-    let price = |sign: &&String| currency(sign);
-    let price = one(signs.iter().filter(price).collect());
-    price.or_else(|| one(signs.iter().collect()).filter(|sign| !spatial(sign)))
+    // A pound can also be a weight.
+    let price = one(&|sign| sign.split('|').all(currency));
+    price.or_else(|| {
+        let any = signs.iter().any(|sign| usual(sign));
+        one(&|sign| !any || usual(sign)).filter(|sign| !spatial(sign))
+    })
+}
+
+/// Whether two units can be the same one, as in "-4 °C" and "7 degrees".
+fn same(one: &str, other: &str) -> bool {
+    let degrees = [one, other].iter().all(|sign| sign.starts_with('°'));
+    alike(one, other) || degrees && (one == "°" || other == "°")
 }
 
 /// Whether two words are the same one, also in the plural.
@@ -445,7 +499,7 @@ pub(super) struct Measure {
 impl Measure {
     /// What a question asks for, from its clean text.
     pub(super) fn new(question: &str) -> Self {
-        let text = question.to_lowercase();
+        let text = spelled(question).to_lowercase();
         let tokens = tokens(&text);
         let end = |token: &Token| matches!(token, Token::Sign('.' | '?' | '!' | '\n'));
         // The last sentence that asks for something counts.
@@ -459,8 +513,13 @@ impl Measure {
             let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
             let age = (0..tokens.len()).any(old).then(|| "year".to_owned());
             let units = age.or_else(|| only(&tokens)).into_iter().collect();
-            let things = Vec::new();
-            (&tokens, Wanted { units, things })
+            (
+                &tokens,
+                Wanted {
+                    units,
+                    ..Wanted::default()
+                },
+            )
         });
         let part = if wanted.things.is_empty() {
             &tokens
@@ -482,6 +541,10 @@ impl Measure {
         words.dedup();
         let mut units = wanted.units;
         units.dedup();
+        if units == ["°"] {
+            units.extend(degrees(&tokens));
+            units.drain(..units.len() - 1);
+        }
         // The last question, which can have instructions after it.
         let asked = tokens
             .iter()
@@ -493,13 +556,17 @@ impl Measure {
             // "If it loses 2 litres per hour" asks for nothing.
             let given = |from: usize| unit(asked, from).is_some_and(|u| u.numbered && u.end >= at);
             let given = (at.saturating_sub(4)..at).any(given);
-            unit(asked, at + 1).filter(|unit| each && !unit.numbered && !given)
+            // "all'ora"
+            let next = at + 1 + usize::from(asked.get(at + 1) == Some(&Token::Sign('\'')));
+            unit(asked, next).filter(|unit| each && !unit.numbered && !given)
         };
         let rates = (0..asked.len()).filter_map(each);
+        let mut things = wanted.things;
+        things.extend(wanted.named);
         Self {
             unit: units.pop().filter(|_| units.is_empty()),
             strict,
-            things: wanted.things,
+            things,
             words,
             rates: rates.map(|unit| unit.sign).collect(),
         }
@@ -508,19 +575,29 @@ impl Measure {
     /// Whether a unit is the one of the question. In the answer to "What is the
     /// price per kilogram?" $/kg is the $ that the question uses.
     fn asked(&self, sign: &str) -> bool {
-        let unit = |sign: &str| self.unit.as_deref() == Some(sign);
-        let rate = |(above, below): (&str, &str)| {
-            unit(above) && self.rates.iter().any(|sign| sign == below)
+        let unit = |sign: &str| self.unit.as_ref().is_some_and(|unit| same(unit, sign));
+        let rate = |sign: &str| {
+            let two = sign.split_once('/');
+            two.is_some_and(|(above, below)| {
+                unit(above) && self.rates.iter().any(|sign| alike(sign, below))
+            })
         };
-        unit(sign) || sign.split_once('/').is_some_and(rate)
+        unit(sign) || sign.split('|').any(rate)
     }
 
     /// What is left of the unit of an answer without what the question says
     /// already. Nothing is left of "minutes in total" in the answer to "How many
     /// minutes does it take?".
     pub(super) fn rest(&self, unit: &str) -> String {
+        if self.asked(letter(unit).unwrap_or(unit)) {
+            return String::new();
+        }
         // The spaces around the € of "2 € per kilo" are gone.
-        let text = unended(unit.trim()).replace('€', "€ ").replace("€ /", "€/");
+        let mut text = unended(unit.trim()).to_owned();
+        for sign in ["€", "¥", "₹"] {
+            text = text.replace(sign, &format!("{sign} "));
+        }
+        let text = text.replace(" /", "/");
         let words: Vec<&str> = text.split_whitespace().collect();
         if words.is_empty() {
             return String::new();
@@ -535,8 +612,8 @@ impl Measure {
         // "4 whole weeks"
         let size = |word: &&&str| SIZES.contains(*word) && known(word);
         let words = &words[words.iter().take_while(size).count()..];
-        let sizes = (1..=words.len().min(4)).rev();
-        let mut signs = sizes.filter_map(|size| Some((rate(&words[..size].join(" "))?, size)));
+        let sizes = (1..=words.len().min(NAME)).rev();
+        let mut signs = sizes.filter_map(|size| Some((behind(&words[..size].join(" "))?, size)));
         match signs.next() {
             Some((sign, size)) if words[size..].iter().all(known) => match self.asked(&sign) {
                 true => String::new(),

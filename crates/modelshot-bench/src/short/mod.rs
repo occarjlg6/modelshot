@@ -11,6 +11,7 @@
 //! and accepts can therefore never change. A correction needs a second version
 //! beside it.
 mod after;
+mod amount;
 mod clean;
 mod find;
 mod kind;
@@ -222,8 +223,10 @@ impl Reading {
         };
         let answer = Forms::answer(text, *announced);
         let expected = Forms::reference(&clean(reference));
-        let mut units = answer.units().chain(expected.units());
-        units.any(|unit| self.answers(reference, &format!("How many {unit}?")))
+        let units = answer.units().chain(expected.units());
+        // "£|lb" is a pound.
+        let mut names = units.filter_map(|unit| unit.split('|').next());
+        names.any(|name| self.answers(reference, &format!("How many {name}?")))
     }
 
     /// Whether the text is meant as an answer: the reply says so, or it is an
@@ -234,7 +237,7 @@ impl Reading {
         match self {
             Self::Answer {
                 text, announced, ..
-            } => *announced || words(text) <= words(reference).max(3) || units::measured(text),
+            } => *announced || words(text) <= words(reference).max(3) || amount::measured(text),
             Self::Several(_) | Self::None => false,
         }
     }

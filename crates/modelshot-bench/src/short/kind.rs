@@ -41,8 +41,7 @@ pub(super) fn worded(letter: char, after: &str) -> bool {
     let Some(next) = after.strip_prefix(' ') else {
         return joined(after);
     };
-    let words = words(next);
-    let first = words.first().map_or("", |(_, word)| word);
+    let first = &*first(next);
     let small = next.starts_with(char::is_lowercase);
     match letter {
         'I' | 'À' | 'È' | 'É' | 'Ó' => true,
@@ -114,6 +113,16 @@ pub(super) fn words(text: &str) -> Vec<(Range<usize>, String)> {
         }
     }
     found
+}
+
+/// The first word of a text, which can be long.
+pub(super) fn first(text: &str) -> String {
+    let start = text.find(char::is_alphabetic).unwrap_or(text.len());
+    let size = text[start..].find(|c: char| !c.is_alphabetic());
+    // The sign after a name tells that it is one.
+    let end = size.map_or(text.len(), |size| text.ceil_char_boundary(start + size + 1));
+    let word = words(&text[..end]).pop();
+    word.map(|(_, word)| word).unwrap_or_default()
 }
 
 /// Whether a word begins a condition, as "if" does.

@@ -398,7 +398,7 @@ struct Boxed {
 
 /// What belongs to the box at a place of a line.
 fn boxed(line: &str, place: Range<usize>) -> Boxed {
-    let sign = |c: &char| "-±√¬~≈<>≤≥$€£".contains(*c);
+    let sign = |c: &char| "-±√¬~≈<>≤≥$€£¥₹".contains(*c);
     let invisible = |c: char| MARKS.contains(&c) && c != ' ';
     let before = line[..place.start].trim_end_matches(invisible);
     let start = match before.chars().next_back().filter(sign) {

@@ -1,10 +1,11 @@
 //! Whether two short answers are the same.
 use super::{
+    amount::{Amount, Span, amount, scale},
     clean::{BOX, MATH},
     kind::{self, Kind, figure},
     measure::Measure,
     said::opening,
-    units::{Amount, Span, amount, scale},
+    units::{alike, sign},
     words::HOLES,
 };
 use std::{collections::BTreeSet, ops::Range};
@@ -483,7 +484,7 @@ pub(super) fn fold(text: &str) -> String {
             '\'' | '"' => !before.is_ascii_digit() && !after.is_ascii_digit(),
             ' ' => {
                 let tight = TIGHT.contains(before) || TIGHT.contains(after);
-                tight || ",$€£°".contains(before) || ",$€£%°".contains(after)
+                tight || ",$€£¥₹°".contains(before) || ",$€£¥₹%°".contains(after)
             }
             // Na^+ is Na+.
             '^' => {
@@ -725,7 +726,7 @@ fn rough(text: &str) -> Option<&str> {
     let small = text.to_lowercase();
     let word = ROUGH.iter().find(|word| small.starts_with(**word))?;
     let rest = text.get(word.len()..)?.trim_start();
-    rest.starts_with(|c: char| c.is_ascii_digit() || "-$€£".contains(c))
+    rest.starts_with(|c: char| c.is_ascii_digit() || "-$€£¥₹".contains(c))
         .then_some(rest)
 }
 
@@ -734,6 +735,8 @@ struct Form {
     text: String,
     number: Option<Amount>,
     span: Option<Span>,
+    /// The unit, if it is a known one.
+    unit: Option<String>,
     scale: Option<char>,
     /// Whether the brackets around it were left out.
     bare: bool,
@@ -753,6 +756,7 @@ impl Form {
             Self {
                 text: fold(text),
                 span: Span::new(text),
+                unit: number.as_ref().and_then(|amount| sign(&amount.unit)),
                 // "5 M" is not 5 metres.
                 scale: scale(text).or(metres.then_some('m')),
                 number,
@@ -765,7 +769,11 @@ impl Form {
     /// its value. Only one of them can have brackets that the other one has
     /// not.
     fn is(&self, reference: &Self) -> bool {
-        let same = !self.text.is_empty() && self.text == reference.text;
+        // Without capital letters 12 Mb looks like 12 MB.
+        let units = self.unit.as_ref().zip(reference.unit.as_ref());
+        let same = !self.text.is_empty()
+            && self.text == reference.text
+            && units.is_none_or(|(one, other)| alike(one, other));
         let numbers = self.number.as_ref().zip(reference.number.as_ref());
         let spans = self.span.as_ref().zip(reference.span.as_ref());
         let equal = numbers.is_some_and(|(one, other)| one.is(other))
