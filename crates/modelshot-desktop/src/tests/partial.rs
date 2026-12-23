@@ -1,6 +1,7 @@
 //! An incomplete run never reads like a complete one, and a comparison says
 //! which questions its scores rest on.
 use super::*;
+use eframe::egui::Key;
 use modelshot_core::{
     bench::{Plan, Track},
     study::{Observation, Response},
@@ -101,6 +102,21 @@ fn right_answers_in_the_wrong_format_stand_beside_the_strict_score() {
     ] {
         assert!(page.lines().any(|line| line == text), "{text}\n{page}");
     }
+    // Each answer has its own second look, also on the way back.
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), None);
+    let mut told = |pressed| {
+        key(&mut app, &ctx, pressed);
+        let page = visible(&mut app, &ctx);
+        ["match", "unclear"].map(|word| page.contains(&format!("Content {word} · Format mismatch")))
+    };
+    assert_eq!(told(Key::ArrowUp), [true, false], "the first answer");
+    told(Key::ArrowDown);
+    assert_eq!(told(Key::ArrowDown), [true, false], "the third");
+    assert_eq!(told(Key::ArrowDown), [false, true], "the fourth");
+    assert_eq!(told(Key::ArrowDown), [false, false], "a right one");
+    told(Key::ArrowUp);
+    assert_eq!(told(Key::ArrowUp), [true, false], "the third again");
 }
 
 #[test]

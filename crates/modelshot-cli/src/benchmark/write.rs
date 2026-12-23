@@ -12,7 +12,10 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     display::{counted, path as shown, typed_option, typed_path},
-    draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
+    draft::{
+        Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, bbeh_matches,
+        label,
+    },
     ensure_private,
     library::{self, taken},
     load_pack,
@@ -889,6 +892,10 @@ impl Try {
                     && let Some((_, accepts)) = sheet::rule(&Rubric::BbehV1)
                 {
                     writeln!(out, "{accepts}")?;
+                    if !bbeh_matches(&question.versions[0].reference) {
+                        let next = "A new version of the benchmark uses the present rule";
+                        writeln!(out, "Under BBEH v1 no reply can match this answer. {next}.")?;
+                    }
                 }
                 Err("this reply does not get full credit".into())
             }

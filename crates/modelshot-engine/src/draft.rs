@@ -387,6 +387,16 @@ fn trial(rubric: Rubric, prompt: String, reference: String, rationale: String) -
     }
 }
 
+/// Whether BBEH v1 gives credit to a reply that is right. It takes a final dot
+/// and the signs for bold from a reply and leaves them in the expected answer,
+/// so no reply matches "Paris."
+pub fn bbeh_matches(answer: &str) -> bool {
+    let task = trial(Rubric::BbehV1, String::new(), answer.into(), String::new());
+    let reply = Response::answer(format!("The answer is: {answer}"));
+    let given = grade(&task, &reply, None).ok();
+    given.is_some_and(|g| g.criteria.iter().all(|c| c.awarded == c.maximum))
+}
+
 impl Question {
     fn new(key: usize, grading: Grading) -> Self {
         Self {

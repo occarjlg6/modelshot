@@ -647,7 +647,7 @@ impl Home {
 /// field of a summary and when a count is found in another way.
 fn stamp(source: &[u8], summary: &str) -> String {
     let both = Sha256::new().chain_update(source).chain_update(summary);
-    format!("sha256-v6:{:x}", both.finalize())
+    format!("sha256-v7:{:x}", both.finalize())
 }
 
 #[derive(Default)]

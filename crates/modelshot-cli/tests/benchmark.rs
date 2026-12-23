@@ -574,7 +574,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         ),
         (
             "2",
-            "It is Carla, I think",
+            "The oldest of the three is Carla",
             "or end with “The answer is: …”",
         ),
         ("3", "Hi", "No credit. The text differs"),

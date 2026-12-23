@@ -1807,13 +1807,13 @@ Modelshot prüft jede Antwort, die bei **Exakter Text** oder **JSON-Felder** Pun
 | Zeile unter dem Score | Bedeutung |
 | --- | --- |
 | **Richtige Antworten im falschen Format: 3** | In drei Fällen ist die endgültige Antwort die erwartete. In der Karte und in der Liste sind sie mit **Nur Formatfehler** gekennzeichnet. |
-| **Unklare Antworten: 1** | In einem Fall lässt sich die endgültige Antwort nicht sicher bestimmen, etwa bei **42 or 43**, **not 42**, **42 milliseconds** oder **I do not know**. Sie zählt nie als richtig. In der Liste steht **Unklar**. |
+| **Unklare Antworten: 1** | In einem Fall lässt sich die endgültige Antwort nicht sicher bestimmen, etwa bei **42 or 43**, **not 42**, **42 milliseconds** oder **I do not know**, oder am Ende steht ein anderer Wert als am Anfang. Sie zählt nie als richtig. In der Liste steht **Unklar**. |
 
-Eine Zeile erscheint nur, wenn es etwas zu zählen gibt. Alle anderen Antworten ohne volle Punktzahl nennen ein anderes Ergebnis.
+Eine Zeile erscheint nur, wenn es etwas zu zählen gibt. Eine [kurze Antwort](#grading) wird nicht noch einmal geprüft, denn ihre Form kostet keine Punkte.
 
 In einem Vergleich zeigt jede Zeile die Zahlen beider Durchläufe. Sinkt der Score, während die erste Zahl steigt, kann der Punktverlust am Format und nicht am Inhalt liegen. Lesen Sie diese Antworten, bevor Sie Schlüsse ziehen.
 
-Unklare Antworten werden nur im mitgelieferten Benchmark und bei **JSON-Felder** gezählt. In einem Benchmark aus einer Datei weiß Modelshot nicht, welches Format ein exakter Text hat.
+Unklare Antworten werden nur im mitgelieferten Benchmark und bei **JSON-Felder** gezählt. Dort nennen alle anderen Antworten, die Punkte verloren haben, ein anderes Ergebnis. In einem Benchmark aus einer Datei weiß Modelshot nicht, welches Format ein exakter Text hat. Eine Antwort, die dort nicht gezählt wird, kann falsch oder unklar sein.
 
 Im Terminal zeigt `modelshot inspect SNAPSHOT` beide Zahlen neben den Scores, zum Beispiel **25/25 graded, 3 format-only misses, 1 unclear**, für den ganzen Durchlauf und für jede Kategorie. `--skills` zeigt sie für jede Fähigkeit und `modelshot compare BASELINE LATEST` für beide Durchläufe.
 
@@ -2024,7 +2024,7 @@ Für jede Frage gilt eine dieser Regeln:
 
 JSON ist ein strenges Format für benannte Werte, etwa `{"total": 7}`. Einige Benchmarks im Marketplace verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#grading-method) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
 
-**Kurze Antwort (BBEH v1)** ist die erste Fassung dieser Regel. Das [öffentliche Beispiel](#public-example) und frühere Versionen geteilter Benchmarks behalten sie, damit ihre Scores vergleichbar bleiben. Sie liest, was auf `The answer is:` in genau dieser Schreibweise folgt, oder sonst eine erste Zeile, die nur die Antwort enthält. `Answer: 42` und `**The answer is:** 42` erhalten dort keinen Punkt, und `1,000` ist nicht dasselbe wie `1000`.
+**Kurze Antwort (BBEH v1)** ist die erste Fassung dieser Regel. Das [öffentliche Beispiel](#public-example) und frühere Versionen geteilter Benchmarks behalten sie, damit ihre Scores vergleichbar bleiben. Sie liest, was auf `The answer is` oder `The final answer is` folgt, mit oder ohne Doppelpunkt und in genau dieser Schreibweise, oder sonst eine erste Zeile, die nur die Antwort enthält. `Answer: 42` und `**The answer is:** 42` erhalten dort keinen Punkt, und `1,000` ist nicht dasselbe wie `1000`.
 
 **Kein Score** an der Stelle der Punkte heißt, dass es nichts zu bewerten gab oder dass die Antwort noch nicht beurteilt wurde. Sie fließt dann nicht in den Durchschnitt ein. Siehe [Anteil bewerteter Antworten](#graded-coverage).
 
@@ -3025,7 +3025,7 @@ Legt fest, wie die Antwort bewertet wird: als kurze Antwort, exakter Text, JSON-
 
 Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie unter [Neuer Benchmark](#new-benchmark) gewählt haben, eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#test-an-answer).
 
-**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen. Kündigt es mehrere an, zählt die letzte. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
+**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen, oder in einem Satz, der sonst nichts sagt, wie `So it is 42.` Auch was das Modell nach seiner Antwort sagt, zählt. Eine neue Antwort wie `Corrected answer: 43` ersetzt die frühere. Nimmt es seine Antwort nur zurück, oder gibt es zwei Antworten und sagt nicht, welche die endgültige ist, zählt keine. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
 
 | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- |
@@ -3036,16 +3036,18 @@ Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sin
 | `Paris` | `The answer is: Paris, France` | Kein Punkt, da steht noch ein anderes Wort |
 | `42` | `$\boxed{42}$` | Richtig, so kennzeichnet LaTeX eine Antwort |
 | `42` | `The answer is: 42 or 43` | Kein Punkt, da stehen zwei Antworten |
+| `42` | `The answer is: 42. No, wait: 41` | Kein Punkt, das Modell nimmt die Antwort zurück |
 | `85` | `The answer is: 85.0` | Richtig, die Zahlen sind gleich |
 | `85` | `The answer is: 85 minutes` | Kein Punkt, da steht eine Einheit |
 | `1000` | `The answer is: 1,000` | Richtig, das Tausendertrennzeichen spielt keine Rolle |
 | `10.5` | `The answer is: 10,5` | Richtig, das Dezimalzeichen spielt keine Rolle |
 | `08:30` | `The answer is: 8:30` | Richtig, die erste Null spielt keine Rolle |
+| `08:30` | `The answer is: 8:30 AM` | Kein Punkt, die Uhrzeit hat eine andere Form |
 | `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Richtig, es ist dieselbe Liste |
 | `B` | `The answer is: (B)` | Richtig |
 | `Velázquez` | `The answer is: Velazquez` | Kein Punkt, der Akzent fehlt |
 
-Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX und das Format einer Zahl spielen keine Rolle. Akzente, Einheiten und zusätzliche Wörter zählen. Sagen Sie in Ihrer Frage, welche Einheit und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
+Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX, das Format einer Zahl und ein `about` davor spielen keine Rolle. Akzente, Einheiten und zusätzliche Wörter zählen, ebenso die Form eines Datums oder einer Uhrzeit: `March 15, 2024` ist nicht `15 March 2024`, und `1 hour 25 minutes` ist nicht `85 minutes`. Sagen Sie in Ihrer Frage, welche Einheit, welche Form und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
 
 **Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
 

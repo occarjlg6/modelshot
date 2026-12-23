@@ -346,6 +346,7 @@ impl App {
             return;
         };
         let id = Id::unique(("answer", &view.key, &row.id, row.attempt));
+        let key = format!("{:?}/{}/{}", view.key, row.id, row.attempt);
         let width = ui.available_width();
         let gap = 20.;
         let Some((a, before)) = a.as_ref().filter(|_| view.pair()).and_then(|a| {
@@ -353,7 +354,8 @@ impl App {
             Some((a, observation))
         }) else {
             // One answer: the question and the response face each other.
-            let side = Side::new(None, &b.entry, task, after, None);
+            let [_, found] = self.second_look(&key, task, [None, Some(after)]);
+            let side = Side::new(None, &b.entry, task, after, found, None);
             if width >= 680. {
                 beside(ui, 2, gap, |ui, i| match i {
                     0 => question(ui, id, task),
@@ -365,7 +367,8 @@ impl App {
             }
             return;
         };
-        let difference = self.difference(row, &view.key, before, after);
+        let difference = self.difference(&key, before, after);
+        let [earlier, later] = self.second_look(&key, task, [Some(before), Some(after)]);
         let marks =
             |side: fn(&diff::Diff) -> &Vec<Line>| difference.as_deref().map(|d| side(d).as_slice());
         let left = Side::new(
@@ -373,6 +376,7 @@ impl App {
             &a.entry,
             task,
             before,
+            earlier,
             marks(|d| &d.before),
         );
         let right = Side::new(
@@ -380,6 +384,7 @@ impl App {
             &b.entry,
             task,
             after,
+            later,
             marks(|d| &d.after),
         );
         if width >= 1080. {
@@ -422,8 +427,7 @@ impl App {
     /// The textual difference of the pair on screen, computed once.
     fn difference(
         &mut self,
-        row: &Row,
-        view: &(Option<String>, String),
+        key: &str,
         before: &Observation,
         after: &Observation,
     ) -> Option<Arc<diff::Diff>> {
@@ -433,15 +437,32 @@ impl App {
         if left == right {
             return None;
         }
-        let key = format!("{view:?}/{}/{}", row.id, row.attempt);
         if let Some((known, difference)) = &self.reading.difference
-            && *known == key
+            && known == key
         {
             return Some(difference.clone());
         }
         let difference = Arc::new(diff::compare(left, right));
-        self.reading.difference = Some((key, difference.clone()));
+        self.reading.difference = Some((key.into(), difference.clone()));
         Some(difference)
+    }
+
+    /// What a second look finds in the answers on screen, computed once. A long
+    /// answer takes too much time to read it for every frame.
+    fn second_look(
+        &mut self,
+        key: &str,
+        task: &Task,
+        answers: [Option<&Observation>; 2],
+    ) -> [Option<Diagnostic>; 2] {
+        if let Some((known, found)) = &self.reading.second_look
+            && known == key
+        {
+            return found.clone();
+        }
+        let found = answers.map(|answer| answer.and_then(|o| o.diagnostic(task, None)));
+        self.reading.second_look = Some((key.into(), found.clone()));
+        found
     }
 }
 
@@ -799,6 +820,7 @@ impl<'a> Side<'a> {
         entry: &'a Entry,
         task: &'a Task,
         observation: &'a Observation,
+        diagnostic: Option<Diagnostic>,
         marks: Option<&'a [Line]>,
     ) -> Self {
         Self {
@@ -807,7 +829,7 @@ impl<'a> Side<'a> {
             task,
             observation,
             grade: observation.effective(task, None),
-            diagnostic: observation.diagnostic(task, None),
+            diagnostic,
             marks,
         }
     }

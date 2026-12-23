@@ -11,7 +11,7 @@ use eframe::egui::{
     self, Align, Id, IntoAtoms, Layout, Margin, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2,
     vec2,
 };
-use modelshot_core::bench::Plan;
+use modelshot_core::{bench::Plan, study::Diagnostic};
 use modelshot_engine::storage::utc;
 use modelshot_engine::told::rubrics;
 use modelshot_engine::view::{Filter, Row, View};
@@ -38,6 +38,8 @@ pub(super) struct Reading {
     pub choosing: bool,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<modelshot_engine::diff::Diff>)>,
+    /// What a second look found in the answers on screen, the earlier first.
+    pub second_look: Option<(String, [Option<Diagnostic>; 2])>,
 }
 
 impl Reading {
@@ -47,6 +49,7 @@ impl Reading {
         self.selected = None;
         self.view = None;
         self.difference = None;
+        self.second_look = None;
     }
 
     pub fn open(&mut self, filter: Option<Filter>, selected: Option<(String, u8)>) {
