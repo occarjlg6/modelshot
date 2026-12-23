@@ -27,7 +27,7 @@ A draft pull request gets quick checks on Linux, a ready one the complete checks
 | macOS | 13 to 15 min | 11 min | 6 min |
 | Windows | 16 to 22 min | 12 min | 9 min |
 
-The numbers of before are from three pull requests of 23 December 2026, the others from one run each on the same day. The window check of a manual or nightly run is left out. The quick checks take about half a minute less than the complete ones on Linux. The number of tests is the same on each system: 1,071 on Linux, 1,062 on macOS and 1,045 on Windows. The part that does not come from stored dependencies comes from leaving out debug information and from no longer compiling again for the password store and the clipboard.
+The numbers of before are from three pull requests of 23 December 2026, the others from one run each on the same day. The machines of GitHub differ: another run on Linux that compiled everything anew took 9 minutes. The window check of a manual or nightly run is left out. The quick checks take about half a minute less than the complete ones on Linux. The number of tests is the same on each system: 1,071 on Linux, 1,062 on macOS and 1,045 on Windows. The part that does not come from stored dependencies comes from leaving out debug information and from no longer compiling again for the password store and the clipboard.
 
 **Not tried yet.** The issue that a failed night opens, and a draft release made by the package workflow. Their scripts ran only against a stand-in for GitHub.
 
