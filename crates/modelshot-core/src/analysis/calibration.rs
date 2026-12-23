@@ -2,7 +2,7 @@
 //! Keep only prompt digests, task scores and source locations. Reading a
 //! collection of large studies must not retain all of their answer text.
 
-use super::{Interval, mean, operations, stats};
+use super::{Identity, Interval, mean, operations, stats};
 use crate::{
     bench::Track,
     study::{self, Method, Record, digest},
@@ -70,7 +70,15 @@ pub struct Calibration {
 fn scope(record: &Record) -> Result<String, CalibrationError> {
     let run = record.run();
     let plan = &run.plan;
-    let identities = operations(record).identities;
+    // The digest already says which weights these are, and an earlier version
+    // did not record how they are compressed.
+    let identities = operations(record).identities.into_iter();
+    let identities: BTreeSet<_> = identities
+        .map(|identity| Identity {
+            quantization: None,
+            ..identity
+        })
+        .collect();
     if identities.len() > 1 {
         return Err(CalibrationError::Mixed);
     }

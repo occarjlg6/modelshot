@@ -9,7 +9,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     billing_note,
-    display::{amount, counted, design, path as shown, settings, statuses, value},
+    display::{amount, compressed, counted, design, path as shown, settings, statuses, value},
     names::{self, benchmark, readable},
     storage::utc,
     told::{self, Finding},
@@ -142,12 +142,13 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
     for identity in &op.identities {
         writeln!(
             out,
-            "  Returned {} · version {} · fingerprint {} · host {} · local digest {}",
+            "  Returned {} · version {} · fingerprint {} · host {} · local digest {}{}",
             value(identity.returned.as_deref()),
             value(identity.version.as_deref()),
             value(identity.fingerprint.as_deref()),
             value(identity.host.as_deref()),
-            value(identity.local_digest.as_deref())
+            value(identity.local_digest.as_deref()),
+            compressed(identity.quantization.as_deref())
         )?;
     }
     let mut silent: Vec<_> = meters

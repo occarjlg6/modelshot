@@ -566,7 +566,7 @@ Anbieter unter **Cloud** sind Online-Dienste. Das Formular kennzeichnet sie mit 
 **Auf diesem Computer** enthält vier Optionen, die keinen API-Schlüssel brauchen:
 
 - **Simulation** erzeugt vorgefertigte Antworten. Es wird kein Modell getestet. Siehe [Simulierte Antworten](#simulated-responses).
-- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren und starten Sie es zuerst und laden Sie ein Modell herunter. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, wenn Ollama vor und nach einer Antwort denselben meldet.
+- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren und starten Sie es zuerst und laden Sie ein Modell herunter. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, und die Quantisierung, wenn Ollama vor und nach einer Antwort dieselbe Datei meldet.
 - **Lokaler Server** ist jedes andere Programm auf diesem Computer mit einem OpenAI-kompatiblen Endpunkt. Modelshot sendet ihm nie einen Schlüssel. Ein Server, der einen verlangt, lässt sich deshalb nicht verwenden.
 - **Manueller Import** ist für Antworten, die Sie selbst sammeln, zum Beispiel aus einem Chatfenster. Siehe [Manueller Import](#manual-import).
 
@@ -2213,6 +2213,7 @@ Bei einem Benchmark aus einer Datei kommen **Benchmark** und, sofern die Datei s
 | **Modell**, **Version**, **Host** | Das Modell, das geantwortet hat, seine Version und der Dienst, auf dem es lief, nach Angabe des Anbieters. |
 | **Fingerabdruck** | Ein Code, den manche Anbieter für ihre aktuelle Konfiguration senden. |
 | **Lokaler Digest** | Die Prüfsumme einer Modelldatei in Ollama. |
+| **Quantisierung** | Die Komprimierung der Modelldatei, etwa `Q4_K_M`. Nur Ollama meldet sie. |
 | **Latenz** | Die Zeit pro Antwort in Millisekunden. |
 | **Verwendete Retries** | Anfragen, die wiederholt werden mussten. |
 | **Eingabe-Token**, **Ausgabe-Token**, **Reasoning-Token** | Die Textstücke, die der Anbieter gezählt hat, und in wie vielen Antworten. |
@@ -2365,13 +2366,15 @@ Bildbeiträge auf Websites wie Reddit beginnen mit einer Datei. Speichern Sie da
 
 | Teil des Bildes | Was er zeigt |
 | --- | --- |
-| Satz oben | Wie viele Antworten die volle Punktzahl erreicht haben. Bei einem Vergleich das Ergebnis des Tests. Dort steht **No clear difference** (kein eindeutiger Unterschied), wenn der [exakte Test](#interpreting-score-changes) keinen findet, **Same score** (gleicher Score), wenn keine Frage Punkte verloren oder gewonnen hat, und **not tested** (nicht getestet), wenn jede Frage mehrmals gestellt wurde. |
+| Satz oben | Wie viele Antworten die volle Punktzahl erreicht haben und darunter, wie viele weitere [richtig, aber im falschen Format](#right-answers-in-the-wrong-format) waren oder keine Bewertung haben. Bei einem Vergleich das Ergebnis des Tests. Dort steht **No clear difference** (kein eindeutiger Unterschied), wenn der [exakte Test](#interpreting-score-changes) keinen findet, **Same score** (gleicher Score), wenn keine Frage Punkte verloren oder gewonnen hat, und **not tested** (nicht getestet), wenn jede Frage mehrmals gestellt wurde. |
 | Score | Der Durchschnitt mit der Zahl der bewerteten Antworten. Bei einem einzelnen Snapshot mit nicht bewerteten Antworten ist es ein Bereich, etwa 64 bis 100 %, weil diese richtig oder falsch sein könnten. Ein Vergleich zählt nur die Antworten, die beide Durchläufe auf dieselbe Weise bewertet haben, und nennt deren Zahl, etwa **16 of 25 questions graded alike in both runs**. |
 | Skala | Die Änderung und ihr 95-%-Intervall, bei einem Vergleich mit mindestens 12 verglichenen Fragen, deren Änderungen schwanken. |
 | Quadrate | Eines pro Antwort, mit den Symbolen des [Antwortrasters](#answer-map). Ein Vergleich zeigt nur die wiederholten Fragen, und ein gestricheltes Quadrat ist eine Antwort, die nicht berücksichtigt wurde, weil beide Durchläufe sie nicht auf dieselbe Weise bewertet haben. |
-| Zeilen unten | Der Benchmark, bei einem einzelnen Snapshot die Zahl der Fragen, die Versuche, ob eine Regel, eine KI-Beurteilung oder eine Person bewertet hat, der Anbieter, die Einstellungen des Modells, die Version von Modelshot und das Datum in UTC. Bei einem Vergleich auch die Scores der neuen Fragen und was sich sonst zwischen den Durchläufen geändert hat, etwa der System-Prompt oder das Judge-Modell. |
+| Zeilen unten | Der Benchmark, bei einem einzelnen Snapshot die Zahl der Fragen, die Versuche, ob eine Regel, eine KI-Beurteilung oder eine Person bewertet hat, der Anbieter, die Einstellungen des Modells, die vom Server gemeldete Modellversion, die Version von Modelshot sowie Datum und Uhrzeit in UTC. Bei einem Vergleich auch die richtigen Antworten im falschen Format in jedem Durchlauf, getrennt nach wiederholten und neuen Fragen, die Scores der neuen Fragen und was sich sonst zwischen den Durchläufen geändert hat, etwa der System-Prompt oder das Judge-Modell. |
 
-Die Zahl der Fragen und das Intervall lassen sich nicht ausblenden, weil ein Bild oft ohne den Beitrag zu sehen ist. Simulierte Antworten tragen immer die Kennzeichnung **SIMULATED, NO REAL MODEL** (simuliert, kein echtes Modell). Nach einer Beurteilung oder Neubewertung eines Snapshots ist das Datum das der neuen Bewertungen, und davor steht **graded** (bewertet).
+Die Zahl der Fragen und das Intervall lassen sich nicht ausblenden, weil ein Bild oft ohne den Beitrag zu sehen ist. Simulierte Antworten tragen immer die Kennzeichnung **SIMULATED, NO REAL MODEL** (simuliert, kein echtes Modell). Nach einer Beurteilung oder Neubewertung eines Snapshots sind Datum und Uhrzeit die der neuen Bewertungen, und davor steht **graded** (bewertet).
+
+**Reported model version** (gemeldete Modellversion) unterscheidet zwei Modelle mit demselben Namen. Bei Ollama sind das der Anfang des Digests, den `ollama list` als ID anzeigt, und die Quantisierung. Bei anderen Servern ist es der Name, der mit den Antworten kommt. Die Zeile fehlt, wenn ein Server keine Version oder nur den angeforderten Namen meldet. In einem Vergleich steht **not recorded** (nicht aufgezeichnet) an der Stelle einer fehlenden Version.
 
 Das Bild enthält nie Fragen, Antworten, den Text eines System-Prompts, Serveradressen, Ordner, Seeds, Kosten oder den Namen einer beurteilenden Person oder eines Judge-Modells. Ist ein Modell nach seiner Datei benannt, wird nur der Name der Datei angezeigt. Zeichen, die in der Schriftart des Bildes fehlen, etwa chinesische oder japanische, werden durch **…** ersetzt. Besteht ein Modellname nur aus solchen Zeichen, steht dort **Model name not displayable**. Das Bild ist in jeder Sprache von Modelshot auf Englisch, wie die Berichte.
 

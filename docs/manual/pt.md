@@ -566,7 +566,7 @@ Os provedores em **Nuvem** são serviços online. O formulário os marca com **p
 **Neste computador** reúne quatro opções que não exigem chave de API:
 
 - **Simulação** produz respostas predefinidas. Nenhum modelo é consultado. Veja [Respostas simuladas](#simulated-responses).
-- **Ollama** é um programa à parte que executa modelos no seu computador. Instale-o, baixe um modelo e inicie-o primeiro. O snapshot registra o digest, que identifica o arquivo do modelo, se o Ollama informar o mesmo valor antes e depois de uma resposta.
+- **Ollama** é um programa à parte que executa modelos no seu computador. Instale-o, baixe um modelo e inicie-o primeiro. O snapshot registra o digest, que identifica o arquivo do modelo, e a quantização, se o Ollama informar o mesmo arquivo antes e depois de uma resposta.
 - **Servidor local** é qualquer outro programa neste computador com um endpoint compatível com a OpenAI. O Modelshot nunca envia uma chave a ele, por isso um servidor que exige chave não pode ser usado.
 - **Importação de respostas** é para respostas que você coleta por conta própria, por exemplo em um chat. Veja [Importação de respostas](#manual-import).
 
@@ -2213,6 +2213,7 @@ Um benchmark de arquivo acrescenta **Benchmark** e, se o arquivo os contiver, **
 | **Modelo**, **Versão**, **Host** | O modelo que respondeu, a versão dele e o serviço que o executou, nas palavras do provedor. |
 | **Fingerprint** | Um código que alguns provedores enviam para a configuração atual deles. |
 | **Digest local** | A soma de verificação de um arquivo de modelo no Ollama. |
+| **Quantização** | Como o arquivo do modelo está comprimido, por exemplo `Q4_K_M`. Só o Ollama informa. |
 | **Latência** | O tempo por resposta em milissegundos. |
 | **Reenvios usados** | Solicitações que precisaram ser repetidas. |
 | **Tokens de entrada**, **Tokens de saída**, **Tokens de raciocínio** | Os pedaços de texto que o provedor contou e em quantas respostas. |
@@ -2365,13 +2366,15 @@ Postagens de imagem em sites como o Reddit partem de um arquivo, por isso salve 
 
 | Parte da imagem | O que informa |
 | --- | --- |
-| Frase no alto | Quantas respostas receberam nota máxima. Em uma comparação, o resultado do teste. Ela mostra **No clear difference** (sem diferença clara) quando o [teste exato](#interpreting-score-changes) não encontra nenhuma, **Same score** (mesma pontuação) quando nenhuma pergunta ganhou nem perdeu pontos e **not tested** (não testado) quando cada pergunta foi feita várias vezes. |
+| Frase no alto | Quantas respostas receberam nota máxima e, abaixo, quantas outras estavam [certas no formato errado](#right-answers-in-the-wrong-format) ou não têm nota. Em uma comparação, o resultado do teste. Ela mostra **No clear difference** (sem diferença clara) quando o [teste exato](#interpreting-score-changes) não encontra nenhuma, **Same score** (mesma pontuação) quando nenhuma pergunta ganhou nem perdeu pontos e **not tested** (não testado) quando cada pergunta foi feita várias vezes. |
 | Pontuação | A média, com o número de respostas com nota. Em um só snapshot com respostas sem nota, é uma faixa, como 64 a 100%, porque essas respostas podem estar certas ou erradas. Uma comparação conta só as respostas que receberam nota da mesma forma nas duas execuções e informa quantas são, como **16 of 25 questions graded alike in both runs**. |
 | Escala | A variação e o intervalo de 95% dela, em uma comparação com pelo menos 12 perguntas comparadas cujas variações diferem entre si. |
 | Quadrados | Um para cada resposta, com os símbolos do [mapa de respostas](#answer-map). Uma comparação mostra só as perguntas repetidas, e um quadrado tracejado é uma resposta que ficou de fora porque as duas execuções não lhe deram nota da mesma forma. |
-| Linhas na parte de baixo | O benchmark, em um só snapshot o número de perguntas, as tentativas, se a nota veio de uma regra, de um modelo juiz ou de uma pessoa, o provedor, as configurações do modelo, a versão do Modelshot e a data em UTC. Em uma comparação, também as pontuações das perguntas novas e o que mais mudou entre as execuções, como o prompt do sistema ou o modelo juiz. |
+| Linhas na parte de baixo | O benchmark, em um só snapshot o número de perguntas, as tentativas, se a nota veio de uma regra, de um modelo juiz ou de uma pessoa, o provedor, as configurações do modelo, a versão do modelo informada pelo servidor, a versão do Modelshot, a data e a hora em UTC. Em uma comparação, também as respostas certas no formato errado de cada execução, contadas à parte nas perguntas repetidas e nas novas, as pontuações das perguntas novas e o que mais mudou entre as execuções, como o prompt do sistema ou o modelo juiz. |
 
-O número de perguntas e o intervalo não podem ser ocultados, porque uma imagem muitas vezes é vista sem a postagem. Respostas simuladas sempre levam a etiqueta **SIMULATED, NO REAL MODEL** (simulação, sem modelo real). Depois que você revisa um snapshot ou recalcula as notas dele, a data é a das novas notas e vem precedida de **graded**.
+O número de perguntas e o intervalo não podem ser ocultados, porque uma imagem muitas vezes é vista sem a postagem. Respostas simuladas sempre levam a etiqueta **SIMULATED, NO REAL MODEL** (simulação, sem modelo real). Depois que você revisa um snapshot ou recalcula as notas dele, a data e a hora são as das novas notas e vêm precedidas de **graded**.
+
+**Reported model version** (versão do modelo informada) distingue dois modelos com o mesmo nome. No Ollama, é o começo do digest, que `ollama list` mostra como ID, e a quantização. Em outros servidores, é o nome que chega com as respostas. A linha não aparece se o servidor não informa nenhuma versão ou só repete o nome solicitado. Em uma comparação, **not recorded** (não registrada) ocupa o lugar da versão que falta.
 
 A imagem nunca contém perguntas, respostas, o texto de um prompt do sistema, endereços de servidores, pastas, seeds, custos nem o nome de um revisor ou modelo juiz. Se o nome de um modelo for o do arquivo dele, só aparece o nome do arquivo. Os caracteres que a fonte da imagem não tem, como os chineses ou japoneses, são substituídos por **…**, e um nome de modelo formado só por eles aparece como **Model name not displayable**. A imagem está em inglês em todos os idiomas do Modelshot, como os relatórios.
 

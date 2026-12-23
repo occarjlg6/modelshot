@@ -1072,6 +1072,15 @@ fn metadata(r: &Response) -> Vec<String> {
     }
     let quoted = |text: &Option<String>| text.as_ref().map(|text| format!("{text:?}"));
     let line = |facts: [String; 4]| facts.join(" · ");
+    let mut digest = fact(
+        quoted(&r.local_digest),
+        |digest| t!("local digest {digest}", digest),
+        t!("local digest unknown"),
+    );
+    // Only Ollama says it, so nothing is missing from the others.
+    if let Some(level) = quoted(&r.quantization) {
+        digest += &format!(" · {}", t!("quantization {level}", level));
+    }
     let mut rows = vec![
         line([
             say(r.status.label()).into_owned(),
@@ -1097,11 +1106,7 @@ fn metadata(r: &Response) -> Vec<String> {
                 |fingerprint| t!("Fingerprint {fingerprint}", fingerprint),
                 t!("Fingerprint unknown"),
             ),
-            fact(
-                quoted(&r.local_digest),
-                |digest| t!("local digest {digest}", digest),
-                t!("local digest unknown"),
-            ),
+            digest,
             fact(
                 quoted(&r.serving_provider),
                 |host| t!("host {host}", host),

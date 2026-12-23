@@ -41,6 +41,8 @@ pub struct Identity {
     pub fingerprint: Option<String>,
     pub host: Option<String>,
     pub local_digest: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quantization: Option<String>,
 }
 
 impl Identity {
@@ -52,6 +54,7 @@ impl Identity {
             fingerprint: r.system_fingerprint.clone(),
             host: r.serving_provider.clone(),
             local_digest: r.local_digest.clone(),
+            quantization: r.quantization.clone(),
         };
         (r.status == Status::Complete && said != Self::default()).then_some(said)
     }

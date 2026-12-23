@@ -566,7 +566,7 @@ The service or local program that runs the model. The provider determines where 
 **On this computer** holds four choices that need no API key:
 
 - **Simulation** produces scripted answers. No model is asked. See [Simulated responses](#simulated-responses).
-- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, if Ollama reports the same one before and after an answer.
+- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, and the quantization, if Ollama reports the same model file before and after an answer.
 - **Local server** is any other program on this computer that offers an address in the format of OpenAI, called an OpenAI-compatible endpoint. Modelshot never sends a key to it, so a server that demands one cannot be used.
 - **Manual import** is for answers that you collect yourself, for example from a chat window. See [Manual import](#manual-import).
 
@@ -2213,6 +2213,7 @@ A benchmark from a file adds **Benchmark**, and if the file has them **Author**,
 | **Model**, **Version**, **Host** | The model that answered, its version and the service that ran it, in the words of the provider. |
 | **Fingerprint** | A code some providers send for their current setup. |
 | **Local digest** | The checksum of a model file in Ollama. |
+| **Quantization** | How the model file is compressed, such as `Q4_K_M`. Only Ollama reports it. |
 | **Latency** | The time per answer in milliseconds. |
 | **Retries used** | Requests that had to be repeated. |
 | **Input tokens**, **Output tokens**, **Reasoning tokens** | The pieces of text the provider counted, and in how many responses. |
@@ -2365,13 +2366,15 @@ Image posts on websites such as Reddit start from a file, so save the image ther
 
 | Part of the image | What it tells |
 | --- | --- |
-| Sentence at the top | How many answers earned full credit. For a comparison, the result of the test. It says **No clear difference** when the [exact test](#interpreting-score-changes) finds none, **Same score** when no question gained or lost credit, and **not tested** when each question was asked several times. |
+| Sentence at the top | How many answers earned full credit, and below it how many more were [right in the wrong format](#right-answers-in-the-wrong-format) or have no grade. For a comparison, the result of the test. It says **No clear difference** when the [exact test](#interpreting-score-changes) finds none, **Same score** when no question gained or lost credit, and **not tested** when each question was asked several times. |
 | Score | The average, with the number of graded answers. For one snapshot with ungraded answers it is a range, such as 64 to 100%, because those could be right or wrong. A comparison counts only the answers that both runs graded alike, and says how many, such as **16 of 25 questions graded alike in both runs**. |
 | Scale | The change and its 95% interval, for a comparison with at least 12 compared questions whose changes vary. |
 | Squares | One for each answer, with the signs of the [answer map](#answer-map). A comparison shows only the repeated questions, and a dashed square is an answer that was left out because the two runs did not grade it alike. |
-| Lines at the bottom | The benchmark, for one snapshot the number of questions, the attempts, whether a rule, an AI judge or a person graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. For a comparison, also the scores of the new questions and what else changed between the runs, such as the system prompt or the AI judge. |
+| Lines at the bottom | The benchmark, for one snapshot the number of questions, the attempts, whether a rule, an AI judge or a person graded, the provider, the settings of the model, the model version that the server reported, the version of Modelshot, and the date and time in UTC. For a comparison, also the right answers in the wrong format in each run, counted apart for repeated and new questions, the scores of the new questions and what else changed between the runs, such as the system prompt or the AI judge. |
 
-The number of questions and the interval cannot be hidden, because an image is often seen without the post. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date is the one of the new grades and reads **graded** before it.
+The number of questions and the interval cannot be hidden, because an image is often seen without the post. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date and time are those of the new grades, with **graded** before them.
+
+**Reported model version** tells apart two models that have the same name. For Ollama it is the start of the digest, which `ollama list` shows as the ID, and the quantization. For other servers it is the name that came back with the answers. The line is missing if a server reports no version, or only the name that you requested. In a comparison, **not recorded** stands for a run without it.
 
 The image never contains questions, answers, the text of a system prompt, server addresses, folders, seeds, costs or the name of a reviewer or AI judge. If a model is named by its file, only the name of the file is shown. Characters that the font of the image lacks, such as Chinese or Japanese ones, become **…**, and a model name made only of them reads **Model name not displayable**. The image is in English in every language of Modelshot, like the reports.
 

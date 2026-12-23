@@ -545,7 +545,11 @@ fn foot(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
     let mut y = y + 10.;
     for fact in &card.facts {
         // A line may end with the dot between two facts and never starts with it.
-        let fact = fact.replace(" · ", "\u{a0}· ");
+        let mut fact = fact.replace(" · ", "\u{a0}· ");
+        // Two values with an arrow belong together, unless they are long names.
+        if fact.split(' ').all(|word| word.chars().count() < 30) {
+            fact = fact.replace(" → ", "\u{a0}→\u{a0}");
+        }
         y = paragraph(page, &fact, (MARGIN, y + 20.), ROOM, 1.36, text);
     }
     y += 34.;
