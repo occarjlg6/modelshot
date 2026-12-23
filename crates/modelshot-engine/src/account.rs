@@ -28,6 +28,8 @@ const MAX_ANSWER: u64 = 8 * 1024 * 1024;
 
 /// The most rows of one kind that an answer can have.
 const MAX_ROWS: usize = 1000;
+/// How many ratings of a benchmark a marketplace sends.
+const MOST_RATINGS: usize = 50;
 
 /// Why something was refused, in words that have been cleaned. The code never
 /// changes, and with the parts it is enough to say it in another language.
@@ -145,6 +147,16 @@ pub struct Rating {
     pub stars: u8,
     pub text: String,
     pub written_ms: u64,
+}
+
+/// What people think of a benchmark.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Opinions {
+    /// How many gave one star, two and so on. Missing where the marketplace
+    /// does not say it and there are more ratings than it sends.
+    pub counts: Option<[u32; 5]>,
+    /// The latest ones, those with words first.
+    pub ratings: Vec<Rating>,
 }
 
 /// A first benchmark that waits for a moderator.
@@ -534,18 +546,34 @@ impl Service {
         Ok(())
     }
 
-    /// The latest ratings of a benchmark, those with words first.
-    pub fn ratings(&self, session: Option<&Session>, name: &str) -> Result<Vec<Rating>, Error> {
+    /// The ratings of a benchmark.
+    pub fn ratings(&self, session: Option<&Session>, name: &str) -> Result<Opinions, Error> {
         #[derive(Deserialize)]
         struct Ratings {
+            #[serde(default)]
+            counts: Option<[u32; 5]>,
             ratings: Vec<Rating>,
         }
-        let Ratings { mut ratings } = self.read(&about("ratings", name)?, session)?;
+        let Ratings {
+            mut counts,
+            mut ratings,
+        } = self.read(&about("ratings", name)?, session)?;
+        let complete = ratings.len() < MOST_RATINGS;
         ratings.retain(|r| (1..=5).contains(&r.stars) && listing::login(&r.login));
         for rating in &mut ratings {
             clean(&mut rating.text, 500, COMMENT);
         }
-        Ok(ratings)
+        // Whoever adds them up gets a sum that fits.
+        let all = |c: &[u32; 5]| c.iter().map(|n| u64::from(*n)).sum::<u64>();
+        counts = counts.filter(|c| all(c) <= u64::from(u32::MAX / 5));
+        if counts.is_none() && complete {
+            let mut found = [0; 5];
+            for rating in &ratings {
+                found[usize::from(rating.stars) - 1] += 1;
+            }
+            counts = Some(found);
+        }
+        Ok(Opinions { counts, ratings })
     }
 
     pub fn rate(&self, session: &Session, name: &str, stars: u8, text: &str) -> Result<(), Error> {

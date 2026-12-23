@@ -10,6 +10,8 @@ use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
     Review, Status, Verdict, case_seed, judge_prompt,
 };
+use modelshot_engine::account::Opinions;
+use modelshot_engine::catalog::Source;
 use modelshot_engine::saved::{Profile, SavedModel};
 
 use crate::tests::connect::State;
@@ -1199,6 +1201,63 @@ fn lists_and_menus() -> Vec<Screen> {
             market::crowded(app);
             app.market.problem = Some("Could not read the marketplace.".into());
         }),
+        screen("marketplace, first day", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, false);
+        }),
+        screen("marketplace, three months", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, true);
+        }),
+        screen("benchmark, first day", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, false);
+            app.market.open = Some(app.market.first());
+            app.market.source = None;
+        }),
+        screen("benchmark, few ratings", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, true);
+            let few = |e: &modelshot_core::listing::Entry| {
+                e.community.as_ref().is_some_and(|c| c.ratings == 4)
+            };
+            app.market.open = app.market.offered().into_iter().find(few);
+            app.market.source = None;
+        }),
+        screen("benchmark, three months", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::counted(app, true);
+            let nobody = Source::parse("http://127.0.0.1:9/v1").unwrap();
+            let home = app.home.clone();
+            app.market.desk.connect(nobody.service(), &home);
+            let entry = app.market.named("comprension-lectora");
+            let rating = |login: &str, stars: u8, text: &str| {
+                serde_json::from_value(serde_json::json!({
+                    "login": login, "stars": stars, "text": text, "written_ms": 1_805_600_000_000_u64,
+                }))
+                .unwrap()
+            };
+            let found = Opinions {
+                counts: Some([2, 3, 12, 44, 151]),
+                ratings: vec![
+                    rating(
+                        "hannes-w",
+                        4,
+                        "Las preguntas sobre lo que no se puede saber separan a los modelos.",
+                    ),
+                    rating(
+                        "priya-nair",
+                        5,
+                        "Encontré los mismos fallos que veía al resumir correos.",
+                    ),
+                    rating("tkowalski", 3, "Los textos son cortos."),
+                ],
+            };
+            app.market.desk.ratings = Some((entry.name.clone(), found));
+            app.market.open = Some(entry);
+            // The command names no folder, like the one of the public list.
+            app.market.source = None;
+        }),
         screen(
             "marketplace, nothing found",
             "Clear the filters",
@@ -1277,7 +1336,11 @@ fn lists_and_menus() -> Vec<Screen> {
             };
             let desk = &mut app.market.desk;
             desk.view = None;
-            desk.ratings = Some((entry.name.clone(), vec![rating(1, 5), rating(2, 1)]));
+            let found = Opinions {
+                counts: Some([1, 0, 12, 1_234, 1_234_567]),
+                ratings: vec![rating(1, 5), rating(2, 1)],
+            };
+            desk.ratings = Some((entry.name.clone(), found));
             let own = serde_json::json!({
                 "name": entry.name, "stars": 2, "hidden": false, "note": "",
                 "text": "Longwordswithoutspaces and others ".repeat(14),

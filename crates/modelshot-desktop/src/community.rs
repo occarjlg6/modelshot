@@ -3,7 +3,7 @@
 //! that someone chose to send leave the computer.
 use super::*;
 use crate::icons::Icon;
-use crate::marketplace::{Answer, SETTLE, WIDTH, finished, language, rating, work};
+use crate::marketplace::{Answer, SETTLE, WIDTH, finished, language, topic_name, work};
 use crate::moderation::{Refusal, Target};
 use crate::refusals::told;
 use crate::shell::{Edges, page_bar_back, scroll_page};
@@ -16,16 +16,13 @@ use modelshot_core::listing::{
 use modelshot_engine::{
     Error,
     account::{
-        DEVICE_PAGE, Decision, Given, Login, Mine, Pending, Profile, REASONS, Rating, Service,
+        DEVICE_PAGE, Decision, Given, Login, Mine, Opinions, Pending, Profile, REASONS, Service,
         Session, State,
     },
     load_pack,
 };
 use modelshot_lang::{plural, say, t};
 use std::collections::BTreeMap;
-
-/// How many ratings of a benchmark a marketplace gives, the newest first.
-const MOST_RATINGS: usize = 50;
 
 /// The languages of the form. A file can name any other one.
 const LANGUAGES: [&str; 20] = [
@@ -95,7 +92,7 @@ pub(super) enum Reply {
     Code(Login),
     Session(Session),
     Profile(Profile),
-    Ratings(Vec<Rating>),
+    Ratings(Opinions),
     Pending(Pending),
     Listing(Box<Listing>),
     Published(State),
@@ -130,7 +127,7 @@ pub(super) struct Desk {
     /// The benchmark whose page was opened last. The next one starts without
     /// its problem.
     about: String,
-    pub ratings: Option<(String, Vec<Rating>)>,
+    pub ratings: Option<(String, Opinions)>,
     old_ratings: bool,
     /// Ratings and reports stay as they were left, each with its benchmark.
     opinions: Vec<Opinion>,
@@ -351,6 +348,19 @@ fn unanswered(error: &Error) -> bool {
 }
 
 impl Desk {
+    /// What people think of a benchmark, and how many gave each number of
+    /// stars. The list has new ratings some minutes later than its page.
+    pub fn heard(&self, entry: &Item) -> (Option<Community>, Option<[u32; 5]>) {
+        let mut community = entry.community.clone();
+        let loaded = self.ratings.as_ref().filter(|(n, _)| *n == entry.name);
+        let counts = loaded.and_then(|(_, found)| found.counts);
+        if let (Some(community), Some(counts), false) = (&mut community, counts, self.old_ratings) {
+            community.ratings = counts.iter().sum();
+            community.stars = (1..).zip(counts).map(|(stars, n)| stars * n).sum();
+        }
+        (community, counts)
+    }
+
     /// The marketplace says that it has accounts.
     pub fn connect(&mut self, service: Option<Service>, home: &Home) {
         let first = self.service.is_none();
@@ -822,7 +832,7 @@ impl App {
                 desk.gone = false;
             }
             (Task::Ratings(name), Reply::Ratings(found)) => {
-                desk.refusals.retain(|r| r.rated(&name, &found));
+                desk.refusals.retain(|r| r.rated(&name, &found.ratings));
                 desk.ratings = Some((name, found));
                 desk.old_ratings = false;
             }
@@ -1624,6 +1634,32 @@ impl App {
         result
     }
 
+    /// Ask for the ratings of the benchmark on this page.
+    pub(super) fn hear(&mut self, name: &str) {
+        let desk = &mut self.market.desk;
+        if desk.service.is_none() {
+            return;
+        }
+        if desk.about != *name {
+            name.clone_into(&mut desk.about);
+            desk.problem = None;
+            desk.sure = None;
+        }
+        let old = desk.old_ratings || desk.ratings.as_ref().is_none_or(|(n, _)| n != name);
+        if old && desk.problem.is_none() {
+            let wanted = name.to_owned();
+            // Only moderators need to say who they are, to hide a rating.
+            let moderator = desk.profile.as_ref().is_some_and(|p| p.moderator);
+            desk.ask(Task::Ratings(name.to_owned()), move |service, session| {
+                let session = session.filter(|_| moderator);
+                service
+                    .ratings(session.as_ref(), &wanted)
+                    .map(Reply::Ratings)
+            });
+        }
+        desk.read_profile();
+    }
+
     /// Ratings of a benchmark, the reader's own one and a way to report it.
     pub(super) fn opinions(&mut self, ui: &mut Ui, entry: &Item) {
         let c = colors(ui);
@@ -1632,45 +1668,7 @@ impl App {
             return;
         }
         let name = &entry.name;
-        if desk.about != *name {
-            desk.about.clone_from(name);
-            desk.problem = None;
-            desk.sure = None;
-        }
-        let old = desk.old_ratings || desk.ratings.as_ref().is_none_or(|(n, _)| n != name);
-        if old && desk.problem.is_none() {
-            let wanted = name.clone();
-            // Only moderators need to say who they are, to hide a rating.
-            let moderator = desk.profile.as_ref().is_some_and(|p| p.moderator);
-            desk.ask(Task::Ratings(name.clone()), move |service, session| {
-                let session = session.filter(|_| moderator);
-                service
-                    .ratings(session.as_ref(), &wanted)
-                    .map(Reply::Ratings)
-            });
-        }
-        desk.read_profile();
         section(ui, (t!("Ratings"), Topic::Ratings));
-        // The list has new ratings some minutes later than those below, which
-        // are all there is as long as they are few.
-        let mut community = entry.community.clone();
-        let loaded = desk.ratings.as_ref().filter(|(n, _)| n == name && !old);
-        if let (Some(community), Some((_, found))) = (&mut community, loaded)
-            && found.len() < MOST_RATINGS
-        {
-            community.ratings = found.len() as u32;
-            community.stars = found.iter().map(|r| u32::from(r.stars)).sum();
-        }
-        let average = community.as_ref().and_then(Community::average);
-        match (average, community.as_ref().and_then(rating)) {
-            (Some(average), Some(text)) => {
-                line(ui, 20., |ui| {
-                    stars(ui, average);
-                    ui.label(words(text, Weight::Medium, size::BODY, c.ink));
-                });
-            }
-            _ => hint(ui, t!("Nobody has rated it yet.")),
-        }
         if let Some(problem) = desk.problem.as_ref().map(told) {
             callout_with(ui, Tone::Warn, &problem, |ui| {
                 let again = secondary(ui, t!("Try again"));
@@ -1703,7 +1701,8 @@ impl App {
         let mut decisions = Vec::new();
         if let Some((_, found)) = desk.ratings.as_ref().filter(|(n, _)| n == name) {
             // The reader's own rating is already in the form above.
-            let others = found.iter().filter(|r| Some(&r.login) != me.as_ref());
+            let others = found.ratings.iter();
+            let others = others.filter(|r| Some(&r.login) != me.as_ref());
             let others: Vec<_> = others.collect();
             if !others.is_empty() {
                 let now = now_ms().unwrap_or_default();
@@ -1928,6 +1927,11 @@ impl Form {
                     "Add 1 to 5 different topics of 2 to 24 letters or digits, separated by commas."
                 ),
             );
+        } else if !listing.tags.is_empty() {
+            // They lose their accents, so nobody should have to guess the rest.
+            let names: Vec<_> = listing.tags.iter().map(|t| topic_name(t)).collect();
+            let topics = names.join(", ");
+            small(ui, t!("Shown in the marketplace as {topics}.", topics));
         }
 
         section(ui, t!("Credits and license"));

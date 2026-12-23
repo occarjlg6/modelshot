@@ -390,13 +390,27 @@ An answer can have cost money, and nobody can ask for the same one again. The sa
 
 A row of the history index is bound to its own summary as well as to its file, which completes [ADR 029](#adr-029--hash-each-source-file-when-listing-history). A damaged score is made again from the snapshot instead of drawing a drop that never happened.
 
-## ADR 061 — Count right answers in the wrong format beside the strict score
+## ADR 060 — Show how a shared benchmark is received without calling it good
+
+The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. A page of npm came with the request, for the kind of information and not for its style.
+
+**Rows and not cards.** Three designs were drawn with the real list and with an imagined one three months later: rows, cards and a list beside a reading pane. Rows won in the app, because numbers in one column can be compared by eye and a card puts them in different places. The website keeps its cards, where a visitor reads one after another. Both show the same numbers with the same rules.
+
+**One scale for the list.** Every small chart with a scale of its own would make 3 downloads look like 3,000. All rows share one scale, which stands above the column. It follows the usual day of the most popular benchmarks, because the first day of a single one would flatten all others. A bar beyond the scale has a gap, and the highest one has its number. The scale never ends below 20, so the first downloads of a benchmark stay small. There is no trend line, no percentage and no arrow, because a few days do not make a trend. The page of a benchmark has a scale of its own with its numbers.
+
+**Three kinds of nothing.** A day before a benchmark was published is a dot, a day without a download is only the line, and a marketplace that does not count days has no chart. The difference is in the shape and not in the color.
+
+**Grey and not green.** Green means a good result in the scores of Modelshot. Downloads only say that somebody took a benchmark, so the bars and the average are grey, and no order is called the best. The tiles of the questions use the green of the brand, because their fill shows the difficulty and not a result, and the stars of a single rating keep the accent color. An average needs at least 5 ratings. Below that a single five would stand above everything else, so those benchmarks come last in the order by rating.
+
+**Only sums.** The server counts downloads by benchmark and day. It keeps no address, account or time for them, and the first count was written from the totals that it already had.
+
+## ADR 062 — Count right answers in the wrong format beside the strict score
 
 In a run with a real model, all five final answers that lost points were right. They stood in bold type or at the end of an explanation. The score said that they were wrong, and only somebody who opened each answer could see why.
 
 The owner chose to keep the score strict and to show the format beside it. A tolerant score was considered. It would hide that a model ignores part of the question, and it would make older snapshots score higher than before. Asking providers for structured output was considered as well. It guarantees the wrapper and not the value, and each provider applies it differently.
 
-1. **One reader finds the final answer.** The diagnostic uses the reader of short answers from ADR 060, so an answer is found in the same way everywhere. The reader does not see the reference. What it finds is then compared by the form that the built-in question asks for: an exact number, a vector, an ordering of letters or an object with the requested keys.
+1. **One reader finds the final answer.** The diagnostic uses the reader of short answers from ADR 061, so an answer is found in the same way everywhere. The reader does not see the reference. What it finds is then compared by the form that the built-in question asks for: an exact number, a vector, an ordering of letters or an object with the requested keys.
 2. **What is not certain never counts as right.** "42 or 43", "not 42", "42 milliseconds", an answer that is taken back and a reply without an answer are **unclear**. They have a count of their own, so nobody has to guess how far the first number can be wrong. A benchmark from a file does not say which form an exact text has. A mismatch there stays unverified and is not counted.
 3. **Nothing is stored.** Both counts are derived when a snapshot is read. Grades, checksums and older files stay as they were, and a better reader improves older snapshots too. The rows of the history index hold the counts, so their stamp has a new version.
 

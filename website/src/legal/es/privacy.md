@@ -7,7 +7,7 @@ version: "2026-12-22"
 
 ## Si solo lees o descargas
 
-No hay cookies, ni identificadores, ni herramientas de analítica. Tu dirección IP llega a Cloudflare, que gestiona los servidores. Durante un minuto sirve para limitar el número de solicitudes y para contar una sola vez una descarga repetida. Pasado ese minuto, se olvida. Nunca se guarda en nuestra base de datos. Cada benchmark tiene un recuento de descargas que no dice nada sobre quién las ha hecho.
+No hay cookies, ni identificadores, ni herramientas de analítica. Tu dirección IP llega a Cloudflare, que gestiona los servidores. Durante un minuto sirve para limitar el número de solicitudes y para contar una sola vez una descarga repetida. Pasado ese minuto, se olvida. Nunca se guarda en nuestra base de datos. Cada benchmark tiene un recuento de sus descargas de cada día, que no dice nada sobre quién las ha hecho.
 
 ## Si inicias sesión
 

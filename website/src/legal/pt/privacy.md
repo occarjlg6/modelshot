@@ -7,7 +7,7 @@ version: "2026-12-22"
 
 ## Se você só lê ou baixa
 
-Não há cookies, identificadores nem análise de uso. Seu endereço IP chega à Cloudflare, que opera os servidores. Durante um minuto, ele serve para limitar o número de solicitações e para contar só uma vez um download repetido. Depois desse minuto, ele é esquecido. Ele nunca é gravado em nosso banco de dados. Cada benchmark tem uma contagem de downloads que não diz nada sobre quem os fez.
+Não há cookies, identificadores nem análise de uso. Seu endereço IP chega à Cloudflare, que opera os servidores. Durante um minuto, ele serve para limitar o número de solicitações e para contar só uma vez um download repetido. Depois desse minuto, ele é esquecido. Ele nunca é gravado em nosso banco de dados. Cada benchmark tem uma contagem dos downloads de cada dia, que não diz nada sobre quem os fez.
 
 ## Se você entra com sua conta
 
