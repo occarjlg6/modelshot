@@ -372,7 +372,7 @@ The owner asked for a button and a shortcut that collapse the sidebar, and for s
 
 ## ADR 058 — Show how a shared benchmark is received without calling it good
 
-The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. He showed a page of npm for the kind of information, not for its style.
+The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. A page of npm came with the request, for the kind of information and not for its style.
 
 **Rows and not cards.** Three designs were drawn with the real list and with an imagined one three months later: rows, cards and a list beside a reading pane. Rows won in the app, because numbers in one column can be compared by eye and a card puts them in different places. The website keeps its cards, where a visitor reads one after another. Both show the same numbers with the same rules.
 
