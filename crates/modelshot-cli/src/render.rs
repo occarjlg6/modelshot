@@ -5,7 +5,7 @@ use crate::{
 use modelshot_core::{
     analysis::{self, Aggregate, Comparison, Coverage, Delta, Summary},
     bench::{Rubric, Track},
-    study::{ExecutionStatus, Grade, Kind, Method, Record, Status},
+    study::{ExecutionStatus, Grade, Kind, Method, Record, Run, Status},
 };
 use modelshot_engine::{
     billing_note,
@@ -75,7 +75,7 @@ pub fn not_executed(out: &mut impl Write, r: &Record) -> Result<()> {
     Ok(())
 }
 
-fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<()> {
+fn metrics(out: &mut impl Write, summary: &Summary, run: &Run) -> Result<()> {
     let op = &summary.operations;
     // Questions that nobody asked have no response to count.
     let unasked = [
@@ -93,11 +93,11 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
         op.retries,
         statuses(op)
     )?;
-    if !simulated {
+    if !run.simulated {
         writeln!(
             out,
             "{} · median {} · p95 {}{}",
-            amount(op),
+            amount(op, run.model.provider),
             milliseconds(op.median_ms),
             milliseconds(op.p95_ms),
             waited(op.latency_ms.total)
@@ -130,7 +130,7 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
         if j.failed_verdicts > silent {
             facts.push(counted(j.failed_verdicts - silent, "unusable verdict"));
         }
-        facts.push(amount(op));
+        facts.push(amount(op, j.provider));
         let provider = j.provider.name();
         writeln!(
             out,
@@ -159,7 +159,7 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
     if op.identities.is_empty() {
         silent.insert(0, "the identity of the model".into());
     }
-    if !simulated && !silent.is_empty() {
+    if !run.simulated && !silent.is_empty() {
         writeln!(out, "  Not reported · {}", silent.join(", "))?;
     }
     Ok(())
@@ -328,7 +328,7 @@ pub fn details(
             group.coverage().label()
         )?;
     }
-    metrics(out, &summary, run.simulated)
+    metrics(out, &summary, run)
 }
 
 /// Where the answers and the questions come from.
@@ -586,7 +586,7 @@ pub fn groups(
         .zip(&whole)
     {
         writeln!(out, "\n{label} · {}", billing_note(r.run().model.provider))?;
-        metrics(out, summary, r.run().simulated)?;
+        metrics(out, summary, r.run())?;
     }
     writeln!(
         out,

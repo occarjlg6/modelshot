@@ -323,15 +323,41 @@ fn text_of(bytes: &[u8]) -> Result<String, Error> {
     Ok(text)
 }
 
+/// The units of a text in UTF-16, which PowerShell and Notepad can write. The
+/// mark in front of it says so.
+fn wide(bytes: &[u8]) -> Option<impl Iterator<Item = u16>> {
+    let little = bytes.starts_with(&[0xff, 0xfe]);
+    if !little && !bytes.starts_with(&[0xfe, 0xff]) {
+        return None;
+    }
+    let (pairs, _) = bytes[2..].as_chunks::<2>();
+    Some(pairs.iter().map(move |pair| match little {
+        true => u16::from_le_bytes(*pair),
+        false => u16::from_be_bytes(*pair),
+    }))
+}
+
+/// Text that has to arrive as it was written, so nothing is guessed: UTF-8, or
+/// UTF-16 with its mark. The mark itself is no part of the text.
+pub fn exact(bytes: Vec<u8>) -> Option<String> {
+    if let Some(units) = wide(&bytes) {
+        let whole = bytes.len().is_multiple_of(2);
+        return char::decode_utf16(units)
+            .collect::<Result<String, _>>()
+            .ok()
+            // The mark of UTF-32 begins like this one.
+            .filter(|text| whole && !text.contains('\0'));
+    }
+    let mut text = String::from_utf8(bytes).ok()?;
+    if text.starts_with('\u{feff}') {
+        text.remove(0);
+    }
+    Some(text)
+}
+
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 pub fn decode(bytes: &[u8]) -> String {
-    let little = bytes.starts_with(&[0xff, 0xfe]);
-    if little || bytes.starts_with(&[0xfe, 0xff]) {
-        let (pairs, _) = bytes[2..].as_chunks::<2>();
-        let units = pairs.iter().map(|pair| match little {
-            true => u16::from_le_bytes(*pair),
-            false => u16::from_be_bytes(*pair),
-        });
+    if let Some(units) = wide(bytes) {
         return char::decode_utf16(units)
             .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
             .collect();
@@ -372,6 +398,32 @@ mod tests {
                 .collect(),
         ] {
             assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");
+        }
+    }
+
+    #[test]
+    fn a_text_that_counts_letter_by_letter_is_never_guessed() {
+        let wide = |mark: [u8; 2], bytes: fn(u16) -> [u8; 2]| -> Vec<u8> {
+            let units = "¿Año?".encode_utf16().flat_map(bytes);
+            mark.into_iter().chain(units).collect()
+        };
+        for bytes in [
+            "¿Año?".into(),
+            "\u{feff}¿Año?".into(),
+            wide([0xff, 0xfe], u16::to_le_bytes),
+            wide([0xfe, 0xff], u16::to_be_bytes),
+        ] {
+            assert_eq!(exact(bytes).as_deref(), Some("¿Año?"));
+        }
+        let mut cut = wide([0xff, 0xfe], u16::to_le_bytes);
+        cut.pop();
+        // UTF-32, which begins with the mark of UTF-16.
+        let wider = "\u{feff}¿Año?"
+            .chars()
+            .flat_map(|c| u32::from(c).to_le_bytes());
+        let half = vec![0xff, 0xfe, 0x00, 0xd8];
+        for bytes in [cut, b"\xbfA\xf1o?".to_vec(), half, wider.collect()] {
+            assert_eq!(exact(bytes), None);
         }
     }
 

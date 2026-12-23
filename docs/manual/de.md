@@ -135,7 +135,7 @@ Um die Oberfläche zu vergrößern oder zu verkleinern, halten Sie Strg gedrück
 
 Meldungen erscheinen an festen Stellen:
 
-- Probleme und Warnungen stehen über der Seite, Bestätigungen unten rechts. Beide bleiben sichtbar, bis Sie das Kreuz, **Schließen**, wählen oder etwas anderes tun.
+- Probleme und Warnungen stehen über der Seite, Bestätigungen unten rechts. Beide bleiben sichtbar, bis Sie das Kreuz, **Schließen**, wählen oder etwas anderes tun. Nachdem Sie eine Datei gespeichert haben, öffnet **Im Ordner anzeigen** in der Bestätigung den Ordner mit der Datei.
 - Können Ihre gespeicherten Einstellungen beim Start nicht gelesen werden, bietet ein Hinweis **Alte Datei behalten und Standard wiederherstellen** an. Siehe [Beschädigte Einstellungen](#damaged-preferences).
 
 Ein Durchlauf, den Sie starten, tritt an die Stelle der Seite. Bis er endet, funktionieren in der Seitenleiste nur **Handbuch** und die Schaltfläche zum Einklappen, und auch die meisten Tastenkombinationen sind so lange unwirksam. Siehe [Fortschritt des Durchlaufs](#run-progress). Ein geplanter Durchlauf läuft im Hintergrund, und Ihre Seite bleibt unverändert.
@@ -218,6 +218,8 @@ Der Dialog **Modelshot schließen?** nennt alles, was enden oder verloren gehen 
 
 - **Geöffnet lassen** führt zur vorherigen Seite zurück und ändert nichts. Esc bewirkt dasselbe.
 - **Schließen** verwirft, was der Dialog nennt, und schließt das Fenster. Dasselbe geschieht, wenn Sie das Fenster ein zweites Mal schließen, sofern die Frage bereits zweieinhalb Sekunden lang angezeigt wurde. Ein Doppelklick auf das Kreuz und eine gedrückt gehaltene Taste gelten nicht als Antwort.
+
+Auf einem Mac beenden **Beenden** und Befehl+Q Modelshot ohne diese Frage, ebenso das Abmelden. Ein nicht gespeicherter Benchmark öffnet sich wieder, wenn Sie Modelshot das nächste Mal ohne Datei starten, und die eingegangenen Antworten eines Durchlaufs lassen sich [wiederherstellen](#interrupted-damaged-and-duplicate-files). Alles andere geht verloren.
 
 **Ein aktiver Zeitplan.** Ein Zeitplan läuft nur, solange Modelshot geöffnet ist. Der Dialog gibt an, wie viele Durchläufe entfallen, zum Beispiel **Damit endet der Zeitplan. 7 Durchläufe sind noch übrig.** Bereits erstellte Snapshots bleiben gespeichert. Um an einem anderen Tag fortzufahren, richten Sie den [Zeitplan](#schedule) neu ein.
 
@@ -348,7 +350,7 @@ So öffnen Sie eine Datei:
 
 - Mit **Snapshot öffnen…** im Menü **Extras** oder mit Strg+O. Auf einem Mac drücken Sie Befehlstaste-O.
 - Mit dem Ordnersymbol auf der [Seite „Snapshots“](#snapshots-page) oder mit **Snapshot-Datei öffnen…** auf der Begrüßungsseite.
-- Durch Ziehen der Datei auf das Fenster. Bei mehreren Dateien wird nur die erste geöffnet.
+- Durch Ziehen der Datei auf das Fenster. Bei mehreren Dateien wird nur die erste geöffnet. In einer Wayland-Sitzung unter Linux nimmt das Fenster keine gezogenen Dateien an.
 - Durch Starten der App mit dem Pfad der Datei, wie in dieser Zeile für ein Terminal.
 
 ```sh
@@ -567,7 +569,7 @@ Anbieter unter **Cloud** sind Online-Dienste. Das Formular kennzeichnet sie mit 
 **Auf diesem Computer** enthält vier Optionen, die keinen API-Schlüssel brauchen:
 
 - **Simulation** erzeugt vorgefertigte Antworten. Es wird kein Modell getestet. Siehe [Simulierte Antworten](#simulated-responses).
-- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren und starten Sie es zuerst und laden Sie ein Modell herunter. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, und die Quantisierung, wenn Ollama vor und nach einer Antwort dieselbe Datei meldet.
+- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren und starten Sie es zuerst und laden Sie ein Modell herunter. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, und die Quantisierung, wenn Ollama vor und nach einer Antwort dieselbe Datei meldet. Eine lange Frage und ihre Antwort brauchen mehr Kontext, als Ollama einem Modell üblicherweise gibt. Modelshot fordert dann einen längeren an, und das geladene Modell belegt mehr Arbeitsspeicher.
 - **Lokaler Server** ist jedes andere Programm auf diesem Computer mit einem OpenAI-kompatiblen Endpunkt. Modelshot sendet ihm nie einen Schlüssel. Ein Server, der einen verlangt, lässt sich deshalb nicht verwenden.
 - **Manueller Import** ist für Antworten, die Sie selbst sammeln, zum Beispiel aus einem Chatfenster. Siehe [Manueller Import](#manual-import).
 
@@ -682,6 +684,7 @@ Mögliche Meldungen unter dem Kästchen:
 - **Es gibt keinen Hinweis darauf, dass Ihr Passwortspeicher den Schlüssel verschlüsseln würde, deshalb wurde der Schlüssel nicht gespeichert. Modelshot kann nur GNOME Keyring prüfen.** Sie verwenden wahrscheinlich einen anderen Speicher.
 - **Ihr Passwortspeicher hat kein Passwort mehr, deshalb ist dieser Schlüssel in seiner Datei lesbar. Entfernen Sie das Häkchen, um den Schlüssel zu löschen.** Das Passwort wurde nachträglich entfernt. Erwägen Sie auch, den Schlüssel beim Anbieter zu ersetzen.
 - **Die gespeicherte Kopie konnte nicht gelöscht werden.** Der Rest der Meldung nennt, wo Sie sie von Hand löschen.
+- **Ein anderes Programm hat einen neueren Schlüssel gespeichert, daher wurde nichts gelöscht.** Ein Terminal oder ein anderes Fenster von Modelshot hat den Schlüssel ersetzt. Um den neueren zu löschen, wählen Sie **Löschen**.
 
 Die Datei `kept-keys.json` im [Datenordner](#data-folder) listet die Anbieter auf, bei denen Sie das Häkchen gesetzt haben. Sie enthält keinen Schlüssel.
 
@@ -808,11 +811,11 @@ Legt die Zahl der Fragen im Durchlauf fest. Umfangreichere Benchmarks dauern lä
 
 | Auswahl | Fragen | Eingabe, etwa |
 | --- | --- | --- |
-| **Schnell** | 6 wiederholte und 6 neue | 6.000 Token |
-| **Normal** | 25 wiederholte und 25 neue | 39.000 Token |
-| **Gründlich** | 50 wiederholte und 50 neue | 98.000 Token |
+| **Schnell** | 6 wiederholte und 6 neue | 14.000 Token |
+| **Normal** | 25 wiederholte und 25 neue | 95.000 Token |
+| **Gründlich** | 50 wiederholte und 50 neue | 240.000 Token |
 
-Wiederholte Fragen kommen in jedem erneuten Test wieder vor, neue Fragen sind jedes Mal andere. Die Schätzung rechnet mit vier Zeichen pro Token. Sie gilt für gemischte Schwierigkeit und einen Versuch, ohne die Antworten. [Zusatzaufgaben](#extra-tasks) kommen zur Zahl auf der Kachel hinzu.
+Wiederholte Fragen kommen in jedem erneuten Test wieder vor, neue Fragen sind jedes Mal andere. Die Schätzung gilt für gemischte Schwierigkeit und einen Versuch, ohne die Antworten. [Zusatzaufgaben](#extra-tasks) kommen zur Zahl auf der Kachel hinzu.
 
 Verwenden Sie **Schnell**, um eine Verbindung zu prüfen, und einen größeren Umfang, um ein Modell über längere Zeit zu beobachten. Bei genügend Fragen zeigt ein Vergleich auch einen Unsicherheitsbereich. Bei der Schwierigkeit **Gemischt** ist das mit **Normal** für die wiederholten Fragen möglich und mit **Gründlich** auch für die neuen. **Schnell** liefert keinen. Siehe [Aussagekraft des Vergleichs](#interpreting-score-changes).
 
@@ -885,9 +888,9 @@ Im Terminal fügen Sie `modelshot snapshot` die Optionen `--code`, `--writing` o
 Legt die Schwierigkeit der Fragen in einem mitgelieferten Benchmark fest, von 1 bis 3. Höhere Stufen verwenden längere Listen, mehr Regeln und längere Dokumente.
 
 - **Gemischt** wechselt zwischen den drei Stufen. **Schnell** hat dann von jeder Stufe zwei wiederholte und zwei neue Fragen. Behalten Sie diese Einstellung bei, wenn nichts für eine andere spricht.
-- **1** ist kurz. Alle Fragen von **Schnell** umfassen zusammen etwa 1.400 Token.
-- **2** liegt dazwischen, mit etwa 5.900 Token.
-- **3** enthält lange Texte, die durchsucht werden müssen. Alle Fragen von **Schnell** umfassen zusammen etwa 26.000 Token, eine einzelne bis zu 12.000. Das dauert länger, kostet bei einem kostenpflichtigen Anbieter mehr und muss in das Kontextfenster Ihres Modells passen.
+- **1** ist kurz. Alle Fragen von **Schnell** umfassen zusammen etwa 2.500 Token.
+- **2** liegt dazwischen, mit etwa 14.000 Token.
+- **3** enthält lange Texte, die durchsucht werden müssen. Alle Fragen von **Schnell** umfassen zusammen etwa 64.000 Token, eine einzelne bis zu 32.000. Das dauert länger, kostet bei einem kostenpflichtigen Anbieter mehr und muss in das Kontextfenster Ihres Modells passen.
 
 Wählen Sie eine feste Stufe, wenn ein Modell bei **Gemischt** alles oder fast nichts löst. Ein Score, der immer 100 % oder 0 % beträgt, kann keine Änderung zeigen.
 
@@ -980,7 +983,7 @@ Das Feld **Serveradresse auf diesem Computer** erscheint bei **Ollama** und **Lo
 - `http://127.0.0.1:11434` für Ollama
 - `http://127.0.0.1:8080` für einen lokalen Server
 
-Die Zahl am Ende ist der Port. Der Server nennt ihn meist beim Start. Lautet er 1234, geben Sie `http://127.0.0.1:1234` ein.
+Die Zahl am Ende ist der Port. Der Server nennt ihn meist beim Start. Lautet er 1234, geben Sie `http://127.0.0.1:1234` ein. Der Server von llama.cpp verwendet seit Version 0.7.0 den Port 9931, LM Studio 1234 und vLLM 8000.
 
 Drei Formen sind zulässig. Ersetzen Sie `PORT` durch eine Zahl von 1 bis 65535:
 
@@ -1032,7 +1035,7 @@ Verwenden Sie 1 oder 2, wenn die Verbindung oder der Anbieter gelegentlich ausf�
 
 Retries zählen auch zu [Max. Anfragen](#max-requests).
 
-Nach drei gleichen Fehlern in Folge, über alle Fragen hinweg, stoppt der Durchlauf, und die restlichen Fragen werden als **Nicht gesendet** aufgeführt. Retries zählen dabei mit, ungültige, verweigerte oder abgeschnittene Antworten nicht. Bei 2 oder 3 Retries beendet also eine einzige Frage, die wiederholt auf dieselbe Weise fehlschlägt, den Durchlauf.
+Nach drei gleichen Fehlern in Folge, über alle Fragen hinweg, stoppt der Durchlauf, und die restlichen Fragen werden als **Nicht gesendet** aufgeführt. Retries zählen dabei mit, ungültige, verweigerte oder abgeschnittene Antworten nicht. Sobald eine Antwort eingegangen ist, zählt auch eine Frage nicht mit, die für das Modell oder für den Arbeitsspeicher Ihres Computers zu lang ist. Bei 2 oder 3 Retries beendet also eine einzige Frage, die wiederholt auf dieselbe Weise fehlschlägt, den Durchlauf.
 
 Ein Wert unter [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd) schaltet Retries aus.
 
@@ -1232,7 +1235,7 @@ Andere Anfragen enthalten keine Frage:
 
 - **Modelle laden** ruft die Modellliste eines Anbieters oder lokalen Servers ab. An einen Cloud-Anbieter wird dabei Ihr Schlüssel gesendet. Siehe [Modellliste](#model-list).
 - Bei **OpenRouter** kann Modelshot eine zweite Anfrage senden, um die Kosten einer Anfrage abzurufen.
-- Bei **Ollama** ruft Modelshot vor und nach einer Frage die Liste der installierten Modelle ab.
+- Bei **Ollama** ruft Modelshot vor und nach einer Frage die Liste der installierten Modelle ab. Zu Beginn eines Durchlaufs und nach einer Frage oder Antwort, die nicht hineingepasst hat, fragt es auch ab, welchen Kontext das geladene Modell hat.
 - Der [Marketplace](#marketplace-page) lädt seine öffentliche Liste und einen Benchmark, wenn Sie ihn dort lesen oder herunterladen. Dabei wird kein Schlüssel gesendet.
 - Mit einem [Marketplace-Konto](#marketplace-account) wird das, was Sie veröffentlichen, bewerten, schreiben oder melden, dorthin gesendet, wenn Sie die entsprechende Schaltfläche wählen. Ein veröffentlichter Benchmark ist mit allen Fragen und Antworten öffentlich.
 
@@ -1330,7 +1333,7 @@ Unter dem Modell und seinem Anbieter stehen drei Mengen. Bei **Schnell** sind es
 
 - **12 max. Anfragen** ist die Zahl der Fragen mal die Zahl der Versuche. Jeder Retry, den Sie erlauben, fügt dieselbe Zahl noch einmal hinzu, bei 1 Retry sind es also 24. [Max. Anfragen](#max-requests) kann sie senken.
 - **6.144 max. Ausgabe-Token** ist diese Zahl mal das [Ausgabelimit](#output-token-cap). Die meisten Antworten sind viel kürzer.
-- **Eingabe-Token** ist eine Schätzung dessen, was gesendet wird, mit Ihrem System-Prompt und allen möglichen Retries. Sie rechnet vier Byte Text, etwa vier Zeichen im Englischen, als ein Token. Die tatsächliche Zahl kann abweichen, vor allem bei Code und anderen Sprachen. Ein Anfragelimit senkt diese Zahl nicht.
+- **Eingabe-Token** ist eine Schätzung dessen, was gesendet wird, mit Ihrem System-Prompt und allen möglichen Retries. Sie rechnet ein Token für jede Ziffer und jedes Satz- oder Sonderzeichen, eines für je sechs Buchstaben eines Wortes und eines für je zwei Buchstaben eines Codes. Die tatsächliche Zahl liegt oft etwas darunter. Am stärksten weicht sie bei Code und bei anderen Sprachen als Englisch ab. Ein Anfragelimit senkt diese Zahl nicht.
 
 Ein Zeitplan zeigt die Zahl der Durchläufe, die Anfragen aller Durchläufe zusammen und die Ausgabe-Token eines einzelnen Durchlaufs. Die geschätzte Eingabe eines Durchlaufs steht unter **Fragen und Details der Anfrage**. Ein simulierter Zeitplan zeigt **0 Anfragen**, weil nichts gesendet wird.
 
@@ -1346,7 +1349,7 @@ Außerdem zeigt die Seite:
 Der Bereich daneben hängt vom Anbieter ab:
 
 - **Autorisieren** erscheint bei Cloud-Anbietern. Dort sind Ihr Schlüssel und Ihre Autorisierung erforderlich. Siehe [Durchlauf autorisieren](#authorize-a-run).
-- **Bereit** erscheint bei lokalen Servern und Simulationen. Dort steht, wohin die Fragen gehen. Bei einem lokalen Server steht dort auch **Genaue Kosten nicht verfügbar.** Modelshot kann nicht erkennen, ob dieser Server die Fragen an einen kostenpflichtigen Dienst weitergibt.
+- **Bereit** erscheint bei lokalen Servern und Simulationen. Dort steht, wohin die Fragen gehen. Bei einem lokalen Server steht dort auch **Der lokale Server meldet keine Kosten.** Modelshot kann nicht erkennen, ob dieser Server die Fragen an einen kostenpflichtigen Dienst weitergibt.
 - **Codeausführung** erscheint, wenn der Benchmark Programme enthält. Siehe [Codeausführung](#code-execution).
 
 **Snapshot erstellen** startet den Durchlauf, **Zeitplan starten** einen Zeitplan. Erklärt ein rotes Feld ein Problem, steht im Bereich **Beheben Sie das Problem neben diesem Bereich, um fortzufahren.** Korrigieren Sie das Limit auf dieser Seite, oder wählen Sie **Zurück** und korrigieren Sie das Formular.
@@ -1461,7 +1464,7 @@ Wenn Sie das Fenster schließen, fragt Modelshot zuerst nach. **Schließen** sto
 
 Ein Durchlauf endet in diesen Fällen von selbst vorzeitig:
 
-- nach drei gleichen Fehlern in Folge, sofern sie den Status **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** haben. Jeder Retry zählt mit.
+- nach drei gleichen Fehlern in Folge, sofern sie den Status **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** haben. Jeder Retry zählt mit. Sobald eine Antwort eingegangen ist, zählt eine zu lange Frage nicht mit.
 - wenn der Anbieter den Schlüssel ablehnt oder eine Antwort ihn enthält
 - wenn der Anbieter eine Pause von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet
 - am Limit aus [Max. Anfragen](#max-requests) oder [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd)
@@ -1678,7 +1681,7 @@ Die erste Zeile der **Übersicht** ist das Ergebnis, zum Beispiel **3 von 12 Ant
 
 Darunter stehen die beiden Scores, [der für wiederholte Fragen](#replay-score) und [der für neue Fragen](#fresh-score), dann **Dieser Durchlauf** und das [Antwortraster](#answer-map).
 
-**Dieser Durchlauf** nennt den **Benchmark**, die Zahl der **Fragen** und die **Kosten**. Bei simulierten Durchläufen steht dort **Keine, simuliert**. Nur OpenRouter meldet, was eine Anfrage gekostet hat. Bei jedem anderen Anbieter steht dort **Genaue Kosten nicht verfügbar**. Bei einem Cloud-Anbieter heißt das nicht, dass der Durchlauf kostenlos war. Sehen Sie deshalb dort in Ihrem Konto nach.
+**Dieser Durchlauf** nennt den **Benchmark**, die Zahl der **Fragen** und die **Kosten**. Bei simulierten Durchläufen steht dort **Keine, simuliert**. Nur OpenRouter meldet, was eine Anfrage gekostet hat. Bei jedem anderen Cloud-Anbieter steht dort **Genaue Kosten nicht verfügbar**. Das heißt nicht, dass der Durchlauf kostenlos war. Sehen Sie deshalb dort in Ihrem Konto nach. Bei einem Server auf diesem Computer steht dort **Der lokale Server meldet keine Kosten**.
 
 In einem Vergleich steht [Exakter Test](#interpreting-score-changes) an der Stelle von **Dieser Durchlauf**, und die Seite enthält zusätzlich [Einschränkungen](#caveats). **Erneut testen** und das Lesezeichen gelten dann für den aktuellen Snapshot.
 
@@ -1988,7 +1991,7 @@ Das Ergebnis jeder Anfrage und der Grund, warum eine Antwort möglicherweise kei
 | **Übertragungsfehler** | Die Anfrage ist unterwegs fehlgeschlagen. | Prüfen Sie das Netzwerk oder Ihren lokalen Server. |
 | **Fehler beim Anbieter** | Der Anbieter hat einen Fehler gemeldet. | Lesen Sie den Code, etwa `HTTP 500`, unter **Metadaten der Antwort**. |
 | **Antwort verweigert** | Der Anbieter hat eine Verweigerung oder einen Filter gemeldet. | Lesen Sie den Text, falls vorhanden. |
-| **Abgeschnitten** | Abgeschnitten am Ausgabelimit oder an der Größe, die das Modell verarbeiten kann. | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). |
+| **Abgeschnitten** | Abgeschnitten am Ausgabelimit oder an der Größe, die das Modell verarbeiten kann. | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Kamen weniger Token als dieser Wert zurück, braucht das Modell einen längeren Kontext. |
 | **Eigenes Limit erreicht** | Nicht gesendet. Der Durchlauf hat ein von Ihnen festgelegtes Limit erreicht. | Erhöhen Sie [Max. Anfragen](#max-requests) oder den [Kostenstopp](#stop-after-reported-usd). |
 | **Abgebrochen** | Der Durchlauf wurde vor dieser Frage gestoppt. | Lassen Sie den nächsten Durchlauf bis zum Ende laufen. |
 | **Unterbrochen** | Der Durchlauf endete, bevor die Antwort gespeichert war. | Starten Sie ihn erneut. |
@@ -2001,7 +2004,7 @@ Ein Kostenstopp beendet den Durchlauf auch nach einer Anfrage, deren Kosten nich
 
 Die einzelne Antwort, **Metadaten der Antwort** und die [Snapshot-Datei](#record) verwenden für vier dieser Status einen längeren Namen: **Wegen Anfragelimit oder Kostenstopp übersprungen**, **Nach früheren Fehlern nicht gesendet**, **Zugangsdaten in der Antwort blockiert (Antwort verworfen)** und **Unbekannter Abschlussgrund (Vollständigkeit nicht bestätigt)**.
 
-Der Durchlauf stoppt nach einem abgelehnten Schlüssel, einer verworfenen Antwort oder drei gleichen Fehlern in Folge. Als solche Fehler zählen nur **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** und **Fehler beim Anbieter**. Nach **Ungültige Antwort**, **Abgeschnitten** oder **Antwort verweigert** folgt die nächste Frage. Der Durchlauf stoppt auch, wenn der Anbieter eine Wartezeit von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet. Die restlichen Fragen erhalten **Nicht gesendet**, auch wenn ein Ratenlimit die Ursache war.
+Der Durchlauf stoppt nach einem abgelehnten Schlüssel, einer verworfenen Antwort oder drei gleichen Fehlern in Folge. Als solche Fehler zählen nur **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** und **Fehler beim Anbieter**. Nach **Ungültige Antwort**, **Abgeschnitten** oder **Antwort verweigert** folgt die nächste Frage. Sobald eine Antwort eingegangen ist, geht es auch nach einer Frage weiter, die nicht in den Kontext des Modells passt oder für die der Arbeitsspeicher des Computers nicht reicht. Der Durchlauf stoppt auch, wenn der Anbieter eine Wartezeit von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet. Die restlichen Fragen erhalten **Nicht gesendet**, auch wenn ein Ratenlimit die Ursache war.
 
 > Eine fehlgeschlagene Anfrage wurde möglicherweise trotzdem in Rechnung gestellt. Das gilt vor allem für **Zeitüberschreitung** und **Unterbrochen**.
 
@@ -2087,7 +2090,7 @@ Metadaten des Snapshots: Modell, Datum, Zahl der Anfragen und bekannte Kosten.
 
 **Aufbau** zeigt die Zahl der Fragen. In **6 wiederholt (2/2/2)** sind die drei Zahlen die Fragen der Stufen 1, 2 und 3. **keine neuen Fragen · feste Fragen** heißt, dass der Benchmark keine neuen Fragen hat.
 
-Unter **Kosten** steht **Genaue Kosten nicht verfügbar**, wenn nichts gemeldet wurde. Nur OpenRouter meldet, was eine Anfrage gekostet hat, zum Beispiel **0,0024 USD, von OpenRouter für 2 Antworten gemeldet**. Der Betrag kann eine Teilsumme sein. **Gesamtbetrag nicht verfügbar** heißt, dass zu einigen Versuchen keine Kosten gemeldet wurden oder dass ein verknüpftes Konto separat abrechnen kann. Bei einem simulierten Durchlauf steht dort **Keine. Simulierte Antworten werden nie in Rechnung gestellt.**
+Unter **Kosten** steht **Genaue Kosten nicht verfügbar**, wenn ein Cloud-Anbieter nichts gemeldet hat, und **Der lokale Server meldet keine Kosten** bei einem Server auf diesem Computer. Nur OpenRouter meldet, was eine Anfrage gekostet hat, zum Beispiel **0,0024 USD, von OpenRouter für 2 Antworten gemeldet**. Der Betrag kann eine Teilsumme sein. **Gesamtbetrag nicht verfügbar** heißt, dass zu einigen Versuchen keine Kosten gemeldet wurden oder dass ein verknüpftes Konto separat abrechnen kann. Bei einem simulierten Durchlauf steht dort **Keine. Simulierte Antworten werden nie in Rechnung gestellt.**
 
 **Art** ist eine der folgenden:
 
@@ -2467,7 +2470,7 @@ Im Terminal zeigt `modelshot benchmark list` sie an, und `modelshot benchmark ad
 
 Öffnet eine Benchmark-Datei oder eine CSV-Datei mit Fragen. Sie sehen den Inhalt, bevor etwas gespeichert wird, und es wird kein Code ausgeführt.
 
-1. Wählen Sie auf der Seite **Benchmarks** die Schaltfläche **Benchmark importieren…**. Sie können auch in der [Suche](#search) `import` eingeben und die Eingabetaste drücken. Oder ziehen Sie die Datei auf das Fenster und fahren Sie mit Schritt 3 fort.
+1. Wählen Sie auf der Seite **Benchmarks** die Schaltfläche **Benchmark importieren…**. Sie können auch in der [Suche](#search) `import` eingeben und die Eingabetaste drücken. Oder ziehen Sie die Datei auf das Fenster und fahren Sie mit Schritt 3 fort. In einer Wayland-Sitzung unter Linux geht das nicht.
 2. Das Fenster **Benchmark importieren** öffnet sich im Ordner für Downloads oder, wenn es keinen gibt, in Ihrem persönlichen Ordner. Danach öffnet es sich im zuletzt verwendeten Ordner, bis Sie Modelshot schließen. Wählen Sie die Datei aus und dann **Öffnen**.
 3. Sehen Sie sich den Inhalt an und entscheiden Sie dort, ob Sie ihn behalten wollen.
 
@@ -2497,7 +2500,7 @@ BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Zusammenstellung schwieri
 
 Beachten Sie Folgendes, bevor Sie ihn mit einem echten Modell verwenden:
 
-- Die Fragen sind lang. Ein Durchlauf sendet etwa 27.000 [Token](#glossary) Text, noch ohne Antworten. Das ist eine Schätzung mit vier Zeichen pro Token. Ein kostenpflichtiger Anbieter stellt sie in Rechnung.
+- Die Fragen sind lang. Ein Durchlauf sendet 32.000 bis 36.000 [Token](#glossary) Text, noch ohne Antworten. Die Zahl hängt vom Modell ab. Ein kostenpflichtiger Anbieter stellt sie in Rechnung.
 - Ein Modell kann für eine Frage eine lange Antwort brauchen. Eine abgeschnittene Antwort erhält keine Bewertung. Erhöhen Sie in diesem Fall das [Ausgabelimit](#output-token-cap).
 - Die Fragen verlangen keine Zeile mit `The answer is:`, aber die Prüfung sucht nach genau diesen Wörtern ohne Fettdruck. Ohne sie kann nur eine Antwort richtig sein, deren erste Zeile ausschließlich die Antwort enthält. Schreiben Sie `End your reply with one line in this form: The answer is: X` in den [System-Prompt](#system-prompt) und behalten Sie ihn in jedem Durchlauf bei.
 - Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also auf Erinnerung beruhen.
@@ -2977,7 +2980,7 @@ Ein Benchmark kann bis zu 50 Fragen haben. Bei 50 verschwinden die Schaltfläche
 
 Wie viele Fragen brauchen Sie? Jede wiegt gleich viel. Bei 2 Fragen kostet ein Fehler also die Hälfte des Scores, bei 20 Fragen 5 Punkte von 100. Wenn Sie [zwei Snapshots vergleichen](#interpreting-score-changes), können weniger als 6 Fragen nie zeigen, dass eine Änderung durch Zufall unwahrscheinlich ist. Ein Unsicherheitsbereich für die Änderung erfordert mindestens 12 Fragen. Planen Sie also 12 oder mehr.
 
-> Ein Entwurf ist erst gespeichert, wenn Sie den Benchmark speichern. Er bleibt erhalten, wenn Sie andere Seiten öffnen, geht aber verloren, wenn Modelshot geschlossen wird. Wählen Sie mit nicht gespeicherten Änderungen **Zurück**, erscheint **Nicht gespeicherte Änderungen verwerfen?** Mit **Weiter bearbeiten** machen Sie weiter, mit **Entwurf verwerfen** geben Sie ihn auf. Auch wenn Sie das Fenster schließen, fragt Modelshot nach. Siehe [Modelshot schließen](#closing-modelshot).
+> Ein Entwurf ist erst gespeichert, wenn Sie den Benchmark speichern. Er bleibt erhalten, wenn Sie andere Seiten öffnen. Wählen Sie mit nicht gespeicherten Änderungen **Zurück**, erscheint **Nicht gespeicherte Änderungen verwerfen?** Mit **Weiter bearbeiten** machen Sie weiter, mit **Entwurf verwerfen** geben Sie ihn auf. Auch wenn Sie das Fenster schließen, fragt Modelshot nach. Siehe [Modelshot schließen](#closing-modelshot).
 
 Im Terminal schreibt `modelshot benchmark edit NAME --out quiz.json` die Fragen in eine Fragendatei, die Sie in Ihrem eigenen Editor ändern, und `modelshot benchmark save quiz.json` speichert sie.
 
@@ -3546,6 +3549,7 @@ Weitere Einzelheiten:
 
 - Die Tasten 1, 2, 3, J und K haben keine Wirkung, während Sie in einem Feld tippen. Mit den Pfeiltasten nach oben und unten bewegen Sie sich auch dann durch die Liste der Antworten, wenn Sie darin suchen.
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die Anfangsbreite wieder her.
+- Auf einem Mac schließt Befehl+W das Fenster, und Befehl+M legt es im Dock ab.
 - Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt. Strg+B ist in denselben Fällen gesperrt, außer während eines Durchlaufs.
 - Entscheidend ist das Zeichen, das eine Taste schreibt, unabhängig vom Tastaturlayout. Auf einer spanischen Tastatur ist Strg+`/` also Strg, Umschalttaste und 7. Bei einem anderen Alphabet, etwa dem griechischen oder russischen, zählt die Taste an derselben Stelle wie auf einer US-Tastatur.
 - Die Tasten 1 bis 4 und 0 gelten auch dort als Ziffern, wo dafür die Umschalttaste nötig ist, etwa in Frankreich. Schreibt eine von ihnen `+`, `-` oder `/`, etwa in Tschechien, nehmen Sie für dieses Zeichen den Ziffernblock.
@@ -3606,12 +3610,13 @@ Unter Linux kann die Variable `XDG_DATA_HOME` ihn verlegen. Unter Windows und ma
 | `interface.json` | Ihre Auswahl auf der [Seite „Einstellungen“](#settings-page) und die Größe des Fensters. |
 | `kept-keys.json` | Die Namen der Anbieter, deren Schlüssel Ihr System speichert. Ein Schlüssel steht nie darin. |
 | `baseline.id` | Welcher Snapshot als [Vergleichsbasis](#baseline) festgelegt ist. |
+| `unsaved-benchmark.json` | Der Benchmark, an dem Sie schrieben, als Modelshot ohne Rückfrage endete. Er öffnet sich, wenn Sie Modelshot das nächste Mal ohne andere Datei starten. Dann verschwindet diese. |
 | `history.sqlite3` | Der [Index](#rebuild-index), eine Liste, die neu erstellt werden kann. |
 | `.lock` | Eine leere Datei. Mit ihr wechseln sich die App und das Terminal ab, wenn beide etwas ändern. |
 
 Ordner und Dateien entstehen, wenn sie zum ersten Mal gebraucht werden. Ihr Ordner kann also weniger davon enthalten.
 
-Namen, die mit `preferences-before-reset`, `saved-before-reset`, `interface-damaged` oder `history-damaged` beginnen, gehören zu alten Dateien, die nicht gelesen werden konnten. Modelshot bewahrt sie auf, statt sie zu löschen. Das gilt auch für eine Datei in `benchmarks`, die auf `.damaged` endet. Brauchen Sie den Inhalt nicht, können Sie diese Dateien löschen.
+Namen, die mit `preferences-before-reset`, `saved-before-reset`, `interface-damaged`, `history-damaged` oder `unreadable-benchmark` beginnen, gehören zu alten Dateien, die nicht gelesen werden konnten. Modelshot bewahrt sie auf, statt sie zu löschen. Das gilt auch für eine Datei in `benchmarks`, die auf `.damaged` endet. Brauchen Sie den Inhalt nicht, können Sie diese Dateien löschen.
 
 Unter Linux und macOS legt Modelshot seine Ordner und Dateien so an, dass nur Ihr Benutzerkonto sie lesen kann. Unter Windows gelten die Zugriffsrechte des übergeordneten Ordners.
 
@@ -3836,6 +3841,8 @@ Strg+C beendet einen Durchlauf nach der laufenden Anfrage und speichert die Antw
 - **The snapshot is saved in** und eine Datei: Der Snapshot ist dort gespeichert. Der Durchlauf war schon vorbei.
 
 Leiten Sie die Ausgabe an ein anderes Programm weiter, etwa `head`, und wird dieses Programm geschlossen, endet der Durchlauf wie nach dem ersten Strg+C. Unter Windows bemerkt ein Durchlauf das nur vor seiner ersten Anfrage.
+
+Unter Windows beendet das Schließen des Terminalfensters einen Durchlauf sofort. `modelshot recover` speichert danach die eingegangenen Antworten.
 
 Damit ein langes `watch` weiterläuft, nachdem Sie das Terminal geschlossen haben, starten Sie es unter Linux und macOS mit `nohup`. Unter Linux stoppen Sie es dann mit dem Befehl `kill` und der Nummer des Prozesses, und die Antworten werden gespeichert. Unter macOS endet es dabei sofort, und `modelshot recover` speichert die Antworten.
 
@@ -4527,7 +4534,7 @@ Starten Sie die App in einem Terminal und lesen Sie die letzte Zeile. Sie nennt 
 modelshot-desktop
 ```
 
-Haben Sie die App als Paket erhalten, öffnen Sie das Terminal in ihrem Ordner. Geben Sie unter Linux `./modelshot-desktop` ein, auf einem Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. Die Zeile beginnt mit `Modelshot desktop`. Unter Windows gibt die App nichts aus. Führen Sie dort in PowerShell `.\modelshot.exe init` aus. Der Befehl zeigt die Meldungen zum Datenordner.
+Haben Sie die App als Paket erhalten, öffnen Sie das Terminal in ihrem Ordner. Geben Sie unter Linux `./modelshot-desktop` ein, auf einem Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. Die Zeile beginnt mit `Modelshot desktop`. Unter Windows geben Sie in PowerShell `.\modelshot-desktop.exe 2>&1 | ForEach-Object { "$_" }` ein. Ohne den letzten Teil gibt die App dort nichts aus.
 
 | Die Zeile enthält | Lösung |
 | --- | --- |
@@ -4557,6 +4564,7 @@ Ist der Text zu groß oder zu klein, halten Sie Strg gedrückt und drücken Sie 
 
 - **Die Vergleichsbasis fehlt oder wurde geändert, daher ist jetzt keine festgelegt. Wählen Sie eine unter „Snapshots“.** Die Datei wurde verschoben, gelöscht oder bearbeitet. Legen Sie eine andere [Vergleichsbasis](#baseline) fest.
 - **preferences.json konnte nicht gelesen werden. Modelshot wurde mit den Offline-Standardeinstellungen gestartet.** Siehe [Beschädigte Einstellungen](#damaged-preferences).
+- **Modelshot wurde geschlossen, bevor Sie diesen Benchmark gespeichert haben. Hier ist er wieder.** Der Entwurf ist unter **Benchmarks** geöffnet. Speichern oder verwerfen Sie ihn. Auch Text, den Sie aus einer Tabelle eingefügt, aber noch nicht hinzugefügt hatten, ist wieder da. Kann er einen API-Schlüssel enthalten, lässt Modelshot ihn weg und weist darauf hin.
 - **konnte nicht geöffnet werden** hinter dem Namen einer Datei, die Sie zusammen mit der App geöffnet haben. Siehe [Datei lässt sich nicht öffnen](#a-file-does-not-open).
 
 ### Durchlauf startet nicht
@@ -4598,7 +4606,7 @@ Erscheint die Liste der Modelle nicht, können Sie den Durchlauf trotzdem starte
 | Meldung | Lösung |
 | --- | --- |
 | **Unter http://127.0.0.1:8080 hat kein Server geantwortet. Starten Sie den Server oder ändern Sie die Adresse unter „Erweiterte Einstellungen“.** | Der [Server](#server-address) auf diesem Computer läuft nicht oder verwendet einen anderen Port. |
-| **OpenAI war nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.** | Prüfen Sie Ihre Verbindung und, falls vorhanden, eine Firewall oder einen Proxy. |
+| **OpenAI war nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.** | Prüfen Sie Ihre Verbindung und, falls vorhanden, eine Firewall oder einen Proxy. Modelshot verwendet den Proxy aus `HTTPS_PROXY`, sonst den, der in Windows oder macOS von Hand eingetragen ist. Ein Setupskript liest es nicht. Verwendet Ihr Netz eines, setzen Sie die Variable selbst, zum Beispiel auf `http://proxy.example:8080`. |
 | **OpenAI begrenzt die Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.** | Warten Sie, oder geben Sie den Namen ein. |
 | **OpenAI erlaubt diesem Schlüssel nicht, Modelle aufzulisten. Sie können trotzdem die genaue ID eingeben.** | Der Schlüssel hat eingeschränkte Rechte. Für einen Durchlauf kann er trotzdem funktionieren. |
 | **Ihr lokaler Server verlangt einen Schlüssel, aber Modelshot sendet keinen an lokale Server.** | Schalten Sie den Schlüssel in den Einstellungen dieses Servers aus. |
@@ -4651,10 +4659,12 @@ Ist keine einzige Antwort vollständig eingetroffen, beginnt die Meldung mit **K
 | **Der Anbieter hat die Anfrage wegen seines Ratenlimits abgelehnt.** | Das ist HTTP 429. Sie haben in kurzer Zeit zu viele Anfragen gesendet, oder das Kontingent oder Guthaben Ihres Kontos ist aufgebraucht. Warten Sie, oder sehen Sie in Ihrem Konto nach. |
 | **Das Modell oder die Adresse wurde nicht gefunden (HTTP 404).** | Prüfen Sie die [Modell-ID](#model-identifier) Zeichen für Zeichen. |
 | **Der Anbieter hat einen Fehler gemeldet (HTTP 500).** | Nummern ab 500 stehen für ein Problem beim Anbieter. Versuchen Sie es später erneut. Ist es ein Server auf diesem Computer, sehen Sie nach, was der Server selbst meldet. 400 heißt, dass es das Modell unter diesem Namen nicht gibt oder dass es eine Option wie [Temperatur](#temperature) oder [Reasoning-Aufwand](#reasoning-effort) nicht unterstützt. Korrigieren Sie die [Modell-ID](#model-identifier), oder lassen Sie die Option leer. |
+| **Die Frage und ihre Antwort passen nicht in den Kontext des Modells.** | Der Kontext ist das, was ein Modell auf einmal aufnehmen kann. Wählen Sie ein Modell mit einem längeren. Von Ollama fordert Modelshot selbst genug Kontext an. Jeden anderen Server auf diesem Computer starten Sie mit einem längeren Kontext. Bei Schwierigkeit **Gemischt** brauchen eine Frage und ihre Antwort bis zu 8.000 Token in **Schnell** und 35.000 in **Normal** und **Gründlich**. Auf Stufe 3 brauchen alle Größen 35.000. Ein Wert über 512 bei „Max. Ausgabe-Token“ kommt hinzu. |
 | **Der Anbieter war nicht erreichbar.** | Prüfen Sie Ihre Internetverbindung. |
 | **Der lokale Server hat nicht geantwortet.** | Starten Sie den Server auf diesem Computer und vergleichen Sie seinen Port mit der [Serveradresse](#server-address). |
 | **Das Modell hat nicht rechtzeitig geantwortet.** | Erhöhen Sie das [Zeitlimit](#timeout), oder prüfen Sie, ob der Server überlastet ist. |
 | **Die Antworten wurden am Ausgabelimit abgeschnitten.** | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Ein Modell, das vor der Antwort nachdenkt, braucht mehr Raum. |
+| **Die Antworten wurden abgeschnitten, weil der Kontext des Modells voll war.** | Die Frage ließ zu wenig Platz für die Antwort. Wählen Sie ein Modell mit einem längeren Kontext, oder starten Sie den lokalen Server mit einem längeren. Ein höherer Wert bei „Max. Ausgabe-Token“ hilft nicht. |
 | **Der Anbieter hat statt einer Antwort eine Verweigerung gemeldet.** | Das Modell oder ein Filter hat abgelehnt. Ein anderes Modell antwortet möglicherweise. |
 | **Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden oder war länger als 32 KiB.** | Prüfen Sie, ob Sie für diesen Server den richtigen Anbieter gewählt haben. War die Antwort zu lang, senken Sie den Wert unter [Max. Ausgabe-Token](#output-token-cap). |
 | **Der Anbieter hat nicht bestätigt, dass seine Antwort vollständig war.** | Lesen Sie die Antworttexte unter **Antworten**. Der Server beendet sie auf ungewöhnliche Weise. |
@@ -4668,7 +4678,7 @@ Der Durchlauf stoppt vorzeitig, wenn weitere Anfragen nur Kosten verursachen wü
 
 - nach HTTP 401, 403 oder 400 API_KEY_INVALID
 - nach einer Antwort, die Ihren Schlüssel wiederholt
-- nach drei gleichen Fehlern in Folge, sofern es **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** ist
+- nach drei gleichen Fehlern in Folge, sofern es **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** ist (eine zu lange Frage zählt nicht mit, sobald eine andere beantwortet ist)
 - wenn der Anbieter eine Pause verlangt, die länger ist als 30 Sekunden oder als Ihr Zeitlimit
 
 Was vor dem Fehler eingetroffen ist, bleibt im Snapshot. Beheben Sie das Problem und erstellen Sie einen neuen Snapshot, oder [testen Sie das Modell erneut](#recheck), mit derselben Vergleichsbasis. [Retries](#retries) wiederholen eine Anfrage nach einem kurzen Fehler von selbst, aber jeder Versuch kann in Rechnung gestellt werden.
@@ -4738,7 +4748,7 @@ Eine andere Art von Datei ist der Antwortbogen, den Sie für einen [manuellen Im
 
 Lässt sich der Antwortbogen nicht reparieren, bereiten Sie einen neuen vor. Derselbe [Seed](#seed) und dieselben Einstellungen ergeben dieselben Fragen. Sie können Ihre Antworten also hineinkopieren.
 
-Beim Speichern einer Datei heißt **ist bereits vorhanden. Wählen Sie einen neuen Dateinamen, um das Original zu behalten** oder **Der Bericht ist bereits vorhanden. Wählen Sie einen anderen Dateinamen.**, dass es den Namen schon gibt. Modelshot ersetzt nie eine vorhandene Datei durch ein Ergebnis. Steht hinter dem Namen eines Berichts **konnte nicht gespeichert werden**, folgt danach der Grund.
+Beim Speichern einer Datei heißt **ist bereits vorhanden. Wählen Sie einen neuen Dateinamen, um das Original zu behalten** oder **Der Bericht ist bereits vorhanden. Wählen Sie einen anderen Dateinamen.**, dass es den Namen schon gibt. Modelshot ersetzt nie eine vorhandene Datei durch ein Ergebnis. Steht hinter dem Namen eines Berichts **konnte nicht gespeichert werden**, folgt danach der Grund. Unter Windows bedeutet **Windows kann einer Datei den Namen**, dass der Name ein Zeichen wie `:` oder `?` enthält oder reserviert ist, wie `CON`. Wählen Sie einen anderen.
 
 ### Snapshots lassen sich nicht vergleichen
 

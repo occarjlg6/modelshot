@@ -383,7 +383,7 @@ impl Watch {
                 .map(|usd| format!(" · stops after USD {usd} reported by all runs together"));
             writeln!(
                 out,
-                "All runs · at most {} · {}{}",
+                "All runs · at most {} · about {}{}",
                 counted(requests as usize, "request"),
                 tokens(&one, n),
                 stop.unwrap_or_default()
@@ -890,7 +890,7 @@ fn heading(plan: &Plan, repeat: bool) -> String {
     format!("{}{}", asking::benchmark(plan), seed_text(plan, repeat))
 }
 
-/// The most tokens that this many runs can use, to be multiplied with prices.
+/// The tokens that this many runs can use, to be multiplied with prices.
 fn tokens(one: &Estimate, runs: u32) -> String {
     let all = |n: u64, kind| {
         let n = n.saturating_mul(runs.into());
@@ -901,7 +901,7 @@ fn tokens(one: &Estimate, runs: u32) -> String {
         )
     };
     format!(
-        "about {} (an estimate) and {}",
+        "{} (an estimate) and at most {}",
         all(one.estimated_input_tokens, "input"),
         all(one.max_output_tokens, "output")
     )
@@ -946,8 +946,12 @@ fn preview(
         terms(out, model, notes)?;
         writeln!(
             out,
-            "{} most {}.",
-            if several { "Each run · at" } else { "At" },
+            "{} {}.",
+            if several {
+                "Each run · about"
+            } else {
+                "About"
+            },
             tokens(&bounds, 1)
         )?;
         if !several {

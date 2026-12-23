@@ -21,7 +21,7 @@ Escribe estos archivos, todos en tu carpeta personal:
 | `~/.local/bin/modelshot` y `modelshot-desktop` | Enlaces a los dos programas |
 | `~/.local/share/applications` | Entrada del menú |
 | `~/.local/share/icons` | Icono |
-| Perfil de tu shell | Una línea que añade `~/.local/bin` al `PATH`, solo si falta |
+| Perfil de tu shell | Una línea que añade `~/.local/bin` al `PATH`, solo si falta. Con Bash, la línea se añade también a un perfil de inicio de sesión que no carga `~/.bashrc` |
 
 Las opciones se pasan después de `sh -s --`:
 

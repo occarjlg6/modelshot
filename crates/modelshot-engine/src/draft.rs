@@ -15,6 +15,7 @@ use modelshot_core::{
     listing,
     study::{Response, grade},
 };
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use std::{
     collections::{BTreeMap, HashMap, HashSet, hash_map::Entry},
@@ -33,7 +34,7 @@ pub const NO_REASON: &str = "The author gave no explanation.";
 pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
 
 /// Who decides whether a reply is right, and how.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Grading {
     /// The final answer of a reply, whatever surrounds it.
     Final,
@@ -45,7 +46,8 @@ pub enum Grading {
     Written,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Question {
     /// Tells the questions apart while they move.
     pub key: usize,
@@ -68,7 +70,8 @@ pub struct Question {
     pub(crate) bbeh: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Credits {
     pub author: String,
     pub source: String,
@@ -77,7 +80,8 @@ pub struct Credits {
 }
 
 /// Everything that was typed or chosen.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Content {
     pub name: String,
     pub version: String,
@@ -109,6 +113,66 @@ pub struct Draft {
     saved: Vec<(String, String)>,
     /// The questions that were taken out, and where they were.
     pub removed: Vec<(usize, Question)>,
+}
+
+/// Text on the spreadsheet page that is no question yet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pasted {
+    pub text: String,
+    /// Whether commas separate its columns.
+    pub csv: bool,
+    /// Whether its questions get the line of `FINISH`.
+    pub finish: bool,
+    /// The file it came from, or nothing.
+    pub name: String,
+}
+
+/// A draft as it stands, with everything that a finished benchmark leaves out:
+/// questions without a mark, IDs that were typed, and gaps. A newer version may
+/// have written more, which must not get lost without a word.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Kept {
+    content: Content,
+    existing: bool,
+    parent: Option<String>,
+    regraded: bool,
+    placed: bool,
+    seed: Option<u64>,
+    /// Whether the questions themselves were changed.
+    written: bool,
+    pub(crate) pasted: Option<Pasted>,
+}
+
+impl Kept {
+    pub(crate) fn of(draft: &Draft, pasted: Option<Pasted>) -> Self {
+        Self {
+            content: draft.content.clone(),
+            existing: draft.existing,
+            parent: draft.parent.clone(),
+            regraded: draft.regraded,
+            placed: draft.placed,
+            seed: draft.seed,
+            written: draft.written(),
+            pasted,
+        }
+    }
+
+    pub(crate) fn draft(self) -> Draft {
+        let mut draft = Draft::from(self.content, self.existing, self.seed);
+        let keys = draft.content.questions.iter().map(|q| q.key);
+        draft.next = draft.next.max(keys.max().unwrap_or(0) + 1);
+        draft.parent = self.parent;
+        draft.regraded = self.regraded;
+        draft.placed = self.placed;
+        if self.written {
+            // No draft can look like this one, so it still counts as unsaved.
+            draft.before.questions.clear();
+            draft.before.version.clear();
+        }
+        draft
+    }
 }
 
 /// A control of the editor, to lead someone to it.
@@ -712,6 +776,11 @@ impl Draft {
             let at = i.min(self.content.questions.len());
             self.content.questions.insert(at, question);
         }
+    }
+
+    /// The sampling seed of the benchmark that it was made from.
+    pub fn seed(&self) -> Option<u64> {
+        self.seed
     }
 
     /// Whether the benchmark is another one than at the start.

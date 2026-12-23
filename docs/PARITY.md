@@ -47,6 +47,7 @@ control, add its command and a line here.
 | --- | --- |
 | `NAME` | `modelshot history --last 3` |
 | `Dismiss` | Window only: a message in a terminal needs no button. |
+| Show in folder | Window only: a command prints the path of the file that it saved. |
 
 ## [Search](MANUAL.md#search)
 

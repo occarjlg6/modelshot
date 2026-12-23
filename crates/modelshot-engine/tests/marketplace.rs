@@ -293,6 +293,9 @@ fn a_damaged_copy_in_the_library_is_set_aside_and_replaced() {
     fs::write(&path, &whole[..whole.len() / 2]).unwrap();
     assert_eq!(home.add_pack(&pack).unwrap(), path);
     assert_eq!(fs::read(&path).unwrap(), whole);
+    let mut double = std::ffi::OsString::from("._");
+    double.push(path.file_name().unwrap());
+    fs::write(path.with_file_name(double), b"Mac OS X").unwrap();
     assert_eq!(home.library().unwrap(), [path]);
     fs::remove_dir_all(home.0).unwrap();
 }

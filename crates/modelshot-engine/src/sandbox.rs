@@ -196,6 +196,13 @@ fn outcome(code: i32, stdout: Captured, stderr: Captured) -> (ExecutionStatus, S
 
 fn docker_cli() -> Command {
     let mut cmd = Command::new("docker");
+    // The window has no console, and Windows would open one for each call.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     for key in [
         "OPENAI_API_KEY",
         "ANTHROPIC_API_KEY",

@@ -94,7 +94,7 @@ Si l’erreur persiste, mettez fin aux processus `modelshot-desktop.exe` et `mod
 Si le terminal affiche `modelshot: command not found`, `command not found: modelshot` ou indique que le terme n’est pas reconnu :
 
 1. Ouvrez un nouveau terminal. Ceux qui étaient déjà ouverts conservent l’ancien `PATH`.
-2. Sur Linux et macOS, exécutez `echo $PATH`. Si `.local/bin` n’y figure pas, ajoutez cette ligne au profil de votre shell, par exemple `~/.zprofile` ou `~/.profile` :
+2. Sur Linux et macOS, exécutez `echo $PATH`. Si `.local/bin` n’y figure pas, ajoutez cette ligne au profil de votre shell, par exemple `~/.zprofile` sur macOS ou `~/.bashrc` sur Linux :
 
    ```sh
    export PATH="$HOME/.local/bin:$PATH"
@@ -122,6 +122,10 @@ Démarrez-la depuis un terminal pour afficher l’erreur :
 
 ```sh
 modelshot-desktop
+```
+
+```powershell
+modelshot-desktop 2>&1 | ForEach-Object { "$_" }
 ```
 
 - **Linux :** installez les [dépendances de l’interface graphique](page:setup-linux#desktop-app-dependencies). Les erreurs qui mentionnent **glutin** ou **winit** sont liées au pilote graphique.

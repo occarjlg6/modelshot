@@ -11,6 +11,7 @@ mod connect;
 mod editor;
 mod files;
 mod find;
+mod folder;
 mod follow;
 mod guide;
 mod help;
@@ -48,7 +49,7 @@ use modelshot_core::{
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
 };
 use modelshot_engine::{
-    Capture, Permissions,
+    Capture, Permissions, display,
     interface::{Interface, Start},
     keys, manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
@@ -87,6 +88,15 @@ fn broken(error: &dyn std::error::Error) -> Told {
     Box::new(move || t!("The schedule stopped. {reason}", reason = sentence(&error)))
 }
 
+/// Whether the window belongs to a Wayland session, decided as winit does.
+/// There no file can be dropped on it.
+fn wayland() -> bool {
+    cfg!(target_os = "linux")
+        && [same!("WAYLAND_DISPLAY"), same!("WAYLAND_SOCKET")]
+            .iter()
+            .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()))
+}
+
 fn launch() -> Result<()> {
     let first = std::env::args_os().nth(1);
     match first.as_deref().and_then(std::ffi::OsStr::to_str) {
@@ -112,9 +122,7 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
     }
     #[cfg(target_os = "linux")]
     {
-        let wayland = [same!("WAYLAND_DISPLAY"), same!("WAYLAND_SOCKET")]
-            .iter()
-            .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()));
+        let wayland = wayland();
         if !wayland && std::env::var_os(same!("DISPLAY")).is_none_or(|s| s.is_empty()) {
             return Err(same!("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.").into());
         }
@@ -172,7 +180,12 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
                 // The check below expects a light page beside a tinted sidebar.
                 cc.egui_ctx.set_theme(egui::Theme::Light);
             }
-            let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
+            let app = match check_window {
+                // It must close by itself, so it leaves a kept draft alone.
+                true => App::opened(home),
+                false => App::from_home(home, startup),
+            };
+            let mut app = app.map_err(|e| e.to_string())?;
             app.checking = check_window;
             app.market.connect();
             if !check_window {
@@ -472,7 +485,24 @@ struct App {
 }
 
 impl App {
+    /// The window with a file on it, or with what the last one had to leave.
     fn from_home(home: Home, startup: Option<PathBuf>) -> Result<Self> {
+        let mut app = Self::opened(home)?;
+        let Some(path) = startup else {
+            app.take_up_draft();
+            return Ok(app);
+        };
+        let pin = app.status.take();
+        match app.dropped(path) {
+            Err(error) => app.fail(&*error),
+            // The file is open, and the missing pin still has to be read.
+            Ok(()) => app.status = app.status.take().or(pin),
+        }
+        app.tell_of_drafts();
+        Ok(app)
+    }
+
+    fn opened(home: Home) -> Result<Self> {
         home.init()?;
         let interface = home.interface();
         // Before anything is said.
@@ -555,14 +585,6 @@ impl App {
             }
         }
         app.note_pin(pinned);
-        if let Some(path) = startup {
-            let pin = app.status.take();
-            match app.dropped(path) {
-                Err(error) => app.fail(&*error),
-                // The file is open, and the missing pin still has to be read.
-                Ok(()) => app.status = app.status.take().or(pin),
-            }
-        }
         Ok(app)
     }
 
@@ -1031,6 +1053,15 @@ impl App {
             Picker::Picture => ending(path, "png"),
             _ => path,
         };
+        let written = matches!(
+            picker,
+            Picker::ExportPack
+                | Picker::Export
+                | Picker::Prepare
+                | Picker::Manual
+                | Picker::Picture
+        )
+        .then(|| path.clone());
         match picker {
             Picker::Open if benchmark(&path) => self.import_benchmark(&path)?,
             Picker::Open => {
@@ -1058,7 +1089,10 @@ impl App {
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
             }
-            Picker::Picture => self.save_picture(&path),
+            Picker::Picture => {
+                self.status = None;
+                self.save_picture(&path);
+            }
             Picker::Export => {
                 require_new(&path)?;
                 let current = self.current.as_ref().ok_or(t!("Open a snapshot."))?;
@@ -1095,7 +1129,7 @@ impl App {
                     modelshot_core::study::Error::Io(err) => {
                         t!(
                             "Could not save report {file}. {reason}",
-                            file = format!("{path:?}"),
+                            file = display::path(&path),
                             reason = say(&err.to_string())
                         )
                     }
@@ -1125,7 +1159,7 @@ impl App {
                 write_new(&path, &Self::book_pdf()).map_err(|e| match e {
                     modelshot_core::study::Error::Io(e) => t!(
                         "Could not save the manual to {file}. {reason}",
-                        file = format!("{path:?}"),
+                        file = display::path(&path),
                         reason = say(&e.to_string())
                     )
                     .into(),
@@ -1142,6 +1176,9 @@ impl App {
                 let base = job.parent_id.as_ref().and_then(|id| self.repeated(id));
                 self.start(job, self.permissions(), base, false)?;
             }
+        }
+        if let (Some((text, false)), Some(path)) = (&self.status, written) {
+            self.shell.written = Some((text.clone(), path));
         }
         Ok(())
     }
@@ -1581,6 +1618,18 @@ impl eframe::App for App {
         self.tick(ctx);
     }
 
+    // A Mac ends the program without asking the window: with Cmd+Q, from the
+    // Dock and when its user signs out.
+    #[cfg(not(windows))]
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.leave_draft();
+    }
+
+    #[cfg(windows)]
+    fn on_exit(&mut self) {
+        self.leave_draft();
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.frame(ui);
         if let Some(result) = self.window_check.take() {
@@ -1605,6 +1654,9 @@ impl App {
                 // Keys that are held down repeat. Only a pause makes the next
                 // request a new one.
                 *seen = seen.map(|_| Instant::now());
+                if read {
+                    self.shell.closing = Some(Closing::Sure);
+                }
                 !read
             }
             None => {

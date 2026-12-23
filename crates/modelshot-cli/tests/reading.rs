@@ -509,7 +509,7 @@ fn an_answer_that_was_cut_off_is_named_even_if_it_kept_its_text() {
     let again = ["recheck", "a.modelshot", "--endpoint", &server.address];
     dir.cli(&with(&again, &["--out", "b.modelshot"]), true);
     let pair = ["compare", "a.modelshot", "b.modelshot"];
-    let why = "Both answers are identical, character by character.\nThe answer was cut off at the output limit. It is left out of the score.\n";
+    let why = "Both answers are identical, character by character.\nThe answer was cut off at the output token cap, or where the context of the model ended. It is left out of the score.\n";
     for how in [
         &["--diff"][..],
         &["--diff", "--only", "changed"],

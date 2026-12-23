@@ -576,6 +576,11 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     click(&mut a, &ctx, "BIG-Bench Extra Hard");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
+    // The suggested folder is hidden, so the message leads to it.
+    let page = visible(&mut a, &ctx);
+    assert!(page.contains("Show in folder"), "{page}");
+    a.status = Some(("Another message.".into(), false));
+    assert!(!visible(&mut a, &ctx).contains("Show in folder"));
     assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
     let mut b = bob.app();
     b.picked(Picker::ImportPack, path.clone()).unwrap();

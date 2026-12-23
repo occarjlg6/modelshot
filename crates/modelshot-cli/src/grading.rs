@@ -1,7 +1,7 @@
 //! Adding a grade or repeating one. The snapshot that is read never changes.
 use crate::{
     capture::{nothing_sent, terms},
-    common::{Result, load, plain, preflight_kind, save, saved_as, study},
+    common::{Result, load, not_text, plain, preflight_kind, save, saved_as, study},
     legacy,
     options::{Target, no_key, no_key_inside},
     reading::answers::chosen,
@@ -17,8 +17,8 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Error, asking, billing_note,
-    display::{counted, outcome, path as shown, typed, typed_path},
-    sendable,
+    display::{counted, path as shown, typed, typed_path, unfinished},
+    library, sendable,
     storage::{Document, Home},
     unanswered,
     view::{Row, View},
@@ -235,7 +235,7 @@ fn find<'a>(
     if answer.response.status != Status::Complete {
         return Err(format!(
             "{id} #{attempt} has no complete answer to grade. {}",
-            outcome(answer.response.status).1
+            unfinished(&answer.response)
         )
         .into());
     }
@@ -262,7 +262,8 @@ fn read_verdict(file: &Path) -> Result<Verdict> {
         };
         format!("cannot read the verdict from {name}. {why}")
     })?;
-    serde_json::from_slice(&bytes).map_err(|e| {
+    let text = library::exact(bytes).ok_or_else(|| not_text(&name))?;
+    serde_json::from_str(&text).map_err(|e| {
         let why = plain(&e.to_string());
         format!("invalid verdict JSON in {name}: {why}. Write it as {VERDICT} with one mark for each criterion").into()
     })
@@ -480,7 +481,7 @@ impl Judge {
                 Status::Complete => {
                     "It answered, but not with one mark and a reason for each criterion.".into()
                 }
-                _ => unanswered(judge.model.provider, &judge.response, false),
+                _ => unanswered(&judge.model, &judge.response, false),
             };
             let why = format!(
                 "the judge gave no verdict, so the grade stays as it was. {why} Evidence saved at {}",

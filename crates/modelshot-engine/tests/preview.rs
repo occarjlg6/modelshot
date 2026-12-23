@@ -48,7 +48,7 @@ fn remaining_balance_does_not_split_comparable_series_or_hide_reported_charges()
         .unwrap();
     let op = analysis::summarize(&b, None).operations;
     assert_eq!(op.known_usd.unwrap().to_string(), "0.01481472");
-    let text = amount(&op);
+    let text = amount(&op, b.run().model.provider);
     assert!(text.contains("linked") && !text.contains("0 unreported"));
 }
 

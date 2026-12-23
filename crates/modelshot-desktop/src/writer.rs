@@ -445,6 +445,31 @@ impl Writing {
         }
     }
 
+    /// What only the spreadsheet page holds.
+    pub fn waits(&self) -> Option<Pasted> {
+        let paste = self.view.paste.as_ref().filter(|p| p.changed())?;
+        Some(Pasted {
+            text: paste.text.clone(),
+            csv: paste.csv,
+            finish: paste.finish,
+            name: paste.name.clone(),
+        })
+    }
+
+    /// Put it back there. It is in no file, so closing still asks.
+    pub fn waits_again(&mut self, pasted: Pasted) {
+        self.pasting(false);
+        if let Some(paste) = &mut self.view.paste {
+            paste.text = pasted.text;
+            paste.csv = pasted.csv;
+            paste.finish = pasted.finish;
+            paste.name = pasted.name;
+            // A benchmark with several versions takes no rows.
+            paste.open = !self.draft.content.rotating;
+            paste.read();
+        }
+    }
+
     /// The first thing to write is the name.
     pub fn start(&mut self) {
         self.view.go = Some(Place::Name);

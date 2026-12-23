@@ -79,7 +79,7 @@ impl App {
             },
         );
         if reset {
-            self.interface.reset();
+            self.restore_interface();
             self.status = Some((restored().into(), false));
         }
         scroll_page(ui, "settings", WIDTH, |ui| {

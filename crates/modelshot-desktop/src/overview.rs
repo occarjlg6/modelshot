@@ -846,7 +846,7 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
             if simulated {
                 t!("None, simulated").into()
             } else {
-                spending(&summary.operations)
+                spending(&summary.operations, record.run().model.provider)
             },
         ),
     ];
@@ -870,9 +870,14 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
 
 /// What the answers cost, as `modelshot_engine::display::amount` says it in
 /// English. It is a total only when nothing else can have been billed.
-pub(super) fn spending(op: &Operations) -> String {
+pub(super) fn spending(op: &Operations, provider: Provider) -> String {
     let Some(usd) = op.known_usd else {
-        return t!("Exact spending unavailable").into();
+        return if provider.local() {
+            t!("The local server reports no charge")
+        } else {
+            t!("Exact spending unavailable")
+        }
+        .into();
     };
     let amount = figure(&usd.to_string());
     match (op.unreported, op.linked_billing) {

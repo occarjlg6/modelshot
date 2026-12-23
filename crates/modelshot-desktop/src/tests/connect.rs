@@ -380,7 +380,7 @@ fn the_tiles_show_which_providers_have_a_key() {
     assert_eq!(held(Provider::Openrouter), None);
     assert_ne!(Held::Shut(None).sign(), Held::Ready.sign());
     // Looking asked nobody, neither a provider nor the password store.
-    assert!(store.calls().is_empty() && !app.home.kept_keys_path().exists());
+    assert!(store.calls().is_empty());
 }
 
 #[test]
@@ -1347,11 +1347,92 @@ fn a_kept_key_leaves_with_its_box_and_with_the_key() {
         store.calls(),
         [
             "keep anthropic",
+            "unlock anthropic",
             "forget anthropic",
             "keep anthropic",
+            "unlock anthropic",
             "forget anthropic"
         ]
     );
+}
+
+/// The terminal, or a second window, saves another key meanwhile.
+#[test]
+fn a_newer_key_of_another_program_is_not_deleted_by_mistake() {
+    let w = Workspace::new("newer-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Clear the box to delete it.");
+    let kept = || {
+        store
+            .keys
+            .lock()
+            .unwrap()
+            .get(&Provider::Anthropic)
+            .cloned()
+    };
+    store
+        .keys
+        .lock()
+        .unwrap()
+        .insert(Provider::Anthropic, OTHER.into());
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Another program saved a newer key");
+    let page = visible(&mut app, &ctx);
+    let state = "The newer key is not in use. Tick the box to replace it.";
+    assert!(page.contains(state), "{page}");
+    assert!(!page.contains("An earlier key"), "{page}");
+    assert_eq!(kept().as_deref(), Some(OTHER));
+    assert_eq!(app.home.kept_keys(), [Provider::Anthropic]);
+    drop(app);
+
+    // The next start finds that one. It can be deleted like any other.
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(&mut app, &ctx, "Clear the box to delete it.");
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
+    assert!(kept().is_none() && app.home.kept_keys().is_empty());
+}
+
+#[test]
+fn a_key_that_the_terminal_deleted_is_no_longer_called_saved() {
+    let w = Workspace::new("deleted-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Clear the box to delete it.");
+    store.keys.lock().unwrap().clear();
+    app.home.save_kept_keys(&[]).unwrap();
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
+    // As after a deletion in the window, it works until the window closes.
+    assert!(app.connections.ready(Provider::Anthropic));
+}
+
+#[test]
+fn a_failed_save_does_not_forget_the_key_of_another_program() {
+    let w = Workspace::new("failed-save");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    visible(&mut app, &ctx);
+    store
+        .keys
+        .lock()
+        .unwrap()
+        .insert(Provider::Anthropic, OTHER.into());
+    app.home.save_kept_keys(&[Provider::Anthropic]).unwrap();
+    *store.trouble.lock().unwrap() = Some(vault::Trouble::Locked);
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "so the key was not saved");
+    assert_eq!(app.home.kept_keys(), [Provider::Anthropic]);
 }
 
 /// A key on its way into the store, which waits for a password.
@@ -1376,7 +1457,10 @@ fn a_key_removed_while_it_is_saved_is_not_kept() {
     click(&mut app, &ctx, "Remove and delete");
     store.waits.store(false, Ordering::Release);
     until(&mut app, &ctx, "Enter your key first.");
-    assert_eq!(store.calls(), ["keep anthropic", "forget anthropic"]);
+    assert_eq!(
+        store.calls(),
+        ["keep anthropic", "unlock anthropic", "forget anthropic"]
+    );
     assert!(store.keys.lock().unwrap().is_empty() && app.home.kept_keys().is_empty());
     assert!(!app.connections.ready(Provider::Anthropic));
 
@@ -1400,7 +1484,10 @@ fn the_box_can_change_while_the_store_works() {
     click(&mut app, &ctx, BOX);
     store.waits.store(false, Ordering::Release);
     until(&mut app, &ctx, "Optional. An unsaved key is lost");
-    assert_eq!(store.calls(), ["keep anthropic", "forget anthropic"]);
+    assert_eq!(
+        store.calls(),
+        ["keep anthropic", "unlock anthropic", "forget anthropic"]
+    );
     // The key is still there for this session.
     assert!(app.connections.ready(Provider::Anthropic));
     // Twice is as good as never.

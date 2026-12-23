@@ -568,8 +568,13 @@ fn line(input: &mut impl Read) -> Result<Zeroizing<String>> {
     const LONGEST: usize = 4096;
     // Room for all of it, so that no copy stays behind where it grew.
     let mut text = Zeroizing::new(String::with_capacity(LONGEST));
+    // What Windows PowerShell puts in front of a text that it pipes in UTF-8.
+    let mut mark = "\u{feff}".bytes().peekable();
     for byte in input.bytes() {
         let byte = byte.map_err(|_| "standard input cannot be read")?;
+        if text.is_empty() && mark.next_if_eq(&byte).is_some() {
+            continue;
+        }
         if byte == b'\n' {
             break;
         }
@@ -836,6 +841,9 @@ mod tests {
         assert_eq!(*read("abc\r\ndef\n").unwrap(), "abc\r");
         assert!(read(&"x".repeat(4097)).is_err());
         assert!(line(&mut [0xff, b'\n'].as_slice()).is_err());
+        // Windows PowerShell puts a mark in front, and only there.
+        assert_eq!(*read("\u{feff}key\r\n").unwrap(), "key\r");
+        assert!(read("key\u{feff}\n").is_err());
         assert!(typed(PROVIDER, " \n").is_err());
         assert!(typed(PROVIDER, "sk-ant-synthetic-0123").is_err());
         assert!(typed(PROVIDER, &format!(" {KEY}\n")).is_ok());

@@ -31,14 +31,65 @@ pub fn sendable(m: &Model) -> Result<(), Error> {
     Ok(())
 }
 
+/// About how many tokens a text is. Each model cuts texts in its own way, and
+/// this counts as the more wasteful of the usual ones do: a token for every
+/// digit and sign, and one for six letters of a word. Four letters for each
+/// token, the usual rule of thumb, gives less than half of what the long
+/// questions full of numbers take. Letters that form no word, as in a code,
+/// take a token for two.
+pub(crate) fn tokens(text: &str) -> u64 {
+    #[derive(PartialEq)]
+    enum Kind {
+        Letter,
+        Space,
+        Line,
+        Sign,
+        Other,
+    }
+    let kind = |byte: &u8| match byte {
+        b'a'..=b'z' | b'A'..=b'Z' => Kind::Letter,
+        b' ' => Kind::Space,
+        b'\n' => Kind::Line,
+        0..=0x7f => Kind::Sign,
+        _ => Kind::Other,
+    };
+    // A capital inside a name such as getUser begins another word.
+    let same =
+        |a: &u8, b: &u8| kind(a) == kind(b) && !(a.is_ascii_lowercase() && b.is_ascii_uppercase());
+    let parts = text.as_bytes().chunk_by(same);
+    let tenths: u64 = parts
+        .map(|part| {
+            let length = part.len() as u64;
+            match kind(&part[0]) {
+                Kind::Letter => 10 * length.div_ceil(if is_word(part) { 6 } else { 2 }),
+                // One space belongs to the word behind it.
+                Kind::Space => 10 * u64::from(length > 1),
+                Kind::Line => 10,
+                Kind::Sign => 10 * length,
+                // Two or three bytes are one letter of another alphabet.
+                Kind::Other => 6 * length,
+            }
+        })
+        .sum();
+    tenths.div_ceil(10)
+}
+
+/// Whether these letters look like a word, and not like a code, a cipher or a
+/// sequence.
+fn is_word(letters: &[u8]) -> bool {
+    let capitals = letters.iter().filter(|c| c.is_ascii_uppercase()).count();
+    let vowel = |c: &u8| b"aeiouy".contains(&c.to_ascii_lowercase());
+    capitals < 2 && letters.len() <= 20 && (letters.len() < 4 || letters.iter().any(vowel))
+}
+
 pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
     sendable(m)?;
     let mut result = Estimate::default();
     let times = u64::from(plan.repeats) * (1 + u64::from(asking::retries(m)));
+    let system = m.system_prompt.as_deref().map_or(0, tokens);
     for task in &plan.tasks {
-        let bytes = task.prompt.len() + m.system_prompt.as_deref().map_or(0, str::len);
         result.max_requests += times;
-        result.estimated_input_tokens += (bytes as u64).div_ceil(4) * times;
+        result.estimated_input_tokens += (tokens(&task.prompt) + system) * times;
     }
     result.max_requests = result
         .max_requests
@@ -63,9 +114,7 @@ pub fn billing_note(provider: Provider) -> &'static str {
         Provider::Manual => {
             "Exact spending unavailable. Manual import has no provider billing endpoint."
         }
-        Provider::Compatible | Provider::Ollama => {
-            "Exact spending unavailable. This local protocol has no supported per-request billing endpoint."
-        }
+        Provider::Compatible | Provider::Ollama => "The local server reports no charge.",
     }
 }
 
@@ -232,6 +281,25 @@ fn preview_counts_reachable_tasks_separately_from_repeated_attempts() {
             .coverage(&p)
             .contains("7/12 tasks (6 Replay + 1 Fresh), 13/24 attempts")
     );
+}
+
+/// The numbers beside each text are what real models reported or their own
+/// programs counted.
+#[test]
+fn the_estimate_of_tokens_is_near_the_real_number() {
+    assert_eq!(tokens(""), 0);
+    assert_eq!(tokens("The answer is 1234."), 3 + 4 + 1);
+    assert_eq!(tokens("a  b\n\nñ"), 1 + 1 + 1 + 1 + 2);
+    assert_eq!(tokens("getUserName"), 3);
+    // Between 0.4 and 0.6 for each letter with the models tried.
+    assert_eq!(tokens(&"GATTACA".repeat(100)), 350);
+    assert_eq!(tokens(&"gattaca".repeat(100)), 350);
+    assert_eq!(tokens("XKQZW bcdfg"), 3 + 3);
+    let m = Model::new(Provider::Anthropic, "synthetic".into());
+    // 12,636 to 14,345 with models of three providers.
+    let quick = Plan::new(Default::default(), 42, 1).unwrap();
+    let quick = estimate(&m, &quick).unwrap().estimated_input_tokens;
+    assert!((13_000..15_000).contains(&quick), "{quick}");
 }
 
 #[test]

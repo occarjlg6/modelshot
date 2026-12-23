@@ -44,6 +44,10 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     fs::write(&pending, b"an in-progress capture").unwrap();
     let bad = home.snapshots().join("broken.modelshot");
     fs::write(&bad, b"bad").unwrap();
+    // What macOS puts beside a copy on a drive of another system.
+    let mut double = std::ffi::OsString::from("._");
+    double.push(path.file_name().unwrap());
+    fs::write(home.snapshots().join(double), b"Mac OS X").unwrap();
     for _ in 0..2 {
         let history = home.history(false).unwrap();
         assert!(history.cache_available);

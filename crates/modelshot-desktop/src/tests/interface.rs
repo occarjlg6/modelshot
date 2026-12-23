@@ -335,6 +335,53 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
 }
 
 #[test]
+fn a_mac_closes_and_puts_away_the_window_with_its_own_keys() {
+    let ctx = test_context();
+    for (pressed, wanted) in [
+        (egui::Key::W, ViewportCommand::Close),
+        (egui::Key::M, ViewportCommand::Minimized(true)),
+    ] {
+        let input = |modifiers| egui::RawInput {
+            events: vec![Input::Key {
+                key: pressed,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            }],
+            ..Default::default()
+        };
+        let asked = |modifiers| {
+            let mut output = ctx.run_ui(input(modifiers), |ui| window::mac_keys(ui.ctx()));
+            output.textures_delta.clear();
+            let root = &output.viewport_output[&ViewportId::ROOT];
+            root.commands.contains(&wanted)
+        };
+        assert!(asked(Modifiers::COMMAND));
+        assert!(!asked(Modifiers::NONE));
+    }
+}
+
+#[test]
+fn the_defaults_also_replace_what_another_window_chose() {
+    let w = Workspace::new("restore-other");
+    let ctx = test_context();
+    let mut app = w.app();
+    click(&mut app, &ctx, "Settings");
+    let before = app.home.interface();
+    let mut other = before.clone();
+    (other.theme, other.tour_taken) = (Theme::Dark, true);
+    app.home.save_interface(&other, &before).unwrap();
+    click(&mut app, &ctx, "Restore defaults");
+    let mut desk = Desk::new(WINDOW);
+    desk.closing = true;
+    desk.frame(&mut app, &ctx, vec![]);
+    let kept = app.home.interface();
+    assert_eq!(kept.theme, Theme::System);
+    assert!(kept.tour_taken, "what happened is not a setting");
+}
+
+#[test]
 fn the_language_is_english_until_somebody_chooses_another() {
     let w = Workspace::new("language");
     let ctx = test_context();

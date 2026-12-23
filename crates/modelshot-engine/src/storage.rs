@@ -152,6 +152,9 @@ pub fn unwritable(file: &Path, error: modelshot_core::study::Error) -> Error {
     use modelshot_core::study::Error::Io;
     match error {
         Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Error::Exists(file.into()),
+        Io(e) if cfg!(windows) && e.kind() == std::io::ErrorKind::InvalidFilename => {
+            Error::Name(file.file_name().unwrap_or_default().into())
+        }
         Io(e) => Error::Folder(folder_of(file), e),
         e => e.into(),
     }
@@ -554,7 +557,7 @@ impl Home {
         for file in fs::read_dir(self.snapshots())? {
             let entry = file?;
             let path = entry.path();
-            if !entry.file_type()?.is_file() {
+            if !entry.file_type()?.is_file() || beside(&entry.file_name()) {
                 continue;
             }
             if path.extension().is_some_and(|e| e == "pending") {
@@ -948,6 +951,12 @@ pub(crate) fn first_name(stem: &str, ending: &str, taken: impl Fn(&str) -> bool)
     name
 }
 
+/// macOS puts `._NAME` beside each file that it copies to a drive of another
+/// system. It holds no snapshot or benchmark.
+fn beside(name: &std::ffi::OsStr) -> bool {
+    name.as_encoded_bytes().starts_with(b"._")
+}
+
 impl Home {
     /// Entries are immutable. Reopen through load_pack to revalidate on every use.
     pub fn library(&self) -> Result<Vec<PathBuf>, Error> {
@@ -962,6 +971,7 @@ impl Home {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             if entry.file_type()?.is_file()
+                && !beside(&entry.file_name())
                 && entry
                     .path()
                     .extension()
