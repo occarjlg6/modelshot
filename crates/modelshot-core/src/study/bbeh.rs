@@ -1,5 +1,19 @@
-// BBEH evaluation rules adapted to Rust from Google LLC (2025), Apache-2.0.
-// See examples/BBEH-APACHE-2.0.txt and examples/BBEH.md.
+// Copyright 2025 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//    http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Changed for Modelshot in 2026: translated from bbeh/evaluate.py to Rust, with
+// the number parser of Rust. See examples/BBEH.md.
 //! Deterministic Modelshot BBEH v1 adapter. See examples/BBEH.md for provenance.
 //! The forgiving rules are specific to this benchmark, never to exact answers.
 fn extract(raw: &str) -> String {

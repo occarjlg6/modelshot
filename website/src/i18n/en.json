@@ -97,8 +97,8 @@
       "filesText": "Snapshots and benchmarks are ordinary files on your computer. Copy, move or delete them at any time.",
       "account": "No telemetry",
       "accountText": "Modelshot collects no usage data and requires no account. Your questions are sent only to the provider you select.",
-      "code": "Public source code",
-      "codeText": "The source code and the grading rules are available on GitHub.",
+      "code": "Open source",
+      "codeText": "The source code and the grading rules are on GitHub, under the Apache License 2.0.",
       "link": "Stored data and network access"
     },
     "end": {
@@ -348,7 +348,7 @@
     "terms": "Marketplace terms",
     "privacy": "Privacy",
     "website": "On this website",
-    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer."
+    "websiteText": "This website sets no cookies and loads nothing from other companies. Cloudflare, Inc. delivers it on our behalf and receives your IP address, to send you the pages and to protect them from attacks. If it blocks a request, it keeps a record of it with your IP address for up to 31 days. We have a legitimate interest in a website that works (Article 6(1)(f) of the GDPR). We keep no record of who visits which page. Your browser remembers whether you chose the light or the dark theme, and whether you chose a language or closed the notice about languages. Both stay on your computer."
   },
   "missing": {
     "title": "Page not found",
@@ -364,6 +364,7 @@
     "first": "Quickstart",
     "problems": "Troubleshooting",
     "releases": "Releases",
+    "licenses": "Licenses",
     "issues": "Report an issue",
     "security": "Security",
     "contact": "Contact",

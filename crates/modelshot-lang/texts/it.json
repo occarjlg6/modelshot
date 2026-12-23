@@ -280,6 +280,7 @@
   "Copy two columns from your spreadsheet and paste them here: the question and a criterion for its answer. You or a judge model grade the answers.": "Copia due colonne dal foglio di calcolo e incollale qui: la domanda e un criterio per la risposta. Le risposte le valuti tu, o un giudice IA.",
   "Copy two columns from your spreadsheet and paste them here: the question and its correct answer. A third column can say why.": "Copia due colonne dal foglio di calcolo e incollale qui: la domanda e la risposta corretta. Una terza colonna può contenere la spiegazione.",
   "Copy {passage}": "Copia {passage}",
+  "Copyright 2026 Jose Lopez Garcia. Modelshot is open source under the Apache License 2.0.": "Copyright 2026 Jose Lopez Garcia. Modelshot è un software open source con licenza Apache 2.0.",
   "Correct answer": "Risposta corretta",
   "Correct answer, as JSON": "Risposta corretta in formato JSON",
   "Correct the interval first.": "Correggi prima l’intervallo.",

@@ -2502,7 +2502,7 @@ Beachten Sie Folgendes, bevor Sie ihn mit einem echten Modell verwenden:
 - Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also auf Erinnerung beruhen.
 - Die Auswahl ist klein und inoffiziell. Vergleichen Sie ihren Score nicht mit veröffentlichten Ergebnissen, und verstehen Sie ihn nicht als Maß für allgemeine Fähigkeiten.
 
-Die Fragen gehören ihren Autoren und werden unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geteilt. Wenn Sie eine Kopie ändern oder weitergeben, behalten Sie den Autor, die Lizenz und den Text über die Quelle bei. Dieser Text bittet darum, die Fragen aus Trainingsdaten herauszuhalten.
+Die Fragen gehören ihren Autoren und werden unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geteilt. Wenn Sie eine Kopie ändern oder weitergeben, behalten Sie den Autor, die Lizenz und den Text über die Quelle bei. Die Fragen zum räumlichen Denken enthalten Text aus [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, unter der [MIT-Lizenz](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Der Benchmark enthält diese Lizenz nicht: Fügen Sie ihren Text einer Kopie bei, die Sie weitergeben. Der Text über die Quelle bittet darum, die Fragen aus Trainingsdaten herauszuhalten.
 
 Im Terminal beschreibt `modelshot benchmark show example` ihn, und `modelshot snapshot --pack example` verwendet ihn.
 
@@ -3483,7 +3483,7 @@ Wählen Sie **Extras** unten in der Seitenleiste.
 | **Index neu aufbauen** | Liest jeden gespeicherten Snapshot erneut und erstellt eine neue Liste. Siehe [Index neu aufbauen](#rebuild-index). |
 | **System**, **Hell**, **Dunkel** | Hier wählen Sie die Farben. Siehe [Design](#theme). |
 | **Tastenkombinationen** | Zeigt die Liste der Tasten. Siehe [Tastenkombinationen](#keyboard-shortcuts). |
-| **Über Modelshot** | Zeigt die Version. **Lizenz der Schrift** öffnet die Lizenz der Bildschirmschrift. |
+| **Über Modelshot** | Zeigt die Version, das Copyright und die Lizenz von Modelshot. **Lizenz der Schrift** öffnet die Lizenz der Bildschirmschrift. |
 
 **Offline-Beispiel ausführen** braucht weder Konto noch API-Schlüssel noch Netzwerkverbindung. Die beiden Snapshots haben je 12 Fragen. Der erste enthält nur richtige Antworten, der zweite einige falsche. So sehen Sie, wie eine Verschlechterung aussieht. Die Fragen sind jedes Mal dieselben.
 
@@ -3789,7 +3789,7 @@ modelshot history
 | `key`, `models`, `saved` | [Befehle für Schlüssel und Modelle](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Befehle für die Studienplanung](#study-design-commands) |
 
-`modelshot help` und `modelshot --help` listen alle Befehle in Gruppen auf, dazu die Variablen und die Exit-Codes, die unten stehen. `modelshot snapshot --help` erklärt die Optionen eines einzelnen Befehls, und `modelshot --version` zeigt die Version.
+`modelshot help` und `modelshot --help` listen alle Befehle in Gruppen auf, dazu die Variablen und die Exit-Codes, die unten stehen. `modelshot snapshot --help` erklärt die Optionen eines einzelnen Befehls, und `modelshot --version` zeigt die Version und die Lizenz.
 
 Wörter in Großbuchstaben sind Platzhalter für Werte. Schreiben Sie Dezimalzahlen als `0.7` oder `0,7` und ganze Zahlen als `1000` oder `1,000`. Ein `\` am Ende einer Zeile heißt, dass der Befehl in der nächsten Zeile weitergeht. In PowerShell lassen Sie es weg und schreiben den ganzen Befehl in eine Zeile.
 

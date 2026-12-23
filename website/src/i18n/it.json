@@ -97,8 +97,8 @@
       "filesText": "Snapshot e benchmark sono normali file sul tuo computer. Puoi copiarli, spostarli o eliminarli.",
       "account": "Nessuna telemetria",
       "accountText": "Modelshot non raccoglie dati di utilizzo e non richiede un account. Le domande vengono inviate solo al provider selezionato.",
-      "code": "Codice sorgente pubblico",
-      "codeText": "Il codice sorgente e le regole di valutazione sono disponibili su GitHub.",
+      "code": "Open source",
+      "codeText": "Il codice sorgente e le regole di valutazione sono su GitHub, con licenza Apache 2.0.",
       "link": "Dati salvati e accesso alla rete"
     },
     "end": {
@@ -348,7 +348,7 @@
     "terms": "Condizioni del marketplace",
     "privacy": "Privacy",
     "website": "Su questo sito",
-    "websiteText": "Questo sito non imposta cookie e non carica nulla da altre aziende. Cloudflare, Inc. lo distribuisce per nostro conto e riceve il tuo indirizzo IP, per inviarti le pagine e proteggerle dagli attacchi. Abbiamo un legittimo interesse a un sito che funzioni (articolo 6, paragrafo 1, lettera f, del GDPR). Non conserviamo alcun registro di chi visita le singole pagine. Il tuo browser ricorda se hai scelto il tema chiaro o quello scuro e se hai scelto una lingua o chiuso l’avviso sulle lingue. Entrambe le informazioni restano sul tuo computer."
+    "websiteText": "Questo sito non imposta cookie e non carica nulla da altre aziende. Cloudflare, Inc. lo distribuisce per nostro conto e riceve il tuo indirizzo IP, per inviarti le pagine e proteggerle dagli attacchi. Se blocca una richiesta, ne conserva una registrazione con il tuo indirizzo IP per un massimo di 31 giorni. Abbiamo un legittimo interesse a un sito che funzioni (articolo 6, paragrafo 1, lettera f, del GDPR). Non conserviamo alcun registro di chi visita le singole pagine. Il tuo browser ricorda se hai scelto il tema chiaro o quello scuro e se hai scelto una lingua o chiuso l’avviso sulle lingue. Entrambe le informazioni restano sul tuo computer."
   },
   "missing": {
     "title": "Pagina non trovata",
@@ -364,6 +364,7 @@
     "first": "Guida rapida",
     "problems": "Risoluzione dei problemi",
     "releases": "Versioni",
+    "licenses": "Licenze",
     "issues": "Segnala un problema",
     "security": "Sicurezza",
     "contact": "Contatti",

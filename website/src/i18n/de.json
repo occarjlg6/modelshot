@@ -97,8 +97,8 @@
       "filesText": "Snapshots und Benchmarks sind normale Dateien auf Ihrem Computer. Sie können sie kopieren, verschieben oder löschen.",
       "account": "Keine Telemetrie",
       "accountText": "Modelshot erhebt keine Nutzungsdaten und erfordert kein Konto. Ihre Fragen gehen nur an den ausgewählten Anbieter.",
-      "code": "Öffentlicher Quellcode",
-      "codeText": "Der Quellcode und die Bewertungsregeln sind auf GitHub verfügbar.",
+      "code": "Open Source",
+      "codeText": "Der Quellcode und die Bewertungsregeln stehen auf GitHub unter der Apache License 2.0.",
       "link": "Gespeicherte Daten und Netzwerkzugriff"
     },
     "end": {
@@ -348,7 +348,7 @@
     "terms": "Nutzungsbedingungen des Marktplatzes",
     "privacy": "Datenschutz",
     "website": "Auf dieser Website",
-    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer."
+    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Blockiert Cloudflare eine Anfrage, speichert es bis zu 31 Tage lang einen Eintrag dazu mit Ihrer IP-Adresse. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer."
   },
   "missing": {
     "title": "Seite nicht gefunden",
@@ -364,6 +364,7 @@
     "first": "Schnellstart",
     "problems": "Fehlerbehebung",
     "releases": "Versionen",
+    "licenses": "Lizenzen",
     "issues": "Problem melden",
     "security": "Sicherheit",
     "contact": "Kontakt",

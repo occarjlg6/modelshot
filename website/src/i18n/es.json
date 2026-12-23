@@ -97,8 +97,8 @@
       "filesText": "Las instantáneas y los benchmarks son archivos normales de tu ordenador. Puedes copiarlos, moverlos o eliminarlos.",
       "account": "Sin telemetría",
       "accountText": "Modelshot no recopila datos de uso ni exige una cuenta. Tus preguntas solo se envían al proveedor que selecciones.",
-      "code": "Código fuente público",
-      "codeText": "El código fuente y las reglas de calificación están disponibles en GitHub.",
+      "code": "Código abierto",
+      "codeText": "El código fuente y las reglas de calificación están en GitHub, con la licencia Apache 2.0.",
       "link": "Datos guardados y acceso a la red"
     },
     "end": {
@@ -348,7 +348,7 @@
     "terms": "Condiciones del marketplace",
     "privacy": "Privacidad",
     "website": "En este sitio web",
-    "websiteText": "Este sitio web no instala cookies ni carga nada de otras empresas. Cloudflare, Inc. lo sirve por cuenta nuestra y recibe tu dirección IP para enviarte las páginas y protegerlas de ataques. Tenemos un interés legítimo en que el sitio web funcione (artículo 6.1, letra f, del RGPD). No guardamos ningún registro de quién visita cada página. Tu navegador recuerda si has elegido el tema claro o el oscuro y si has elegido un idioma o cerrado el aviso sobre los idiomas. Las dos cosas se quedan en tu ordenador."
+    "websiteText": "Este sitio web no instala cookies ni carga nada de otras empresas. Cloudflare, Inc. lo sirve por cuenta nuestra y recibe tu dirección IP para enviarte las páginas y protegerlas de ataques. Si bloquea una solicitud, guarda un registro de ella con tu dirección IP durante un máximo de 31 días. Tenemos un interés legítimo en que el sitio web funcione (artículo 6.1, letra f, del RGPD). No guardamos ningún registro de quién visita cada página. Tu navegador recuerda si has elegido el tema claro o el oscuro y si has elegido un idioma o cerrado el aviso sobre los idiomas. Las dos cosas se quedan en tu ordenador."
   },
   "missing": {
     "title": "Página no encontrada",
@@ -364,6 +364,7 @@
     "first": "Inicio rápido",
     "problems": "Solución de problemas",
     "releases": "Versiones",
+    "licenses": "Licencias",
     "issues": "Informar de un problema",
     "security": "Seguridad",
     "contact": "Contacto",

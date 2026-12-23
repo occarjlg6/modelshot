@@ -1,13 +1,13 @@
 ---
 title: Privacy in the Modelshot marketplace
-version: "2026-12-22"
+version: "2026-12-23"
 ---
 
 {operator} is the controller of this data. Contact: [{contact}](mailto:{contact}).
 
 ## If you only read or download
 
-There are no cookies, no identifiers and no analytics. Your IP address reaches Cloudflare, which runs the servers. For a minute it serves to limit the number of requests and to count a repeated download once. After that minute it is forgotten. It is never written to our database. Each benchmark has a count of its downloads on each day, which says nothing about who made them.
+There are no cookies, no identifiers and no analytics. Your IP address reaches Cloudflare, which runs the servers. For a minute it serves to limit the number of requests and to count a repeated download once. After that minute it is forgotten, unless Cloudflare blocks a request, for example because there were too many. Cloudflare then keeps a record of that request with your IP address for up to 31 days. We never write your IP address to our database. Each benchmark has a count of its downloads on each day, which says nothing about who made them.
 
 ## If you sign in
 

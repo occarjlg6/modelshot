@@ -111,6 +111,14 @@ test('before the first release every page with the install command says so', () 
   }
   assert.ok(seen >= languages.length * 5, `only ${seen} pages have the command`);
 });
+test('the licenses of the code and typefaces that the site serves are with them', () => {
+  const text = readFileSync(`${root}licenses.txt`, 'utf8');
+  const { pagefind } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).devDependencies;
+  // A new version can bring other code: read its licenses before changing the number.
+  assert.ok(text.includes(`Pagefind ${pagefind} `), `licenses.txt does not speak of Pagefind ${pagefind}`);
+  assert.ok(text.includes(readFileSync(new URL('../../LICENSE', import.meta.url), 'utf8').trim()));
+  for (const [path, html] of pages) assert.ok(html.includes('href="/licenses.txt"'), `${path} does not link the licenses`);
+});
 test('the installers point at this site', () => {
   for (const f of ['install.sh', 'install.ps1']) {
     const text = readFileSync(root + f, 'utf8');

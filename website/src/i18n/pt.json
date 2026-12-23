@@ -97,8 +97,8 @@
       "filesText": "Snapshots e benchmarks são arquivos comuns no seu computador. Você pode copiá-los, movê-los ou excluí-los.",
       "account": "Sem telemetria",
       "accountText": "O Modelshot não coleta dados de uso nem exige uma conta. Suas perguntas são enviadas apenas ao provedor selecionado.",
-      "code": "Código-fonte público",
-      "codeText": "O código-fonte e as regras de avaliação estão disponíveis no GitHub.",
+      "code": "Código aberto",
+      "codeText": "O código-fonte e as regras de avaliação estão no GitHub, sob a licença Apache 2.0.",
       "link": "Dados armazenados e acesso à rede"
     },
     "end": {
@@ -348,7 +348,7 @@
     "terms": "Termos do marketplace",
     "privacy": "Privacidade",
     "website": "Neste site",
-    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. A Cloudflare, Inc. o distribui em nosso nome e recebe seu endereço IP para enviar as páginas a você e protegê-las de ataques. Temos um interesse legítimo em um site que funcione (artigo 6º, nº 1, alínea f, do GDPR). Não guardamos nenhum registro de quem visita cada página. Seu navegador lembra se você escolheu o tema claro ou o escuro e se escolheu um idioma ou fechou o aviso sobre idiomas. As duas informações ficam no seu computador."
+    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. A Cloudflare, Inc. o distribui em nosso nome e recebe seu endereço IP para enviar as páginas a você e protegê-las de ataques. Se bloqueia uma solicitação, guarda um registro dela com seu endereço IP por até 31 dias. Temos um interesse legítimo em um site que funcione (artigo 6º, nº 1, alínea f, do GDPR). Não guardamos nenhum registro de quem visita cada página. Seu navegador lembra se você escolheu o tema claro ou o escuro e se escolheu um idioma ou fechou o aviso sobre idiomas. As duas informações ficam no seu computador."
   },
   "missing": {
     "title": "Página não encontrada",
@@ -364,6 +364,7 @@
     "first": "Início rápido",
     "problems": "Solução de problemas",
     "releases": "Versões",
+    "licenses": "Licenças",
     "issues": "Relatar um problema",
     "security": "Segurança",
     "contact": "Contato",

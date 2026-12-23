@@ -2,6 +2,8 @@
 name = "modelshot-card"
 version.workspace = true
 edition.workspace = true
+license = "Apache-2.0 AND OFL-1.1"
+repository.workspace = true
 publish.workspace = true
 
 [lints]

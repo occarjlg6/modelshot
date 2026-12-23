@@ -1,13 +1,13 @@
 ---
 title: Confidentialité dans la marketplace de Modelshot
-version: "2026-12-22"
+version: "2026-12-23"
 ---
 
 {operator} est responsable du traitement de ces données. Contact : [{contact}](mailto:{contact}).
 
 ## Si vous ne faites que lire ou télécharger
 
-Il n’y a ni cookies, ni identifiants, ni mesure d’audience. Votre adresse IP parvient à Cloudflare, qui exploite les serveurs. Pendant une minute, elle sert à limiter le nombre de requêtes et à ne compter qu’une fois un téléchargement répété. Passé cette minute, elle est oubliée. Elle n’est jamais enregistrée dans notre base de données. Chaque benchmark a un nombre de téléchargements pour chaque jour, qui ne dit rien sur les personnes qui les ont effectués.
+Il n’y a ni cookies, ni identifiants, ni mesure d’audience. Votre adresse IP parvient à Cloudflare, qui exploite les serveurs. Pendant une minute, elle sert à limiter le nombre de requêtes et à ne compter qu’une fois un téléchargement répété. Passé cette minute, elle est oubliée, sauf si Cloudflare bloque une requête, par exemple parce qu’il y en a trop. Dans ce cas, Cloudflare conserve une trace de cette requête avec votre adresse IP pendant 31 jours au maximum. Nous n’enregistrons jamais votre adresse IP dans notre base de données. Chaque benchmark a un nombre de téléchargements pour chaque jour, qui ne dit rien sur les personnes qui les ont effectués.
 
 ## Si vous vous connectez
 
