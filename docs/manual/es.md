@@ -161,7 +161,7 @@ Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac
 | **En el manual** | Hasta cinco secciones de este manual que contienen el texto buscado. También puedes escribir una pregunta completa. Escribe al menos tres letras. |
 | **Respuestas de la instantánea abierta** | Hasta 50 respuestas que contienen tus palabras. Escribe al menos dos letras. |
 
-Escribe parte de un nombre. Si escribes varias palabras, todas deben aparecer en el nombre o en el texto gris que tiene al lado. Los ajustes también se encuentran con palabras relacionadas: «dinero» encuentra **Detener al llegar a este coste comunicado (USD)**. **No hay coincidencias.** significa que ninguna línea contiene todas tus palabras.
+Escribe parte de un nombre. Si escribes varias palabras, todas deben aparecer en el nombre o en el texto gris que tiene al lado. Los ajustes y la página **Programación** también se encuentran con palabras relacionadas: «dinero» encuentra **Detener al llegar a este coste comunicado (USD)**. **No hay coincidencias.** significa que ninguna línea contiene todas tus palabras.
 
 Al elegir una línea:
 
@@ -1249,7 +1249,7 @@ Un programa escrito por un modelo puede contener cualquier cosa, así que Models
 
 1. Instala Docker en este ordenador, con contenedores de Linux. Se rechaza un Docker de otro ordenador.
 2. Descarga la única imagen que acepta Modelshot. Modelshot nunca la descarga por su cuenta.
-3. Verifica el resultado con `modelshot sandbox`. Indica la imagen y después `Docker prerequisites available`, o `sandbox unavailable` con una lista de lo que hace falta.
+3. Verifica el resultado con `modelshot sandbox`. Indica la imagen y después `Docker is ready`, o `no Rust program can run here` con el motivo.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4690,7 +4690,7 @@ El mensaje empieza por **No se ha podido abrir** y el nombre del archivo. En una
 | --- | --- |
 | **Ese archivo no existe.** | Se ha movido, ha cambiado de nombre o se ha eliminado. Si la lista todavía lo muestra, elige **Reconstruir índice** en **Herramientas**. |
 | **El SHA-256 de la instantánea no coincide.** | El contenido ha cambiado después de guardarse, porque se ha modificado o porque la copia está dañada. Vuelve a copiar el archivo desde su origen. |
-| **Documento JSON no válido.** | El archivo está cortado, o no es una instantánea. |
+| **El archivo no es una instantánea o está dañado.** | Es otro tipo de archivo, o le falta una parte. |
 | **JSON de la instantánea no válido** | Hay partes del archivo que faltan o que no se reconocen. Puede proceder de una versión más reciente de Modelshot. |
 | **Esquema o versión de las reglas de calificación no admitidos.** o **Versión del benchmark no admitida.** | El archivo se ha creado con una versión más reciente. Actualiza Modelshot. |
 | **Datos guardados, casos de ejecución, configuración o puntuación incoherentes.** | Las partes del archivo no concuerdan entre sí. No te fíes de sus puntuaciones. |

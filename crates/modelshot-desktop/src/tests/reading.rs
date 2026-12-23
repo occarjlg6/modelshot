@@ -673,3 +673,14 @@ fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
     let review = app.review.as_ref().unwrap();
     assert!(review.marks.iter().all(|m| m.pass.is_none()));
 }
+
+#[test]
+fn a_report_opened_as_a_snapshot_is_not_called_invalid_json() {
+    let w = Workspace::new("report-as-snapshot");
+    let mut app = w.app();
+    let path = w.0.join("report.json");
+    fs::write(&path, r#"{"kind": "report", "scores": [1, 2]}"#).unwrap();
+    let error = app.perform(Action::Open(path)).unwrap_err().to_string();
+    let wanted = "Could not open report.json. The file is not a snapshot, or it is damaged.";
+    assert_eq!(error, wanted);
+}

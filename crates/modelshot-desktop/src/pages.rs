@@ -8,6 +8,7 @@ use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Stroke, Ui, WidgetInfo, 
 use modelshot_core::analysis::Coverage;
 use modelshot_engine::storage::utc;
 use modelshot_lang::folded;
+use std::collections::BTreeSet;
 
 const HOUR: u64 = 3_600_000;
 /// Rolling windows, which mean the same in every time zone.
@@ -416,13 +417,15 @@ impl App {
                     help::explains(ui, name.union(sign), topic);
                 }
             }
+            // A long name keeps the part that tells it from its neighbors.
+            let names: BTreeSet<&str> = entries.iter().map(|e| model_name(e)).collect();
             list(ui, |ui| {
                 for (n, entry) in entries.iter().enumerate() {
                     if n > 0 {
                         list_divider(ui);
                     }
                     let pinned = baseline.is_some_and(|b| b.id == entry.id);
-                    let result = history_row(ui, entry, pinned, baseline.is_some(), now);
+                    let result = history_row(ui, (entry, &names), pinned, baseline.is_some(), now);
                     action = action.take().or(result);
                 }
             });
@@ -496,7 +499,7 @@ fn steps(ui: &mut Ui) {
 /// One saved snapshot. A click anywhere on the row opens it.
 fn history_row(
     ui: &mut Ui,
-    entry: &Entry,
+    (entry, names): (&Entry, &BTreeSet<&str>),
     pinned: bool,
     comparable: bool,
     now: u64,
@@ -561,15 +564,18 @@ fn history_row(
         .iter()
         .map(|(text, _)| (tag_width(ui, text) + 4.).max(76.));
     let taken: f32 = taken.sum();
-    let name = truncated(
+    let name = told_from(
         ui,
         model_name(entry),
-        medium(size::BODY),
+        names,
         c.ink,
         (columns.name - taken).max(60.),
     );
     let mut x = left + name.size().x + 9.;
-    painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
+    let named = pos2(left, upper - name.size().y / 2.);
+    let named = Rect::from_min_size(named, name.size());
+    let cut = name.text() != model_name(entry);
+    painter.galley(named.min, name, c.ink);
     for (text, tone) in tags {
         let ink = tone.ink(c);
         let galley = painter.layout_no_wrap(text.into(), medium(size::TINY), ink);
@@ -596,6 +602,10 @@ fn history_row(
     }
     ui.interact(place, response.id.with("time"), Sense::hover())
         .on_hover_text(utc(entry.time_ms));
+    if cut {
+        ui.interact(named, response.id.with("name"), Sense::hover())
+            .on_hover_text(model_name(entry));
+    }
 
     // Always visible, because a pointer or a keyboard must be able to find them.
     let mut inside = |n: f32, icon: Icon, name: &str, on: bool| {

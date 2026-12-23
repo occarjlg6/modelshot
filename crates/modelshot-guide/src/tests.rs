@@ -286,8 +286,9 @@ fn the_name_of_an_option_in_a_question_comes_first() {
         assert_eq!(first.unwrap().title, wanted, "{question}");
     }
     // A whole page in the field is no question. It ends, and soon.
+    let page = &SOURCE[..SOURCE.floor_char_boundary(60_000)];
     let start = std::time::Instant::now();
-    assert!(!manual().search(&SOURCE[..60_000]).is_empty());
+    assert!(!manual().search(page).is_empty());
     assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
 }
 

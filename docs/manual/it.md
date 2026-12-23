@@ -161,7 +161,7 @@ Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su 
 | **Nella guida** | Fino a cinque sezioni di questa guida che contengono il testo cercato. Puoi scrivere anche una domanda intera. Servono almeno tre lettere. |
 | **Risposte nello snapshot aperto** | Fino a 50 risposte che contengono le tue parole. Servono almeno due lettere. |
 
-Scrivi una parte di un nome. Se le parole sono più di una, ognuna deve corrispondere al nome o al testo grigio accanto. Le impostazioni si trovano anche con parole affini: “denaro” trova **Arresta dopo costo comunicato (USD)**. **Nessun risultato.** significa che nessuna riga contiene tutte le tue parole.
+Scrivi una parte di un nome. Se le parole sono più di una, ognuna deve corrispondere al nome o al testo grigio accanto. Le impostazioni e la pagina **Pianificazione** si trovano anche con parole affini: “denaro” trova **Arresta dopo costo comunicato (USD)**. **Nessun risultato.** significa che nessuna riga contiene tutte le tue parole.
 
 Effetto della scelta di una riga:
 
@@ -1249,7 +1249,7 @@ Un programma scritto da un modello può contenere qualsiasi cosa, quindi Modelsh
 
 1. Installa Docker su questo computer, con i container Linux. Un Docker su un altro computer viene rifiutato.
 2. Scarica l’unica immagine accettata da Modelshot. Un’immagine è il contenuto già pronto di un container. Modelshot non la scarica mai da solo.
-3. Verifica il risultato con `modelshot sandbox`. Il comando indica l’immagine e poi `Docker prerequisites available`, oppure `sandbox unavailable` con un elenco dei requisiti.
+3. Verifica il risultato con `modelshot sandbox`. Il comando indica l’immagine e poi `Docker is ready`, oppure `no Rust program can run here` con il motivo.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4690,7 +4690,7 @@ Il messaggio comincia con **Impossibile aprire** e il nome del file. In un termi
 | --- | --- |
 | **Questo file non esiste.** | È stato spostato, rinominato o eliminato. Se l’elenco lo mostra ancora, scegli **Ricostruisci indice** in **Strumenti**. |
 | **Lo SHA-256 dello snapshot non corrisponde.** | Il contenuto è cambiato dopo il salvataggio, per una modifica o per una copia danneggiata. Copia di nuovo il file dall’origine. |
-| **Documento JSON non valido.** | Il file è troncato, oppure non è uno snapshot. |
+| **Il file non è uno snapshot oppure è danneggiato.** | È un altro tipo di file, oppure ne manca una parte. |
 | **JSON dello snapshot non valido** | Alcune parti del file mancano o sono sconosciute. Può provenire da una versione più recente di Modelshot. |
 | **Schema o versione della valutazione non supportati.** o **Versione del benchmark non supportata.** | Il file è stato creato da una versione più recente. Aggiorna Modelshot. |
 | **Dati raccolti, casi di esecuzione, configurazione o punteggi incoerenti.** | Le parti del file non sono coerenti tra loro. Non fidarti dei suoi punteggi. |

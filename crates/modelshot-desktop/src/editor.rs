@@ -674,6 +674,7 @@ impl Editor {
                     // Only the name is missing now, so typing can start.
                     model.request_focus();
                 }
+                tell_whole(ui, &model, &self.name, 18.);
             });
         }
     }

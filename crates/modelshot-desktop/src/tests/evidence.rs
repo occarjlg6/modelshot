@@ -45,7 +45,7 @@ fn quick() -> Plan {
     Plan::new(settings, 5, 1).unwrap()
 }
 
-fn open_pair(app: &mut App, before: &Record, after: &Record) {
+pub fn open_pair(app: &mut App, before: &Record, after: &Record) {
     let [a, b] = [before, after].map(|r| app.home.save(r, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(a)).unwrap();
@@ -141,6 +141,20 @@ fn a_list_under_the_title_is_in_front_of_its_panel_every_time() {
         frame(&mut app, &ctx, vec![]);
         assert!(!egui::Popup::is_any_open(&ctx) && app.reading.choosing);
     }
+    // A press that becomes no click brings the panel to the front, too.
+    tap(&mut app, opener);
+    let entry = places(&mut app, &ctx, "Some incorrect  ·  Quick")[0];
+    let title = place(&mut app, &ctx, "Baseline");
+    assert_eq!(ctx.layer_id_at(title), Some(panel));
+    button_at(&mut app, &ctx, WINDOW, title, true);
+    for step in 1..5 {
+        let to = title + vec2(9. * step as f32, 0.);
+        frame(&mut app, &ctx, vec![Input::PointerMoved(to)]);
+    }
+    button_at(&mut app, &ctx, WINDOW, title + vec2(36., 0.), false);
+    frame(&mut app, &ctx, vec![]);
+    assert!(egui::Popup::is_any_open(&ctx));
+    assert_ne!(ctx.layer_id_at(entry), Some(panel));
 }
 
 #[test]
@@ -675,4 +689,215 @@ fn the_review_of_another_answer_starts_at_its_first_line() {
     key(&mut app, &ctx, egui::Key::PageDown);
     assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
     assert_eq!(first(&mut app), stands);
+}
+
+#[test]
+fn both_models_of_a_comparison_are_in_its_title_and_its_tooltip() {
+    let w = Workspace::new("both-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = [
+        "sample-lab/assistant-3.1-instruct-2026-10",
+        "sample-lab/assistant-4.2-instruct-2026-12",
+    ];
+    let [a, b] = names.map(|name| sheet(&plan, name, |_| "no".into()));
+    open_pair(&mut app, &a, &b);
+    let size = vec2(880., 600.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    // A text that the toolkit cuts off still has all its letters here.
+    let title = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text().contains(" → ") => {
+            assert!(!t.galley.elided, "{}", t.galley.text());
+            Some(t.galley.text().to_owned())
+        }
+        _ => None,
+    });
+    let title = title.expect("a title with both names");
+    let (first, second) = title.split_once(" → ").unwrap();
+    for (shown, end) in [(first, "10"), (second, "12")] {
+        assert!(shown.starts_with("sam") && shown.ends_with(end), "{title}");
+    }
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let at = text_place(&output, &title).unwrap().center();
+    frame_at(&mut app, &ctx, size, vec![Input::PointerMoved(at)]);
+    for time in 1..4 {
+        let time = Some(ctx.input(|i| i.time) + f64::from(time));
+        frame_when(&mut app, &ctx, size, time, vec![]);
+    }
+    let page = texts(frame_at(&mut app, &ctx, size, vec![])).join("\n");
+    assert!(names.iter().all(|name| page.contains(name)), "{page}");
+}
+
+#[test]
+fn names_that_differ_in_the_middle_are_told_apart_in_a_comparison() {
+    let w = Workspace::new("middle-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = ["3.1", "3.3"].map(|v| format!("meta-llama/llama-{v}-70b-instruct-preview"));
+    let [a, b] = names
+        .each_ref()
+        .map(|name| sheet(&plan, name, |_| "no".into()));
+    open_pair(&mut app, &a, &b);
+    app.perform(Action::Refresh).unwrap();
+    for size in [WINDOW, vec2(880., 600.)] {
+        frame_at(&mut app, &ctx, size, vec![]);
+        let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+        let title = page.iter().find(|line| line.contains(" → ")).unwrap();
+        let (first, second) = title.split_once(" → ").unwrap();
+        assert!(first.contains("3.1") && second.contains("3.3"), "{title}");
+    }
+    // The two closed lists below the title.
+    app.reading.choosing = true;
+    ctx.enable_accesskit();
+    let size = vec2(733., 500.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let heard = output.platform_output.accesskit_update.clone().unwrap();
+    let page = texts(output);
+    let chosen = page.iter().filter(|line| line.contains("  ·  Quick"));
+    let chosen: Vec<_> = chosen.collect();
+    assert_eq!(chosen.len(), 2, "{page:?}");
+    for (version, line, whole) in [("3.1", chosen[0], &names[0]), ("3.3", chosen[1], &names[1])] {
+        assert!(line.contains("…") && line.contains(version), "{line}");
+        let value = |node: &egui::accesskit::Node| node.value().is_some_and(|v| v.contains(whole));
+        assert!(heard.nodes.iter().any(|(_, node)| value(node)), "{whole}");
+    }
+}
+
+#[test]
+fn long_names_are_told_apart_in_the_lists_of_snapshots() {
+    let w = Workspace::new("list-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = ["opus-5.6", "haiku-5.5"]
+        .map(|v| format!("sample-laboratory/assistant-{v}-large-instruct-preview"));
+    for name in &names {
+        let sheet = sheet(&plan, name, |_| "no".into());
+        app.home.save(&sheet, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    // The list of recent ones in the sidebar, which has little room.
+    let recent = visible(&mut app, &ctx);
+    let cut = |word: &str| {
+        let mut lines = recent.lines();
+        lines.any(|line| line.contains('…') && line.contains(word))
+    };
+    assert!(cut("opus-5.6") && cut("haiku-5.5"), "{recent}");
+    let size = vec2(880., 600.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let page = texts(output.clone());
+    let shown: Vec<_> = page.iter().filter(|t| t.starts_with("sample")).collect();
+    assert!(shown.iter().all(|name| name.contains('…')), "{shown:?}");
+    let told = shown[0].contains("assistant-haik") && shown[1].contains("assistant-opus");
+    assert!(told, "{shown:?}");
+    // The whole name is one hover away.
+    let at = text_place(&output, shown[0]).unwrap().center();
+    frame_at(&mut app, &ctx, size, vec![Input::PointerMoved(at)]);
+    for time in 1..4 {
+        let time = Some(ctx.input(|i| i.time) + f64::from(time));
+        frame_when(&mut app, &ctx, size, time, vec![]);
+    }
+    let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+    assert!(page.contains(&names[1]), "{page:?}");
+}
+
+#[test]
+fn without_room_for_the_chart_nothing_covers_the_exact_tests() {
+    use modelshot_lang::{Language, speak_here};
+    let w = Workspace::new("german-chart");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    open_pair(&mut app, &a, &b);
+    app.reading.tab = Tab::Details;
+    speak_here(Language::German);
+    // The window at 880 by 600 with text at 120 percent.
+    let size = vec2(733., 2000.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    speak_here(Language::English);
+    let tests: Vec<Rect> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text().starts_with("p = ") => {
+                Some(t.visual_bounding_rect().intersect(s.clip_rect))
+            }
+            _ => None,
+        })
+        .filter(|rect| rect.is_positive())
+        .collect();
+    assert!(!tests.is_empty());
+    for shape in &output.shapes {
+        if let Shape::Circle(mark) = &shape.shape {
+            let around = mark.visual_bounding_rect();
+            let covered = tests.iter().find(|rect| rect.intersects(around));
+            assert_eq!(covered, None, "{mark:?}");
+        }
+    }
+}
+
+#[test]
+fn an_answer_without_a_grade_says_whether_its_question_is_repeated() {
+    use modelshot_core::study::{Observation, Response, Status};
+    use modelshot_lang::{Language, speak_here};
+    let w = Workspace::new("ungraded-ids");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let rows = plan.tasks.iter().map(|task| {
+        let response = Response::unavailable(Status::BudgetSkipped);
+        Observation::new(task, 1, response, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Manual, "external".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.read(Some(Filter::Ungraded), None);
+    for language in Language::ALL {
+        speak_here(language);
+        // The usual window, with text at 120 percent.
+        let size = vec2(967., 679.);
+        frame_at(&mut app, &ctx, size, vec![]);
+        // The list only. The open answer has room for the whole name.
+        let shown = frame_at(&mut app, &ctx, size, vec![]).shapes;
+        let list = shown.iter().filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.pos.x < 560. => Some(t.galley.text()),
+            _ => None,
+        });
+        let list: Vec<_> = list.collect();
+        for start in ["r", "f"] {
+            let named = |t: &&str| t.starts_with(start) && t.ends_with("004");
+            assert!(list.iter().any(named), "{language:?} {start} in {list:?}");
+        }
+    }
+    speak_here(Language::English);
+}
+
+#[test]
+fn a_long_model_name_leaves_its_benchmark_in_the_choice() {
+    let w = Workspace::new("choice-benchmark");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = ["a", "b"].map(|end| "sample-lab/assistant-with-a-very-long-name-".repeat(2) + end);
+    let [a, b] = names.map(|name| sheet(&plan, &name, |_| "no".into()));
+    open_pair(&mut app, &a, &b);
+    app.perform(Action::Refresh).unwrap();
+    app.comparison = None;
+    app.baseline = None;
+    app.page = Page::Compare;
+    let page = visible(&mut app, &ctx);
+    let chosen = page
+        .lines()
+        .find(|line| line.contains("…") && line.contains("  ·  "));
+    let chosen = chosen.unwrap_or_else(|| panic!("{page}"));
+    assert!(chosen.contains("  ·  Quick"), "{chosen}");
 }

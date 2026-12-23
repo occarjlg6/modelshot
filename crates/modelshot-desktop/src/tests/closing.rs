@@ -618,6 +618,25 @@ fn whoever_was_writing_goes_on_once_the_question_is_answered() {
 }
 
 #[test]
+fn an_open_form_comes_back_after_the_question() {
+    let w = Workspace::new("close-form");
+    let mut app = w.app();
+    let ctx = test_context();
+    write(&mut app, &ctx);
+    app.open_shelf(crate::overlay::Dialog::Profiles);
+    click(&mut app, &ctx, "New profile");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text("Careful".into())]);
+    assert!(stays(&mut app, &ctx));
+    click(&mut app, &ctx, "Keep it open");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Careful") && page.contains("Save profile"),
+        "{page}"
+    );
+}
+
+#[test]
 fn the_key_that_answers_the_question_presses_nothing_else() {
     let w = Workspace::new("closing-held");
     let mut app = w.app();

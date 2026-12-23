@@ -1,6 +1,7 @@
 //! Forms, dialogs and menus: what they offer, what they leave off until it is
 //! chosen, and how they look in the theme of the application.
 use super::*;
+use crate::overlay::Dialog;
 use modelshot_core::bench::Preset;
 
 #[test]
@@ -667,6 +668,29 @@ pub fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
 }
 
 #[test]
+fn a_dialog_that_opens_again_starts_at_its_first_control() {
+    let w = Workspace::new("dialog-again");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut first = Vec::new();
+    for dialog in [Dialog::Profiles, Dialog::About, Dialog::Profiles] {
+        // With the mouse, so nothing on the page waits for the cursor.
+        app.open_shelf(dialog);
+        frame(&mut app, &ctx, vec![]);
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame(&mut app, &ctx, vec![]);
+        key(&mut app, &ctx, egui::Key::Tab);
+        frame(&mut app, &ctx, vec![]);
+        first.push(ctx.memory(|m| m.focused()).unwrap());
+        app.shell.dialog = None;
+        frame(&mut app, &ctx, vec![]);
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(first.iter().all(|id| *id == first[0]), "{first:?}");
+}
+
+#[test]
 fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     let w = Workspace::new("keyboard-lists");
     let mut app = w.app();
@@ -842,6 +866,76 @@ fn a_number_runs_on_while_the_key_of_its_button_is_held() {
         frame(&mut app, &ctx, vec![down()]);
     }
     assert_eq!(app.editor.repeats, before + 3);
+
+    // At the last value the button keeps the cursor. Tab goes on from there,
+    // and not from the start of the window.
+    for _ in 0..12 {
+        frame(&mut app, &ctx, vec![down()]);
+    }
+    assert_eq!(app.editor.repeats, 10);
+    assert!(cursor_at(&ctx, plus.unwrap()));
+    key(&mut app, &ctx, egui::Key::Tab);
+    frame(&mut app, &ctx, vec![]);
+    assert!(ctx.text_edit_focused(), "the seed comes next");
+    // Enter ends the typing, and Tab still goes on to the next control.
+    frame(&mut app, &ctx, vec![Input::Text("7".into())]);
+    let seed = ctx.memory(|m| m.focused()).unwrap();
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.editor.seed == "7" && ctx.memory(|m| m.focused()).is_none());
+    key(&mut app, &ctx, egui::Key::Tab);
+    frame(&mut app, &ctx, vec![]);
+    let next = ctx.memory(|m| m.focused()).unwrap();
+    let top = |id| ctx.read_response(id).unwrap().rect.top();
+    assert!(next != seed && top(next) >= top(seed) - 1.);
+
+    // The field of a number passes the cursor on too, and what is typed next
+    // does not end up in it.
+    let field = plus.unwrap() - vec2(36., 0.);
+    press_at(&mut app, &ctx, WINDOW, field);
+    frame(&mut app, &ctx, vec![]);
+    let number = ctx.memory(|m| m.focused()).unwrap();
+    assert!(ctx.text_edit_focused());
+    frame(&mut app, &ctx, vec![Input::Text("4".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.editor.repeats == 4 && ctx.memory(|m| m.focused()).is_none());
+    key(&mut app, &ctx, egui::Key::Tab);
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    let next = ctx.memory(|m| m.focused()).unwrap();
+    let minus = ctx.read_response(next).unwrap().rect.center();
+    assert!(next != number, "its minus button comes next");
+    assert!(minus.x < field.x && (minus.y - field.y).abs() < 4.);
+}
+
+#[test]
+fn a_name_longer_than_its_field_is_told_whole() {
+    let w = Workspace::new("whole-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    let long = "a-model-with-a-name-that-goes-on-".repeat(4) + "end";
+    for (provider, name) in [
+        (Provider::Ollama, long.as_str()),
+        (Provider::Manual, long.as_str()),
+        (Provider::Manual, "short-name"),
+    ] {
+        (app.editor.provider, app.editor.name) = (provider, name.into());
+        frame(&mut app, &ctx, vec![]);
+        let field = text_place(&frame(&mut app, &ctx, vec![]), name).unwrap();
+        let on = field.left_center() + vec2(30., 0.);
+        frame(&mut app, &ctx, vec![Input::PointerMoved(on)]);
+        for time in 1..5 {
+            let time = Some(ctx.input(|i| i.time) + f64::from(time));
+            frame_when(&mut app, &ctx, WINDOW, time, vec![]);
+        }
+        let shown = texts(frame(&mut app, &ctx, vec![]));
+        let times = shown.iter().filter(|text| *text == name).count();
+        assert_eq!(times, if name.len() > 40 { 2 } else { 1 }, "{provider:?}");
+        frame(&mut app, &ctx, vec![Input::PointerGone]);
+    }
 }
 
 #[test]
@@ -873,4 +967,30 @@ fn a_long_list_follows_the_keyboard() {
         reached |= spot.is_some_and(|rect| cursor_at(&ctx, rect.center()));
     }
     assert!(reached, "the last entry was never in view with the cursor");
+}
+
+#[test]
+fn many_digits_stay_inside_the_field_of_a_number() {
+    let w = Workspace::new("many-digits");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    click(&mut app, &ctx, "Advanced settings");
+    let label = place(&mut app, &ctx, "Attempts per task");
+    press_at(&mut app, &ctx, WINDOW, label + vec2(0., 30.));
+    frame(&mut app, &ctx, vec![]);
+    assert!(ctx.text_edit_focused());
+    let digits = "123456789012345678";
+    frame(&mut app, &ctx, vec![Input::Text(digits.into())]);
+    frame(&mut app, &ctx, vec![]);
+    let output = frame(&mut app, &ctx, vec![]);
+    let typed = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text().contains(digits) => {
+            Some(t.visual_bounding_rect().intersect(s.clip_rect))
+        }
+        _ => None,
+    });
+    // The field is 160 wide at most, and has a button at each end.
+    let typed = typed.expect("the digits");
+    assert!(typed.width() < 120., "{typed:?}");
 }

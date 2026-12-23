@@ -213,6 +213,25 @@ An independent reading of that change found 13 faults in it, all corrected. Thre
 - *Lists and questions.* An open list lies in front of its panel and behind a later dialog. A question that opens below the visible part scrolls into view.
 - *The keyboard.* A key that is held presses a button once, except on the buttons of a number, which run on. A file name can be typed as soon as **Save image…** is chosen.
 
+Two testers and a reader repeated the 12 points that a tester could reach in a build of that state. All 12 worked, with 11 further small points next to them, also corrected and covered by tests. A saved model with a long name keeps to its column. A moderation reason that was not sent waits for the moderator who wrote it. **Tab** goes on from the control that **Enter** pressed. Two points stay: Escape in a list of the comparison title closes the list and its panel together, and Enter in the same instant as the last letter of a file name is lost.
+
+**Six languages.** Five testers then drove the window in Spanish, German, French, Italian and Portuguese, with a release build: 39 points about first use, results, runs and their errors, the editor, the marketplace with accounts, schedules, the manual, large text and the scale of a laptop. 29 worked, 10 worked in part and none failed or crashed. They gave 23 findings, 3 medium and 20 low, two of them the same. 19 are corrected.
+
+- *Names.* The title of a comparison shows a part of both models, and its tooltip both names. The long alias of a saved model no longer pushes the form over the summary. A long model name leaves the name of its benchmark in the choice of snapshots. In a narrow list the ID of a built-in question keeps its number and the first letter of its track.
+- *Numbers.* The chart of a comparison no longer lies over the exact tests when there is no room for it, which only German text brought about. Latencies have the separators of the language.
+- *Words.* A file that is no snapshot is called that, and not invalid JSON. The verb for planning finds the page **Schedule** in each language.
+- *Typing.* A new settings profile has the cursor in its name, and a click beside it no longer drops what was typed. A new question of the editor scrolls into view.
+
+Two testers and two readers then checked these corrections. Of 17 findings that the testers repeated, 12 were gone and 5 only in part. For example, the message about a saved manual still lay behind the manual from the second time on, and the title of a comparison cut two names alike when they differ only in the middle. That made 16 small points in all, which are corrected too.
+
+- *Names.* A long model name keeps the part that tells it from the others, also in the list of snapshots and in the sidebar.
+- *The keyboard.* An **Enter** that is held down opens a form and does not send it. **Tab** enters the manual at the section that was asked for, and a dialog that opens again at its first control. The form of a saved model has the cursor in its alias, and **Enter** saves it.
+- *What was typed.* A form comes back after **Keep it open**. A report without words does not pass its choices on to the next person who signs in.
+
+The tests added for these corrections fail without them.
+
+Left as they are: **Week** writes `7d` in every language, although Italian and French also teach their own letter. A tooltip can stay over the manual until the pointer moves. Below the smallest size of the window, which window managers respect, a step of the tour is cut off.
+
 **Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
 
 **Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.
