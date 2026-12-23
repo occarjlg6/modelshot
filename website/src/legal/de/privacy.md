@@ -1,13 +1,13 @@
 ---
 title: Datenschutz auf dem Modelshot-Marktplatz
-version: "2026-12-22"
+version: "2026-12-23"
 ---
 
 Verantwortlich für diese Daten im Sinne der DSGVO ist {operator}. Kontakt: [{contact}](mailto:{contact}).
 
 ## Wenn Sie nur lesen oder herunterladen
 
-Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adresse erreicht Cloudflare, das die Server betreibt. Eine Minute lang dient sie dazu, die Zahl der Anfragen zu begrenzen und einen wiederholten Download nur einmal zu zählen. Nach dieser Minute wird sie vergessen. Sie wird nie in unsere Datenbank geschrieben. Zu jedem Benchmark gibt es eine Downloadzahl für jeden Tag. Sie sagt nichts darüber, wer ihn heruntergeladen hat.
+Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adresse erreicht Cloudflare, das die Server betreibt. Eine Minute lang dient sie dazu, die Zahl der Anfragen zu begrenzen und einen wiederholten Download nur einmal zu zählen. Nach dieser Minute wird sie vergessen, es sei denn, Cloudflare blockiert eine Anfrage, zum Beispiel weil es zu viele sind. Dann speichert Cloudflare bis zu 31 Tage lang einen Eintrag zu dieser Anfrage mit Ihrer IP-Adresse. In unsere Datenbank schreiben wir Ihre IP-Adresse nie. Zu jedem Benchmark gibt es eine Downloadzahl für jeden Tag. Sie sagt nichts darüber, wer ihn heruntergeladen hat.
 
 ## Wenn Sie sich anmelden
 
