@@ -98,7 +98,7 @@ fn a_run_is_interrupted_only_when_nobody_writes_its_answers() {
     app.job = None;
     app.follower.tell(&terminal);
     app.keep_up(&ctx);
-    assert_eq!(app.history.pending, [file.clone()]);
+    assert_eq!(app.history.pending, [file.as_path()]);
     assert!(visible(&mut app, &ctx).contains("A run was interrupted"));
     fs::remove_file(file).unwrap();
     app.follower.tell(&terminal);

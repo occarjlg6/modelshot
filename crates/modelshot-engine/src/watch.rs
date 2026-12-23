@@ -220,8 +220,8 @@ mod tests {
         }
         drop(file);
         assert_eq!(changed(), [false, true, false]);
-        assert_eq!(home.see().pending, [run.clone()]);
-        assert_eq!(home.history(false).unwrap().pending, [run.clone()]);
+        assert_eq!(home.see().pending, [run.as_path()]);
+        assert_eq!(home.history(false).unwrap().pending, [run.as_path()]);
         fs::remove_file(&run).unwrap();
         assert_eq!(changed(), [false, true, false]);
         // Files of others, and those that every list leaves out.

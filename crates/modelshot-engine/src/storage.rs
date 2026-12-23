@@ -554,7 +554,8 @@ impl Home {
                 continue;
             }
             if path.extension().is_some_and(|e| e == "pending") {
-                if !crate::checkpoint::in_use(&path) {
+                // A run that ends now takes its file away.
+                if !crate::checkpoint::in_use(&path) && path.exists() {
                     history.pending.push(path);
                 }
                 continue;
