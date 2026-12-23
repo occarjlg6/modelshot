@@ -77,7 +77,7 @@
     } else if (old) {
       // Both values rest on what the two runs have in common, so neither is
       // the score of a whole run. Lead with the change and say so.
-      const how = " graded " + (missing ? "" : "the same way ") + "in both runs. ";
+      const how = " graded the same way in both runs. ";
       const several = d.before_coverage.total > d.tasks;
       const count = several ? d.matched_attempts : d.usable;
       const basis = track === "fresh" ? "skills" : count + (several ? " attempt" : " question") + (count === 1 ? "" : "s");

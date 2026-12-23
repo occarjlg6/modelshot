@@ -1176,6 +1176,72 @@ fn a_saved_model_waits_for_its_alias_and_enter_keeps_it() {
 }
 
 #[test]
+fn undo_in_a_form_never_brings_the_words_of_another_entry() {
+    let w = Workspace::new("form-undo");
+    let mut app = w.app();
+    let ctx = test_context();
+    let models = [("one", "Home"), ("two", "Office")];
+    let models = models.map(|(id, alias)| saved(Provider::Openai, id, Some(alias)));
+    keep(&mut app, &models, &[capped("Alpha", 1), capped("Beta", 2)]);
+    let undo = Input::Key {
+        key: egui::Key::Z,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::COMMAND,
+    };
+    for (dialog, words) in [
+        (Dialog::Models, ["Home", "Office"]),
+        (Dialog::Profiles, ["Alpha copy", "Beta copy"]),
+    ] {
+        for (at, word) in words.into_iter().enumerate() {
+            app.open_shelf(dialog);
+            frame(&mut app, &ctx, vec![]);
+            let mut button = "Edit";
+            if let Some(profile) = word.strip_suffix(" copy") {
+                // The first one stays open below its name.
+                click(&mut app, &ctx, profile);
+                button = "Duplicate";
+            }
+            let open = evidence::places(&mut app, &ctx, button)[at];
+            press_at(&mut app, &ctx, WINDOW, open);
+            for _ in 0..3 {
+                frame(&mut app, &ctx, vec![]);
+            }
+            for _ in 0..3 {
+                frame(&mut app, &ctx, vec![undo.clone()]);
+                let page = visible(&mut app, &ctx);
+                assert!(page.lines().any(|line| line == word), "{word}: {page}");
+            }
+            key(&mut app, &ctx, egui::Key::Escape);
+            frame(&mut app, &ctx, vec![]);
+        }
+    }
+}
+
+#[test]
+fn tab_goes_on_after_a_button_that_its_own_press_replaces() {
+    let w = Workspace::new("save-model-tab");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    app.editor.provider = Provider::Openai;
+    app.editor.name = "example-model".into();
+    let button = place(&mut app, &ctx, "Save this model");
+    forms::tab_until(&mut app, &ctx, button);
+    key(&mut app, &ctx, egui::Key::Enter);
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert_eq!(app.home.saved().unwrap().models().len(), 1);
+    key(&mut app, &ctx, egui::Key::Tab);
+    frame(&mut app, &ctx, vec![]);
+    let id = ctx.memory(|m| m.focused()).unwrap();
+    let next = ctx.read_response(id).unwrap().rect;
+    assert!((next.center().y - button.y).abs() < 60., "{next} {button}");
+}
+
+#[test]
 fn a_held_enter_opens_a_form_and_does_not_send_it() {
     let w = Workspace::new("held-form");
     let mut app = w.app();

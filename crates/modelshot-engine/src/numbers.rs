@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 /// The digits of a whole number that was typed in groups of three, such as
 /// 4,096. Modelshot writes them that way, and so does the manual. Anything
-/// else stays as it is.
+/// else stays as it is, and is refused where it is no whole number.
 pub fn ungrouped(text: &str) -> Cow<'_, str> {
     let text = text.trim();
     let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
@@ -15,6 +15,8 @@ pub fn ungrouped(text: &str) -> Cow<'_, str> {
         let mut rest = parts.peekable();
         (1..=3).contains(&first.len())
             && digits(first)
+            // 0,200 is a part of one, and not two hundred.
+            && !first.starts_with('0')
             && rest.peek().is_some()
             && rest.all(|part| part.len() == 3 && digits(part))
     };
@@ -34,7 +36,9 @@ pub fn decimal(text: &str) -> Cow<'_, str> {
     let text = text.trim();
     match text.split_once(',') {
         Some((whole, rest))
-            if (rest.len() != 3 || whole == "0") && !text.contains('.') && !rest.contains(',') =>
+            if (rest.len() != 3 || matches!(whole, "0" | "-0"))
+                && !text.contains('.')
+                && !rest.contains(',') =>
         {
             format!("{whole}.{rest}").into()
         }
@@ -52,6 +56,7 @@ mod tests {
             ("0,7", "0.7"),
             (" 0,05 ", "0.05"),
             ("0,125", "0.125"),
+            ("-0,125", "-0.125"),
             ("1,5", "1.5"),
             ("0.7", "0.7"),
             ("1,500", "1,500"),

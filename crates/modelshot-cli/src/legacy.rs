@@ -1,9 +1,9 @@
 use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
-use modelshot_engine::display::path as shown;
+use modelshot_engine::{display::path as shown, storage::unwritable};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use crate::common::Result;
+use crate::common::{Result, new_pair};
 
 fn load(path: &Path) -> Result<Snapshot> {
     let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {}: {e}", shown(path)))?;
@@ -17,11 +17,15 @@ pub fn demo_pair(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) ->
         .unwrap_or_else(|| Path::new("modelshot-runs").join(a.run().created_unix_ns.to_string()));
     modelshot_engine::ensure_private(a.run())?;
     modelshot_engine::ensure_private(b.run())?;
-    modelshot_engine::storage::new_private_directory(&dir)?;
-    let baseline = dir.join("baseline.modelshot");
-    let latest = dir.join("latest.modelshot");
-    a.save(&baseline)?;
-    b.save(&latest)?;
+    let [baseline, latest] = new_pair(&dir, |[baseline, latest]| {
+        for (snapshot, path) in [(&a, baseline), (&b, latest)] {
+            snapshot.save(path).map_err(|e| match e {
+                modelshot_core::Error::Io(e) => unwritable(path, e.into()).into(),
+                e => Box::<dyn std::error::Error>::from(e),
+            })?;
+        }
+        Ok(())
+    })?;
     writeln!(
         out,
         "SIMULATED demo • mock provider • offline • no API charges"

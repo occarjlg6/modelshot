@@ -99,7 +99,7 @@ pub struct Recheck {
     #[arg(value_name = "SNAPSHOT")]
     baseline: PathBuf,
     /// The number that decides the Fresh questions, generated if omitted
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u64>, value_name = "NUMBER")]
     fresh_seed: Option<u64>,
     #[command(flatten)]
     inherited: Inherited,
@@ -153,7 +153,7 @@ pub struct Watch {
     #[arg(long, value_name = "TIME")]
     every: String,
     /// End after this many runs. Required for a cloud service
-    #[arg(long, value_parser = count, value_name = "NUMBER")]
+    #[arg(long, value_parser = count::<u32>, value_name = "NUMBER")]
     runs: Option<u32>,
     /// Start with a run now, instead of after the first interval
     #[arg(long)]

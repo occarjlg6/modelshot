@@ -1743,9 +1743,9 @@ Ein Vergleich zweier vollständiger Durchläufe zeigt außerdem:
 - ein Symbol: ein Pfeil nach unten für niedriger, ein Pfeil nach oben für höher, ein Gleichheitszeichen für unverändert
 - den früheren Score, etwa **Vorher 100,0 %**, und einen Balken von 0 bis 100 % mit einer Markierung bei diesem Score. Der verlorene Teil ist rot getönt, ein gewonnener grün.
 
-Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Wurde jede Frage mehrmals gestellt, zählt die Zeile die Versuche. Antworten, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
+Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen auf dieselbe Weise bewertet sind**. Wurde jede Frage mehrmals gestellt, zählt die Zeile die Versuche. Antworten, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
 
-Eine Antwort, die nach einer anderen Methode bewertet wurde als vorher, zum Beispiel von einer Person statt von der automatischen Prüfung, wird ebenfalls nicht berücksichtigt. Fehlt sonst nichts, endet die Zeile mit **in beiden Durchläufen auf dieselbe Weise bewertet sind**.
+Eine Antwort, die nach einer anderen Methode bewertet wurde als vorher, zum Beispiel von einer Person statt von der automatischen Prüfung, wird ebenfalls nicht berücksichtigt.
 
 Bei einem kleinen Benchmark ändert sich der Score in großen Schritten. Bei sechs wiederholten Fragen macht eine verlorene Frage etwa 17 Prozentpunkte aus. Lesen Sie [Aussagekraft des Vergleichs](#interpreting-score-changes), bevor Sie sich auf einen Unterschied verlassen.
 
@@ -1759,7 +1759,7 @@ Neue Fragen folgen denselben Mustern wie die wiederholten, mit anderen Zahlen un
 
 Lesen Sie beide Scores zusammen. Sinken beide, ist der Rückgang nicht auf die wiederholten Fragen beschränkt. Sinkt nur einer, kann die Ursache in einigen bestimmten Fragen liegen. Lesen Sie dann zuerst diese Antworten.
 
-Die neuen Fragen zweier Durchläufe unterscheiden sich in der Regel, daher gibt es zu keiner Antwort ein Gegenstück. Ein Vergleich arbeitet stattdessen mit Gruppen aus derselben Kategorie, Fähigkeit und Stufe und gibt größeren Gruppen mehr Gewicht. Nicht berücksichtigt wird eine Gruppe, die auf einer Seite keine bewertete Antwort hat oder nach verschiedenen Methoden bewertet wurde. Fehlen Gruppen, steht dort **bei den Fähigkeiten, die in beiden Durchläufen bewertet sind**. Bleibt keine übrig, steht dort ein Strich mit **Keine Fähigkeit ist in beiden Durchläufen bewertet**.
+Die neuen Fragen zweier Durchläufe unterscheiden sich in der Regel, daher gibt es zu keiner Antwort ein Gegenstück. Ein Vergleich arbeitet stattdessen mit Gruppen aus derselben Kategorie, Fähigkeit und Stufe und gibt größeren Gruppen mehr Gewicht. Nicht berücksichtigt wird eine Gruppe, die auf einer Seite keine bewertete Antwort hat oder nach verschiedenen Methoden bewertet wurde. Fehlen Gruppen, steht dort **bei den Fähigkeiten, die in beiden Durchläufen auf dieselbe Weise bewertet sind**. Bleibt keine übrig, steht dort ein Strich mit **Keine Fähigkeit ist in beiden Durchläufen auf dieselbe Weise bewertet**.
 
 Beachten Sie Folgendes:
 
@@ -2118,7 +2118,7 @@ Eine Neubewertung führt nicht dazu, dass:
 
 Wie Sie eine fehlende Bewertung erhalten, steht unter [Status der Antworten](#response-statuses) und [Antwort beurteilen](#review-an-answer). Eine Neubewertung kann sie nicht liefern.
 
-Der Befehl `modelshot regrade` bewirkt dasselbe, schreibt aber immer eine neue Datei. Siehe [Befehle zum Bewerten und Beurteilen](#grading-and-review-commands).
+Der Befehl `modelshot regrade` bewirkt dasselbe. Er speichert eine neue Datei, wenn sich eine Bewertung geändert hat, mit `--out` immer. Siehe [Befehle zum Bewerten und Beurteilen](#grading-and-review-commands).
 
 Im Terminal verwenden Sie `modelshot regrade SNAPSHOT`.
 
@@ -4643,7 +4643,7 @@ Ist keine einzige Antwort vollständig eingetroffen, beginnt die Meldung mit **K
 | **Das Modell hat nicht rechtzeitig geantwortet.** | Erhöhen Sie das [Zeitlimit](#timeout), oder prüfen Sie, ob der Server überlastet ist. |
 | **Die Antworten wurden am Ausgabelimit abgeschnitten.** | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Ein Modell, das vor der Antwort nachdenkt, braucht mehr Raum. |
 | **Der Anbieter hat statt einer Antwort eine Verweigerung gemeldet.** | Das Modell oder ein Filter hat abgelehnt. Ein anderes Modell antwortet möglicherweise. |
-| **Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden.** | Prüfen Sie, ob Sie für diesen Server den richtigen Anbieter gewählt haben. |
+| **Was der Anbieter gesendet hat, konnte nicht als Antwort gelesen werden oder war länger als 32 KiB.** | Prüfen Sie, ob Sie für diesen Server den richtigen Anbieter gewählt haben. War die Antwort zu lang, senken Sie den Wert unter [Max. Ausgabe-Token](#output-token-cap). |
 | **Der Anbieter hat nicht bestätigt, dass seine Antwort vollständig war.** | Lesen Sie die Antworttexte unter **Antworten**. Der Server beendet sie auf ungewöhnliche Weise. |
 | **Die Antwort hat Zugangsdaten wiederholt und wurde deshalb verworfen.** | Die Antwort enthielt Ihren Schlüssel. Erstellen Sie einen neuen Schlüssel und widerrufen Sie den alten. |
 

@@ -105,13 +105,17 @@ pub(super) struct Shell {
     parts: u32,
     /// Who has the cursor on the page, and in a review over it.
     page_cursor: Cursor,
-    /// The last control that had the cursor.
-    left: Option<Id>,
+    trail: Trail,
+    /// The one of the page, while something covers it.
+    under: Trail,
     /// The control that got the cursor back for one frame, to go on from it.
     from: Option<Id>,
-    /// The dialog that was open in the frame before.
-    above: (Option<Dialog>, bool),
+    /// What covered the page in the frame before.
+    above: Above,
     form_cursor: Cursor,
+    /// The field that had the cursor in a form of the saved entries, while the
+    /// question before closing takes its place.
+    pub behind: Option<Option<Id>>,
     /// Frames until the cursor has left a list that closed.
     listed: u8,
     /// The title of a comparison, which opens the choice of its snapshots.
@@ -122,6 +126,19 @@ pub(super) struct Shell {
     pub forms: u32,
     pub reviews: u32,
     pub book: Book,
+}
+
+/// The search, a dialog and the question before closing.
+type Above = (bool, Option<Dialog>, bool);
+
+/// Where Tab goes on when nothing has the cursor.
+#[derive(Clone, Default)]
+struct Trail {
+    /// The last control that had it.
+    left: Option<Id>,
+    /// The page of that control and what came before it there, the nearest one
+    /// first. A press can put something else in the place of a button.
+    before: Option<(Page, Vec<Id>)>,
 }
 
 /// The control with the cursor, and whether something covers it since then.
@@ -166,15 +183,35 @@ fn contents_id() -> Id {
     Id::unique("page contents")
 }
 
+/// The last few controls that Tab reaches before this one, the nearest first.
+fn controls_before(ctx: &egui::Context, id: Id) -> Vec<Id> {
+    let Some(layer) = ctx.read_response(id).map(|r| r.layer_id) else {
+        return Vec::new();
+    };
+    ctx.viewport(|v| {
+        let all = v.prev_pass.widgets.get_layer(layer);
+        let all = all.filter(|w| w.enabled && w.sense.is_focusable());
+        let all: Vec<Id> = all.map(|w| w.id).collect();
+        let at = all.iter().position(|other| *other == id).unwrap_or(0);
+        all[..at].iter().rev().take(12).copied().collect()
+    })
+}
+
 impl Shell {
     /// The control where Tab goes on when nothing has the cursor.
     pub fn left(&self) -> Option<Id> {
-        self.left
+        self.trail.left
+    }
+
+    /// The same for the page, while the search or a dialog covers it.
+    pub fn left_under(&self) -> Option<Id> {
+        self.under.left
     }
 
     /// Without a control Tab starts from the top.
     pub fn go_on_from(&mut self, left: Option<Id>) {
-        self.left = left;
+        self.trail = Trail { left, before: None };
+        self.under = self.trail.clone();
     }
 
     /// Something floats above the page and owns the keyboard.
@@ -1039,10 +1076,26 @@ impl App {
     pub(super) fn tab_goes_on(&mut self, ctx: &egui::Context) {
         let from = self.shell.from.take();
         // A dialog starts at its first control, and not at the one that was
-        // used there the last time. All of them share their first one.
-        let above = (self.shell.dialog, self.shell.closing.is_some());
-        if std::mem::replace(&mut self.shell.above, above) != above {
-            self.shell.left = None;
+        // used there the last time. All of them share their first one. After it
+        // the page goes on where it was.
+        let above = (
+            self.shell.jump.is_some(),
+            self.shell.dialog,
+            self.shell.closing.is_some(),
+        );
+        let before = std::mem::replace(&mut self.shell.above, above);
+        if before != above {
+            if before == Above::default() {
+                self.shell.under = std::mem::take(&mut self.shell.trail);
+            }
+            let gone = std::mem::take(&mut self.shell.trail).left;
+            if above == Above::default() {
+                self.shell.trail = std::mem::take(&mut self.shell.under);
+            }
+            // It keeps the cursor for a frame after it is gone.
+            if gone.is_some() && ctx.memory(|m| m.focused()) == gone {
+                return;
+            }
         }
         if let Some(id) = ctx.memory(|m| m.focused()) {
             if from == Some(id) {
@@ -1050,20 +1103,26 @@ impl App {
                 // and so keeps it in the first one.
                 ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
             }
-            self.shell.left = Some(id);
+            if self.shell.trail.left.replace(id) != Some(id) {
+                self.shell.trail.before = Some((self.page, controls_before(ctx, id)));
+            }
             return;
         }
         let tab = ctx.input(|i| {
             let held = i.modifiers.alt || i.modifiers.command || i.modifiers.ctrl;
             i.key_pressed(Key::Tab) && !held
         });
-        let left = self.shell.left.filter(|_| tab);
-        let there = left.and_then(|id| ctx.read_response(id));
+        let Some(left) = self.shell.trail.left.filter(|_| tab) else {
+            return;
+        };
+        let before = self.shell.trail.before.iter();
+        let before = before.filter(|(page, _)| *page == self.page);
+        let mut near = std::iter::once(&left).chain(before.flat_map(|(_, ids)| ids));
         let reached =
             |r: &egui::Response| r.enabled() && ctx.memory(|m| m.allows_interaction(r.layer_id));
-        if let Some(field) = there.filter(reached) {
+        if let Some(field) = near.find_map(|id| ctx.read_response(*id).filter(reached)) {
             field.request_focus();
-            self.shell.from = left;
+            self.shell.from = Some(field.id);
             ctx.request_repaint();
         }
     }

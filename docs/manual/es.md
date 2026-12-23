@@ -1743,9 +1743,9 @@ En una comparación de dos ejecuciones completas también aparecen:
 - un símbolo: una flecha hacia abajo si ha bajado, una flecha hacia arriba si ha subido, un signo igual si no hay cambio
 - la puntuación anterior, como **Antes: 100,0 %**, y una barra de 0 a 100 % con una marca en esa puntuación. La parte perdida aparece en rojo y la ganada, en verde.
 
-Si a una de las dos ejecuciones le faltan calificaciones, el propio cambio aparece en letra grande. Debajo se indican las puntuaciones anterior y posterior, y en cuántas preguntas se basan, como **en las 5 preguntas calificadas en las dos ejecuciones**. Si cada pregunta se ha hecho varias veces, la línea cuenta los intentos. Se excluyen las respuestas que solo están calificadas en una ejecución. Si la puntuación de cada ejecución por separado es otra, aparece en **Todas las respuestas calificadas:**. Para comparar, usa la primera pareja de puntuaciones.
+Si a una de las dos ejecuciones le faltan calificaciones, el propio cambio aparece en letra grande. Debajo se indican las puntuaciones anterior y posterior, y en cuántas preguntas se basan, como **en las 5 preguntas calificadas de la misma manera en las dos ejecuciones**. Si cada pregunta se ha hecho varias veces, la línea cuenta los intentos. Se excluyen las respuestas que solo están calificadas en una ejecución. Si la puntuación de cada ejecución por separado es otra, aparece en **Todas las respuestas calificadas:**. Para comparar, usa la primera pareja de puntuaciones.
 
-También se excluye una respuesta calificada con otro método que antes, por ejemplo por una persona en lugar de la calificación automática. Si no falta nada más, la línea termina entonces con **calificadas de la misma manera en las dos ejecuciones**.
+También se excluye una respuesta calificada con otro método que antes, por ejemplo por una persona en lugar de la calificación automática.
 
 En un benchmark pequeño, la puntuación cambia a saltos grandes. Con seis preguntas repetidas, perder una pregunta supone unos 17 puntos. Lee [Cómo interpretar los cambios de puntuación](#interpreting-score-changes) antes de fiarte de una diferencia.
 
@@ -1759,7 +1759,7 @@ Las preguntas nuevas siguen los mismos patrones que las repetidas, con otros nú
 
 Lee las dos puntuaciones juntas. Si bajan las dos, la bajada no se limita a las preguntas repetidas. Si solo baja una, la causa puede estar en unas pocas preguntas concretas, así que lee primero esas respuestas.
 
-Las preguntas nuevas de dos ejecuciones suelen ser distintas, así que ninguna respuesta tiene pareja con la que compararse. La comparación usa en su lugar grupos de la misma categoría, habilidad y nivel, y da más peso a los grupos más grandes. Excluye los grupos que no tienen ninguna respuesta calificada en uno de los lados o que se han calificado con métodos distintos. Si se excluye algún grupo, aparece **en las habilidades calificadas en las dos ejecuciones**. Si no queda ninguno, aparece una raya con **Ninguna habilidad está calificada en las dos ejecuciones**.
+Las preguntas nuevas de dos ejecuciones suelen ser distintas, así que ninguna respuesta tiene pareja con la que compararse. La comparación usa en su lugar grupos de la misma categoría, habilidad y nivel, y da más peso a los grupos más grandes. Excluye los grupos que no tienen ninguna respuesta calificada en uno de los lados o que se han calificado con métodos distintos. Si se excluye algún grupo, aparece **en las habilidades calificadas de la misma manera en las dos ejecuciones**. Si no queda ninguno, aparece una raya con **Ninguna habilidad está calificada de la misma manera en las dos ejecuciones**.
 
 Ten en cuenta:
 
@@ -2118,7 +2118,7 @@ Volver a calificar no implica:
 
 Para calificar una respuesta que no tiene calificación, consulta [Estados de las respuestas](#response-statuses) y [Evaluar una respuesta](#review-an-answer). Volver a calificar no puede añadirla.
 
-El comando `modelshot regrade` hace lo mismo, pero siempre escribe un archivo nuevo. Consulta [Comandos para calificar y evaluar](#grading-and-review-commands).
+El comando `modelshot regrade` hace lo mismo. Guarda un archivo nuevo si ha cambiado alguna calificación, o siempre con `--out`. Consulta [Comandos para calificar y evaluar](#grading-and-review-commands).
 
 En la terminal, usa `modelshot regrade SNAPSHOT`.
 
@@ -4643,7 +4643,7 @@ Si no ha llegado completa ninguna respuesta, el mensaje empieza por **No se ha p
 | **El modelo no ha respondido a tiempo.** | Aumenta el [Tiempo de espera](#timeout), o comprueba que el servidor no esté sobrecargado. |
 | **Las respuestas se han cortado al llegar al límite de tokens de salida.** | Aumenta el [límite de tokens de salida](#output-token-cap). Un modelo que razona antes de responder necesita más espacio. |
 | **El proveedor ha comunicado una negativa en lugar de una respuesta.** | El modelo o un filtro se ha negado a responder. Puede que otro modelo responda. |
-| **Lo recibido no se ha podido leer como una respuesta.** | Comprueba que has elegido el proveedor adecuado para este servidor. |
+| **Lo recibido no se ha podido leer como una respuesta, o supera los 32 KiB.** | Comprueba que has elegido el proveedor adecuado para este servidor. Si la respuesta era demasiado larga, baja el [límite de tokens de salida](#output-token-cap). |
 | **El proveedor no ha confirmado que su respuesta estuviera completa.** | Lee las respuestas en **Respuestas**. El servidor las termina de una forma poco habitual. |
 | **La respuesta repetía una credencial, así que se ha descartado.** | La respuesta contenía tu clave. Crea una clave nueva y revoca la antigua. |
 

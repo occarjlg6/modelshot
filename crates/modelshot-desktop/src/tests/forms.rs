@@ -522,6 +522,7 @@ fn a_number_typed_with_a_separator_is_read_whole() {
         ("4,0960", "4,0960"),
         ("1,000.000", "1,000.000"),
         (",096", ",096"),
+        ("0,200", "0,200"),
         ("", ""),
     ] {
         assert_eq!(ungrouped(typed), plain, "{typed:?}");

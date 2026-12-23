@@ -1154,6 +1154,8 @@ pub fn ends_apart(
         return whole;
     }
     let all: Vec<char> = text.chars().collect();
+    // Nothing in a name tells it from another one that is the same.
+    let others: Vec<&String> = others.iter().filter(|other| *other != text).collect();
     // How much each of the others shares with it, at its start and at its end.
     let shared: Vec<(usize, usize)> = others
         .iter()
@@ -1164,39 +1166,46 @@ pub fn ends_apart(
             (start, end.take_while(same).count())
         })
         .collect();
-    // The word where the first of them starts to differ.
-    let first = shared.iter().map(|(start, _)| *start).min();
-    let middle = first.map(|first| {
-        let mut before = all[..first].iter();
-        let word = before.rposition(|c| matches!(c, '-' | '/' | ':' | '_' | ' '));
-        word.map_or(0, |at| at + 1)
-    });
+    // The words where one of them starts to differ, with the place of the first
+    // letter that does. The nearest name comes first.
+    let mut words: Vec<(usize, usize)> = shared
+        .iter()
+        .map(|(first, _)| {
+            let mut before = all[..*first].iter();
+            let word = before.rposition(|c| matches!(c, '-' | '/' | ':' | '_' | ' '));
+            (word.map_or(0, |at| at + 1), *first)
+        })
+        .collect();
+    words.sort_unstable();
+    words.dedup();
+    words.reverse();
+    // The start and the end, when they show enough of what differs.
+    let both = |keep: usize, more: usize| {
+        let apart = |tail: &usize| {
+            let clear =
+                |(start, end): &(usize, usize)| keep - tail > *start + more || *tail > *end + more;
+            shared.iter().all(clear)
+        };
+        let tails = (0..=keep).filter(apart);
+        let tail = tails.min_by_key(|tail| tail.abs_diff(keep * 2 / 5))?;
+        Some(ends_of(&all, keep, tail))
+    };
+    // Too far from both ends, so only the word that differs is left.
+    let word = |keep: usize, more: usize| {
+        words.iter().find_map(|(from, first)| {
+            let from = (*from).min(all.len() - keep);
+            let part: String = all[from..from + keep].iter().collect();
+            let clear = from + keep > (first + more).min(all.len() - 1);
+            let clear = clear && !others.iter().any(|other| other.contains(&part));
+            let rest = if from + keep < all.len() { "…" } else { "" };
+            clear.then(|| format!("…{part}{rest}"))
+        })
+    };
     let cut = |keep: usize| {
         // Some letters more than the first one that differs, if they fit.
-        let tail = [3, 0].into_iter().find_map(|more| {
-            let apart = |tail: &usize| {
-                let clear = |(start, end): &(usize, usize)| {
-                    keep - tail > *start + more || *tail > *end + more
-                };
-                shared.iter().all(clear)
-            };
-            let tails = (0..=keep).filter(apart);
-            tails.min_by_key(|tail| tail.abs_diff(keep * 2 / 5))
-        });
-        if tail.is_none()
-            && let Some(from) = middle
-            && shared.iter().all(|(start, _)| from + keep > *start)
-        {
-            // Too far from both ends, so only the word that differs is left.
-            let from = from.min(all.len() - keep);
-            let part: String = all[from..from + keep].iter().collect();
-            let more = if from + keep < all.len() { "…" } else { "" };
-            return lay(format!("…{part}{more}"));
-        }
-        let tail = tail.unwrap_or(keep * 2 / 5);
-        let start: String = all[..keep - tail].iter().collect();
-        let end: String = all[all.len() - tail..].iter().collect();
-        lay(format!("{start}…{end}"))
+        let mut ways = [3, 0].into_iter();
+        let told = ways.find_map(|more| both(keep, more).or_else(|| word(keep, more)));
+        lay(told.unwrap_or_else(|| ends_of(&all, keep, keep * 2 / 5)))
     };
     // The longest one that fits.
     let (mut fits, mut least, mut most) = (cut(0), 1, all.len());
@@ -1211,6 +1220,13 @@ pub fn ends_apart(
         }
     }
     fits
+}
+
+/// So many letters of a name, the last ones from its end.
+fn ends_of(all: &[char], keep: usize, tail: usize) -> String {
+    let start: String = all[..keep - tail].iter().collect();
+    let end: String = all[all.len() - tail..].iter().collect();
+    format!("{start}…{end}")
 }
 
 /// A name in a list of `names`, with the part that tells it from the others.

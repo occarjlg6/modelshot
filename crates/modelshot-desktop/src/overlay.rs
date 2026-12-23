@@ -226,7 +226,19 @@ impl App {
         // Escape leaves an entry that is being edited before the dialog. A
         // click beside it leaves what was typed there alone.
         let beside = modal.backdrop_response.clicked() && self.shelf.in_form();
-        let done = !beside && modal.should_close() && !self.shelf.leave_form();
+        let mut done = !beside && modal.should_close();
+        if let Some(field) = self.shell.behind {
+            // The form is back. The key that answered the question does
+            // nothing else, and then the cursor returns to its field.
+            done = false;
+            let answers = [egui::Key::Enter, egui::Key::Space, egui::Key::Escape];
+            if !ctx.input(|i| answers.iter().any(|key| i.key_down(*key))) {
+                self.shell.behind = None;
+                ctx.memory_mut(|m| field.map(|id| m.request_focus(id)));
+            }
+            ctx.request_repaint();
+        }
+        let done = done && !self.shelf.leave_form();
         if modal.inner || done {
             self.shelf.leave_form();
             self.shell.dialog = None;
@@ -614,8 +626,8 @@ impl App {
         };
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
-            Target::Manual => self.shell.book.open_page(),
-            Target::Section(place) => self.shell.book.read(place),
+            Target::Manual => self.open_found(ctx, None),
+            Target::Section(place) => self.open_found(ctx, Some(place)),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => self.interface.theme = theme,
@@ -697,8 +709,7 @@ impl App {
         if facts.is_empty() || sure && self.job.is_none() {
             // A last run finished in the meantime, or the window is closing.
             if !sure {
-                self.shell.closing = None;
-                self.shell.dialog = self.shelf.form_dialog();
+                self.stay_open();
             }
             return;
         }
@@ -746,9 +757,7 @@ impl App {
             self.shell.closing = Some(if sure { Closing::Now } else { Closing::Sure });
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if stay || modal.should_close() {
-            self.shell.closing = None;
-            // What was typed there is not saved yet.
-            self.shell.dialog = self.shelf.form_dialog();
+            self.stay_open();
         }
     }
 

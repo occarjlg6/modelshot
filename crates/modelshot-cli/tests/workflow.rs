@@ -1969,7 +1969,7 @@ fn a_moderator_decides_from_the_terminal() {
         "read-sql 1  Reading SQL queries",
         "sent by eve, account 8",
         "5  extract-facts 1  It copies work without permission",
-        "Published by eve, account 8 · sent by someone without an account\n      From a book.",
+        "Published by eve, account 8 · sent without a name\n      From a book.",
     ] {
         assert!(list.contains(text), "{text}: {list}");
     }
