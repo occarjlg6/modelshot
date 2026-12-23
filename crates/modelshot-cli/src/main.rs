@@ -199,7 +199,29 @@ fn main() -> ExitCode {
 
 /// The command of these arguments. The help shows all of them in groups.
 fn read(args: &[OsString]) -> std::result::Result<Cli, clap::Error> {
-    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(args)?;
+    // A change of -0,15 or -.1 is a number too, but clap would take it for
+    // options, except behind an equals sign.
+    let mut joined: Vec<OsString> = Vec::with_capacity(args.len());
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        let mut arg = arg.clone();
+        if arg == "--" {
+            joined.push(arg);
+            break;
+        }
+        if (arg == "--effect" || arg == "--threshold")
+            && let Some(number) = args.as_slice().first().and_then(|next| next.to_str())
+            && number.starts_with('-')
+            && number[1..].starts_with(|c: char| c.is_ascii_digit() || c == '.' || c == ',')
+        {
+            arg.push("=");
+            arg.push(number);
+            args.next();
+        }
+        joined.push(arg);
+    }
+    joined.extend(args.cloned());
+    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(joined)?;
     Cli::from_arg_matches_mut(&mut matches)
         .map_err(|err| err.format(&mut reference::grouped(Cli::command())))
 }

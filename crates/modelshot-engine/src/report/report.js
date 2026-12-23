@@ -13,20 +13,23 @@
     [d.before_coverage,d.after_coverage].every(c => c.graded === c.total) &&
     (d.matched_attempts == null || d.matched_attempts === d.before_coverage.total);
   // Right answers in another form, and those without a clear final answer.
-  const missed = c => (c.format_only ? " · " + c.format_only + " format-only" : "") +
-    (c.unclear ? " · " + c.unclear + " unclear" : "");
-  function coverage(c) {
-    if (!c) return "";
-    const graded = c.graded ?? c.scored_responses, total = c.total ?? c.responses;
-    return (graded < total ? "PARTIAL · " : "") + graded + "/" + total + " graded" +
-      missed(c);
+  const missed = c => [c.format_only ? c.format_only + " format-only" : "",
+    c.unclear ? c.unclear + " unclear" : ""].filter(Boolean).join(" · ");
+  function answered(c) {
+    const n = c.graded ?? c.scored_responses, total = c.total ?? c.responses;
+    return (n < total ? "PARTIAL · " : "") + n + "/" + total + " graded";
   }
+  const coverage = c => c ? [answered(c),missed(c)].filter(Boolean).join(" · ") : "";
   function node(parent, tag, text, cls) {
     const n = document.createElement(tag);
     if (text != null) n.textContent = text;
     if (cls) n.className = cls;
     parent.append(n);
     return n;
+  }
+  // Two short lines. One long line would push the last columns out of a table.
+  function covered(cell,c) {
+    for (const line of c ? [answered(c),missed(c)].filter(Boolean) : []) node(cell,"div",line,"small");
   }
   function fold(parent,title,value) {
     const d = node(parent, "details");
@@ -90,7 +93,7 @@
       // An incomplete run must not read like a complete one.
       card(name,latest.scored_responses + "/" + latest.responses + " graded",
         latest.mean == null ? "PARTIAL · No score without a graded answer" :
-        "PARTIAL · " + percent(latest.mean) + " on the graded answers" + missed(latest),true);
+        ["PARTIAL",percent(latest.mean)+" on the graded answers",missed(latest)].filter(Boolean).join(" · "),true);
     }
   }
   const ops = run.summary.operations;
@@ -208,9 +211,9 @@
           }
           if(old) {
             const before=bySkill(old).find(x=>x.skill===s.skill);
-            const el=node(line,"td",percent(before?.mean));node(el,"div",coverage(before),"small");
+            covered(node(line,"td",percent(before?.mean)),before);
           }
-          const now=node(line,"td",percent(s.mean));node(now,"div",coverage(s),"small");
+          const now=node(line,"td",percent(s.mean));covered(now,s);
           if(!old)node(line,"td",percent(s.pass_rate));
           if(s.saturation)node(now,"div",s.saturation,"bad");
           if(s.repeat_variation!=null)node(now,"div","Mean attempt range "+percent(s.repeat_variation),"small");
@@ -222,8 +225,8 @@
       const after=cmp?g.after:g.mean;
       const effect=before!=null&&after!=null?after-before:null;
       const baseCell = node(tr,"td",percent(before)), latestCell = meter(tr,after);
-      node(baseCell,"div",coverage(g.before_coverage || group(old,g.track)),"small");
-      node(latestCell,"div",coverage(g.after_coverage || g),"small");
+      covered(baseCell,g.before_coverage || group(old,g.track));
+      covered(latestCell,g.after_coverage || g);
       node(tr,"td",signed(effect),scoreColor(effect));
       const ci=node(tr,"td",g.interval? signed(g.interval.low)+" to "+signed(g.interval.high):"—");
       if(g.interval_reason)fold(ci,"Why?",g.interval_reason);
@@ -233,9 +236,9 @@
       node(tr,"td",p==null?"—":p.toPrecision(3)+(g.adjusted_p!=null?" Holm":""));
     }else{
       const mean=meter(tr,g.mean);
-      if(g.scored_responses<g.responses||missed(g))node(mean,"div",coverage(g),"small");
+      if(g.scored_responses<g.responses||missed(g))covered(mean,g);
       node(tr,"td",percent(g.pass_rate));
-      node(tr,"td",g.scored_tasks+" / "+g.tasks);node(tr,"td",coverage(g));
+      node(tr,"td",g.scored_tasks+" / "+g.tasks);node(tr,"td",answered(g));
     }
   }
   const assumptions=fold($("assumptions"),"How to read these numbers");

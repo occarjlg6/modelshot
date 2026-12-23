@@ -153,6 +153,9 @@ impl Pack {
             return Err(Error::Pack("supply a name, version and 1 to 50 families"));
         }
         if let Some(m) = &self.manifest {
+            if m.schema > 1 {
+                return Err(Error::Version);
+            }
             if m.schema != 1
                 || m.ids.len() != self.families.len()
                 || m.ids.iter().any(|id| !label(id))

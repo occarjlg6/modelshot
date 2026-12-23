@@ -3095,7 +3095,7 @@ Ne testez pas uniquement la réponse parfaite. Par exemple :
 
 Si une bonne réponse n’obtient aucun point, changez la question pour demander une forme plus claire, ou choisissez une autre méthode de notation.
 
-Le champ ne contient qu’une ligne. Les sauts de ligne d’un texte collé deviennent des espaces. Une réponse qui continue sur une nouvelle ligne après la réponse finale peut donc échouer ici et réussir dans une exécution. Dans un benchmark avec [plusieurs variantes](#question-versions), votre réponse est comparée à celle de **Variante 1**.
+Le champ accepte une réponse de plusieurs lignes : vous pouvez donc la coller telle que le modèle l’a écrite. Dans un benchmark avec [plusieurs variantes](#question-versions), votre réponse est comparée à celle de **Variante 1**.
 
 Dans le terminal, utilisez `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -4699,8 +4699,8 @@ Le message commence par **Impossible d’ouvrir** et le nom du fichier. Dans un 
 | **Ce fichier n’existe pas.** | Il a été déplacé, renommé ou supprimé. S’il figure encore dans la liste, choisissez **Reconstruire l’index** dans **Outils**. |
 | **Le SHA-256 de l’instantané ne correspond pas.** | Le contenu a changé après l’enregistrement, à cause d’une modification ou d’une copie endommagée. Copiez de nouveau le fichier depuis sa source. |
 | **Le fichier n’est pas un instantané, ou il est endommagé.** | C’est un autre type de fichier, ou il en manque une partie. |
-| **JSON de l’instantané non valide** | Des parties du fichier manquent ou sont inconnues. Il provient peut-être d’une version plus récente de Modelshot. |
-| **Schéma ou version de la notation non pris en charge.** ou **Version de benchmark non prise en charge.** | Une version plus récente l’a écrit. Mettez Modelshot à jour. |
+| **JSON de l’instantané non valide** | Des parties du fichier manquent ou sont inconnues : il a été modifié ou endommagé. Copiez-le à nouveau depuis sa source. |
+| **Ce fichier vient d’une version plus récente de Modelshot. Mettez Modelshot à jour.** | Installez la version la plus récente. Le fichier n’est pas endommagé. |
 | **Données enregistrées, cas d’exécution, paramètres ou notation incohérents.** | Les parties du fichier ne concordent pas. Ne vous fiez pas à ses scores. |
 | **Les questions enregistrées diffèrent de celles du générateur.** | Les questions ne sont pas celles que donne cette graine. Ne vous fiez pas à ses scores. |
 | **L’instantané dépasse la limite de 64 Mio.** | Le fichier est trop volumineux pour être ouvert. |
@@ -4747,7 +4747,7 @@ La page indique alors **Ces instantanés ne peuvent pas être appariés, car ils
 | **Benchmark** | Le même benchmark et la même version, la même taille, le même niveau et les mêmes questions supplémentaires |
 | **Graine des questions répétées** | Le même nombre. Il détermine les questions posées. |
 | **Essais** | Le même nombre d’essais pour chaque question |
-| **Règles de notation** | La même version des règles qui attribuent les points |
+| **Règles de notation** | La même version des règles qui attribuent les points, et les mêmes [méthodes de notation](#grading-method) |
 
 Que faire :
 
@@ -4810,7 +4810,8 @@ Pour un fichier de benchmark, le message nomme le fichier, puis affiche **benchm
 | Message | Signification |
 | --- | --- |
 | **indiquez un nom, une version et de 1 à 50 questions** | Le nom ou la version manque, dépasse 64 signes ou contient d’autres signes que des lettres, des chiffres, `-`, `_` et `.`, ou le nombre de questions est incorrect. Une question compte une seule fois, avec toutes ses variantes. |
-| **schéma 1 attendu, avec un identifiant unique par question** | Deux questions ont le même ID, ou une version plus récente de Modelshot a écrit le fichier. |
+| **schéma 1 attendu, avec un identifiant unique par question** | Deux questions ont le même ID. |
+| **ce benchmark nécessite une version plus récente de Modelshot.** | Le fichier a un format plus récent, que cette version ne connaît pas. Installez la version la plus récente. |
 | **indiquez l’auteur, la licence, la source et la sélection, chacun sur une seule ligne** | Un crédit est vide ou contient un saut de ligne. |
 | **prompt en double, champ vide ou trop long** | Deux questions sont identiques, un champ est vide, ou un texte est trop long. |
 | **la difficulté doit être 1, 2 ou 3** et des messages semblables sur la catégorie, la compétence ou les variantes | Une étiquette manque ou n’est pas autorisée. Utilisez de 1 à 64 lettres, chiffres, traits d’union, tirets bas ou points. Toutes les questions ont une seule variante, ou toutes en ont de 3 à 128. |
@@ -4823,7 +4824,7 @@ Pour un fichier de benchmark, le message nomme le fichier, puis affiche **benchm
 | **le SHA-256 du benchmark partagé ne correspond pas** | Le fichier a été modifié après son enregistrement. Procurez-vous de nouveau l’original. |
 | **Il dépasse la limite de 4 Mio** | Le fichier est trop volumineux. Divisez-le en deux benchmarks. |
 
-Un texte comme **champ "anser" inconnu**, **champ "answer" manquant** ou **JSON non valide ou type de champ inattendu** est accompagné d’une ligne et d’une colonne. Il signale une faute de frappe dans le fichier. Un fichier qui contient votre clé API est refusé aussi.
+Un texte comme **champ "anser" inconnu**, **champ "answer" manquant** ou **JSON non valide ou type de champ inattendu** est accompagné d’une ligne et d’une colonne. Il signale une faute de frappe dans le fichier. **Valeur … inconnue** peut aussi vouloir dire que le fichier vient d’une version plus récente de Modelshot, avec une règle de notation que la vôtre ne connaît pas. Un fichier qui contient votre clé API est refusé aussi.
 
 Dans votre bibliothèque et dans la marketplace :
 

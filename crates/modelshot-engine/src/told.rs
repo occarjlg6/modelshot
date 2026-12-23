@@ -6,11 +6,12 @@
 use crate::{
     display::{counted, outcome},
     names,
+    sheet::rule,
     view::{Certainty, Filter, Moves, Note, Sign, View},
 };
 use modelshot_core::{
     analysis::Coverage,
-    bench::Plan,
+    bench::{Plan, Rubric},
     study::{Criterion, Method, Record},
 };
 
@@ -302,6 +303,18 @@ pub struct Requirement {
     pub same: bool,
 }
 
+/// The rules for the answers that the questions of a plan use, each one once.
+pub fn rubrics(plan: &Plan) -> Vec<&Rubric> {
+    let mut found: Vec<&Rubric> = Vec::new();
+    for task in &plan.tasks {
+        let kind = std::mem::discriminant(&task.rubric);
+        if found.iter().all(|r| std::mem::discriminant(*r) != kind) {
+            found.push(&task.rubric);
+        }
+    }
+    found
+}
+
 /// What two snapshots must share. The analysis decides whether they can be
 /// compared. This only shows the recorded facts it reads.
 pub fn requirements(a: &Record, b: &Record) -> [Requirement; 5] {
@@ -314,6 +327,18 @@ pub fn requirements(a: &Record, b: &Record) -> [Requirement; 5] {
         same,
     };
     let origin = |simulated: bool| if simulated { "Simulated" } else { "Real" }.to_owned();
+    // The version of the rules, and which ones the questions use when that differs.
+    let rules = [p, q].map(|plan| {
+        let name = |rubric: &Rubric| rule(rubric).map_or("Rust submission", |(name, _)| name);
+        let mut names: Vec<_> = rubrics(plan).into_iter().map(name).collect();
+        names.sort_unstable();
+        names.join(", ")
+    });
+    let alike = rules[0] == rules[1];
+    let graded = |grader: &str, rules: &str| match alike {
+        true => grader.to_owned(),
+        false => format!("{grader} · {rules}"),
+    };
     let questions = |plan: &Plan| {
         let level = plan.settings.difficulty;
         let level = level.map_or(String::new(), |level| format!(", level {level}"));
@@ -347,9 +372,9 @@ pub fn requirements(a: &Record, b: &Record) -> [Requirement; 5] {
         ),
         requirement(
             "Grader",
-            left.grader.clone(),
-            right.grader.clone(),
-            left.grader == right.grader,
+            graded(&left.grader, &rules[0]),
+            graded(&right.grader, &rules[1]),
+            left.grader == right.grader && alike,
         ),
     ]
 }

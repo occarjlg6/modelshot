@@ -68,6 +68,12 @@ def exercise(page, folder, width):
     cards = page.locator("#cards").inner_text()
     assert "on the 11 attempts graded the same way in both runs" in cards, cards
     assert "Every graded answer: " in cards, cards
+    open_report("format.html")
+    row = page.locator("#groups tr").nth(1).inner_text()
+    assert "15/18 graded\n5 format-only · 5 unclear" in row, row
+    # Every column of the table fits in a wide window.
+    if width >= 1300:
+        assert page.evaluate("document.getElementById('groups').scrollWidth <= document.getElementById('groups').clientWidth")
     open_report("aggregate.html")
     assert not page.locator("#evidence").is_visible()
     open_report("aggregate-pair.html")
@@ -113,6 +119,22 @@ def attempts(run):
     run("export", "part.modelshot", "--baseline", "twice.modelshot", "--out", "attempts.html")
 
 
+def wrong_format(folder, run):
+    """Three attempts for each question. The later run gives some answers in another form, some unclear and some never."""
+    for name, wraps in (("before", ("{}",)), ("after", ("**Answer:** {}", "It is not {}.", "{}"))):
+        source = ("--baseline", "before.modelshot") if name == "after" else ("--preset", "quick", "--repeats", "3")
+        run("prepare", *source, "--out", f"{name}.json")
+        sheet = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+        private = json.loads((folder / f"{name}.json.private.json").read_text(encoding="utf-8"))
+        answers = {task["id"]: task["reference"] for task in private["plan"]["tasks"]}
+        for i, slot in enumerate(sheet["responses"]):
+            missing = name == "after" and i % 5 == 4
+            slot["answer"] = None if missing else wraps[i % len(wraps)].format(answers[slot["task"]])
+        (folder / f"{name}.json").write_text(json.dumps(sheet), encoding="utf-8")
+        run("import", f"{name}.json", "--model", "Chat", "--out", f"{name}.modelshot")
+    run("export", "after.modelshot", "--baseline", "before.modelshot", "--out", "format.html")
+
+
 def main():
     cli = Path(sys.argv[1]).resolve()
     public = Path(__file__).resolve().parents[1] / "examples/bbeh-30.modelshot-pack"
@@ -133,6 +155,7 @@ def main():
         run("export", "fixed.modelshot", "--out", "fixed.html")
         written(Path(work), run)
         attempts(run)
+        wrong_format(Path(work), run)
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(offline=True)
         page.set_default_timeout(4000)

@@ -337,3 +337,14 @@ fn a_new_benchmark_has_short_answers_that_a_reply_can_match() {
     plan.validate().unwrap();
     assert!(Plan::new(plan.settings, 0, 1).is_err());
 }
+
+#[test]
+fn a_later_schema_needs_a_newer_version() {
+    let mut pack: Pack =
+        serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack")).unwrap();
+    pack.validate().unwrap();
+    for (schema, error) in [(2, true), (0, false)] {
+        pack.manifest.as_mut().unwrap().schema = schema;
+        assert_eq!(pack.validate() == Err(Error::Version), error, "{schema}");
+    }
+}
