@@ -692,8 +692,10 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
     let (verdict, reason) = match certainty {
         Certainty::SameAnswers => (
             t!("No exact test"),
-            t!("Both snapshots hold the same answers, so a test would compare only the graders.")
-                .to_owned(),
+            t!(
+                "Both snapshots hold the same answers, so a test would say nothing about the model."
+            )
+            .to_owned(),
         ),
         Certainty::SeveralAttempts => (
             t!("No exact test"),

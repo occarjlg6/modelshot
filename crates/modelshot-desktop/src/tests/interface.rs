@@ -257,10 +257,10 @@ fn settings_that_cannot_be_saved_say_so_and_still_apply() {
     let w = Workspace::new("unsaved");
     let ctx = test_context();
     let mut app = w.app();
-    // A folder where the file belongs.
-    fs::create_dir_all(app.home.interface_path().join("inside")).unwrap();
-    let blocked = app.home.0.clone();
-    app.home = Home(blocked.join("missing"));
+    // A file where the data folder belongs. One that is only missing is made.
+    let blocked = app.home.0.join("file");
+    fs::write(&blocked, b"").unwrap();
+    app.home = Home(blocked);
     app.interface.theme = Theme::Dark;
     let mut desk = Desk::new(vec2(1200., 800.));
     desk.closing = true;

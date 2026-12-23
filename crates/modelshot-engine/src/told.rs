@@ -210,7 +210,7 @@ pub fn certainty(certainty: Certainty) -> Finding {
     let (title, detail) = match certainty {
         Certainty::SameAnswers => (
             "No exact test",
-            "Both snapshots hold the same answers, so a test would compare only the graders."
+            "Both snapshots hold the same answers, so a test would say nothing about the model."
                 .to_owned(),
         ),
         Certainty::SeveralAttempts => (

@@ -215,7 +215,7 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
     // Nor did the model do anything between the two.
     for told in [
         "The same answers, graded again",
-        "so a test would compare only the graders.",
+        "so a test would say nothing about the model.",
         "A change of the score says nothing about the model.",
     ] {
         assert!(page.contains(told), "{told}: {page}");

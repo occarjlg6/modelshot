@@ -704,7 +704,7 @@ fn two_grades_of_the_same_answers_are_no_regression_of_the_model() {
     for told in [
         "The same answers, graded again. 1 of 2 Replay questions scored lower. The other one kept its score.",
         "\nScored lower  replay-001 #1  1/1 → 0/1",
-        "Exact test: No exact test. Both snapshots hold the same answers, so a test would compare only the graders.",
+        "Exact test: No exact test. Both snapshots hold the same answers, so a test would say nothing about the model.",
         "A change of the score says nothing about the model.",
         "Not the same person graded both runs.",
     ] {
