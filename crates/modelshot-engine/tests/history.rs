@@ -7,6 +7,7 @@ use modelshot_engine::{
     storage::{Entry, Home, ago, since, utc},
 };
 use std::fs;
+use std::io::Write;
 
 #[test]
 fn history_is_rebuildable_and_invalid_documents_are_visible() {
@@ -182,11 +183,44 @@ fn a_run_in_progress_is_not_an_interrupted_one() {
     let home = Home(root.clone());
     home.init().unwrap();
     let pending = home.snapshots().join("capture-1-1.pending");
-    let writer = fs::File::create(&pending).unwrap();
+    let mut writer = fs::File::create(&pending).unwrap();
+    // Not yet locked, and a look must leave the lock to the run.
+    assert!(home.history(true).unwrap().pending.is_empty());
     writer.lock().unwrap();
+    writer.write_all(b"the first row").unwrap();
     assert!(home.history(true).unwrap().pending.is_empty());
     drop(writer);
     assert_eq!(home.history(true).unwrap().pending, [pending]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// Open windows follow the folder, so one new snapshot makes all of them read
+/// it at the same moment.
+#[test]
+fn windows_that_read_at_the_same_moment_all_have_the_index() {
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-windows-test-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let home = Home(root.clone());
+    home.init().unwrap();
+    for seed in 0..12 {
+        let (run, _) = modelshot_engine::example(seed).unwrap();
+        home.save(&run, None).unwrap();
+        let start = std::sync::Barrier::new(4);
+        std::thread::scope(|threads| {
+            for _ in 0..4 {
+                threads.spawn(|| {
+                    start.wait();
+                    let history = home.history(false).unwrap();
+                    assert!(history.cache_available);
+                    assert_eq!(history.entries.len() as u64, seed + 1);
+                });
+            }
+        });
+    }
     fs::remove_dir_all(root).unwrap();
 }
 

@@ -485,7 +485,7 @@ fn a_run_that_cannot_be_saved_leads_to_the_answers_it_kept() {
     app.page = Page::Confirm { schedule: false };
     let events = pretend(&mut app, false);
     let kept = app.home.snapshots().join("capture-1-1.pending");
-    fs::write(&kept, "").unwrap();
+    fs::write(&kept, "the first row").unwrap();
     events
         .send(Event::Done(Err("No space left on device".into())))
         .unwrap();

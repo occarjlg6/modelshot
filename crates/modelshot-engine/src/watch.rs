@@ -1,26 +1,23 @@
 //! What other programs change in the data folder while this one is open. The
 //! terminal, a second window or a file manager can add, replace or delete a
 //! benchmark or a snapshot at any moment.
-use crate::{library, storage::Home};
+use crate::storage::{History, Home};
+use crate::{checkpoint, library};
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, Metadata};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
-/// Often enough to look immediate. A look at a thousand files takes one or two
-/// thousandths of a second.
+/// Often enough to look immediate.
 const EVERY: Duration = Duration::from_millis(500);
 
-/// The ending of the checkpoint of a run.
-const PENDING: &str = "pending";
-
 /// Size and time of the last change.
-type Mark = Option<(u64, Option<SystemTime>)>;
+type Mark = (u64, Option<SystemTime>);
 
-/// The files of a folder by name, or nothing when it cannot be read. No file
-/// is opened, so a look never disturbs whoever is writing one.
+/// The files of a folder by name, or nothing when it cannot be read. None of
+/// them is opened, so a look never disturbs whoever is writing one.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seen(Option<BTreeMap<OsString, Mark>>);
 
@@ -29,32 +26,39 @@ pub struct Seen(Option<BTreeMap<OsString, Mark>>);
 pub struct Sight {
     pub benchmarks: Seen,
     pub snapshots: Seen,
+    /// Checkpoints of runs that were interrupted, as in `History`.
+    pub pending: Vec<PathBuf>,
     /// The saved models and profiles, which are one file.
     pub saved: Seen,
 }
 
-fn mark(metadata: &Metadata) -> Mark {
-    Some((metadata.len(), metadata.modified().ok()))
+pub enum News {
+    /// Something in the data folder is different now.
+    Folder(Sight),
+    /// The snapshots that `Watch::read` asked for, and the look from just
+    /// before they were read.
+    Snapshots(Seen, History),
 }
 
-/// The files with one of these endings.
-fn look(folder: &Path, endings: &[&str]) -> Seen {
-    let read = || {
+fn mark(metadata: &Metadata) -> Mark {
+    (metadata.len(), metadata.modified().ok())
+}
+
+/// The files with this ending. `other` gets the rest.
+fn look(folder: &Path, ending: &str, mut other: impl FnMut(PathBuf)) -> Seen {
+    let mut read = || {
         let mut files = BTreeMap::new();
         for entry in fs::read_dir(folder)? {
             let entry = entry?;
             let path = entry.path();
-            let ending = path.extension().and_then(OsStr::to_str);
-            let Some(ending) = ending.filter(|own| endings.contains(own)) else {
+            if path.extension().and_then(OsStr::to_str) != Some(ending) {
+                other(path);
                 continue;
-            };
+            }
             // It can be gone since the folder was read.
-            let Ok(metadata) = entry.metadata() else {
-                continue;
-            };
-            // A checkpoint grows with every answer, and no list shows that.
-            let mark = (ending != PENDING).then(|| mark(&metadata)).flatten();
-            files.insert(entry.file_name(), mark);
+            if let Ok(metadata) = entry.metadata() {
+                files.insert(entry.file_name(), mark(&metadata));
+            }
         }
         Ok::<_, std::io::Error>(files)
     };
@@ -64,20 +68,31 @@ fn look(folder: &Path, endings: &[&str]) -> Seen {
 impl Home {
     /// The files that `benchmarks` reads.
     pub fn see_benchmarks(&self) -> Seen {
-        look(&self.0.join("benchmarks"), &[library::PACK])
+        look(&self.0.join("benchmarks"), library::PACK, |_| {})
     }
 
     /// The files that `history` reads.
     pub fn see_snapshots(&self) -> Seen {
-        look(&self.snapshots(), &["modelshot", PENDING])
+        look(&self.snapshots(), "modelshot", |_| {})
     }
 
     pub fn see(&self) -> Sight {
+        let mut pending = Vec::new();
+        let snapshots = look(&self.snapshots(), "modelshot", |path| {
+            if path.extension().is_some_and(|e| e == "pending")
+                && path.symlink_metadata().is_ok_and(|m| m.is_file())
+                && !checkpoint::in_use(&path)
+            {
+                pending.push(path);
+            }
+        });
+        pending.sort();
         let path = self.saved_path();
         let saved = path.symlink_metadata().ok();
         Sight {
             benchmarks: self.see_benchmarks(),
-            snapshots: self.see_snapshots(),
+            snapshots,
+            pending,
             saved: Seen(saved.map(|m| [(path.into_os_string(), mark(&m))].into())),
         }
     }
@@ -85,9 +100,9 @@ impl Home {
 
 /// Looks at the data folder on a thread of its own until it is dropped.
 pub struct Watch {
-    news: Receiver<Sight>,
+    news: Receiver<(Instant, News)>,
     /// The thread ends when this is gone.
-    _stop: Sender<()>,
+    ask: Sender<()>,
 }
 
 impl Watch {
@@ -95,41 +110,61 @@ impl Watch {
     /// in, first with what is there now.
     pub fn new(home: &Home, changed: impl Fn() + Send + 'static) -> Self {
         let home = home.clone();
-        let (stop, stopped) = mpsc::channel();
+        let (ask, asked) = mpsc::channel();
         let (sender, news) = mpsc::channel();
         std::thread::spawn(move || {
             let (mut last, mut told) = (None, None);
-            while stopped.recv_timeout(EVERY) == Err(RecvTimeoutError::Timeout) {
-                let now = Some(home.see());
-                // Half a file is no news. What is still being written looks
-                // different the next time.
-                if now == last
-                    && now != told
-                    && let Some(sight) = now.clone()
-                {
-                    if sender.send(sight).is_err() {
+            loop {
+                let waited = asked.recv_timeout(EVERY);
+                let at = Instant::now();
+                let found = match waited {
+                    Err(RecvTimeoutError::Disconnected) => break,
+                    Ok(()) => {
+                        while asked.try_recv().is_ok() {}
+                        let seen = home.see_snapshots();
+                        let history = home.history(false).ok();
+                        history.map(|history| News::Snapshots(seen, history))
+                    }
+                    Err(RecvTimeoutError::Timeout) => {
+                        let now = home.see();
+                        // Half a file is no news. What is still being written
+                        // looks different the next time.
+                        let settled = last.as_ref() == Some(&now) && told.as_ref() != Some(&now);
+                        if settled {
+                            told = Some(now.clone());
+                        }
+                        last = Some(now.clone());
+                        settled.then_some(News::Folder(now))
+                    }
+                };
+                if let Some(found) = found {
+                    if sender.send((at, found)).is_err() {
                         break;
                     }
-                    told.clone_from(&now);
                     changed();
                 }
-                last = now;
             }
         });
-        Self { news, _stop: stop }
+        Self { news, ask }
     }
 
-    /// The data folder as it is now, if it changed since the last time.
-    pub fn news(&self) -> Option<Sight> {
-        self.news.try_iter().last()
+    /// Have the snapshots read on that thread, because many of them take a
+    /// moment. They arrive as news.
+    pub fn read(&self) {
+        let _ = self.ask.send(());
+    }
+
+    /// What arrived since the last time, and when the thread began to look.
+    pub fn news(&self) -> impl Iterator<Item = (Instant, News)> {
+        self.news.try_iter()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
     use std::sync::Arc;
-    use std::time::Instant;
 
     fn home(name: &str) -> Home {
         let time = modelshot_core::study::now_ms().unwrap();
@@ -158,7 +193,7 @@ mod tests {
             let now = home.see();
             let parts = [
                 now.benchmarks != before.benchmarks,
-                now.snapshots != before.snapshots,
+                now.snapshots != before.snapshots || now.pending != before.pending,
                 now.saved != before.saved,
             ];
             before = now;
@@ -173,12 +208,21 @@ mod tests {
         assert_eq!(changed(), [false, true, false]);
         put("saved.json", "{}");
         assert_eq!(changed(), [false, false, true]);
-        // A run that begins, goes on and ends.
-        put("snapshots/run.pending", "1");
-        assert_eq!(changed(), [false, true, false]);
-        put("snapshots/run.pending", "one more answer");
+        // A run that begins, goes on and dies. Nobody has to know before that.
+        let run = home.0.join("snapshots/run.pending");
+        let mut file = fs::File::create_new(&run).unwrap();
         assert_eq!(changed(), [false; 3]);
-        fs::remove_file(home.0.join("snapshots/run.pending")).unwrap();
+        // The look above has left the lock to the run.
+        file.try_lock().unwrap();
+        for answer in ["one", "two"] {
+            file.write_all(answer.as_bytes()).unwrap();
+            assert_eq!(changed(), [false; 3]);
+        }
+        drop(file);
+        assert_eq!(changed(), [false, true, false]);
+        assert_eq!(home.see().pending, [run.clone()]);
+        assert_eq!(home.history(false).unwrap().pending, [run.clone()]);
+        fs::remove_file(&run).unwrap();
         assert_eq!(changed(), [false, true, false]);
         // Files of others, and those that every list leaves out.
         for file in ["snapshots/a.tmp", "benchmarks/a.damaged", "notes.txt"] {
@@ -199,19 +243,29 @@ mod tests {
         let watch = Watch::new(&home, move || {
             let _ = &held;
         });
-        let mut sight = None;
-        let mut news = || {
+        let news = || {
+            let mut found = None;
             wait(|| {
-                sight = watch.news();
-                sight.is_some()
+                found = watch.news().last();
+                found.is_some()
             });
-            sight.take().unwrap()
+            found.unwrap().1
         };
-        assert_eq!(news(), home.see());
+        let folder = |news| matches!(news, News::Folder(sight) if sight == home.see());
+        assert!(folder(news()));
         fs::write(home.0.join("benchmarks/a.modelshot-pack"), "1").unwrap();
-        assert_eq!(news(), home.see());
+        assert!(folder(news()));
         std::thread::sleep(3 * EVERY);
-        assert_eq!(watch.news(), None);
+        assert!(watch.news().next().is_none());
+        let (run, _) = crate::example(42).unwrap();
+        home.save(&run, None).unwrap();
+        assert!(folder(news()));
+        watch.read();
+        let News::Snapshots(seen, history) = news() else {
+            panic!("a look instead of the snapshots");
+        };
+        assert_eq!(seen, home.see_snapshots());
+        assert_eq!(history.entries.len(), 1);
         drop(watch);
         wait(|| Arc::strong_count(&calls) == 1);
         fs::remove_dir_all(&home.0).unwrap();

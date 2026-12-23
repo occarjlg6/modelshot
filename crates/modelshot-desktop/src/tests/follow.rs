@@ -46,7 +46,7 @@ fn what_the_terminal_saves_appears_without_a_click() {
 }
 
 #[test]
-fn news_waits_for_the_search_and_leaves_a_run_alone() {
+fn news_waits_for_the_search_and_for_an_open_list() {
     let w = Workspace::new("follow-waits");
     let mut app = w.app();
     let ctx = test_context();
@@ -57,29 +57,60 @@ fn news_waits_for_the_search_and_leaves_a_run_alone() {
     app.shell.jump = Some(Default::default());
     terminal.save(&first, None).unwrap();
     app.follower.tell(&terminal);
-    app.keep_up();
+    app.keep_up(&ctx);
     assert!(!app.in_history(first.id()));
     app.shell.jump = None;
-    app.keep_up();
+    app.keep_up(&ctx);
     assert!(app.in_history(first.id()));
 
-    // The answers of this run are still on their way. Nothing has to be saved
-    // from them, also on a disk that cannot say who writes a file.
-    let _events = pretend(&mut app, false);
-    fs::write(w.0.join("snapshots/run.pending"), "1").unwrap();
+    // The same for a list that is open.
+    let list = egui::Id::unique("list");
+    egui::Popup::open_id(&ctx, list);
     terminal.save(&second, None).unwrap();
     app.follower.tell(&terminal);
-    app.keep_up();
+    app.keep_up(&ctx);
+    assert!(!app.in_history(second.id()));
+    egui::Popup::close_id(&ctx, list);
+    app.keep_up(&ctx);
     assert!(app.in_history(second.id()));
+}
+
+#[test]
+fn a_run_is_interrupted_only_when_nobody_writes_its_answers() {
+    let w = Workspace::new("follow-runs");
+    let mut app = w.app();
+    let ctx = test_context();
+    let terminal = Home(w.0.clone());
+    let file = w.0.join("snapshots/run.pending");
+    let answers = fs::File::create_new(&file).unwrap();
+    answers.lock().unwrap();
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    assert!(!visible(&mut app, &ctx).contains("A run was interrupted"));
+    // Nobody writes any more. A run in this window can be the one that ended,
+    // and its snapshot is on its way.
+    fs::write(&file, "1").unwrap();
+    drop(answers);
+    let _events = pretend(&mut app, false);
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
     assert!(app.history.pending.is_empty());
     app.job = None;
-    assert!(!visible(&mut app, &ctx).contains("A run was interrupted"));
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    assert_eq!(app.history.pending, [file.clone()]);
+    assert!(visible(&mut app, &ctx).contains("A run was interrupted"));
+    fs::remove_file(file).unwrap();
+    app.follower.tell(&terminal);
+    app.keep_up(&ctx);
+    assert!(app.history.pending.is_empty());
 }
 
 #[test]
 fn a_change_of_its_own_is_no_news() {
     let w = Workspace::new("follow-own");
     let mut app = w.app();
+    let ctx = test_context();
     let (run, _) = modelshot_engine::example(42).unwrap();
     app.home.save(&run, None).unwrap();
     app.read_history(false).unwrap();
@@ -87,7 +118,15 @@ fn a_change_of_its_own_is_no_news() {
     // Would come back if the folder was read again.
     app.history.entries.clear();
     app.follower.tell(&Home(w.0.clone()));
-    app.keep_up();
+    app.keep_up(&ctx);
+    assert!(app.history.entries.is_empty());
+    // A look from before the snapshots were read says nothing about them.
+    let (_, second) = modelshot_engine::example(42).unwrap();
+    app.follower.tell(&Home(w.0.clone()));
+    app.home.save(&second, None).unwrap();
+    app.read_history(false).unwrap();
+    app.history.entries.clear();
+    app.keep_up(&ctx);
     assert!(app.history.entries.is_empty());
 }
 
@@ -95,6 +134,7 @@ fn a_change_of_its_own_is_no_news() {
 fn models_saved_in_the_terminal_reach_the_form() {
     let w = Workspace::new("follow-models");
     let mut app = w.app();
+    let ctx = test_context();
     let terminal = Home(w.0.clone());
     let profile = modelshot_engine::saved::Profile {
         name: "Long answers".into(),
@@ -108,7 +148,7 @@ fn models_saved_in_the_terminal_reach_the_form() {
         })
         .unwrap();
     app.follower.tell(&terminal);
-    app.keep_up();
+    app.keep_up(&ctx);
     assert_eq!(app.shelf.data.profiles().len(), 1);
 }
 

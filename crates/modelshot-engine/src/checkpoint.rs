@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use std::fs::{self, File, TryLockError};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const VERSION: &str = "modelshot-checkpoint/1";
 /// More than the longest answer takes with its grade and its execution, when
@@ -143,8 +144,19 @@ impl Journal {
 /// Whether a run is still writing this checkpoint, here or in another window.
 /// A filesystem without locks cannot tell, and then the answer is no.
 pub fn in_use(path: &Path) -> bool {
-    File::open(path)
-        .is_ok_and(|file| matches!(file.try_lock_shared(), Err(TryLockError::WouldBlock)))
+    File::open(path).is_ok_and(|file| {
+        beginning(&file) || matches!(file.try_lock_shared(), Err(TryLockError::WouldBlock))
+    })
+}
+
+/// A run locks its file right after it made it, and only then writes to it. A
+/// question for the lock between the two would take it away from that run.
+fn beginning(file: &File) -> bool {
+    let Ok(metadata) = file.metadata() else {
+        return false;
+    };
+    let age = metadata.modified().ok().and_then(|t| t.elapsed().ok());
+    metadata.len() == 0 && age.is_some_and(|age| age < Duration::from_secs(10))
 }
 
 fn locked(why: TryLockError) -> Error {

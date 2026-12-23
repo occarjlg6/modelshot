@@ -1617,7 +1617,7 @@ impl App {
         }
         self.market_poll(ctx);
         self.desk_poll(ctx);
-        self.keep_up();
+        self.keep_up(ctx);
         // A close request wins a race against a newly due paid run.
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested {

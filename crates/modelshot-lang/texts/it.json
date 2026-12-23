@@ -1,5 +1,4 @@
 {
-  "You do not have permission to open this folder.": "Non disponi dell’autorizzazione per aprire questa cartella.",
   "\"{path}\" has the ending of another kind of file. Use a name such as quiz.json": "\"{path}\" ha l’estensione di un altro tipo di file. Usa un nome come quiz.json",
   "\"{path}\" holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE": "\"{path}\" contiene righe di domande, non un benchmark finito. Creane uno con modelshot benchmark new --from FILE",
   "\"{path}\" is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name": "\"{path}\" è un benchmark ancora in fase di scrittura. Salvalo con modelshot benchmark save FILE, poi usa il suo nome",
@@ -1712,6 +1711,7 @@
   "You asked to delete your account and no answer arrived, so it may be gone already. Signing in would then make a new one.": "Hai chiesto di eliminare il tuo account e non è arrivata nessuna risposta, quindi può essere già stato eliminato. In quel caso, accedendo ne creeresti uno nuovo.",
   "You cannot rate your own benchmark.": "Non puoi valutare un tuo benchmark.",
   "You collect the answers": "Raccogli tu le risposte",
+  "You do not have permission to open this folder.": "Non disponi dell’autorizzazione per aprire questa cartella.",
   "You have already sent {name} {version}. Give it a higher version, such as 1.1 after 1.": "Hai già inviato {name} {version}. Assegnagli una versione superiore, per esempio 1.1 dopo 1.",
   "You have an unsent moderation reason.": "Hai un motivo di moderazione non ancora inviato.",
   "You have an unsent publication.": "Hai una pubblicazione non ancora inviata.",
