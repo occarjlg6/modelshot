@@ -720,21 +720,24 @@ fn the_tour_leaves_no_steps_of_its_own() {
 
 #[test]
 fn the_keys_for_back_and_forward_do_not_turn_the_tour() {
-    let w = Workspace::new("visits-tour-keys");
-    let mut app = w.app();
-    let ctx = test_context();
-    click(&mut app, &ctx, "Take the tour");
-    key(&mut app, &ctx, Key::ArrowRight);
-    frame(&mut app, &ctx, vec![]);
-    assert!(visible(&mut app, &ctx).contains("2 of 8"));
-    for arrow in [Key::ArrowLeft, Key::ArrowRight] {
-        held(&mut app, &ctx, arrow, Modifiers::ALT, false);
+    for (system, own) in systems() {
+        let w = Workspace::new("visits-tour-keys");
+        let mut app = w.app();
+        let ctx = test_context();
+        ctx.set_os(system);
+        click(&mut app, &ctx, "Take the tour");
+        key(&mut app, &ctx, Key::ArrowRight);
         frame(&mut app, &ctx, vec![]);
         assert!(visible(&mut app, &ctx).contains("2 of 8"));
+        for arrow in [Key::ArrowLeft, Key::ArrowRight] {
+            held(&mut app, &ctx, arrow, own, false);
+            frame(&mut app, &ctx, vec![]);
+            assert!(visible(&mut app, &ctx).contains("2 of 8"), "{system:?}");
+        }
+        key(&mut app, &ctx, Key::ArrowLeft);
+        frame(&mut app, &ctx, vec![]);
+        assert!(visible(&mut app, &ctx).contains("1 of 8"));
     }
-    key(&mut app, &ctx, Key::ArrowLeft);
-    frame(&mut app, &ctx, vec![]);
-    assert!(visible(&mut app, &ctx).contains("1 of 8"));
 }
 
 #[test]
