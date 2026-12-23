@@ -1,0 +1,87 @@
+---
+// The downloads of the last 30 days, one bar for each day. A day without a
+// download has only the line below, and a day before the benchmark was public
+// only a dot. The application draws the same, see struct Daily in
+// crates/modelshot-desktop/src/charts.rs.
+import { dated, RECENT, type Recent } from '../lib/market';
+import { day, plural, tag, use } from '../lib/i18n';
+interface Props {
+  code: string;
+  recent: Recent;
+  /** How many downloads a bar of full height stands for. */
+  scale: number;
+  height: number;
+  /** The width of a bar and the space behind it. */
+  bar?: number;
+  gap?: number;
+  /** What the picture says in words. Leave it out where something around it does. */
+  label?: string;
+  /** Takes the width of its place, names each day under the pointer and has lines at the full and the half scale. */
+  large?: boolean;
+}
+const { code, recent, scale, height, bar = 4, gap = 2, label, large } = Astro.props;
+const t = use(code).market;
+const number = new Intl.NumberFormat(tag(code));
+const { days, before } = recent;
+const step = bar + gap;
+const width = RECENT * step - gap;
+const full = height - 1;
+const box = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h-${w}z`;
+
+const dot = large ? 2 : 1;
+const dots = Array.from({ length: before }, (_, i) => box(i * step + (bar - dot) / 2, height - dot, dot, dot)).join('');
+const bars = days.map((count, i) => {
+  if (!count) return '';
+  const x = (before + i) * step;
+  // The first download has to be visible, and no more than that.
+  const high = Math.min(full, Math.max(2, Math.round((count / scale) * full)));
+  if (count <= scale) return box(x, full - high, bar, high);
+  // Cut near its end, so that it does not look like the scale itself.
+  return box(x, 0, bar, 4) + box(x, 6, bar, full - 6);
+}).join('');
+
+// The highest day beyond the scale has its number beside it, if one side is free.
+let beyond: { x: number; anchor: 'start' | 'end'; text: string } | undefined;
+if (recent.peak > scale) {
+  const at = days.indexOf(recent.peak);
+  const text = number.format(recent.peak);
+  const wide = text.length * 7;
+  const near = Math.ceil(wide / step) + 1;
+  const taken = (from: number, to: number) => days.slice(Math.max(0, from), Math.max(0, to)).some((n) => n > scale / 2);
+  const left = (before + at) * step - 4;
+  const right = (before + at + 1) * step + 2;
+  if (left >= wide && !taken(at - near, at)) beyond = { x: left, anchor: 'end', text };
+  else if (right + wide <= width && !taken(at + 1, at + 1 + near)) beyond = { x: right, anchor: 'start', text };
+}
+const told = (place: number) => {
+  const count = days[place - before];
+  const text = count === undefined ? t.legend.before : count ? plural(code, count, t.download1, t.downloads) : t.download0;
+  return `${day(code, dated(recent, place))}: ${text}`;
+};
+---
+<svg class:list={['bars', { large }]} viewBox={`0 0 ${width} ${height}`} width={large ? '100%' : width} height={height} preserveAspectRatio="none" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  {large && <path class="lines" d={`M0 .5H${width}M0 ${full / 2}H${width}`} />}
+  {dots && <path class="dots" d={dots} />}
+  <path class="ground" d={box(before * step, full, width - before * step, 1)} />
+  {bars && <path class="fill" d={bars} />}
+  {!large && beyond && <text x={beyond.x} y="9" text-anchor={beyond.anchor}>{beyond.text}</text>}
+  {large && before > 0 && <path class="start" d={`M${before * step - gap / 2} 0V${height}`} />}
+  {large && Array.from({ length: RECENT }, (_, i) => <rect class="day" x={i * step - gap / 2} y="0" width={step} height={height}><title>{told(i)}</title></rect>)}
+</svg>
+
+<style>
+  /* Where the place is narrow, only the width gives way. The heights stay comparable. */
+  svg { min-width: 0; overflow: visible; }
+  .fill { fill: var(--control); }
+  .dots { fill: var(--muted); }
+  .ground { fill: var(--line-strong); }
+  .lines, .start { fill: none; stroke: var(--line); vector-effect: non-scaling-stroke; }
+  .start { stroke: var(--line-strong); }
+  .day { fill: transparent; }
+  .day:hover { fill: light-dark(rgb(15 26 23 / 0.07), rgb(237 243 240 / 0.09)); }
+  text { font: 500 11px/1 var(--sans); font-variant-numeric: tabular-nums; fill: var(--muted); }
+  @media (forced-colors: active) {
+    .fill { fill: CanvasText; }
+    .ground { fill: GrayText; }
+  }
+</style>

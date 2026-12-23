@@ -53,8 +53,27 @@ def exercise(page, folder, width):
     assert "PARTIAL. 1 replay answer that had a grade waits for a judgment now." in page.content()
     page.select_option("#outcome", "Unscored")
     assert page.locator(".item").count() == 2
+    open_report("person.html")
+    # A report of one kind of grade shows an answer that lost it, too.
+    states = page.locator(".item summary .badge").all_text_contents()
+    assert states == ["Regressed", "Newly ungraded"], states
+    page.locator(".item summary").last.click()
+    lost = page.locator(".item .detail").inner_text()
+    assert "Goodbye." in lost and "has no grade by the method “human”" in lost, lost
+    open_report("regraded.html")
+    states = page.locator(".item summary .badge").all_text_contents()
+    assert states == ["Scored lower", "Newly graded"], states
+    assert "Both snapshots hold the same answers" in page.locator("#alerts").inner_text()
+    open_report("attempts.html")
+    cards = page.locator("#cards").inner_text()
+    assert "on the 11 attempts graded the same way in both runs" in cards, cards
+    assert "Every graded answer: " in cards, cards
     open_report("aggregate.html")
     assert not page.locator("#evidence").is_visible()
+    open_report("aggregate-pair.html")
+    changed = "Changed between the runs: the model, what the server reports about the model."
+    assert changed in page.locator("#alerts").inner_text()
+    assert "regressed" not in page.content()
     print(f"Passed report controls and evidence at {width}px")
 
 
@@ -79,6 +98,19 @@ def written(folder, run):
         judged = out
     answers("second.json", ("Hello again.", None), "later.modelshot", "--baseline", judged)
     run("export", "later.modelshot", "--baseline", judged, "--out", "written.html")
+    grade = ("--task", "1", "--reviewer", "Tester", "--mark", "fail:it does not", "--out")
+    run("review", "later.modelshot", *grade, "later-1.modelshot")
+    run("export", "later-1.modelshot", "--baseline", judged, "--method", "human", "--out", "person.html")
+    run("review", judged, *grade, "strict.modelshot")
+    run("export", "strict.modelshot", "--baseline", "judged-1.modelshot", "--method", "human", "--out", "regraded.html")
+
+
+def attempts(run):
+    """Two attempts for each question. A person grades one of them in the second run alone."""
+    run("snapshot", "--model", "mock:regressed", "--repeats", "2", "--out", "twice.modelshot")
+    run("recheck", "twice.modelshot", "--out", "again.modelshot")
+    run("review", "again.modelshot", "--task", "1", "--reviewer", "Tester", "--mark", "pass:fine", "--out", "part.modelshot")
+    run("export", "part.modelshot", "--baseline", "twice.modelshot", "--out", "attempts.html")
 
 
 def main():
@@ -96,9 +128,11 @@ def main():
         run("export", "demo/latest.modelshot", "--out", "one.html")
         run("export", "demo/latest.modelshot", "--baseline", "demo/baseline.modelshot", "--out", "pair.html")
         run("export", "demo/latest.modelshot", "--redact", "--out", "aggregate.html")
+        run("export", "demo/latest.modelshot", "--baseline", "demo/baseline.modelshot", "--redact", "--out", "aggregate-pair.html")
         run("snapshot", "--model", "mock:perfect", "--pack", public, "--out", "fixed.modelshot")
         run("export", "fixed.modelshot", "--out", "fixed.html")
         written(Path(work), run)
+        attempts(run)
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(offline=True)
         page.set_default_timeout(4000)

@@ -1,11 +1,13 @@
 ---
+import Bars from '../../../components/Bars.astro';
 import Command from '../../../components/Command.astro';
 import Icon from '../../../components/Icon.astro';
+import Levels from '../../../components/Levels.astro';
 import Plan from '../../../components/Plan.astro';
 import Stars from '../../../components/Stars.astro';
 import Base from '../../../layouts/Base.astro';
-import { day, fill, language, path, size, spoken, tag, topicName, use } from '../../../lib/i18n';
-import { average, market, ratings } from '../../../lib/market';
+import { day, fill, language, lastDays, path, plural, size, spoken, tag, topicName, use } from '../../../lib/i18n';
+import { average, dated, ENOUGH, market, opinions, rated, RECENT, recent, round, sameName, skillNames } from '../../../lib/market';
 import release from '../../../data/release.json';
 import { contact } from '../../../../site.config.mjs';
 export const prerender = false;
@@ -22,14 +24,23 @@ if (asked !== item.name) return Astro.redirect(path(code, place), 301);
 
 const t = use(code).market;
 const i = t.item;
-const opinions = live ? await ratings(item.name) : [];
 const number = new Intl.NumberFormat(tag(code));
-const stars = average(item);
+const tenth = new Intl.NumberFormat(tag(code), { minimumFractionDigits: 1 });
 const community = item.community;
-const downloads = community && (community.downloads === 1 ? t.download1 : fill(t.downloads, { count: number.format(community.downloads) }));
-const rated = stars !== undefined && (community!.ratings === 1 ? fill(t.rating1, { stars: number.format(stars) }) : fill(t.rating, { stars: number.format(stars), count: number.format(community!.ratings) }));
+const { ratings, counts } = live && community ? await opinions(item.name) : { ratings: [] };
+const votes = community && rated(community, counts);
+const stars = average(votes);
+// How many gave each number of stars. A full bar is everybody, and with few ratings none is full.
+const spread = counts && votes?.ratings ? [5, 4, 3, 2, 1].map((n) => {
+  const count = counts[n - 1]!;
+  return { n, count, width: count ? `${Math.max(2, (count / Math.max(votes.ratings, ENOUGH)) * 100).toFixed(1)}%` : 0 };
+}) : [];
+const lately = recent(community);
+const scale = lately && round(lately.peak);
+// The first day with a bar, if the 30 days began before the benchmark was public.
+const start = lately?.before ? fill(t.published, { date: day(code, dated(lately, lately.before), false) }) : undefined;
+const drawn = lately && [lastDays(code, lately), start].filter(Boolean).join('. ');
 const [easy, medium, hard] = item.levels;
-const readable = (key: string) => key.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const grading = (key: string) => t.gradings[key as keyof typeof t.gradings] ?? t.gradings.other;
 const [before, after] = (release ? i.install : i.installSoon).split('{link}') as [string, string];
 const [problem, end] = i.report.split('{contact}') as [string, string];
@@ -44,14 +55,13 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
         <div>
           <h1 lang={item.language}>{item.title}</h1>
           <p class="lead" lang={item.language}>{item.summary}</p>
-          <p class="facts">
-            <span>{item.questions === 1 ? t.question : fill(t.questions, { count: number.format(item.questions) })}</span>
-            <span>{spoken(code, item.language)}</span>
-            <span>{i.version} {item.version}</span>
-            {community && <span>{fill(t.by, { name: community.publisher })}</span>}
-            {downloads && <span>{downloads}</span>}
-            {stars !== undefined ? <span class="rated"><Stars count={stars} label={rated as string} /><span aria-hidden="true">{rated}</span></span> : live && <span>{t.unrated}</span>}
-          </p>
+          <dl class="facts">
+            {/* The author can be any text. The account is verified, so it says enough where both are the same. */}
+            {!sameName(item) && <div><dt>{i.author}</dt><dd>{item.author}</dd></div>}
+            {community && <div><dt>{i.publisher}</dt><dd><a href={`https://github.com/${encodeURIComponent(community.publisher)}`} rel="nofollow ugc">@{community.publisher}</a></dd></div>}
+            {community?.since && <div><dt>{i.published}</dt><dd><time datetime={community.since}>{day(code, community.since)}</time></dd></div>}
+            <div><dt>{i.version}</dt><dd>{item.version}{community?.since !== item.added && <span class="muted">, <time datetime={item.added}>{day(code, item.added)}</time></span>}</dd></div>
+          </dl>
         </div>
         <div class="get">
           <h2>{i.get}</h2>
@@ -63,20 +73,58 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
     </div>
   </section>
 
+  <div class="wrap">
+    <div class:list={['figures', { alone: !community }]}>
+      <section>
+        <h2>{i.questions}</h2>
+        <p class="big">{number.format(item.questions)}</p>
+        <p class="sub">{item.fixed ? i.fixed : i.rotating}</p>
+        <div class="drawing">
+          <Plan bare levels={item.levels} questions={item.questions} label={fill(i.planLabel, { easy, medium, hard })} />
+          <Levels code={code} counts={item.levels} />
+        </div>
+        <p class="note">{i.levelNote}</p>
+      </section>
+      {community && (
+        <section>
+          <h2>{i.downloads}</h2>
+          <p class="big">{number.format(lately ? lately.sum : community.downloads)}</p>
+          <p class="sub"><span>{lately ? i.lastDays : i.allTime}</span>{lately && lately.sum !== community.downloads && <span>{fill(t.total, { count: number.format(community.downloads) })}</span>}</p>
+          {lately && (
+            <div class="chart drawing" role="img" aria-label={drawn}>
+              {start && <p class="start"><svg width={`${(lately.before / RECENT) * 100}%`} height="1" /><span>{start}</span></p>}
+              <Bars code={code} recent={lately} scale={scale!} height={112} bar={9} gap={3} large />
+              <div class="axis">{[scale!, scale! / 2, 0].map((n) => <span>{number.format(n)}</span>)}</div>
+              <div class="ends"><span>{day(code, dated(lately, 0), false)}</span><span>{day(code, lately.until, false)}</span></div>
+            </div>
+          )}
+        </section>
+      )}
+      {votes && (
+        <section>
+          <h2>{i.rating}</h2>
+          <p class="big">{stars === undefined ? <span class="muted" aria-hidden="true">–</span> : <><Icon name="star" size={26} /><span aria-hidden="true">{tenth.format(stars)}</span><span class="sr">{fill(i.stars, { count: tenth.format(stars) })}</span></>}</p>
+          <p class="sub">{votes.ratings ? plural(code, votes.ratings, t.ratings1, t.ratings) : t.unrated}</p>
+          {spread.length > 0 && (
+            <ul class="spread drawing" role="list">
+              {spread.map(({ n, count, width }) => (
+                <li>
+                  <span aria-hidden="true">{n}<Icon name="star" size={13} /></span>
+                  <span class="sr">{fill(i.stars, { count: n })}:</span>
+                  <svg width="100%" height="6" aria-hidden="true"><rect class="track" width="100%" height="6" rx="3" /><rect class="fill" width={width} height="6" rx="3" /></svg>
+                  <span class="many">{number.format(count)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!votes.ratings ? <p class="note">{i.rate}</p> : stars === undefined && <p class="note">{fill(i.enough, { count: ENOUGH })}</p>}
+        </section>
+      )}
+    </div>
+  </div>
+
   <div class="wrap body">
     <div class="main">
-      <section>
-        <h2>{i.plan}</h2>
-        <figure class="levels">
-          <Plan levels={item.levels} questions={item.questions} label={fill(i.planLabel, { easy, medium, hard })} />
-          <figcaption>
-            <ul role="list">
-              {([['easy', i.easy, easy], ['medium', i.medium, medium], ['hard', i.hard, hard]] as const).map(([key, text, n]) => <li><span class={`key ${key}`} />{text} <b>{number.format(n)}</b></li>)}
-            </ul>
-            <span class="small muted">{i.levelNote}</span>
-          </figcaption>
-        </figure>
-      </section>
       <section>
         <h2>{i.sample}</h2>
         <blockquote class="sample" lang={item.language} tabindex="0">{item.sample}</blockquote>
@@ -88,37 +136,32 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
       {item.skills?.length > 0 && (
         <section>
           <h2>{i.skills}</h2>
-          <ul class="chips" role="list" lang={item.language}>{item.skills.map((s) => <li>{readable(s)}</li>)}</ul>
+          <ul class="chips" role="list" lang={item.language}>{skillNames(item.skills).map((s) => <li>{s}</li>)}</ul>
         </section>
       )}
-      {live && (
+      {ratings.length > 0 && (
         <section>
           <h2>{i.ratings}</h2>
-          {opinions.length > 0 && (
-            <ul class="opinions" role="list">
-              {opinions.map((o) => (
-                <li>
-                  <p class="who"><b>{o.login ?? i.deleted}</b><Stars count={o.stars} label={fill(i.stars, { count: o.stars })} />{o.written_ms && <time class="small muted" datetime={new Date(o.written_ms).toISOString()}>{day(code, o.written_ms)}</time>}</p>
-                  {o.text && <p>{o.text}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p class="muted">{[!opinions.length && `${t.unrated}.`, i.rate].filter(Boolean).join(' ')}</p>
+          <ul class="opinions" role="list">
+            {ratings.map((o) => (
+              <li>
+                <p class="who"><b>{o.login ?? i.deleted}</b><Stars count={o.stars} label={fill(i.stars, { count: o.stars })} />{o.written_ms && <time class="small muted" datetime={new Date(o.written_ms).toISOString()}>{day(code, o.written_ms)}</time>}</p>
+                {o.text && <p>{o.text}</p>}
+              </li>
+            ))}
+          </ul>
+          <p class="muted">{i.rate}</p>
         </section>
       )}
     </div>
     <aside>
       <h2>{i.details}</h2>
       <dl>
-        {community && <><dt>{i.publisher}</dt><dd><a href={`https://github.com/${encodeURIComponent(community.publisher)}`} rel="nofollow ugc">{community.publisher}</a></dd></>}
-        <dt>{i.author}</dt><dd>{item.author}</dd>
-        <dt>{i.license}</dt><dd>{item.license}</dd>
-        <dt>{i.kind}</dt><dd>{item.fixed ? i.fixed : i.rotating}</dd>
+        <dt>{t.language}</dt><dd>{spoken(code, item.language)}</dd>
         <dt>{i.topics}</dt><dd class="topics">{item.tags.map((name) => <a href={`${path(code, '/marketplace/')}?topic=${encodeURIComponent(name)}`}>{topicName(code, name)}</a>)}</dd>
+        <dt>{i.license}</dt><dd>{item.license}</dd>
         <dt>{i.size}</dt><dd>{size(code, item.bytes)}</dd>
-        <dt>{history.length > 1 ? i.versions : i.added}</dt>
-        <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(code, v.added)}</span></li>)}</ul> : day(code, item.added)}</dd>
+        {history.length > 1 && <><dt>{i.versions}</dt><dd><ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(code, v.added)}</span></li>)}</ul></dd></>}
       </dl>
       <p class="small muted">{problem}<a href={`mailto:${contact}`}>{contact}</a>{end}</p>
     </aside>
@@ -131,21 +174,44 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
   .back:hover { color: var(--ink); }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: clamp(28px, 5vw, 72px); align-items: start; }
   h1 { font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem); margin-bottom: 14px; }
-  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 20px; font-size: 0.9375rem; color: var(--soft); }
-  .rated { display: inline-flex; align-items: center; gap: 8px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 28px 0 0; }
+  .facts div { min-width: 0; }
   .get { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--sheet); box-shadow: 0 20px 44px -26px rgb(0 30 22 / 0.35); }
   .get h2 { font-size: 1.125rem; letter-spacing: -0.012em; }
+
+  .figures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); margin-top: 48px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--raised); }
+  .figures.alone { grid-template-columns: minmax(0, 1fr); }
+  .figures section { display: flex; flex-direction: column; min-width: 0; margin-block: 24px; padding-inline: 28px; }
+  .figures section + section { border-left: 1px solid var(--line); }
+  .figures h2 { font-size: 0.9375rem; letter-spacing: -0.01em; }
+  .big { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 2.25rem; font-weight: 640; line-height: 1.2; letter-spacing: -0.02em; }
+  .big :global(svg) { color: var(--muted); }
+  .big :global(path), .spread :global(path) { fill: currentColor; }
+  .sub { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 0.875rem; color: var(--muted); }
+  .drawing { margin-top: 24px; }
+  .drawing :global(.levels) { margin-top: 20px; font-size: 0.875rem; color: var(--soft); }
+  .note { margin-top: auto; padding-top: 14px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+  .chart { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; font-size: 0.75rem; line-height: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* The text begins at the line, or further left where the chart would end before it. */
+  .chart .start { grid-column: 1; display: flex; margin-bottom: 4px; white-space: nowrap; }
+  .start svg { min-width: 0; }
+  .start span { flex: none; }
+  .chart :global(.bars) { grid-column: 1; }
+  /* Each number stands beside its line. */
+  .axis { grid-column: 2; display: flex; flex-direction: column; justify-content: space-between; margin-block: -8px; }
+  .ends { grid-column: 1; display: flex; justify-content: space-between; margin-top: 8px; }
+  .spread { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; font-size: 0.875rem; line-height: 1.25; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .spread li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+  .spread li > span:first-child { display: flex; align-items: center; gap: 4px; }
+  .spread :global(svg) { color: var(--muted); }
+  .spread .many { text-align: right; }
+  .track { fill: var(--line); }
+  .fill { fill: var(--control); }
 
   .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(28px, 5vw, 72px); padding-block: 48px 88px; align-items: start; }
   .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .main h2 { font-size: 1.375rem; margin-bottom: 14px; }
   .main ul:not([role]) { padding-left: 1.2em; }
-  .levels { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
-  .levels figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 20px; }
-  .levels ul { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.9375rem; }
-  .levels li { display: flex; align-items: center; gap: 7px; }
-  .key { width: 13px; height: 13px; border: 1px solid light-dark(#4f9a82, #69bfa5); border-radius: 3px; }
-  .key.easy { background: light-dark(#f7fcf9, #102b25); } .key.medium { background: light-dark(#a5dac5, #2b6656); } .key.hard { background: light-dark(#0d7663, #7fe0c6); }
   .sample { max-height: 420px; overflow: auto; padding: 18px 20px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--sunken); white-space: pre-wrap; font: 0.875rem/1.65 var(--mono); font-variant-ligatures: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips li { padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 0.875rem; }
@@ -156,9 +222,18 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
 
   aside { border: 1px solid var(--line-strong); padding: 20px 22px; }
   aside h2 { font-size: 1rem; letter-spacing: -0.01em; }
-  dl { margin: 12px 0 18px; font-size: 0.9375rem; }
-  dt { padding-top: 11px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); }
-  dd { margin: 0; padding-bottom: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+  dl { font-size: 0.9375rem; }
+  dt { font-size: 0.8125rem; color: var(--muted); }
+  dd { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  aside dl { margin: 12px 0 18px; }
+  aside dt { padding-top: 11px; border-top: 1px solid var(--line); }
+  aside dd { padding-bottom: 11px; }
   .topics { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   @media (max-width: 960px) { .cols, .body { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) {
+    .figures { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+    .figures section { margin: 0 20px; padding: 24px 0; }
+    .figures section + section { border-left: 0; border-top: 1px solid var(--line); }
+    .chart, .spread { max-width: 480px; }
+  }
 </style>

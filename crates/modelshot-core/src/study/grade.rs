@@ -442,6 +442,13 @@ pub struct FailedJudgment {
 }
 
 impl Review {
+    pub fn method(&self) -> Method {
+        match self.judge {
+            Some(_) => Method::Ai,
+            None => Method::Human,
+        }
+    }
+
     /// What this review lacks, in words for whoever wrote it.
     pub fn flaw(&self, task: &Task, response: &Response) -> Option<String> {
         if response.status != Status::Complete || response.raw.is_none() {

@@ -17,7 +17,7 @@ use eframe::egui::{
     RawInput, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2,
 };
 use modelshot_guide::{Manual, Place};
-use modelshot_lang::{same, t};
+use modelshot_lang::t;
 
 /// The sections that some part of the application leads to, each with the
 /// address of its heading in `docs/MANUAL.md`. The tests check that all of
@@ -531,8 +531,7 @@ fn draw(ui: &mut Ui, rect: Rect, topic: Topic, says: Option<&str>) {
             ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
             let text = says.unwrap_or(&summary);
             ui.label(words(text, Weight::Regular, size::BODY, c.secondary));
-            let key = ui.ctx().format_modifiers(egui::Modifiers::COMMAND);
-            let key = key.replace(same!("Ctrl"), t!("Ctrl" as key));
+            let key = crate::shell::command_key(ui);
             small(
                 ui,
                 t!(

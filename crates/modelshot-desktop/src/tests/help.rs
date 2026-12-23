@@ -623,7 +623,7 @@ fn the_lists_of_the_marketplace_explain_their_entries_too() {
     asked(
         &mut app,
         "Newest first",
-        "Most downloaded",
+        "Most downloaded, all time",
         "Find a shared benchmark",
     );
     app.market.open = Some(entry);
@@ -991,8 +991,20 @@ fn a_manual_that_opens_again_starts_at_its_top_and_a_message_is_in_front() {
         for _ in 0..6 {
             press(&mut app, Key::Tab);
         }
-        app.status = Some((format!("Saved the manual, the {time} time."), false));
-        frame_at(&mut app, &ctx, SMALL, vec![]);
+        // The manual is not drawn behind the file dialog, and comes back to
+        // the front in the same frame as the message.
+        app.perform(Action::Dialog(Picker::Manual)).unwrap();
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, SMALL, vec![]);
+        }
+        app.file_dialog = Default::default();
+        app.picker = None;
+        app.status = None;
+        let file = w.0.join(format!("{time}.pdf"));
+        app.picked(Picker::Manual, file).unwrap();
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, SMALL, vec![]);
+        }
         let text = app.status.clone().unwrap().0;
         let output = frame_at(&mut app, &ctx, SMALL, vec![]);
         let said = text_place(&output, &text).unwrap().center();
@@ -1003,4 +1015,64 @@ fn a_manual_that_opens_again_starts_at_its_top_and_a_message_is_in_front() {
         assert!(!app.shell.book.is_open());
     }
     assert_eq!(starts[0], starts[1]);
+}
+
+#[test]
+fn tab_enters_the_manual_at_the_section_that_was_asked_for() {
+    let w = Workspace::new("manual-tab");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    evidence::open_pair(&mut app, &a, &b);
+    let press = |app: &mut App, size: Vec2, code: Key| {
+        let events = [true, false].map(|pressed| Input::Key {
+            key: code,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        });
+        frame_at(app, &ctx, size, events.into());
+        frame_at(app, &ctx, size, vec![]);
+    };
+    press(&mut app, SMALL, Key::F1);
+    for _ in 0..4 {
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+    }
+    let asked = app.shell.book.here().section;
+    assert!(asked > Some(0), "{asked:?}");
+    // Past the buttons and the search at the top of the panel.
+    let mut stops = 0;
+    loop {
+        press(&mut app, SMALL, Key::Tab);
+        stops += 1;
+        let focused = ctx.memory(|m| m.focused()).unwrap();
+        let place = ctx.read_response(focused).unwrap().rect;
+        if place.top() > 110. {
+            break;
+        }
+        assert!(stops < 12);
+    }
+    assert_eq!(app.shell.book.here().section, asked);
+
+    // Beside the page, Tab goes on from the page after the manual has closed.
+    let wide = vec2(1800., 950.);
+    press(&mut app, SMALL, Key::Escape);
+    app.navigate(Page::New);
+    press(&mut app, wide, Key::Tab);
+    press(&mut app, wide, Key::Tab);
+    let mut next = Vec::new();
+    for tabs in [30, 0] {
+        ctx.memory_mut(|m| m.stop_text_input());
+        press(&mut app, wide, Key::F1);
+        assert!(app.shell.book.is_open() && !app.floating(&ctx));
+        press(&mut app, wide, Key::Tab);
+        next.push(ctx.memory(|m| m.focused()).unwrap());
+        for _ in 0..tabs {
+            press(&mut app, wide, Key::Tab);
+        }
+        press(&mut app, wide, Key::Escape);
+        assert!(!app.shell.book.is_open());
+    }
+    assert_eq!(next[0], next[1]);
 }

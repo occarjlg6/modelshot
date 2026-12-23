@@ -518,7 +518,7 @@ modelshot marketplace list [OPTIONS]
 | `--language LANGUAGE` |  | Show only one language, by its code or its English name, such as es or Spanish. |
 | `--topic NAME` |  | Show only benchmarks about this topic. Repeat it to ask for several topics at once. |
 | `--topics` | Off | Show the languages and the topics instead, with how many benchmarks each has. |
-| `--sort ORDER` | `newest` | What comes first. Only a marketplace with accounts knows downloads and ratings.<br>`newest`: The latest additions first.<br>`downloads`: The most downloaded first.<br>`rating`: The best rated first. A few ratings count little. |
+| `--sort ORDER` | `newest` | What comes first. Only a marketplace with accounts knows downloads and ratings.<br>`newest`: The latest additions first.<br>`recent-downloads`: The most downloaded in the last 30 days first.<br>`downloads`: The most downloaded of all time first.<br>`rating`: The best rated first. Those with fewer than 5 ratings come last. |
 | `--offline` | Off | Read the copy of the last list and contact nobody. |
 | `--json` | Off | Write JSON for programs. |
 | `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |

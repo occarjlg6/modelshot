@@ -698,6 +698,7 @@ impl App {
             // A last run finished in the meantime, or the window is closing.
             if !sure {
                 self.shell.closing = None;
+                self.shell.dialog = self.shelf.form_dialog();
             }
             return;
         }
@@ -746,6 +747,8 @@ impl App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if stay || modal.should_close() {
             self.shell.closing = None;
+            // What was typed there is not saved yet.
+            self.shell.dialog = self.shelf.form_dialog();
         }
     }
 
@@ -967,8 +970,7 @@ fn keys(ui: &mut Ui) {
         [combined(a), vec!["or".into()], combined(b)].concat()
     };
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
-    let command = combined(&JUMP).first().cloned().unwrap_or_default();
-    let command = command.trim_end_matches('K');
+    let command = shell::command_key(ui);
     let with = |rest: &str| words(&format!("{command} {rest}"));
     let tabs = t!(
         "{overview}, {answers} or the last tab",

@@ -123,6 +123,9 @@ pub enum Error {
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]
     Credential(&'static str),
+    /// Something that a person wrote looks like a key, whoever it belongs to.
+    #[error("this holds what looks like an API key, which is never kept here. Take it out")]
+    KeyInside,
     #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
@@ -149,6 +152,10 @@ pub enum Error {
     Elsewhere(PathBuf, Box<Self>),
     #[error("the snapshot could not be saved, neither in the file you named nor in your history. {one}. {other}", one = names::capital(&.0.to_string()), other = names::capital(&.1.to_string()))]
     Nowhere(Box<Self>, Box<Self>),
+    #[error(
+        "a snapshot holds up to 64 MiB, and this one has no room for another answer. Use fewer questions or attempts"
+    )]
+    Full,
     /// The checkpoint took no more answers, so nothing else was asked. What
     /// had arrived is in this snapshot.
     #[error("the run ended early, because the file for its answers took no more. {why}. The answers that had arrived are saved in {path}", path = display::path(.0), why = names::capital(&.1.to_string()))]
@@ -539,6 +546,12 @@ impl Capture {
         let mut manual = answers.unwrap_or_default().into_iter();
         for (index, task) in plan.tasks.iter().enumerate() {
             for attempt in 1..=plan.repeats {
+                if let Some(log) = &journal
+                    && broken.is_none()
+                    && !cancelled()
+                {
+                    broken = log.room(n - observations.len()).err();
+                }
                 let response = match model.provider {
                     _ if broken.is_some() || cancelled() => {
                         Response::unavailable(Status::Cancelled)
@@ -813,6 +826,7 @@ pub fn judge(
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
     }
+    sendable(&model)?;
     let (task, obs) = record.run().find(task_id, attempt)?;
     if obs.response.status != Status::Complete || !matches!(task.rubric, Rubric::Written { .. }) {
         return Err(Error::Judge);

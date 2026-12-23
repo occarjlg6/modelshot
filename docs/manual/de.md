@@ -161,7 +161,7 @@ Wählen Sie **Suchen…** in der Seitenleiste oder drücken Sie Strg+K oder Strg
 | **Im Handbuch** | Bis zu fünf Abschnitte dieses Handbuchs, die Ihre Eingabe enthalten. Auch eine ganze Frage ist möglich. Geben Sie mindestens drei Buchstaben ein. |
 | **Antworten im geöffneten Snapshot** | Bis zu 50 Antworten, die Ihre Wörter enthalten. Geben Sie mindestens zwei Buchstaben ein. |
 
-Geben Sie einen Teil des Namens ein. Bei mehreren Wörtern muss jedes Wort im Namen oder im grauen Text daneben vorkommen. Einstellungen lassen sich auch über verwandte Wörter finden: „Geld“ führt zu **Stopp ab gemeldeten Kosten (USD)**. **Keine Treffer.** heißt, dass keine Zeile alle Wörter enthält.
+Geben Sie einen Teil des Namens ein. Bei mehreren Wörtern muss jedes Wort im Namen oder im grauen Text daneben vorkommen. Einstellungen und die Seite **Zeitplan** lassen sich auch über verwandte Wörter finden: „Geld“ führt zu **Stopp ab gemeldeten Kosten (USD)**. **Keine Treffer.** heißt, dass keine Zeile alle Wörter enthält.
 
 Das geschieht, wenn Sie eine Zeile auswählen:
 
@@ -1144,7 +1144,7 @@ Ein System-Prompt geht nur an den Anbieter, für den Sie ihn eingegeben haben. W
 
 Um einen System-Prompt für spätere Durchläufe zu speichern, schließen Sie ihn in ein [Einstellungsprofil](#settings-profiles) ein.
 
-Bei einem zu langen Text erscheint **Der System-Prompt überschreitet 16 KiB.**
+Bei einem zu langen Text erscheint **Der System-Prompt überschreitet 16 KiB.** Ein Text, der etwas enthält, das wie ein API-Schlüssel aussieht, wird abgelehnt, weil der Prompt gesendet und mit dem Snapshot gespeichert wird.
 
 | Standard | Zulässig | Mit „Als Standard speichern“ gespeichert | Im Snapshot gespeichert |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Diese Zeilen gelten für ein Terminal unter Linux oder macOS. Unter Windows gebe
 
 Jedes Programm erhält einen eigenen Container ohne Netzwerk und ohne Zugriff auf Ihre Dateien. Es darf einen Prozessor, 768 MiB Arbeitsspeicher, 15 Sekunden zum Kompilieren und 3 Sekunden zum Ausführen verwenden.
 
-- Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte.
+- Ein Programm, das sich nicht kompilieren lässt, mit einem Fehler abbricht oder mehr als 16 KiB ausgibt, erhält keine Punkte.
 - Ein Programm, das zu lange braucht, erhält keine Bewertung. Bei der Antwort steht **Das Zeitlimit der Sandbox wurde überschritten. Kein Score für die Richtigkeit.**
 - War das Kästchen leer, wird das Programm ohne Bewertung gespeichert. Bei der Antwort steht **Das Ausführen von Code war für diesen Durchlauf nicht erlaubt, deshalb wurde dieses Programm gespeichert und nicht ausgeführt.**
-- War Docker nicht bereit, gibt es ebenfalls keine Bewertung. Bei der Antwort steht **Es war keine sichere Sandbox verfügbar, deshalb wurde dieses Programm nicht ausgeführt. Die Diagnose nennt, was dafür nötig ist.**
+- War Docker nicht bereit oder ist fehlgeschlagen, gibt es ebenfalls keine Bewertung. Bei der Antwort steht **Die Sandbox war nicht verfügbar oder ist fehlgeschlagen, deshalb hat dieses Programm keinen Score. Die Diagnose nennt den Grund.**
 
-**Tests und Diagnose** unter der Antwort enthält die Einzelheiten. War Docker nicht bereit, steht dort, was Modelshot braucht. Zu einem ausgeführten Programm stehen dort alle Tests. Modelshot führt das Programm danach noch einmal mit kleinen Eingaben aus, um ein einfaches Beispiel für einen Fehler zu finden. Das ändert den Score nicht.
+**Tests und Diagnose** unter der Antwort enthält die Einzelheiten. War Docker nicht bereit, steht dort, was Modelshot braucht. Zu einem ausgeführten Programm stehen dort alle Tests. Modelshot führt das Programm danach noch einmal mit kleinen Eingaben aus, um ein einfaches Beispiel für einen Fehler zu finden. Das ändert den Score nicht. Sind die Ausgabe oder die Meldungen länger als 16 KiB, wird nur ihr Anfang gespeichert, und eine Zeile weist darauf hin.
 
 Entscheiden Sie sich vor dem Durchlauf. Ein Programm, das ohne Ausführung gespeichert wurde, kann später nicht mehr ausgeführt werden. Bewerten kann es dann nur noch eine Person. Siehe [Antwort beurteilen](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ So vergleichen Sie bereits vorhandene Snapshots:
 2. Öffnen Sie die Liste unter **Vergleichsbasis** und wählen Sie den früheren Snapshot. Damit wird er auch als Vergleichsbasis festgelegt.
 3. Wählen Sie unter **Aktuell** den späteren.
 
-Jede Liste beginnt mit dem neuesten Snapshot. Eine Zeile nennt das Modell, den Benchmark und den Zeitpunkt, denn nur zwei Durchläufe mit denselben Fragen lassen sich vergleichen. Solange nichts ausgewählt ist, steht in einem Feld **Gespeicherten Snapshot auswählen**. Eine leere Liste zeigt **Noch keine gespeicherten Snapshots.** Sobald es eine Vergleichsbasis gibt, öffnet das Symbol **Mit der Basis vergleichen** in jeder anderen Zeile der Seite „Snapshots“ den Vergleich sofort.
+Jede Liste beginnt mit dem neuesten Snapshot. Eine Zeile nennt das Modell, den Benchmark und den Zeitpunkt, denn nur zwei Durchläufe mit denselben Fragen lassen sich vergleichen. Bei zwei Snapshots aus derselben Sekunde steht außerdem der Anfang der ID. Solange nichts ausgewählt ist, steht in einem Feld **Gespeicherten Snapshot auswählen**. Eine leere Liste zeigt **Noch keine gespeicherten Snapshots.** Sobald es eine Vergleichsbasis gibt, öffnet das Symbol **Mit der Basis vergleichen** in jeder anderen Zeile der Seite „Snapshots“ den Vergleich sofort.
 
 Um später einen der beiden Snapshots zu ändern, wählen Sie den Titel des Vergleichs. Er hat neben dem Namen des Modells einen kleinen Pfeil. Beide Listen öffnen sich darunter. Sie schließen sich nach Ihrer Auswahl oder wenn Sie an eine andere Stelle klicken.
 
 Die Schaltflächen mit dem Ordner, **Datei für die Basis auswählen…** und **Datei für den aktuellen Snapshot auswählen…**, öffnen eine Datei aus einem anderen Ordner. Als Vergleichsbasis bleibt sie nur festgelegt, bis Sie die App schließen.
 
-Die erste Zeile des Vergleichs zählt die wiederholten Fragen, zum Beispiel **Bei 2 von 6 wiederholten Fragen ist der Score gesunken**. Ist der Score bei mindestens einer Frage gesunken, nennt die Zeile diese Fragen, auch wenn er bei anderen gestiegen ist. Die nächste Zeile nennt die übrigen. Dort steht auch, wie viele Antworten nicht berücksichtigt werden, weil sie auf Ihr [Urteil](#review-an-answer) warten, nicht mehr bewertet sind oder auf andere Weise bewertet wurden als vorher. Die Schaltfläche öffnet die geänderten Antworten. **Keine vergleichbaren Scores für wiederholte Fragen** heißt, dass keine wiederholte Frage in beiden auf dieselbe Weise bewertet wurde.
+Die erste Zeile des Vergleichs zählt die wiederholten Fragen, zum Beispiel **Bei 2 von 6 wiederholten Fragen ist der Score gesunken**. Ist der Score bei mindestens einer Frage gesunken, nennt die Zeile diese Fragen, auch wenn er bei anderen gestiegen ist. Die nächste Zeile nennt die übrigen. Dort steht auch, wie viele Antworten nicht berücksichtigt werden, weil sie auf Ihr [Urteil](#review-an-answer) warten, nicht mehr bewertet sind oder auf andere Weise bewertet wurden als vorher. Die Schaltfläche öffnet die geänderten Antworten. **Keine vergleichbaren Scores für wiederholte Fragen** heißt, dass keine wiederholte Frage in beiden auf dieselbe Weise bewertet wurde. **Dieselben Antworten, neu bewertet** heißt, dass der eine Snapshot eine neu bewertete oder beurteilte Kopie des anderen ist. Das Modell hat dann nur einmal geantwortet, und ein anderer Score sagt nichts über das Modell aus.
 
 Ein gelbes Feld warnt Sie: **Sie haben zweimal denselben Snapshot ausgewählt.** oder **Nicht alle Antworten sind bewertet. Scores und Änderungen beruhen nur auf dem, was in beiden Durchläufen bewertet wurde. Fehlende Antworten können sie verzerren.**
 
@@ -1743,7 +1743,7 @@ Ein Vergleich zweier vollständiger Durchläufe zeigt außerdem:
 - ein Symbol: ein Pfeil nach unten für niedriger, ein Pfeil nach oben für höher, ein Gleichheitszeichen für unverändert
 - den früheren Score, etwa **Vorher 100,0 %**, und einen Balken von 0 bis 100 % mit einer Markierung bei diesem Score. Der verlorene Teil ist rot getönt, ein gewonnener grün.
 
-Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Fragen, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
+Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Wurde jede Frage mehrmals gestellt, zählt die Zeile die Versuche. Antworten, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
 
 Eine Antwort, die nach einer anderen Methode bewertet wurde als vorher, zum Beispiel von einer Person statt von der automatischen Prüfung, wird ebenfalls nicht berücksichtigt. Fehlt sonst nichts, endet die Zeile mit **in beiden Durchläufen auf dieselbe Weise bewertet sind**.
 
@@ -1812,7 +1812,7 @@ Der exakte Test ist der McNemar-Test. Er zählt die Antworten, die zwischen voll
 | **Unwahrscheinlich, falls sich nichts geändert hat** | p beträgt 5 % oder weniger und liegt links von der gestrichelten **5-%-Schwelle**. |
 | **Nicht eindeutig** | Zufällige Schwankungen lassen sich nicht ausschließen. |
 | **Nichts zu testen** | Keine Antwort hat zwischen voller Punktzahl und weniger gewechselt. |
-| **Kein exakter Test** | Die Fragen wurden jeweils mehrmals gestellt, oder keine wurde in beiden Durchläufen auf dieselbe Weise bewertet. |
+| **Kein exakter Test** | Die Fragen wurden jeweils mehrmals gestellt, keine wurde in beiden Durchläufen auf dieselbe Weise bewertet, oder beide Snapshots enthalten dieselben Antworten. |
 
 Die kleinsten Aufteilungen unter der Schwelle sind 6 zu 0, 8 zu 1 und 10 zu 2. Bei sechs wiederholten Fragen müssen also alle sechs in dieselbe Richtung wechseln. Verwenden Sie **Normal** oder **Gründlich**, um kleinere Änderungen zu erkennen.
 
@@ -1844,21 +1844,22 @@ Der Bereich heißt **Alle Antworten**. Jede Zeile ist eine Kategorie, und die Sp
 | **Score gestiegen** | Voll grün, Pfeil nach oben | Mehr Punkte als in der Vergleichsbasis. |
 | **Nicht mehr bewertet** | Voll gelb, Strich | In der Vergleichsbasis bewertet, jetzt nicht. |
 | **Jetzt bewertet** | Voll grau, Plus | In der Vergleichsbasis nicht bewertet, jetzt bewertet. |
+| **Bewertungsart geändert** | Voll grau, zwei Pfeile | In beiden Durchläufen bewertet, aber mit einer anderen Bewertungsart, zum Beispiel vorher durch eine Regel und jetzt durch eine Person. Die beiden Scores werden nicht verglichen. |
 | **Volle Punktzahl** | Blassgrün, Häkchen | Alle Punkte. |
 | **Nicht alle Punkte** | Blassrot, Kreuz | Mindestens ein Punkt verloren. |
 | **Nur Formatfehler** | Roter Umriss, Textzeilen | Richtiger Inhalt im falschen Format. Die Antwort verliert trotzdem Punkte. |
 | **Nicht bewertet** | Gestrichelter gelber Umriss, Strich | Kein Score. Die Antwort zählt nicht als falsch. Eine Freitextantwort, die auf Ihr [Urteil](#review-an-answer) wartet, sieht ebenso aus, auch wenn sie in der Vergleichsbasis bewertet war. |
 | **Score unverändert** | Grau, Gleichheitszeichen | Steht neben einem Score, nie im Raster. |
 
-Bei vielen Antworten werden die Symbole kleiner und einfacher. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
+Bei vielen Antworten werden die Symbole kleiner und einfacher. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet, und eine Raute ist auf andere Weise bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
 
-Die Zeile über dem Raster erklärt die vorkommenden Symbole und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**.
+Die Zeile über dem Raster erklärt die vorkommenden Symbole und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**, eine andere Bewertungsart **auf andere Weise bewertet**.
 
 Zeigen Sie mit der Maus auf ein Symbol, um die ID der Frage, die Fähigkeit und den Score zu sehen. Wählen Sie es, um die Antwort zu lesen. Mit der Tastatur drücken Sie Tab, bis ein Symbol im Raster umrandet ist, bewegen sich mit den Pfeiltasten und drücken die Eingabetaste.
 
 In einem Vergleich:
 
-- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Symbol oder eines mit Umriss, das diesen Score zeigt. Sie zählt trotzdem als geändert, wenn die Bewertungsart eine andere ist.
+- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Symbol oder eines mit Umriss, das diesen Score zeigt.
 - Die Spalte für neue Fragen trägt den Hinweis **aktueller Snapshot** und zeigt nur diesen. Ein Symbol für eine neue Frage öffnet sich unter **Dieser Snapshot**, weil es dazu keine frühere Antwort gibt.
 - Das Raster zählt Antworten, die erste Zeile der Seite dagegen Fragen. Die Zahlen weichen voneinander ab, wenn Fragen mehrere Versuche haben oder eine Antwort nach einer anderen Methode bewertet wurde als vorher.
 
@@ -1940,7 +1941,7 @@ Ist nichts eingetroffen, stehen dort **Keine Antwort** und der [Status](#respons
 | --- | --- |
 | **Wartet auf eine Beurteilung nach Kriterien durch eine Person oder eine KI.** | Eine Freitextantwort braucht eine [Beurteilung](#review-an-answer). |
 | **Das Ausführen von Code war für diesen Durchlauf nicht erlaubt, deshalb wurde dieses Programm gespeichert und nicht ausgeführt.** | Das Häkchen für die [Codeausführung](#code-execution) war nicht gesetzt. |
-| **Es war keine sichere Sandbox verfügbar, deshalb wurde dieses Programm nicht ausgeführt. Die Diagnose nennt, was dafür nötig ist.** | Die geschützte Umgebung für Programme, die Docker erfordert, war nicht bereit. Siehe [Codeausführung](#code-execution). |
+| **Die Sandbox war nicht verfügbar oder ist fehlgeschlagen, deshalb hat dieses Programm keinen Score. Die Diagnose nennt den Grund.** | Die geschützte Umgebung für Programme, die Docker erfordert, war nicht bereit oder ist fehlgeschlagen. Siehe [Codeausführung](#code-execution). |
 | **Das Zeitlimit der Sandbox wurde überschritten. Kein Score für die Richtigkeit.** | Das Programm hat zu lange gebraucht. |
 
 Einige Teile sind eingeklappt. Wählen Sie eine Zeile, um sie zu öffnen:
@@ -2040,7 +2041,7 @@ Ihr Text geht nicht versehentlich verloren. Esc schließt das Formular nur, sola
 
 > Ihr Name und Ihre Begründungen werden im Snapshot gespeichert und erscheinen in Berichten mit allen Inhalten.
 
-Fehlt eine Angabe, nennt eine Meldung sie: **Geben Sie unter „Beurteilt von“ einen Namen ein (höchstens 256 Byte).**, **Geben Sie an, ob die Antwort Kriterium 1 erfüllt.** oder **Geben Sie für Kriterium 1 eine Begründung an (höchstens 2048 Byte).** Ein Byte entspricht etwa einem Zeichen.
+Fehlt eine Angabe, nennt eine Meldung sie: **Geben Sie unter „Beurteilt von“ einen Namen ein (höchstens 256 Byte).**, **Geben Sie an, ob die Antwort Kriterium 1 erfüllt.** oder **Geben Sie für Kriterium 1 eine Begründung an (höchstens 2048 Byte).** Ein Byte entspricht etwa einem Zeichen. Ein Name oder eine Begründung, die wie ein API-Schlüssel aussieht, wird abgelehnt, weil der Text im Snapshot gespeichert würde.
 
 Ein Vergleich ordnet einander nur Antworten zu, die nach derselben Methode bewertet wurden. Wenn Sie eine Antwort in einem Snapshot beurteilen, beurteilen Sie dieselbe Antwort auch im anderen. Snapshots mit einer Beurteilung erscheinen nicht im [Score-Verlauf](#score-history).
 
@@ -2225,7 +2226,7 @@ Dies ist der Hauptteil des Tabs **Analyse** in einem Vergleich. **Wiederholt, al
 
 Ein Punkt ist rot für niedriger, grün für höher und grau für keine Änderung. Ein hohler Punkt hat kein Intervall. Die üblichen Gründe sind zu wenige Fragen, Antworten, die sich kaum unterscheiden, oder neue Fragen, die in beiden Durchläufen vorkamen. Zeigen Sie mit der Maus auf eine Zeile, um den Grund zu lesen.
 
-Den exakten Test und das Intervall erklärt [Aussagekraft des Vergleichs](#interpreting-score-changes). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen und für mehrmals gestellte Fragen.
+Den exakten Test und das Intervall erklärt [Aussagekraft des Vergleichs](#interpreting-score-changes). In der Statistik heißt der Test exakter McNemar-Test. Er zählt Antworten, die von der vollen Punktzahl zu weniger gewechselt haben oder umgekehrt. Ein Strich heißt, dass es keinen Test gibt. Das gilt für alle neuen Fragen, für mehrmals gestellte Fragen und für zwei Snapshots mit denselben Antworten.
 
 Bei mehreren Kategorien kann eine davon durch Zufall unter die 5-%-Schwelle fallen. **Holm** ist p nach einer Korrektur dafür, die nach ihrem Autor benannt ist. Der Wert ist nie kleiner als p. Bei einer Kategorie gilt **Holm**. Bei **Wiederholt, alle** gilt p.
 
@@ -2252,6 +2253,9 @@ Danach listet **Grenzen dieses Vergleichs** auf, was zutrifft:
 | **Umgekehrte Abfolge** | Vergleichsbasis und aktueller Snapshot sind vertauscht. Tauschen Sie sie. |
 | **Der zweite Durchlauf ist nicht direkt aus dem ersten entstanden** | Der aktuelle Snapshot ist kein erneuter Test genau dieser Vergleichsbasis. Die Fragen stimmen trotzdem überein. |
 | **Es gibt frühere Beurteilungen** | Eine Person oder ein Judge-Modell hat in einer der Dateien eine Antwort beurteilt. Sehen Sie sich diese Antworten an. |
+| **Beide Snapshots enthalten dieselben Antworten** | Der eine ist eine neu bewertete oder beurteilte Kopie des anderen. Das Modell hat nur einmal geantwortet, deshalb gibt es weder Test noch Intervall. |
+| **Das Judge-Modell oder seine Einstellungen sind nicht in beiden Durchläufen gleich** | Ein anderes Judge-Modell oder dasselbe mit anderen Einstellungen kann dieselbe Antwort anders bewerten. |
+| **Die beiden Durchläufe wurden nicht von derselben Person beurteilt** | Zwei Personen können dieselbe Antwort unterschiedlich bewerten. Die Namen unter **Beurteilt von** sind verschieden. |
 | **Die Prompts der neuen Fragen überschneiden sich** | Einige neue Fragen kamen in beiden Durchläufen vor, deshalb gibt es für neue Fragen kein Intervall. |
 | **Die Zahl der Operationen in den neuen Fragen unterscheidet sich** | Die Mischung der neuen Fragen hat sich geändert. Siehe [Operationen der neuen Fragen](#fresh-operations). |
 | **Gruppen neuer Fragen mit gemischten Bewertungsarten** | Auf verschiedene Weise bewertete Gruppen wurden nicht berücksichtigt. |
@@ -2306,13 +2310,13 @@ Eine Bestätigung beginnt mit **Bericht gespeichert unter** und nennt die Datei.
 | Auswahl | Was die Datei enthält |
 | --- | --- |
 | **Alle Inhalte** | Fragen, erwartete Antworten, Antworten des Modells, Einstellungen, Kosten und Beurteilungen. |
-| **Nur Gesamtwerte** | Scores, den Anteil bewerteter Antworten, die Zahl der Antworten pro Status und die Einschränkungen eines Vergleichs. |
+| **Nur Gesamtwerte** | Scores, den Anteil bewerteter Antworten, die Zahl der Antworten pro Status, bei einem Vergleich auch die Einschränkungen und was sich zwischen den Durchläufen geändert hat. |
 
 Anfangs ist **Alle Inhalte** ausgewählt.
 
 > Ein Bericht mit allen Inhalten enthält private Prompts, Antworten, Einstellungen und die Begründungen der Beurteilungen. Lesen Sie die Datei selbst, bevor Sie sie weitergeben.
 
-**Nur Gesamtwerte** lässt das Modell, die Kosten und alle Texte weg. Bei einem Benchmark aus einer Datei stehen dort nur die Gesamtwerte, ohne die Namen seiner Kategorien. Die Scores bleiben, und wer den Benchmark kennt, kann den Durchlauf möglicherweise trotzdem erkennen.
+**Nur Gesamtwerte** lässt das Modell, die Kosten und alle Texte weg. Von einer geänderten Einstellung nennt der Bericht den Namen und nicht die Werte, zum Beispiel **Changed between the runs: the model, the system prompt.** Bei einem Benchmark aus einer Datei stehen dort nur die Gesamtwerte, ohne die Namen seiner Kategorien. Die Scores bleiben, und wer den Benchmark kennt, kann den Durchlauf möglicherweise trotzdem erkennen.
 
 **Verlauf einschließen** gibt es bei **Alle Inhalte** und ist anfangs ausgeschaltet. Damit kommen die Scores und Daten früherer vollständiger Snapshots mit demselben Benchmark, demselben Modell und denselben Einstellungen hinzu, aber nicht deren Antworten. Der Bericht zeichnet daraus ein Diagramm. Gibt es weniger als zwei solche Snapshots, ist das Kästchen grau, mit **Es gibt noch keinen Verlauf.** Beurteilte, neu bewertete, wiederhergestellte und unvollständige Snapshots haben keinen Verlauf.
 
@@ -2545,7 +2549,15 @@ Eine öffentliche Liste von Benchmarks aus der Community. Sie können die Beschr
 
 Ein Benchmark besteht aus Fragen mit erwarteten Antworten. Um die Liste zu öffnen, wählen Sie **Marketplace** in der Seitenleiste oder drücken Sie Strg+4. Auch **Marketplace durchsuchen** auf der [Seite „Benchmarks“](#benchmarks-page) führt hierher.
 
-Jede Zeile zeigt den Titel eines Benchmarks, eine kurze Beschreibung, die Zahl seiner Fragen, ihre Sprache und den Autor. Bei einem Marketplace mit Konten stehen dort auch die Bewertung und die Zahl der Downloads. Die Kennzeichnung **In Ihrer Bibliothek** markiert die bereits vorhandenen. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat nur eine Zeile, für die neueste Version. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#benchmark-details).
+Jede Zeile zeigt den Titel eines Benchmarks, den Autor, das Datum, die Sprache und eine kurze Beschreibung. In einem Marketplace mit Konten steht neben dem Autor der GitHub-Name der Person, die den Benchmark veröffentlicht hat, mit einem @ davor. Sind beide Namen gleich, steht nur der GitHub-Name da. Die Kennzeichnung **In Ihrer Bibliothek** markiert die bereits vorhandenen. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat nur eine Zeile, für die neueste Version. Sie zeigt den Tag der ersten Version und den der Aktualisierung. In einem schmalen Fenster zeigt sie nur die Aktualisierung, und der andere Tag erscheint, wenn Sie mit der Maus darauf zeigen. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#benchmark-details).
+
+| Spalte | Inhalt |
+| --- | --- |
+| **Fragen** | Die Zahl der Fragen, mit einem Kästchen für jede. Ein Umriss ist eine leichte Frage, eine schwache Füllung eine mittlere und eine kräftige Füllung eine schwere. In einem schmalen Fenster steht nur die Zahl, neben dem Datum. |
+| **Downloads** | Die Downloads der letzten 30 Tage, mit einem Balken für jeden Tag. Ein Tag ohne Download zeigt nur die Linie, ein Tag vor der Veröffentlichung nur einen Punkt. Alle Zeilen haben dieselbe Skala, die über der ersten Zeile steht. Ein Balken, der die Skala übersteigt, hat nahe der Spitze eine Lücke, und die höchste Zahl steht daneben oder darüber. Zeigen Sie mit der Maus auf einen Balken, um Datum und Zahl zu lesen. |
+| **Bewertung** | Der Durchschnitt und die Zahl der Bewertungen. Einen Durchschnitt gibt es ab 5 Bewertungen. |
+
+Nur ein Marketplace mit Konten kennt Downloads und Bewertungen. Die Spalte **Bewertung** fehlt, bis jemand einen Benchmark bewertet hat. Downloads zeigen, wie oft ein Benchmark heruntergeladen wurde, nicht, wie gut er ist.
 
 | Schaltfläche | Funktion |
 | --- | --- |
@@ -2559,7 +2571,7 @@ Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlen 
 
 Modelshot liest nichts aus dem Marketplace, bevor Sie diese Seite öffnen. Dann ruft es die Liste ab, wenn es noch keine hat oder die letzte älter als ein Tag ist. Die letzte Liste bleibt im Ordner `marketplace` im [Datenordner](#data-folder), sodass Sie die Seite auch ohne Verbindung lesen können. Sie können diesen Ordner jederzeit löschen. Sind Sie bei einem Marketplace angemeldet, werden Sie dadurch auf diesem Computer abgemeldet.
 
-> Die Liste, die Dateien und die Bewertungen kommen von `api.modelshot.dev`, dem Server des Marketplace. Er sieht Ihre Netzwerkadresse und was Sie abrufen, und er zählt, wie oft jeder Benchmark heruntergeladen wird, aber nicht, von wem. Beim Ansehen wird kein Schlüssel, Snapshot oder Benchmark von Ihnen gesendet.
+> Die Liste, die Dateien und die Bewertungen kommen von `api.modelshot.dev`, dem Server des Marketplace. Er sieht Ihre Netzwerkadresse und was Sie abrufen, und er zählt, wie oft jeder Benchmark an jedem Tag heruntergeladen wird, aber nicht, von wem. Beim Ansehen wird kein Schlüssel, Snapshot oder Benchmark von Ihnen gesendet.
 
 | Meldung | Bedeutung |
 | --- | --- |
@@ -2582,8 +2594,8 @@ Filtert den Marketplace nach Text, Sprache und Thema. Das Filtern geschieht auf 
 | --- | --- | --- |
 | **Benchmarks durchsuchen** | Zeigt nur Benchmarks, die alle eingegebenen Wörter enthalten | Leer |
 | **Alle Sprachen** | Zeigt nur Benchmarks mit Fragen in der gewählten Sprache | Alle Sprachen |
-| **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planning** | Alle Themen |
-| **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten. | Neueste zuerst |
+| **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planung** | Alle Themen |
+| **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads, 30 Tage**, **Meiste Downloads, gesamt** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten, und **Beste Bewertung** nur, wenn es Bewertungen gibt. | Neueste zuerst |
 
 Die Suche berücksichtigt Titel, Beschreibung, Autor, den englischen Namen der Sprache, Themen, Fähigkeiten und den Kurznamen jedes Benchmarks, nicht aber die Fragen. Reihenfolge, Groß- und Kleinschreibung und Akzente spielen keine Rolle, und ein Teil eines Wortes genügt. `sql english` findet zum Beispiel einen Benchmark über SQL auf Englisch, und `comprension` findet einen Titel mit dem spanischen Wort „comprensión“.
 
@@ -2593,23 +2605,38 @@ Die drei Filter wirken zusammen. Eine Zeile bleibt nur, wenn sie alle erfüllt. 
 
 Die Filter bleiben erhalten, wenn Sie einen Benchmark ansehen und zurückkehren. Nach einem Neustart sind sie wieder leer.
 
-Im Terminal verwenden Sie `modelshot marketplace list --search WORDS`, `--topic NAME` oder `--language en`.
+In der Reihenfolge **Meiste Downloads, gesamt** steht in der Spalte **Downloads** die Gesamtzahl. Die Balken zeigen weiterhin die letzten 30 Tage.
+
+Im Terminal verwenden Sie `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` oder `--sort recent-downloads`.
 
 ### Details zum Benchmark
 
-Zeigt Beschreibung, Bewertungsarten, Autor, Lizenz und eine Beispielfrage eines Benchmarks, bevor Sie ihn herunterladen.
+Zeigt Autor, Zahl und Schwierigkeit der Fragen, Downloads, Bewertungen, Lizenz und eine Beispielfrage eines Benchmarks, bevor Sie ihn herunterladen.
+
+| Teil | Bedeutung |
+| --- | --- |
+| **Autor** | Der Name, den der Autor angegeben hat. Er wurde nicht geprüft. |
+| **Veröffentlicht von** | Die Person auf GitHub, die den Benchmark eingesendet hat. |
+| **Veröffentlicht am** | Der Tag der ersten Version. |
+| **Version** | Die neueste Version. Gab es eine frühere, steht der Tag der Aktualisierung daneben. |
+| **Fragen** | Die Zahl der Fragen und wie viele davon der Autor als leicht, mittel und schwer einstuft. Das sind die [Stufen](#difficulty) 1, 2 und 3. |
+| **Downloads** | Wie oft der Benchmark in den letzten 30 Tagen und insgesamt heruntergeladen wurde. Jeder Balken ist ein Tag. Zeigen Sie mit der Maus darauf, um Datum und Zahl zu lesen. |
+| **Bewertung** | Der Durchschnitt ab 5 Bewertungen und wie viele Personen jeweils einen, zwei, drei, vier oder fünf Sterne vergeben haben. |
+| **Getestete Fähigkeiten** | Worum es in den Fragen geht, in den Worten des Autors. |
+| **Beispielfrage** | Eine Frage, wie ein Modell sie erhält, ohne ihre Antwort. Eine lange Frage wird gekürzt. Die Schaltfläche neben dem Titel kopiert sie. |
+| **Bewertungsart** | Wie die Antworten ihre Punkte erhalten. Ein Benchmark kann mehrere Arten verwenden. |
+
+Unter **Details** steht der Rest:
 
 | Zeile | Bedeutung |
 | --- | --- |
-| **Fragen** | Die Zahl der Fragen und wie viele davon der Autor als leicht, mittel und schwer einstuft. Das sind die [Stufen](#difficulty) 1, 2 und 3. |
+| **Autor** | Der vollständige Text, wenn er für den Platz unter dem Titel zu lang ist. |
 | **Sprache** | Die Sprache der Fragen. |
-| **Bewertungsart** | Wie die Antworten ihre Punkte erhalten. Ein Benchmark kann mehrere Arten verwenden. |
-| **Autor** | Der Name, den der Autor angegeben hat. Er wurde nicht geprüft. |
-| **Früherer Autor** | Wer die Fragen vorher geschrieben hat, sofern die Datei es angibt. |
+| **Themen** | Bis zu fünf Wörter, die der Autor gewählt hat. Danach lässt sich die Liste [filtern](#find-a-shared-benchmark). |
+| **Fragen** | Einer von zwei Sätzen. **In jedem Snapshot dieselben.** heißt, dass ein erneuter Test alle Fragen wiederholt und keine neuen hinzufügt. **Jede hat Varianten, deshalb kann ein erneuter Test neue stellen.** heißt, dass es jede Frage in mehreren Varianten gibt. Sie erhalten dann auch einen [Score für neue Fragen](#fresh-score). |
 | **Lizenz** | Was Sie mit dem Text tun dürfen. Siehe [Eigenen Benchmark teilen](#share-your-own-benchmark). Bedingungen, die für die Fragen vorher galten, gelten weiter und stehen ebenfalls hier. |
-| **Version** | Die Version, der Tag, an dem sie in die Liste aufgenommen wurde, und die Größe der Datei. |
-
-Nach der Zahl der Fragen steht einer von zwei Sätzen. **In jedem Snapshot dieselben.** heißt, dass ein erneuter Test alle Fragen wiederholt und keine neuen hinzufügt. **Jede hat Varianten, deshalb kann ein erneuter Test neue stellen.** heißt, dass es jede Frage in mehreren Varianten gibt. Sie erhalten dann auch einen [Score für neue Fragen](#fresh-score).
+| **Früherer Autor** | Wer die Fragen vorher geschrieben hat, sofern die Datei es angibt. |
+| **Größe** | Die Größe der Datei. |
 
 Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#grading-method) wählen können:
 
@@ -2620,9 +2647,7 @@ Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#g
 | **Kurze Antwort** | Nur die Antwort am Ende zählt. Ein Modell kann also zuerst überlegen und mit „The answer is:“ enden. |
 | **Freitextantwort** | Sie oder ein Judge-Modell beurteilen jede Antwort anhand ihrer Kriterien. |
 
-**Veröffentlicht von** nennt die Person auf GitHub, die den Benchmark eingesendet hat, und **Downloads** zählt, wie oft er heruntergeladen wurde. Darunter steht unter **Bewertungen**, was andere davon halten. Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlt dort all das. Mit einem Konto können Sie einen Benchmark auf dieser Seite auch [bewerten](#rate-a-shared-benchmark).
-
-Unter den Zeilen steht eine **Beispielfrage**, ohne ihre Antwort. Eine lange Frage wird gekürzt. Die Schaltfläche neben dem Titel kopiert sie.
+Was andere über den Benchmark geschrieben haben, steht unter **Bewertungen**. Mit einem Konto können Sie ihn dort auch [bewerten](#rate-a-shared-benchmark). Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlen dort **Veröffentlicht von**, **Downloads**, **Bewertung** und **Bewertungen**.
 
 - **Alle Fragen ansehen** öffnet jede Frage mit ihrer erwarteten Antwort in der [Vorschau](#preview-a-benchmark). Ist der Benchmark nicht in Ihrer Bibliothek, lädt Modelshot die Datei dafür herunter und behält sie nicht. **Zurück** führt wieder auf diese Seite.
 - **Herunterladen** fügt den Benchmark Ihrer Bibliothek hinzu. Siehe [Geteilten Benchmark herunterladen](#download-a-shared-benchmark).
@@ -2631,7 +2656,7 @@ Unter den Zeilen steht eine **Beispielfrage**, ohne ihre Antwort. Eine lange Fra
 
 Modelshot prüft, ob die Datei unversehrt ist. Es kann nicht prüfen, ob jede Antwort richtig ist, ob eine Frage fair ist oder ob der Text dem Autor gehört. Lesen Sie die Fragen, bevor Sie sich auf einen Score verlassen.
 
-Im Terminal verwenden Sie `modelshot marketplace show NAME`.
+Im Terminal verwenden Sie `modelshot marketplace show NAME`, und `modelshot marketplace ratings NAME` für die Sterne und die Kommentare.
 
 ### Geteilten Benchmark herunterladen
 
@@ -2645,7 +2670,7 @@ Danach funktioniert der Benchmark ohne Verbindung. Sie finden ihn auch unter [Ih
 
 Bevor Modelshot etwas speichert, vergleicht es die Prüfsumme der Datei mit der in der Liste. Eine Prüfsumme ist ein Code, an dem sich eine geänderte Datei erkennen lässt. Die Datei darf höchstens 4 MiB groß sein, muss zu ihrer Beschreibung passen und dieselben Prüfungen bestehen wie ein [importierter Benchmark](#import-a-benchmark). Sie enthält Fragen, Antworten und Bewertungsregeln, nie ein Programm.
 
-Unter **Name und Prüfung** am Ende der Seite stehen drei Angaben:
+**Terminalbefehl** auf derselben Seite ist der Befehl, der diesen Benchmark im Terminal herunterlädt. Die Schaltfläche daneben kopiert ihn. Öffnen Sie darunter **Name und Prüfung**, um drei Angaben zu sehen:
 
 - Der Kurzname, etwa `read-sql`. Die [Befehlszeile](#marketplace-commands) verwendet ihn, und Ihre Bibliothek und Ihre Snapshots zeigen ihn statt des Titels.
 - Die Version.
@@ -2799,7 +2824,7 @@ Geben Sie einem Benchmark einen bis fünf Sterne und sagen Sie in wenigen Worten
 - Ihr GitHub-Konto muss mindestens 30 Tage alt sein.
 - Die Moderation kann einen Kommentar ausblenden, der gegen die Nutzungsbedingungen verstößt. An seiner Stelle und unter **Ihr Konto** sehen Sie dann den Grund.
 
-Die Liste der Benchmarks zeigt eine neue Bewertung innerhalb von etwa zehn Minuten. **Beste Bewertung** berücksichtigt auch, wie viele Bewertungen es gibt. Eine einzige mit fünf Sternen wiegt deshalb weniger als viele gute.
+Die Liste der Benchmarks zeigt eine neue Bewertung innerhalb von etwa zehn Minuten. Einen Durchschnitt gibt es ab 5 Bewertungen, weil eine einzige wenig aussagt. **Beste Bewertung** stellt Benchmarks mit weniger als 5 ans Ende. Bei den übrigen berücksichtigt diese Reihenfolge auch, wie viele Bewertungen es gibt. Wenige sehr gute wiegen deshalb weniger als viele gute.
 
 Bewertungen sind Meinungen. Lesen Sie die Fragen selbst, bevor Sie sich auf einen Score verlassen.
 
@@ -4024,7 +4049,7 @@ Wenn die Fragen Ihres eigenen Benchmarks wechseln, hat jede eine wiederholte und
 | `--diff` | Aus | Zeigt Zeile für Zeile, wie sich die beiden Antworten auf eine Frage unterscheiden |
 | `--fresh` | Aus | Zeigt auch die Antworten des neueren Snapshots auf die neuen Fragen. Zu ihnen gibt es keine frühere Antwort. |
 | `--threshold N` | 0.05 | Die kleinste Änderung, die für Sie wichtig wäre, 0 bis 1. Der Wert 0.05 entspricht 5 Prozentpunkten. |
-| `--fail-on-regression` | Aus | Endet mit dem Exit-Code 1, wenn der Score irgendeiner wiederholten Frage gesunken ist oder wenn keine verglichen werden kann |
+| `--fail-on-regression` | Aus | Endet mit dem Exit-Code 1, wenn der Score irgendeiner wiederholten Frage gesunken ist, wenn keine verglichen werden kann oder wenn beide Snapshots dieselben Antworten enthalten |
 
 `--fail-on-regression` ist für Skripte. Die Option reagiert schon auf eine einzige verlorene Antwort, und die kann allein durch Zufall entstehen. Ein Beweis, dass sich das Modell geändert hat, ist das nicht. Siehe [Aussagekraft des Vergleichs](#interpreting-score-changes). Ohne diese Option endet auch ein schlechtes Ergebnis mit 0.
 
@@ -4104,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Aus dem Namen der Datei, sonst `html` | `html` zum Lesen in einem Browser, `json` für andere Programme |
 | `--redact` | Aus | Lässt Fragen, Antworten, Namen und Einstellungen weg |
 | `--with-history` | Aus | Fügt die Scores früherer vergleichbarer Snapshots aus Ihrer Liste hinzu. Nicht zusammen mit `--redact` oder `--method`. |
-| `--method NAME` | Neueste gültige Bewertung | Verwendet nur Bewertungen der Art `deterministic`, `ai` oder `human`. Bei `ai` und `human` lässt der Bericht die Antworten weg, die keine solche Bewertung haben. |
+| `--method NAME` | Neueste gültige Bewertung | Verwendet nur Bewertungen der Art `deterministic`, `ai` oder `human`. Bei `ai` und `human` lässt der Bericht die Antworten weg, die keine solche Bewertung haben. Ein Vergleich führt eine Antwort trotzdem auf, wenn sie nur in einem der beiden Durchläufe eine hat. |
 | `--out FILE` | Siehe unten | Der neue Bericht oder ein Ordner dafür. Ein Name ohne `.html` oder `.json` erhält die Endung. |
 
 Ohne `--out` kommt der Bericht eines Snapshots, den Sie mit seiner Datei angegeben haben, neben diese Datei. Jeder andere kommt in den Ordner `exports` Ihres Datenordners.
@@ -4234,8 +4259,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` zeigt die angebotenen Benchmarks, jeden mit Kurzname, Version, Titel, Zusammenfassung, Anzahl der Fragen, Sprache, Lizenz und Autor.
-- `show NAME` beschreibt einen Benchmark, mit seinem Autor, seinen Versionen und seiner ersten Frage. Der Befehl nennt einen früheren Autor oder frühere Bedingungen, wenn die Datei sie enthält.
+- `list` zeigt die angebotenen Benchmarks, jeden mit Kurzname, Version, Titel, Zusammenfassung, Autor, Datum, Anzahl der Fragen, Sprache und Lizenz. In einem Marketplace mit Konten zeigt der Befehl auch den GitHub-Namen der Person, die den Benchmark veröffentlicht hat, die Bewertung und die Downloads und zeichnet die letzten 30 Tage als Reihe von Blöcken. Alle Reihen haben dieselbe Skala, die unter der Liste steht.
+- `show NAME` beschreibt einen Benchmark, mit seinem Autor, seinen Versionen, den getesteten Fähigkeiten und seiner ersten Frage. Die Downloads der letzten 30 Tage zeichnet der Befehl als Reihe von Blöcken mit einer eigenen Skala. Ein Strich ist ein Tag ohne Download, ein Punkt ein Tag vor der Veröffentlichung. Er nennt einen früheren Autor oder frühere Bedingungen, wenn die Datei sie enthält.
 - `get NAME` lädt einen Benchmark herunter, prüft ihn und fügt ihn [Ihrer Bibliothek](#your-library) hinzu, wo ihn auch die App findet. Ein zweites Mal ändert nichts.
 
 `NAME` kann eine Version haben, etwa `read-sql@1`. Ohne sie erhalten Sie die neueste.
@@ -4248,7 +4273,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | Alle | Für `list`. Zeigt nur eine Sprache, nach ihrem Code oder ihrem englischen Namen, etwa `es` oder `Spanish`. |
 | `--topic NAME` | Alle | Für `list`. Zeigt nur ein Thema. Wiederholen Sie die Option für mehrere auf einmal. |
 | `--topics` | Aus | Für `list`. Zeigt die Sprachen und Themen mit der Anzahl der Benchmarks. |
-| `--sort ORDER` | `newest` | Für `list`. Beginnt mit den neuesten (`newest`) oder in einem Marketplace mit Konten mit `downloads` oder `rating`. |
+| `--sort ORDER` | `newest` | Für `list`. Die Reihenfolge: `newest` (die neuesten), `recent-downloads` (die meistgeladenen der letzten 30 Tage), `downloads` (die insgesamt meistgeladenen) oder `rating` (die am besten bewerteten, die mit weniger als 5 Bewertungen am Ende). Alle außer `newest` brauchen einen Marketplace mit Konten. |
 | `--json` | Aus | Für `list`. Gibt die Liste für andere Programme aus. |
 | `--version V` | Die neueste | Für `show` und `get`. Wählt eine frühere Version, wie `NAME@V`. |
 | `--questions` | Aus | Für `show`. Lädt den Benchmark herunter, gibt die Herkunftsangaben der Datei und jede Frage mit ihrer erwarteten Antwort aus und speichert nichts. |
@@ -4333,7 +4358,7 @@ Der letzte Befehl veröffentlicht noch nichts. Er nennt, wo die Nutzungsbedingun
 | `account` | Zeigt Ihre Benchmarks, Bewertungen und Meldungen in [Ihrem Konto](#marketplace-account) |
 | `publish FILE` | [Veröffentlicht](#publish-a-benchmark) eine Datei, die `prepare` geschrieben hat |
 | `withdraw NAME VERSION` | Zieht eine Version zurück, mit `--yes` |
-| `ratings NAME` | Zeigt die Bewertungen eines Benchmarks |
+| `ratings NAME` | Zeigt, wie oft jede Sternezahl vergeben wurde, und die letzten Bewertungen mit ihren Kommentaren |
 | `rate NAME` | [Bewertet](#rate-a-shared-benchmark) ihn mit `--stars N` und einem Kommentar in `--text`. Ohne `--text` bleibt ein früherer Kommentar, und `--text ""` löscht ihn. |
 | `unrate NAME` | Löscht Ihre Bewertung. Hat die Moderation sie ausgeblendet, wird nur der Text gelöscht. |
 | `report NAME` | [Meldet](#report-a-shared-benchmark) ein Problem mit `--reason` und `--detail` |
@@ -4577,7 +4602,7 @@ Diese Meldungen erscheinen nur in einem Terminal, auf Englisch:
 - **The judge answered, but its verdict could not be kept.** Keine Datei konnte das Urteil des Judge-Modells aufnehmen, und die Anfrage kann Geld gekostet haben. **The last answer is lost** bedeutet dasselbe für die letzte Antwort eines Durchlaufs, und der Befehl dahinter speichert die Antworten davor. **no answer of this run is kept** heißt, dass nichts mehr zu speichern ist.
 - **the output could not be written** und ein Grund, etwa ein voller Datenträger, heißen, dass der Text für den Bildschirm oder für Ihre Datei abgeschnitten wurde. Nennt die Meldung einen Snapshot, ist dieser gespeichert. Nennt sie keinen, ist kein Snapshot entstanden.
 - **the snapshot could not be saved in the file you named, so it is in your history** heißt, dass keine Antwort verloren ist. Der Snapshot liegt in Ihrem Verlauf, und die Meldung nennt die Datei.
-- **the run ended early, because the file for its answers took no more** heißt oft, dass der Datenträger voll ist. Die Antworten, die eingetroffen waren, sind gespeichert. Schaffen Sie Platz und erstellen Sie einen neuen Snapshot.
+- **the run ended early, because the file for its answers took no more** heißt oft, dass der Datenträger voll ist. Die Antworten, die eingetroffen waren, sind gespeichert. Schaffen Sie Platz und erstellen Sie einen neuen Snapshot. Nennt die Meldung die Grenze von 64 MiB für einen Snapshot, verwenden Sie weniger Fragen oder Versuche, denn die Antworten sind zu lang für eine Datei.
 - **the snapshot is saved in** eine Datei, **but the file with the answers of its run could not be moved away** heißt, dass nichts fehlt. Löschen Sie die Datei, die auf `.pending` endet.
 - **the schedule ended after 1 of 3 runs** und ein Grund erscheinen, wenn `watch` vorzeitig endet. Die Meldung nennt dann den Befehl, der mit den übrigen Durchläufen weitermacht. Fügen Sie die anderen Optionen hinzu, die Sie angegeben hatten. Ist der Betrag von `--stop-at` aufgebraucht, gibt es keinen solchen Befehl.
 
@@ -4718,6 +4743,7 @@ Diese Meldungen erscheinen nur in einem Terminal, auf Englisch:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** hat dieselbe Ursache und dieselbe Lösung wie bei der Tabelle oben.
 - **cannot compare different snapshot schemas** heißt, dass einer der beiden aus der ersten Version stammt.
 - **no comparable replay answers. Regression check is inconclusive.** Die Fragen passen zusammen, aber kein Paar hat zwei Bewertungen. Die Prüfung lässt deshalb keine Aussage zu.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Der eine ist eine neu bewertete oder beurteilte Kopie des anderen. Vergleichen Sie mit einem Snapshot aus einem anderen Durchlauf.
 - **observed a lower replay task score.** Der Score einer wiederholten Frage ist gesunken. Das ist das Ergebnis, das Sie mit `--fail-on-regression` verlangt haben, und kein Defekt.
 
 ### Benchmark wird nicht akzeptiert

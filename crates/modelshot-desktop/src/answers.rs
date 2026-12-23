@@ -717,7 +717,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         let (start, rest) = row.id.split_at(if track { 1 } else { 0 });
         let mut rest = rest.chars();
         while id.size().x + end.size().x > room && rest.next().is_some() {
-            let cut = format!("{start}…{}", rest.as_str());
+            let cut = format!("{start}…{}", rest.as_str().trim_start_matches('-'));
             id = small(&cut, c.muted, f32::INFINITY);
         }
         let at = pos2(left, lower - id.size().y / 2.);

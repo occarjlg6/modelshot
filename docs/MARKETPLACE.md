@@ -5,7 +5,7 @@ The marketplace is a public list of benchmarks that people share, at `api.models
 ## Find and download a benchmark
 
 1. Open **Marketplace** or press Ctrl+4 (⌘4). Search by any word, or filter by language and topic. The search ignores accents.
-2. Choose a benchmark. The page shows how many questions it has, their level and language, how answers are graded, the author, the license and a sample question.
+2. Choose a benchmark. The page shows the author, the dates, how many questions it has, their level and language, how answers are graded, the license and a sample question. In a marketplace with accounts it also shows the downloads of the last 30 days and the ratings.
 3. **View all questions** opens every question and answer without keeping anything. **Download** verifies the file and adds it to your library.
 4. **Use in new snapshot** puts it in the form. It never chooses a model, gives a permission or sends a request to a provider.
 
@@ -84,7 +84,7 @@ Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use an
 | In the app | In the terminal |
 | --- | --- |
 | Open **Marketplace** and search | `list --search WORDS --language en` |
-| Sort by downloads or rating | `list --sort downloads`, `list --sort rating` |
+| Sort by downloads or rating | `list --sort recent-downloads`, `list --sort downloads`, `list --sort rating` |
 | Choose a benchmark | `show NAME` |
 | **View all questions** | `show NAME --questions` |
 | **Download** | `get NAME` |
@@ -106,6 +106,25 @@ Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use an
 | Close an account | `moderate close-account NUMBER --yes` |
 
 `withdraw`, `delete-account` and `moderate close-account` do nothing without `--yes`. They say first what would happen.
+
+## Downloads and ratings
+
+A marketplace with accounts adds `community` to each benchmark of its `index.json`:
+
+| Field | What it holds |
+| --- | --- |
+| `publisher` | The GitHub account that published it |
+| `downloads` | All downloads of all versions |
+| `ratings`, `stars` | How many ratings there are, and the sum of their stars |
+| `since` | The day of the first version, in UTC |
+| `until` | The last day that `days` counts |
+| `days` | The downloads of each day, the oldest first. The server sends at most 30 and none from before `since`. |
+
+The last three can be missing. The app and the terminal then show only the total. `GET ratings/NAME` also gives `counts`, which is how many people gave one star, two stars and so on up to five.
+
+- The bars of the list show the last 30 days. So does the number, except in the order **Most downloaded, all time**, where it counts all downloads. The bars of all rows have the same scale, in the app and in the terminal, so they can be compared.
+- An average needs at least 5 ratings. With fewer, only the number of ratings is shown.
+- The server counts downloads by benchmark and day. It does not store who downloaded. A download count is not a measure of quality.
 
 ## What is verified
 

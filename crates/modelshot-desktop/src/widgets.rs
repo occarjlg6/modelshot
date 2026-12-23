@@ -16,6 +16,7 @@ use eframe::egui::{
 pub use modelshot_engine::numbers::ungrouped;
 pub use modelshot_engine::view::Sign;
 use modelshot_lang::{plural, same, t};
+use std::collections::BTreeSet;
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -59,31 +60,61 @@ pub fn focus_ring(painter: &Painter, rect: Rect, radius: u8, c: &Palette) {
     );
 }
 
+/// How many controls this layer has already in this frame.
+pub fn controls_so_far(ui: &Ui) -> usize {
+    let layer = ui.layer_id();
+    let count = |v: &egui::ViewportState| v.this_pass.widgets.get_layer(layer).count();
+    ui.ctx().viewport(count)
+}
+
+/// The control with the cursor, if it is one of those after the first ones.
+pub fn focus_since(ui: &Ui, first: usize) -> Option<(Id, Rect)> {
+    let id = ui.memory(|m| m.focused())?;
+    ui.ctx().viewport(|v| {
+        let widgets = &v.this_pass.widgets;
+        let (at, order) = widgets.order(id)?;
+        let rect = widgets.get(id)?.rect;
+        (at == ui.layer_id() && order >= first).then_some((id, rect))
+    })
+}
+
 /// Draw the contents of a scroll area and keep the keyboard in sight. The
 /// toolkit moves the focus to a control that has scrolled away without
 /// showing it, so this scrolls there once, when the focus arrives.
 pub fn follow_focus<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    follow_focus_from(ui, f32::NEG_INFINITY, contents)
+}
+
+/// The same for a long text. **Tab** enters it below `top`, where somebody is
+/// reading, and not at the first control of all.
+pub fn follow_focus_from<R>(ui: &mut Ui, top: f32, contents: impl FnOnce(&mut Ui) -> R) -> R {
     let layer = ui.layer_id();
     let key = ui.scope_id().with(same!("focus inside"));
     // Controls beside the area share its layer. Only later ones belong to it.
-    let first = ui
-        .ctx()
-        .viewport(|v| v.this_pass.widgets.get_layer(layer).count());
+    let first = controls_so_far(ui);
     let result = contents(ui);
-    let inside = ui.memory(|m| m.focused()).and_then(|id| {
-        ui.ctx().viewport(|v| {
-            let widgets = &v.this_pass.widgets;
-            let (at, order) = widgets.order(id)?;
-            let rect = widgets.get(id)?.rect;
-            (at == layer && order >= first).then_some((id, rect))
-        })
-    });
+    let inside = focus_since(ui, first);
     let now = inside.map(|(id, _)| id);
     let before = ui.data_mut(|d| {
         let before = d.get_temp::<Option<Id>>(key).flatten();
         d.insert_temp(key, now);
         before
     });
+    let tab = ui.input(|i| i.key_pressed(egui::Key::Tab) && !i.modifiers.shift);
+    if tab && before.is_none() && inside.is_some_and(|(_, rect)| rect.bottom() < top) {
+        let below = ui.ctx().viewport(|v| {
+            let mut all = v.this_pass.widgets.get_layer(layer).skip(first);
+            let next = all.find(|w| w.sense.is_focusable() && w.rect.bottom() >= top);
+            next.map(|w| w.id)
+        });
+        if let Some(id) = below {
+            // It counts as arriving in the next frame, which shows it.
+            ui.data_mut(|d| d.insert_temp::<Option<Id>>(key, None));
+            ui.memory_mut(|m| m.request_focus(id));
+            ui.ctx().request_repaint();
+            return result;
+        }
+    }
     if let Some((_, rect)) = inside.filter(|_| now != before) {
         // Clear of the edge, where the content fades out.
         ui.scroll_to_rect(rect.expand2(vec2(0., space::XXL)), None);
@@ -883,6 +914,7 @@ impl Drawn for Sign {
             Self::Ungraded => t!("Ungraded" as answer),
             Self::Lost => t!("Lost its grade"),
             Self::Gained => t!("Newly graded" as answer),
+            Self::Regraded => t!("Grading method changed"),
             Self::Same => t!("Unchanged score"),
         }
     }
@@ -892,7 +924,7 @@ impl Drawn for Sign {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
             Self::Ungraded | Self::Lost => Tone::Warn,
-            Self::Gained | Self::Same => Tone::Neutral,
+            Self::Gained | Self::Regraded | Self::Same => Tone::Neutral,
         }
     }
 
@@ -994,6 +1026,20 @@ impl Drawn for Sign {
                 let stroke = Stroke::new(side * 0.22, c.secondary);
                 painter.circle_stroke(rect.center(), side * 0.39, stroke);
             }
+            Self::Regraded if large => {
+                painter.rect_filled(rect, radius, c.secondary);
+                icon(Icon::Compare, c.sheet);
+            }
+            Self::Regraded => {
+                let r = rect;
+                let points = vec![
+                    r.center_top(),
+                    r.right_center(),
+                    r.center_bottom(),
+                    r.left_center(),
+                ];
+                painter.add(Shape::convex_polygon(points, c.secondary, Stroke::NONE));
+            }
             Self::Same => {
                 painter.rect_filled(rect, radius, c.pressed);
                 icon(Icon::Equal, c.secondary);
@@ -1034,6 +1080,34 @@ pub fn truncated(
     ui.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
+/// Put the cursor into a field, behind the text that is in it already.
+pub fn cursor_behind(field: &Response, text: &str) {
+    let mut state = egui::text_edit::TextEditState::load(&field.ctx, field.id).unwrap_or_default();
+    let end = egui::text::CCursor::new(text.chars().count());
+    let range = egui::text::CCursorRange::one(end);
+    state.cursor.set_char_range(Some(range));
+    state.store(&field.ctx, field.id);
+    field.request_focus();
+}
+
+/// Whether Enter is pressed in this field of one line, asked before the field
+/// is shown. The Enter that opened a form can still be held down when its first
+/// field gets the cursor. What it repeats neither sends the form nor takes the
+/// cursor away.
+pub fn enter_in(ui: &Ui, field: Id) -> bool {
+    let held = |event: &egui::Event| {
+        let egui::Event::Key { key, repeat, .. } = event else {
+            return false;
+        };
+        *key == egui::Key::Enter && *repeat
+    };
+    ui.memory(|m| m.has_focus(field))
+        && ui.input_mut(|i| {
+            i.events.retain(|event| !held(event));
+            i.key_pressed(egui::Key::Enter)
+        })
+}
+
 /// The whole text of a field that shows only a part of it, while nobody types
 /// there. The `rest` of its width is not for the text.
 pub fn tell_whole(ui: &Ui, field: &Response, text: &str, rest: f32) {
@@ -1064,7 +1138,8 @@ pub fn ends(
 }
 
 /// The same for a name beside `others`. What is left out is not the part in
-/// which they differ, as long as there is room for it.
+/// which they differ, as long as there is room for it. In a narrow place that
+/// part can be all that is left.
 pub fn ends_apart(
     ui: &Ui,
     text: &str,
@@ -1089,15 +1164,36 @@ pub fn ends_apart(
             (start, end.take_while(same).count())
         })
         .collect();
+    // The word where the first of them starts to differ.
+    let first = shared.iter().map(|(start, _)| *start).min();
+    let middle = first.map(|first| {
+        let mut before = all[..first].iter();
+        let word = before.rposition(|c| matches!(c, '-' | '/' | ':' | '_' | ' '));
+        word.map_or(0, |at| at + 1)
+    });
     let cut = |keep: usize| {
-        let apart = |tail: &usize| {
-            let clear = |(start, end): &(usize, usize)| keep - tail > *start || tail > end;
-            shared.iter().all(clear)
-        };
-        let usual = keep * 2 / 5;
-        let tails = (0..=keep).filter(apart);
-        let tail = tails.min_by_key(|tail| tail.abs_diff(usual));
-        let tail = tail.unwrap_or(usual);
+        // Some letters more than the first one that differs, if they fit.
+        let tail = [3, 0].into_iter().find_map(|more| {
+            let apart = |tail: &usize| {
+                let clear = |(start, end): &(usize, usize)| {
+                    keep - tail > *start + more || *tail > *end + more
+                };
+                shared.iter().all(clear)
+            };
+            let tails = (0..=keep).filter(apart);
+            tails.min_by_key(|tail| tail.abs_diff(keep * 2 / 5))
+        });
+        if tail.is_none()
+            && let Some(from) = middle
+            && shared.iter().all(|(start, _)| from + keep > *start)
+        {
+            // Too far from both ends, so only the word that differs is left.
+            let from = from.min(all.len() - keep);
+            let part: String = all[from..from + keep].iter().collect();
+            let more = if from + keep < all.len() { "…" } else { "" };
+            return lay(format!("…{part}{more}"));
+        }
+        let tail = tail.unwrap_or(keep * 2 / 5);
         let start: String = all[..keep - tail].iter().collect();
         let end: String = all[all.len() - tail..].iter().collect();
         lay(format!("{start}…{end}"))
@@ -1115,6 +1211,23 @@ pub fn ends_apart(
         }
     }
     fits
+}
+
+/// A name in a list of `names`, with the part that tells it from the others.
+pub fn told_from(
+    ui: &Ui,
+    name: &str,
+    names: &BTreeSet<&str>,
+    ink: Color32,
+    room: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let whole = truncated(ui, name, medium(size::BODY), ink, room);
+    if !whole.elided {
+        return whole;
+    }
+    let others = names.iter().filter(|other| **other != name);
+    let others: Vec<String> = others.map(|other| (*other).to_owned()).collect();
+    ends_apart(ui, name, &others, medium(size::BODY), ink, room)
 }
 
 /// One entry of a list. The toolkit closes the list after a click of the
@@ -1645,11 +1758,11 @@ fn running_button() -> Id {
 
 /// A dropdown that shows the entry the keyboard is on.
 pub trait Dropdown {
-    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R);
+    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> Response;
 }
 
 impl Dropdown for egui::ComboBox<'_> {
-    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) {
+    fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> Response {
         let panel = ui.layer_id();
         self.show_ui(ui, |ui| {
             // Every press in a panel brings it to the front. Its list stays
@@ -1658,7 +1771,8 @@ impl Dropdown for egui::ComboBox<'_> {
                 ui.ctx().set_sublayer(panel, ui.layer_id());
             }
             follow_focus(ui, contents)
-        });
+        })
+        .response
     }
 }
 

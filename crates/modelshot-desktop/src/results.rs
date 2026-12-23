@@ -56,6 +56,25 @@ impl Reading {
     }
 }
 
+/// The minute of a snapshot, as exact as it takes to tell it from the others
+/// of that minute with the same names. A review can be saved in the same
+/// second as its answers, and then only the ID is left.
+pub(super) fn told_apart<'a>(
+    minute: String,
+    entry: &Entry,
+    alike: impl Iterator<Item = &'a Entry>,
+) -> String {
+    let mut alike = alike.peekable();
+    if alike.peek().is_none() {
+        return minute;
+    }
+    let time = to_the_second(&minute, entry.time_ms);
+    if alike.any(|other| other.time_ms / 1000 == entry.time_ms / 1000) {
+        return format!("{time}  ·  {}", entry.short());
+    }
+    time
+}
+
 impl App {
     /// Go to a list of answers, or to one of them. A search typed earlier
     /// must not hide what was asked for.
@@ -640,14 +659,12 @@ impl App {
                     None => model_name(e).to_owned(),
                 };
                 let moment = |e: &Entry| {
-                    let mut time = when(e.time_ms);
-                    if self.history.entries.iter().any(|o| {
+                    let alike = self.history.entries.iter().filter(|o| {
                         o.time_ms / 60_000 == e.time_ms / 60_000
                             && o.id != e.id
                             && (model_name(o), &o.benchmark) == (model_name(e), &e.benchmark)
-                    }) {
-                        time = to_the_second(&time, e.time_ms);
-                    }
+                    });
+                    let time = told_apart(when(e.time_ms), e, alike);
                     if e.simulated {
                         format!("·  {time}  ·  {}", t!("Simulated" as snapshot))
                     } else {
@@ -662,13 +679,17 @@ impl App {
                         .size()
                         .x
                 };
+                let other = [&self.current, &self.baseline][i];
+                let other = other.iter().map(|o| model_name(&o.entry).to_owned());
+                let other: Vec<String> = other.collect();
                 let chosen = |e: &Entry, room: f32| {
                     let left = room - wide(&moment(e)) - 60.;
                     let name = match &e.benchmark {
                         Some(benchmark) if wide(&name(e)) > left => {
                             let rest = format!("  ·  {}", editor::benchmark_label(benchmark));
                             let left = (left - wide(&rest)).max(60.);
-                            let model = ends(ui, model_name(e), font.clone(), c.ink, left);
+                            let (model, font) = (model_name(e), font.clone());
+                            let model = ends_apart(ui, model, &other, font, c.ink, left);
                             format!("{}{rest}", model.text())
                         }
                         _ => name(e),
@@ -679,7 +700,7 @@ impl App {
                 // its own width is, so it gets a room of that width.
                 let room = ui.available_width() - CONTROL - 8.;
                 let chosen = item.as_ref().map(|o| chosen(&o.entry, room));
-                ui.allocate_ui(vec2(room, CONTROL), |ui| {
+                let picker = ui.allocate_ui(vec2(room, CONTROL), |ui| {
                     combo(("select", i))
                         .width(room)
                         .height(320.)
@@ -715,8 +736,17 @@ impl App {
                                 }
                             }
                             help::explains(ui, ui.min_rect(), Topic::Compare);
-                        });
+                        })
                 });
+                if let Some(opened) = item {
+                    // The whole name, also where only a part of it is shown.
+                    let whole = format!("{}  {}", name(&opened.entry), moment(&opened.entry));
+                    let picker = picker.inner.on_hover_text(&whole);
+                    picker.widget_info(|| WidgetInfo {
+                        current_text_value: Some(whole.clone()),
+                        ..WidgetInfo::new(Role::ComboBox)
+                    });
+                }
                 let name = if i == 0 {
                     t!("Choose baseline file…")
                 } else {
@@ -993,10 +1023,9 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     }
 }
 
-/// A name over a line of detail, both cut to the room there is. As a menu it
-/// reacts like a button and shows an arrow.
 /// Two names in the title of a comparison. Where both do not fit, each of them
-/// gets shorter, so the second one never disappears.
+/// gets shorter, so the second one never disappears, and keeps the part in
+/// which it differs from the other.
 fn both_names(ui: &Ui, [a, b]: [&str; 2], room: f32) -> String {
     const ARROW: &str = " → ";
     let c = colors(ui);
@@ -1008,14 +1037,18 @@ fn both_names(ui: &Ui, [a, b]: [&str; 2], room: f32) -> String {
     };
     let room = room.max(140.) - 20. - wide(ARROW);
     let (first, second) = (wide(a), wide(b));
-    let short = |text: &str, other: f32| {
-        let most = (room / 2.).max(room - other);
-        ends(ui, text, font.clone(), c.ink, most).text().to_owned()
+    let short = |text: &str, other: &str, taken: f32| {
+        let most = (room / 2.).max(room - taken);
+        let others = [other.to_owned()];
+        let short = ends_apart(ui, text, &others, font.clone(), c.ink, most);
+        short.text().to_owned()
     };
-    format!("{}{ARROW}{}", short(a, second), short(b, first))
+    format!("{}{ARROW}{}", short(a, b, second), short(b, a, first))
 }
 
-/// The name as it is `shown`, and the whole one for a screen reader.
+/// A name over a line of detail, both cut to the room there is. As a menu it
+/// reacts like a button and shows an arrow. The name comes as it is `shown`,
+/// and whole for a screen reader.
 fn nameplate(
     ui: &mut Ui,
     (name, shown): (&str, &str),

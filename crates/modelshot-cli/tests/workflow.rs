@@ -1171,7 +1171,7 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
     let replay = "Replay 100.0% →  75.0% on 4 of 6 questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7% · -25.0 pp";
     assert!(short.contains(replay), "{short}");
     let text = capture(&["compare", "a.modelshot", "b.modelshot", "--details"]);
-    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched answers · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
     assert!(text.contains(replay), "{text}");
     assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
 }
@@ -1508,8 +1508,13 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
     let index = market(&["index", "--catalog", "shelf"]);
     assert_eq!(index, "1 listing. The list was up to date.\n");
     let show = market(&["show", "one-sum", "--from", "shelf"]);
-    let credits = "\nAuthor       Bob · earlier author: Ana\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
-    assert!(show.contains(credits), "{show}");
+    let path = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let added = list["entries"][0]["added"].as_str().unwrap().to_owned();
+    let credits = format!(
+        "\nAuthor       Bob · earlier author: Ana\nPublished    {added}\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n"
+    );
+    assert!(show.contains(&credits), "{show}");
     let get = market(&["get", "one-sum", "--from", "shelf"]);
     assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
     let credits = "\nEarlier author · Ana\nTerms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n";
@@ -1517,8 +1522,6 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
 
     // The same list from a marketplace with accounts, with one entry that this
     // version cannot show.
-    let path = dir.0.join("shelf/index.json");
-    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     list["accounts"] = true.into();
     list["entries"][0]["community"] =
         serde_json::json!({ "publisher": "bob", "downloads": 1, "ratings": 1, "stars": 4 });
@@ -1532,7 +1535,9 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
         market(&["list", "--from", "shelf"])
     };
     // Short, and without what the file said before.
-    let expected = "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    1 question · English (en) · CC0-1.0 · Bob · 4.0 of 5, 1 rating · 1 download\n1 benchmark\n";
+    let expected = format!(
+        "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    @bob · published {added} · 1 question (1 easy, 0 medium, 0 hard) · English (en) · CC0-1.0\n    1 rating, too few for an average · 1 download in total\n1 benchmark\n"
+    );
     let origin = "The list comes from the folder ";
     for (n, needs) in [
         (0, ""),
@@ -1677,7 +1682,7 @@ fn list_with_accounts() -> serde_json::Value {
         let popular = entry["name"] == "read-sql";
         entry["community"] = serde_json::json!({
             "publisher": "someone", "downloads": if popular { 40 } else { 2 },
-            "ratings": 2, "stars": if popular { 9 } else { 4 },
+            "ratings": 6, "stars": if popular { 27 } else { 12 },
         });
     }
     list
@@ -1834,6 +1839,8 @@ fn an_account_rates_reports_and_leaves_from_the_terminal() {
     // Reading and reporting need no account.
     let ratings = market.run(&["ratings", "read-sql"], true);
     assert!(ratings.contains("4 of 5  bob  2025-12-22"), "{ratings}");
+    let bars = "5 of 5  ░░░░░░░░░░  0\n4 of 5  ██████████  1\n3 of 5  ░░░░░░░░░░  0\n";
+    assert!(ratings.starts_with(bars), "{ratings}");
     assert!(
         ratings.contains("      Clear.\n      And short.\n"),
         "{ratings}"
@@ -2215,18 +2222,38 @@ fn a_change_whose_answer_is_lost_sends_people_to_their_account() {
 }
 
 #[test]
+fn the_stars_count_everyone_and_not_only_the_ratings_that_are_shown() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| match what {
+        "GET ratings/read-sql" => {
+            let counts = [0, 0, 5, 5, 90];
+            (
+                200,
+                serde_json::json!({ "ratings": [], "counts": counts }).to_string(),
+            )
+        }
+        _ => account_answers(what),
+    });
+    let ratings = market.run(&["ratings", "read-sql"], true);
+    // Two equal numbers have equal bars, and a few of many are never a full one.
+    let bars = "5 of 5  █████████░  90\n4 of 5  █░░░░░░░░░   5\n3 of 5  █░░░░░░░░░   5\n2 of 5  ░░░░░░░░░░   0\n1 of 5  ░░░░░░░░░░   0\n";
+    assert!(ratings.starts_with(bars), "{ratings}");
+    assert!(!ratings.contains("Nobody has rated it yet."), "{ratings}");
+}
+
+#[test]
 fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
     let dir = Workspace::new();
     let market = Market::new(&dir, |what, _| account_answers(what));
     for sort in ["downloads", "rating"] {
         let list = market.run(&["list", "--sort", sort], true);
         assert!(list.starts_with("read-sql 1"), "{list}");
-        assert!(list.contains("4.5 of 5, 2 ratings · 40 downloads"));
+        assert!(list.contains("4.5 of 5, 6 ratings · 40 downloads in total\n"));
     }
     assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
     let show = market.run(&["show", "read-sql"], true);
     assert!(show.contains(
-        "Published by someone on GitHub\nRating       4.5 of 5, 2 ratings\nDownloads    40\n"
+        "Published by someone on GitHub\nPublished    2026-12-22\nRating       4.5 of 5, 6 ratings\nDownloads    40 in total\n"
     ));
     assert!(!show.contains(ANSWER));
     let report = "modelshot marketplace report read-sql@1 --from ";

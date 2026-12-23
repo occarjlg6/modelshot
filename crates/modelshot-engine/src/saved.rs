@@ -97,17 +97,6 @@ fn trim(text: &mut Option<String>) {
         .filter(|t| !t.is_empty());
 }
 
-/// Refuse a text that holds something written like the key of a provider.
-/// The message never repeats it.
-fn no_key(texts: &[&str]) -> Result<(), Error> {
-    if texts.iter().any(|text| keys::holds_key(text)) {
-        return Err(Error::Saved(
-            "this holds what looks like an API key, which is never kept here. Take it out",
-        ));
-    }
-    Ok(())
-}
-
 /// Generation settings and limits, independent of any model or benchmark. A
 /// setting that is left out keeps its default, which is the provider's own
 /// for the temperature, top p and the reasoning effort.
@@ -411,13 +400,16 @@ impl Saved {
                 model.addable()?;
             }
             if !before.models.contains(model) {
-                no_key(&[&model.id, model.alias.as_deref().unwrap_or_default()])?;
+                keys::none_in([
+                    model.id.as_str(),
+                    model.alias.as_deref().unwrap_or_default(),
+                ])?;
             }
         }
         for profile in &self.profiles {
             if !before.profiles.contains(profile) {
                 let prompt = profile.system_prompt.as_deref().unwrap_or_default();
-                no_key(&[&profile.name, prompt])?;
+                keys::none_in([profile.name.as_str(), prompt])?;
             }
         }
         Ok(())

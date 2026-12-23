@@ -1143,7 +1143,66 @@ fn a_new_profile_waits_for_its_name_and_a_click_beside_it_keeps_the_words() {
             ..Default::default()
         }]
     );
+    // The name of a copy is longer. The cursor stands behind all of it.
+    click(&mut app, &ctx, "Duplicate");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text(" two".into())]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Careful copy two"), "{page}");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
     // In the list a click beside the dialog still closes it.
     press_at(&mut app, &ctx, WINDOW, Pos2::new(8., 400.));
     assert!(app.shell.dialog.is_none());
+}
+
+#[test]
+fn a_saved_model_waits_for_its_alias_and_enter_keeps_it() {
+    let w = Workspace::new("alias-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    keep(
+        &mut app,
+        &[saved(Provider::Ollama, "llama3", Some("Home"))],
+        &[],
+    );
+    app.open_shelf(Dialog::Models);
+    click(&mut app, &ctx, "Edit");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text(" server".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    let kept = app.home.saved().unwrap().models()[0].clone();
+    assert_eq!(kept.alias.as_deref(), Some("Home server"));
+}
+
+#[test]
+fn a_held_enter_opens_a_form_and_does_not_send_it() {
+    let w = Workspace::new("held-form");
+    let mut app = w.app();
+    let ctx = test_context();
+    keep(&mut app, &[], &[capped("Three requests", 3)]);
+    app.open_shelf(Dialog::Profiles);
+    let button = place(&mut app, &ctx, "Duplicate");
+    forms::tab_until(&mut app, &ctx, button);
+    let enter = |pressed, repeat| Input::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(&mut app, &ctx, vec![enter(true, false)]);
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![enter(true, true)]);
+    }
+    frame(&mut app, &ctx, vec![enter(false, false)]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Save profile"), "{page}");
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 1);
+    // The next one does.
+    frame(&mut app, &ctx, vec![Input::Text(" more".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    let page = visible(&mut app, &ctx);
+    assert!(!page.contains("Save profile"), "{page}");
+    assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
 }

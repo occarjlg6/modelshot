@@ -129,7 +129,7 @@ fn a_missing_answer_makes_the_score_a_range_and_not_a_number() {
     assert_eq!(card.columns[0].score, "83.3–100%");
     assert_eq!(
         card.columns[0].detail,
-        "The 5 graded answers average 100%. The other one could be right or wrong."
+        "100% on the 5 graded answers. The other one could be right or wrong."
     );
     assert_eq!(count(&card, Mark::Open), 1);
 
@@ -297,10 +297,13 @@ fn an_incomplete_score_is_the_same_in_every_sentence_that_has_it() {
         .iter()
         .map(|c| (&*c.score, &*c.detail))
         .collect();
-    let average = |n: &str| {
-        format!("The 16 graded answers average {n}. The other 2 could be right or wrong.")
-    };
-    let (fixed, new) = (average("93.8%"), average("100%"));
+    let average =
+        |n: &str| format!("{n} on the 16 graded answers. The other 2 could be right or wrong.");
+    // A question counts once, also with one graded answer of three.
+    let summary = summarize(&first, None);
+    let mean = |track| percent(summary.track(track).unwrap().mean.unwrap());
+    assert_eq!(mean(Track::Replay), "83.3%");
+    let (fixed, new) = (average("83.3%"), average("100%"));
     assert_eq!(said, [("83.3–94.4%", &*fixed), ("88.9–100%", &*new)]);
 
     // The new questions of a comparison say the same as each picture alone.
@@ -389,6 +392,24 @@ fn what_changed_besides_the_model_is_said() {
         "{}",
         text(&card)
     );
+    // Nor is another setup of the server another version of the model.
+    let set_up = |name: &str| {
+        let plan = plan.recheck(9).unwrap();
+        let row = |task: &Task| {
+            let mut response = Response::answer(task.reference.clone());
+            response.system_fingerprint = Some(name.into());
+            Observation::new(task, 1, response, None).unwrap()
+        };
+        let rows = plan.tasks.iter().map(row).collect();
+        Record::new(first.run().model.clone(), plan, None, rows).unwrap()
+    };
+    let (one, other) = (set_up("fp_1"), set_up("fp_2"));
+    let card = picture(Some(&one), &other, true).unwrap();
+    assert_eq!(
+        card.facts.last().unwrap(),
+        "Changed between the runs: the configuration that the server reports"
+    );
+    assert!(!text(&card).contains("fp_"));
 }
 
 #[test]
@@ -443,15 +464,21 @@ fn reviewed(record: &Record, index: usize, name: &str) -> Record {
 
 /// The same record with every answer graded by this model.
 fn judged(record: &Record, judge: &str) -> Record {
+    judged_as(record, judge, &|_| {})
+}
+
+/// The same, with something about the judge changed.
+fn judged_as(record: &Record, judge: &str, change: &dyn Fn(&mut JudgeEvidence)) -> Record {
     let verdict = r#"{"marks":[{"pass":true,"evidence":"right"}]}"#;
     let run = record.run();
     let mut last: Option<Record> = None;
     for (task, answer) in run.rows() {
-        let evidence = JudgeEvidence {
+        let mut evidence = JudgeEvidence {
             model: Model::new(Provider::Openrouter, judge.into()),
             prompt: judge_prompt(task, answer.response.raw.as_deref().unwrap()),
             response: Response::answer(verdict.into()),
         };
+        change(&mut evidence);
         let record = last.as_ref().unwrap_or(record);
         last = Some(record.record_judgment(&task.id, 1, evidence).unwrap());
     }
@@ -472,11 +499,41 @@ fn another_grader_is_said_because_the_score_can_move_with_it() {
     assert!(same.contains("graded by an AI judge") && !same.contains("Changed"));
     let other = said(&one, &judged(&second, "lab/kind"));
     assert!(
-        other.contains("- Changed between the runs: the AI judge\n"),
+        other.contains("- Changed between the runs: the AI judge or its settings\n"),
         "{other}"
     );
     // The judge of another provider is another one too, but not its name.
     assert!(!other.contains("lab/"));
+    // An alias can stand for another model, and other instructions can make
+    // the same one stricter.
+    let as_told =
+        |change: &dyn Fn(&mut JudgeEvidence)| said(&one, &judged_as(&second, "lab/strict", change));
+    for change in [
+        &(|judge: &mut JudgeEvidence| judge.model.system_prompt = Some("Be kind.".into()))
+            as &dyn Fn(&mut JudgeEvidence),
+        &|judge| judge.model.temperature = Some(1.),
+    ] {
+        let told = as_told(change);
+        assert!(told.contains("the AI judge or its settings"), "{told}");
+        assert!(!told.contains("Be kind"));
+    }
+    // How often to try again leaves a verdict as it is.
+    let told = as_told(&|judge| {
+        judge.model.retries = 2;
+        judge.model.timeout_seconds = 300;
+        judge.model.stop_at_usd = Some("1".parse().unwrap());
+    });
+    assert!(!told.contains("Changed"), "{told}");
+    let version = |name: &'static str| {
+        move |judge: &mut JudgeEvidence| judge.response.returned_model = Some(name.into())
+    };
+    let may = judged_as(&first, "lab/strict", &version("strict-05"));
+    let june = judged_as(&second, "lab/strict", &version("strict-06"));
+    let told = said(&may, &june);
+    assert!(told.contains("the AI judge or its settings"), "{told}");
+    assert!(!told.contains("strict-0"));
+    // A server that says nothing does not report a change.
+    assert!(!said(&may, &judged(&second, "lab/strict")).contains("Changed"));
 
     let (ana, bea) = (reviewed(&first, 0, "Ana"), reviewed(&second, 0, "Bea"));
     let people = said(&ana, &bea);
@@ -500,6 +557,30 @@ fn new_questions_that_were_graded_in_different_ways_show_no_change() {
     assert_eq!(
         card.facts[0],
         "Also asked: 6 new questions in each run, graded in different ways, not compared"
+    );
+
+    // The two grades need not stand at the same place. A person graded one
+    // question of a group, and a rule the only other one with a grade.
+    let mut few = pack("Few", 2, Rubric::Exact);
+    for family in &mut few.families {
+        family.category = "one".into();
+        family.skill = "kind".into();
+    }
+    let few = own(few);
+    let but = |skipped: usize| {
+        move |i: usize, task: &Task| (i != skipped).then(|| task.reference.clone())
+    };
+    let first = answered("a", few.clone(), but(2));
+    let second = answered("a", few.recheck(9).unwrap(), but(3));
+    let by_hand = reviewed(&second, 2, "Ana");
+    let comparison = compare(&first, &by_hand, None, 0.05).unwrap();
+    let new = comparison.groups.iter().find(|d| d.track == Track::Fresh);
+    assert_eq!(new.unwrap().usable, 0);
+    let card = picture(Some(&first), &by_hand, true).unwrap();
+    assert!(
+        card.facts[0].contains("graded in different ways, not compared"),
+        "{}",
+        card.facts[0]
     );
 }
 

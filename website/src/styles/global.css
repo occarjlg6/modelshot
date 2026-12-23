@@ -27,6 +27,13 @@
   --paper: light-dark(#e6f3ec, #0d2520);
   --paper-line: light-dark(#d3e7dd, #14332b);
   --code: light-dark(#f4f7f5, #0c1110);
+  /* Bars of counts. They are grey, because green says that something is good. */
+  --control: light-dark(#80908a, #6c7d77);
+  /* The questions as tiles, from easy to hard. */
+  --level-line: light-dark(#4f9a82, #69bfa5);
+  --easy: light-dark(#f7fcf9, #102b25);
+  --medium: light-dark(#a5dac5, #2b6656);
+  --hard: light-dark(#0d7663, #7fe0c6);
 
   --sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Consolas, monospace;

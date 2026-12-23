@@ -44,6 +44,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let run = |source| sandbox.evaluate(task, problem, plan.replay_seed, source, true);
     let fenced = format!("```rust\n{}\n```", task.reference);
+    // Every unknown name is an error of its own.
+    let unknown: String = (0..400).map(|i| format!("unknown_{i};")).collect();
+    let unknown = format!("fn main() {{ {unknown} }}");
     for (name, source, expected) in [
         ("reference", task.reference.as_str(), ExecutionStatus::Ran),
         ("fenced reference", fenced.as_str(), ExecutionStatus::Ran),
@@ -51,6 +54,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (
             "compiler diagnostic",
             "invalid fixture",
+            ExecutionStatus::CompileFailed,
+        ),
+        (
+            "long compiler diagnostic",
+            unknown.as_str(),
             ExecutionStatus::CompileFailed,
         ),
         (
@@ -66,7 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (
             "bounded output",
             r#"fn main() { println!("{}", "x".repeat(20000)); }"#,
-            ExecutionStatus::Unavailable,
+            ExecutionStatus::RuntimeFailed,
         ),
     ] {
         let evidence = run(source);
@@ -88,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .is_some_and(|r| r.status == ExecutionStatus::Ran)
                     && evidence.smallest_failure().is_none() == reference
             }
-            ExecutionStatus::TimedOut | ExecutionStatus::Unavailable => score.fraction().is_none(),
+            ExecutionStatus::TimedOut => score.fraction().is_none(),
             _ => {
                 score.fraction() == Some(0.0)
                     && (expected != ExecutionStatus::CompileFailed

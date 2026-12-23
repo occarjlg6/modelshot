@@ -30,6 +30,7 @@ replay prompts or scoring conditions differ
 # crates/modelshot-core/src/analysis/compare.rs, fn paired_result: why there is no interval. It stands after a colon
 need at least 12 paired, graded tasks
 too little variation in paired differences
+both snapshots hold the same answers
 
 # crates/modelshot-core/src/analysis/compare.rs, fn fresh_result: why there is no interval
 fresh prompts overlap
@@ -46,6 +47,9 @@ Reversed lineage. The first snapshot is a child of the second. Swap them for chr
 The second run is not a direct child of the first.
 SIMULATED. Statistical results illustrate the method only.
 Review history is present. Inspect method, reviewer and rubric changes.
+Both snapshots hold the same answers, and only the grades can differ. A change of the score says nothing about the model.
+The AI judge or its settings are not the same in both runs. The score can change because of that alone.
+Not the same person graded both runs. The score can change because of that alone.
 Fresh prompts overlap. Fresh values are descriptive only.
 1/1 lower-scoring replay attempt has matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.
@@ -56,7 +60,7 @@ PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availabilit
 PARTIAL. {count} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score.
 Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.
 Excluded {count} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results.
-Fresh groups with mixed evaluation methods were excluded. Select one grading method for a comparable analysis.
+Fresh groups with mixed grading methods were left out. To count a single method, use modelshot compare with --method.
 Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.
 
 # crates/modelshot-core/src/analysis/mod.rs, fn summarize: saturation, a warning under a row of the table of skills
@@ -200,7 +204,7 @@ Exact comparison failed. Content and format cannot be isolated reliably.
 
 # crates/modelshot-core/src/study/diagnostic.rs, Observation::unscored: why an answer has no score
 Running code was not allowed for this run, so this program was saved and not run.
-No safe sandbox was available, so this program was not run. The diagnostics say what it needs.
+The sandbox was not available or failed, so this program has no score. The diagnostics say why.
 
 # crates/modelshot-core/src/study/grade.rs, fn excerpt: the end of a long expected or actual value of a criterion
 {text}… [see full response or reference]
@@ -320,6 +324,7 @@ cannot save a file in the folder "{path}". {detail}. Check its permissions and t
 this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
 the snapshot could not be saved in the file you named, so it is in your history, at {path}. {detail}
 the snapshot could not be saved, neither in the file you named nor in your history. {detail}. {other_detail}
+a snapshot holds up to 64 MiB, and this one has no room for another answer. Use fewer questions or attempts
 the run ended early, because the file for its answers took no more. {detail}. The answers that had arrived are saved in "{path}"
 MODELSHOT_HOME must be an absolute path
 could not find a user data folder. Set MODELSHOT_HOME
@@ -336,6 +341,7 @@ remote access requires explicit --allow-remote
 could not initialize a verified HTTPS client
 refusing to use or save data containing a provider credential from {variable}
 refusing to use or save data containing a provider credential from this session
+this holds what looks like an API key, which is never kept here. Take it out
 output "{path}" already exists. Choose a new filename to preserve the original
 could not read "{path}". {detail}
 the sheet "{path}" and the private file beside it do not belong together. Use the two files that were saved together
@@ -610,7 +616,7 @@ a swap limit
 the default seccomp profile
 
 # crates/modelshot-engine/src/sandbox.rs, execute, the diagnostics of a program without a result
-Container failed, resource limits could not be verified or output exceeded the limit.
+The container failed, or its resource limits could not be verified.
 Sandbox I/O failed. No score.
 
 # crates/modelshot-engine/src/saved.rs, Profile::apply, a setting that a provider does not take
@@ -621,7 +627,6 @@ a simulation needs no saved model. Its three kinds are always there
 a model whose answers you import cannot be saved, because Modelshot never asks it
 this is not a model ID of Google Gemini. Write it without "models/" in front
 this is not a model ID. It has a hidden character
-this holds what looks like an API key, which is never kept here. Take it out
 
 # crates/modelshot-engine/src/saved.rs, named, Error::Saved
 enter a name

@@ -3,6 +3,7 @@
 use super::*;
 use crate::community::View;
 use modelshot_core::listing::Listing;
+use modelshot_engine::account::REASONS;
 use modelshot_engine::{
     account::{Pending, Profile, Session},
     catalog::Source,
@@ -113,7 +114,7 @@ fn index(publisher: &str) -> String {
     index["accounts"] = true.into();
     for entry in index["entries"].as_array_mut().unwrap() {
         entry["community"] =
-            json!({ "publisher": publisher, "downloads": 12, "ratings": 2, "stars": 9 });
+            json!({ "publisher": publisher, "downloads": 12, "ratings": 6, "stars": 27 });
     }
     index.to_string()
 }
@@ -162,7 +163,7 @@ fn signing_in_waits_for_github_and_keeps_the_session_private() {
     }));
     let mut app = visit(&place, &w, &ctx);
     let list = visible(&mut app, &ctx);
-    assert!(list.contains("4.5 of 5, 2 ratings"), "{list}");
+    assert!(list.contains("\n4.5\n6 ratings\n"), "{list}");
     assert!(place.asked("GET me").is_empty());
 
     click(&mut app, &ctx, "Sign in");
@@ -307,11 +308,14 @@ fn publishing_needs_every_field_and_both_confirmations() {
         &mut app,
         &ctx,
         "Topics, separated by commas",
-        "SQL, Databases",
+        "SQL, Matemáticas, Big O",
     );
     click(&mut app, &ctx, "Publish");
     let form = shown(&mut app);
     assert!(!form.contains("Give it a title"), "{form}");
+    // The accents go, and the page says what stands there instead.
+    let named = "Shown in the marketplace as SQL, Mathematics, Big o.";
+    assert!(form.contains(named), "{form}");
     assert!(place.asked("POST").is_empty(), "nobody has confirmed it");
     assert!(form.contains("I accept the terms of 127.0.0.1 of 22 Dec 2026."));
     // Whoever accepted earlier terms has not accepted these.
@@ -342,7 +346,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     assert_eq!(sent.len(), 1);
     let listing = Listing::decode(sent[0].2.as_bytes()).unwrap();
     assert_eq!(listing.title, "My SQL questions");
-    assert_eq!(listing.tags, ["sql", "databases"]);
+    assert_eq!(listing.tags, ["sql", "matematicas", "big-o"]);
     assert_eq!(listing.pack.families.len(), 18);
     let manifest = listing.pack.manifest.unwrap();
     assert_eq!(
@@ -621,11 +625,11 @@ fn ratings_and_reports_are_deleted_only_after_a_question() {
     click(&mut app, &ctx, "Delete it");
     market::wait(&mut app, &ctx);
     assert_eq!(place.asked("DELETE reports").len(), 1);
-    // The list writes the name without capitals, and had 9 stars from 2 people.
+    // The list writes the name without capitals, and had 27 stars from 6 people.
     click(&mut app, &ctx, "Back");
     app.market.search("Reading SQL queries");
     let list = visible(&mut app, &ctx);
-    assert!(list.contains("5.0 of 5, 1 rating "), "{list}");
+    assert!(list.contains("\n4.6\n5 ratings\n"), "{list}");
 }
 
 #[test]
@@ -700,7 +704,7 @@ fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
         "GET me" => (200, profile_of("ada").to_string()),
         "GET ratings/read-sql" if ada => (
             200,
-            json!({ "ratings": [
+            json!({ "counts": [0, 0, 1, 5, 0], "ratings": [
                 { "login": "grace", "stars": 4, "text": "Clear questions.", "written_ms": 1 },
                 { "login": "ada", "stars": 3, "text": "", "written_ms": 2 },
             ]})
@@ -708,7 +712,7 @@ fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
         ),
         "GET ratings/read-sql" => (
             200,
-            json!({ "ratings": [
+            json!({ "counts": [0, 0, 0, 5, 0], "ratings": [
                 { "login": "grace", "stars": 4, "text": "Clear questions.\u{202e}", "written_ms": 1 },
                 { "login": "../up", "stars": 4, "text": "Not a login", "written_ms": 1 },
                 { "login": "bob", "stars": 9, "text": "Not a rating", "written_ms": 1 },
@@ -735,8 +739,8 @@ fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
     assert!(page.contains("Clear questions.\n"), "{page}");
     assert!(page.contains("Sign in to rate it") && !page.contains("Not a"));
     assert!(place.asked("GET ratings")[0].1.is_none());
-    // The list still counts two. What stands below is what counts.
-    assert!(page.contains("4.0 of 5, 1 rating"), "{page}");
+    // The list still counts six. The page has the numbers of this moment.
+    assert!(page.contains("\n4.0\n5 ratings\n"), "{page}");
 
     app.market.desk.session = Some(session("ada"));
     frame(&mut app, &ctx, vec![]);
@@ -754,7 +758,7 @@ fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
     let sent = place.asked("PUT ratings");
     let body: Value = serde_json::from_str(&sent[0].2).unwrap();
     assert_eq!(body, json!({ "stars": 3, "text": "" }));
-    assert!(shown(&mut app).contains("3.5 of 5, 2 ratings"));
+    assert!(shown(&mut app).contains("\n3.8\n6 ratings\n"));
 
     // Reading them never says who reads, unless a moderator does.
     let read = place.asked("GET ratings");
@@ -872,12 +876,13 @@ fn a_change_without_an_answer_is_looked_up() {
         "GET ratings/read-sql" => {
             let mine =
                 json!({ "account": 7, "login": "boss", "stars": 3, "text": "", "written_ms": 1 });
-            let ratings = if now.load(Ordering::Relaxed) {
-                vec![mine]
+            let (ratings, count) = if now.load(Ordering::Relaxed) {
+                (vec![mine], 1)
             } else {
-                vec![]
+                (vec![], 0)
             };
-            (200, json!({ "ratings": ratings }).to_string())
+            let answer = json!({ "counts": [0, 0, count, 0, 0], "ratings": ratings });
+            (200, answer.to_string())
         }
         "GET moderation" => {
             let report = json!({
@@ -913,7 +918,8 @@ fn a_change_without_an_answer_is_looked_up() {
     frame_at(&mut app, &ctx, tall, vec![]);
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("Change my rating"), "{page}");
-    assert!(page.contains("3.0 of 5, 1 rating"), "{page}");
+    // A single one has no average.
+    assert!(page.contains("\n–\n1 rating\n"), "{page}");
 
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Your account");
@@ -1447,7 +1453,7 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
         "GET index.json" => (200, index("someone")),
         "GET ratings/read-sql" => (
             200,
-            json!({ "ratings": [
+            json!({ "counts": [0, 0, 0, 3, 3], "ratings": [
                 { "login": "grace", "stars": 4, "text": "", "written_ms": 1 },
                 { "login": "bob", "stars": 5, "text": "", "written_ms": 1 },
             ]})
@@ -1472,7 +1478,7 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
     frame_at(&mut app, &ctx, tall, vec![]);
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("It insults someone."), "{page}");
-    assert!(!page.contains("Change my rating") && page.contains("4.5 of 5, 2 ratings"));
+    assert!(!page.contains("Change my rating") && page.contains("\n4.5\n6 ratings\n"));
     layout::press(&mut app, &ctx, "Delete comment…");
     market::wait(&mut app, &ctx);
     assert!(place.asked("DELETE").is_empty(), "it asks first");
@@ -1484,7 +1490,7 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
     // It never counted, so the average stays.
     frame_at(&mut app, &ctx, tall, vec![]);
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
-    assert!(page.contains("4.5 of 5, 2 ratings"), "{page}");
+    assert!(page.contains("\n4.5\n6 ratings\n"), "{page}");
 }
 
 #[test]
@@ -1758,6 +1764,42 @@ fn whoever_is_no_moderator_gets_their_account_and_no_refusal() {
     assert!(!page.contains("not available"), "{page}");
     // Nor does the refusal keep the page from reading itself again.
     assert!(app.market.desk.problem.is_none());
+}
+
+#[test]
+fn a_report_without_words_does_not_pass_its_choices_on() {
+    let w = Workspace::new("report-choices");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "GET me" => (200, profile_of("ada").to_string()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("bob"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Report a problem");
+    let tall = vec2(1160., 2600.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let before = shown(&mut app);
+    layout::press(&mut app, &ctx, "Send it with my GitHub name");
+    layout::press(&mut app, &ctx, REASONS[0].1);
+    layout::press(&mut app, &ctx, REASONS[1].1);
+    assert_ne!(shown(&mut app), before);
+    // The session of bob ends, and then ada signs in at the same place.
+    app.market.desk.session = None;
+    frame(&mut app, &ctx, vec![]);
+    app.market.desk.adopt(session("ada"));
+    market::wait(&mut app, &ctx);
+    let page = shown(&mut app);
+    let named = "Only the moderators read it and see your name.";
+    assert!(before.contains(named) && page.contains(named), "{page}");
+    assert!(page.contains(REASONS[0].1), "{page}");
 }
 
 #[test]

@@ -45,7 +45,7 @@ fn single(names: &[&str], each: usize) -> Card {
         title: "148 of 300 answers earned full credit".into(),
         detail: "54 answers have no grade.".into(),
         columns: vec![
-            column("Fixed questions", "64–100%", "The 96 graded answers average 100%. The other 54 could be right or wrong."),
+            column("Fixed questions", "64–100%", "100% on the 96 graded answers. The other 54 could be right or wrong."),
             column("New questions", "66.7%", "150 answers graded"),
         ],
         change: None,

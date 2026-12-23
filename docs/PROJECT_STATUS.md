@@ -65,6 +65,19 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 
+## Marketplace redesign under review
+
+The owner found the list of shared benchmarks too condensed and asked for the author, the date and a chart of the latest downloads. [ADR 060](DECISIONS.md#adr-060--show-how-a-shared-benchmark-is-received-without-calling-it-good) explains the decisions and [the manual](MANUAL.md#marketplace-page) the pages.
+
+- Each row of the list has the author, the date, the number and difficulty of the questions, the downloads of the last 30 days as bars and the rating. All rows share one scale.
+- The page of a benchmark shows the same with labels, the skills it tests, a sample question, how answers are graded and what people wrote.
+- `modelshot marketplace list`, `show` and `ratings` print the same data, and `--sort recent-downloads` is new. The pages of the website under `/marketplace/` use it too.
+- The marketplace server has counted downloads by day since 22 December 2026, after the owner agreed. It keeps one number for each benchmark and day, and nothing about who downloads.
+
+**Local verification.** On Linux x86-64, with the work of `main`, all 874 Rust tests pass, and three are ignored because they write pictures, open the password store or use the clipboard. Strict Clippy with Rust 1.97 and 1.100.1, formatting, the 76 tests of the website, its build and the 13 tests of the built pages pass too. The screens were painted and looked at with the counts of the first day and with imagined ones of three months, in six languages and at sizes from 774 × 544 to 1440 × 952. The website was read in Chromium against a stand-in server with the same two lists.
+
+**Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. No native speaker has read the new texts in the five translations. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
+
 ## Sidebar button and keyboard layouts
 
 The owner asked for a small button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) explains the rules and [the manual](MANUAL.md#keyboard-shortcuts) the use.
@@ -75,6 +88,22 @@ The owner asked for a small button and a shortcut that collapse the sidebar, and
 **Local verification.** On Linux x86-64 the workspace passed 865 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. One of the tests presses every shortcut on 54 layouts. In the real window under X11, each of Ctrl+1 to Ctrl+4, Ctrl+B, Ctrl+, and Ctrl+/ was pressed with the US, Dvorak, Spanish, French, German, Czech, Russian, Greek, Hebrew and Thai layouts of the system.
 
 **Not verified.** Nobody has tried other layouts by hand on macOS, Windows or Wayland. The pictures in `docs/images/` do not show the button yet.
+
+## Corrections from two outside reviews
+
+The owner had two other AI models review the code and the program, without seeing each other's work. They named 26 points. Before anything changed, 21 of them were reproduced with the program and 5 were read in the code. 21 are faults, four are faults only in part or need very unusual conditions, and one is a decision that is written down. This branch corrects 22 points. [ADR 058](DECISIONS.md#adr-058--tell-a-change-of-the-model-from-a-change-of-the-grading) and [ADR 059](DECISIONS.md#adr-059--keep-an-answer-that-was-paid-for) hold the decisions.
+
+- **Comparisons.** A review, a judgment or a regrade of the same answers no longer looks like a new run of the model. An answer that was graded in another way has its own sign and never counts as lower or higher. Another judge or other settings of the judge are named. A score that rests on part of the answers says on how many. The shared image and the report without private text name the same changes as the comparison.
+- **Answers that were paid for.** An empty refusal and an identity field that is too long no longer cost the answer and its price. A run ends before its file is full. After Ctrl+C no question is sent, also while Ollama is still naming its models.
+- **Keys.** A verdict from a file and a review in the window are refused when they hold something that looks like a key.
+- **Rust programs.** Output is cut at 16 KiB. Before, more than that left the program without a grade.
+- **Smaller points.** The history index notices a score that changed inside it. Two windows that close together keep the settings of both. Snapshots of the same second have different names in the lists. Rechecks of an own benchmark with other seeds ask other new questions. A judge with settings that its provider refuses is stopped before the request. A command copied on Windows cannot put the value of a variable into `cmd.exe`.
+
+**Local verification.** On Linux x86-64 the workspace passed 888 Rust tests, 21 of them new, strict Clippy with Rust 1.97 and 1.100.1, formatting, the API documentation and the offline demo. Three more tests are ignored, because they use the password store or the clipboard of the system or only paint pictures. Chromium went through full and redacted reports at 390 and 1,300 pixels. A reviewed copy was compared with its original in the real window under X11. The providers were servers on the same computer, and nothing was paid for.
+
+**Not verified.** The new limit of the sandbox was tried with a stand-in for Docker, because this computer cannot offer the container. Run the [sandbox checks](THREAT_MODEL.md#optional-rust-execution) on one that can. Nothing was run on Windows or macOS by hand.
+
+**Next.** The rule for short answers gives no points to `Answer: 42` or to `**The answer is:** 42`. It needs a new version, so that older snapshots keep their grades. An AI judge still takes one answer at a time. Screen readers remain [a decision for the owner](DECISIONS.md#adr-036--check-every-screen-as-painted-shapes).
 
 ## Manual and help under review
 
@@ -193,9 +222,15 @@ Two testers and a reader repeated the 12 points that a tester could reach in a b
 - *Words.* A file that is no snapshot is called that, and not invalid JSON. The verb for planning finds the page **Schedule** in each language.
 - *Typing.* A new settings profile has the cursor in its name, and a click beside it no longer drops what was typed. A new question of the editor scrolls into view.
 
-With these corrections the workspace passes 883 Rust tests on Linux x86-64, strict Clippy with Rust 1.97 and 1.100.1, formatting, the offline demo and the report checks. The tests added for these corrections fail without them.
+Two testers and two readers then checked these corrections. Of 17 findings that the testers repeated, 12 were gone and 5 only in part. For example, the message about a saved manual still lay behind the manual from the second time on, and the title of a comparison cut two names alike when they differ only in the middle. That made 16 small points in all, which are corrected too.
 
-Left as they are: topics of the marketplace lose their accents, which goes with its redesign. **Week** writes `7d` in every language, although Italian and French also teach their own letter. A tooltip can stay over the manual until the pointer moves. Below the smallest size of the window, which window managers respect, a step of the tour is cut off.
+- *Names.* A long model name keeps the part that tells it from the others, also in the list of snapshots and in the sidebar.
+- *The keyboard.* An **Enter** that is held down opens a form and does not send it. **Tab** enters the manual at the section that was asked for, and a dialog that opens again at its first control. The form of a saved model has the cursor in its alias, and **Enter** saves it.
+- *What was typed.* A form comes back after **Keep it open**. A report without words does not pass its choices on to the next person who signs in.
+
+The tests added for these corrections fail without them.
+
+Left as they are: **Week** writes `7d` in every language, although Italian and French also teach their own letter. A tooltip can stay over the manual until the pointer moves. Below the smallest size of the window, which window managers respect, a step of the tour is cut off.
 
 **Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
 

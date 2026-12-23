@@ -161,7 +161,7 @@ Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su 
 | **Nella guida** | Fino a cinque sezioni di questa guida che contengono il testo cercato. Puoi scrivere anche una domanda intera. Servono almeno tre lettere. |
 | **Risposte nello snapshot aperto** | Fino a 50 risposte che contengono le tue parole. Servono almeno due lettere. |
 
-Scrivi una parte di un nome. Se le parole sono più di una, ognuna deve corrispondere al nome o al testo grigio accanto. Le impostazioni si trovano anche con parole affini: “denaro” trova **Arresta dopo costo comunicato (USD)**. **Nessun risultato.** significa che nessuna riga contiene tutte le tue parole.
+Scrivi una parte di un nome. Se le parole sono più di una, ognuna deve corrispondere al nome o al testo grigio accanto. Le impostazioni e la pagina **Pianificazione** si trovano anche con parole affini: “denaro” trova **Arresta dopo costo comunicato (USD)**. **Nessun risultato.** significa che nessuna riga contiene tutte le tue parole.
 
 Effetto della scelta di una riga:
 
@@ -1144,7 +1144,7 @@ Un prompt di sistema viene inviato solo al provider per cui l’hai scritto. Se 
 
 Per conservare un prompt di sistema per esecuzioni successive, includilo in un [profilo di impostazioni](#settings-profiles).
 
-Un testo troppo lungo mostra **Il prompt di sistema supera 16 KiB.**
+Un testo troppo lungo mostra **Il prompt di sistema supera 16 KiB.** Un testo che contiene quella che sembra una chiave API viene rifiutato, perché il prompt viene inviato e salvato con lo snapshot.
 
 | Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Queste righe valgono per un terminale in Linux o macOS. In Windows, scrivi il di
 
 Ogni programma ha il proprio container, senza rete e senza accesso ai tuoi file. Può usare un processore, 768 MiB di memoria, 15 secondi per la compilazione e 3 secondi per l’esecuzione.
 
-- Un programma che non si compila, o che termina con un errore, non ottiene punti.
+- Un programma che non si compila, che termina con un errore o che stampa più di 16 KiB non ottiene punti.
 - Un programma che supera il tempo massimo non riceve una valutazione. La risposta mostra **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.**
 - Se la casella era vuota, il programma viene salvato senza una valutazione. La risposta mostra **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.**
-- Se Docker non era pronto, manca ugualmente una valutazione. La risposta mostra **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.**
+- Se Docker non era pronto o ha avuto un errore, manca ugualmente una valutazione. La risposta mostra **La sandbox non era disponibile o ha avuto un errore, quindi questo programma non ha un punteggio. La diagnostica indica il motivo.**
 
-**Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca i requisiti mancanti. Per un programma eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio.
+**Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca i requisiti mancanti. Per un programma eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio. Se l’output o i messaggi superano 16 KiB, viene salvato solo l’inizio, e una riga lo indica.
 
 Decidi prima dell’esecuzione. Un programma salvato senza essere stato eseguito non si può eseguire in seguito. Può ancora valutarlo solo una persona. Vedi [Valuta una risposta](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ Per confrontare due snapshot già salvati:
 2. In **Riferimento**, apri l’elenco e scegli lo snapshot precedente. Questo lo imposta anche come riferimento.
 3. In **Ultimo**, scegli quello più recente.
 
-Ogni elenco comincia dallo snapshot più recente. Una riga indica il modello, il benchmark e l’ora, perché si possono confrontare solo due esecuzioni con le stesse domande. Un campo dice **Seleziona uno snapshot salvato** finché non è scelto nulla, e un elenco vuoto dice **Ancora nessuno snapshot salvato.** Quando è impostato un riferimento, il simbolo **Confronta con il riferimento** in qualsiasi altra riga della pagina Snapshot apre subito il confronto.
+Ogni elenco comincia dallo snapshot più recente. Una riga indica il modello, il benchmark e l’ora, perché si possono confrontare solo due esecuzioni con le stesse domande. Due snapshot dello stesso secondo mostrano anche l’inizio dell’ID. Un campo dice **Seleziona uno snapshot salvato** finché non è scelto nulla, e un elenco vuoto dice **Ancora nessuno snapshot salvato.** Quando è impostato un riferimento, il simbolo **Confronta con il riferimento** in qualsiasi altra riga della pagina Snapshot apre subito il confronto.
 
 Per cambiare in seguito uno dei due snapshot, scegli il titolo del confronto, che ha una piccola freccia accanto al nome del modello. I due elenchi si aprono sotto il titolo e si chiudono dopo la scelta, o quando fai clic altrove.
 
 I pulsanti con la cartella, **Scegli file del riferimento…** e **Scegli file dell’ultimo snapshot…**, aprono un file che si trova altrove. Un file scelto come riferimento resta impostato solo finché non chiudi l’app.
 
-La prima riga del confronto conta le domande ripetute, per esempio **2 domande ripetute su 6 hanno un punteggio più basso**. Se almeno una domanda ha un punteggio più basso, questa riga indica quelle, anche quando altre hanno un punteggio più alto. La riga successiva riporta il resto. Indica anche quante risposte sono escluse, perché attendono il tuo [giudizio](#review-an-answer), hanno perso la valutazione o sono state valutate in modo diverso da prima. Il pulsante apre le risposte cambiate. **Nessun punteggio confrontabile per le domande ripetute** significa che nessuna domanda ripetuta è stata valutata allo stesso modo in entrambi gli snapshot.
+La prima riga del confronto conta le domande ripetute, per esempio **2 domande ripetute su 6 hanno un punteggio più basso**. Se almeno una domanda ha un punteggio più basso, questa riga indica quelle, anche quando altre hanno un punteggio più alto. La riga successiva riporta il resto. Indica anche quante risposte sono escluse, perché attendono il tuo [giudizio](#review-an-answer), hanno perso la valutazione o sono state valutate in modo diverso da prima. Il pulsante apre le risposte cambiate. **Nessun punteggio confrontabile per le domande ripetute** significa che nessuna domanda ripetuta è stata valutata allo stesso modo in entrambi gli snapshot. **Le stesse risposte, valutate di nuovo** significa che uno snapshot è una copia dell’altro, rivalutata offline, da una persona o da un giudice. In quel caso il modello ha risposto una volta sola, quindi un punteggio diverso non dice nulla sul modello.
 
 Un riquadro ambra segnala: **Le due selezioni corrispondono allo stesso snapshot.** oppure **Valutazione incompleta. Punteggi e variazioni si basano solo sulle risposte valutate in entrambe le esecuzioni. Le risposte mancanti possono falsarli.**
 
@@ -1743,7 +1743,7 @@ Un confronto tra due esecuzioni complete mostra anche:
 - un simbolo: una freccia in basso per un punteggio più basso, una freccia in alto per uno più alto, un segno di uguale se è invariato
 - il punteggio precedente, per esempio **Prima: 100,0%**, e una barra da 0 a 100% con un segno in quel punto. La parte persa è colorata di rosso, quella guadagnata di verde.
 
-Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Ogni domanda valutata in una sola delle due resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
+Se in una delle due esecuzioni manca qualche valutazione, in caratteri grandi compare la variazione. Sotto ci sono il punteggio prima e dopo e il numero di domande su cui si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Se ogni domanda è stata posta più volte, la riga conta le prove. Ogni risposta valutata in una sola delle due esecuzioni resta esclusa. Se il punteggio di ogni singola esecuzione è diverso, lo indica **Tutte le risposte valutate:**. Per il confronto vale la prima coppia di valori.
 
 Allo stesso modo resta esclusa una risposta valutata con un metodo diverso da prima, per esempio da una persona invece che dal controllo automatico. Se non manca nient’altro, la riga termina allora con **valutate allo stesso modo in entrambe le esecuzioni**.
 
@@ -1812,7 +1812,7 @@ Il test esatto è il test di McNemar. Conta le risposte passate dal punteggio pi
 | **Improbabile se nulla è cambiato** | p è pari o inferiore al 5%, a sinistra della linea tratteggiata **Soglia del 5%**. |
 | **Non conclusivo** | Non si può escludere una variazione casuale. |
 | **Nulla da verificare** | Nessuna risposta è passata dal punteggio pieno a uno inferiore o viceversa. |
-| **Nessun test esatto** | Ogni domanda è stata posta più volte, oppure nessuna è stata valutata allo stesso modo in entrambe le esecuzioni. |
+| **Nessun test esatto** | Ogni domanda è stata posta più volte, nessuna è stata valutata allo stesso modo in entrambe le esecuzioni, oppure i due snapshot contengono le stesse risposte. |
 
 Gli squilibri più piccoli sotto la soglia sono 6 a 0, 8 a 1 e 10 a 2. Con sei domande ripetute devono quindi cambiare tutte e sei nella stessa direzione. Usa **Standard** o **Approfondito** per rilevare variazioni più piccole.
 
@@ -1844,21 +1844,22 @@ Il riquadro si chiama **Tutte le risposte**. Ogni riga è una categoria, e le co
 | **Punteggio più alto** | Verde pieno, freccia in alto | Più punti che nello snapshot di riferimento. |
 | **Ha perso la valutazione** | Ambra pieno, trattino | Valutata nello snapshot di riferimento, ora no. |
 | **Ora valutata** | Grigio pieno, più | Non valutata nello snapshot di riferimento, ora sì. |
+| **Valutata in altro modo** | Grigio pieno, due frecce | Valutata in entrambe le esecuzioni, ma con un altro metodo, per esempio prima da una regola e ora da una persona. I due punteggi non vengono confrontati. |
 | **Punteggio pieno** | Verde chiaro, segno di spunta | Tutti i punti. |
 | **Sotto il punteggio pieno** | Rosso chiaro, X | Almeno un punto perso. |
 | **Solo formato** | Contorno rosso, righe di testo | Contenuto giusto nella forma sbagliata. Perde comunque punti. |
 | **Non valutata** | Contorno ambra tratteggiato, trattino | Nessun punteggio. Non conta come sbagliata. Ha questo aspetto anche una risposta a testo libero che attende il tuo [giudizio](#review-an-answer), persino se nello snapshot di riferimento aveva una valutazione. |
 | **Punteggio invariato** | Grigio, segno di uguale | Si trova accanto a un punteggio, mai nella mappa. |
 
-Con molte risposte i segni si rimpiccioliscono e perdono le icone. In quel caso un triangolo rivolto in basso indica un punteggio più basso, uno rivolto in alto un punteggio più alto, un cerchio pieno una valutazione persa e un anello una risposta ora valutata. Un quadrato chiaro indica il punteggio pieno, uno con il contorno un punteggio inferiore. Un contorno con una linea all’interno indica un errore solo di formato, uno tratteggiato una risposta non valutata.
+Con molte risposte i segni si rimpiccioliscono e perdono le icone. In quel caso un triangolo rivolto in basso indica un punteggio più basso, uno rivolto in alto un punteggio più alto, un cerchio pieno una valutazione persa, un anello una risposta ora valutata e un rombo una risposta valutata con un altro metodo. Un quadrato chiaro indica il punteggio pieno, uno con il contorno un punteggio inferiore. Un contorno con una linea all’interno indica un errore solo di formato, uno tratteggiato una risposta non valutata.
 
-La riga sopra la mappa spiega i segni presenti e li conta, per esempio **2 con punteggio più basso** o **2 hanno perso la valutazione**. Gli errori solo di formato vi compaiono come **giuste ma con formato sbagliato**.
+La riga sopra la mappa spiega i segni presenti e li conta, per esempio **2 con punteggio più basso** o **2 hanno perso la valutazione**. Gli errori solo di formato vi compaiono come **giuste ma con formato sbagliato**, le risposte con un altro metodo come **valutate in altro modo**.
 
 Passa il puntatore su un segno per leggere l’ID della domanda, l’abilità e il punteggio. Sceglilo per leggere la risposta. Con la tastiera, premi Tab finché un segno della mappa non ha un contorno, spostati con i tasti freccia e premi Invio.
 
 In un confronto:
 
-- Una risposta a una domanda ripetuta con lo stesso punteggio di prima ha un segno chiaro o con contorno, che mostra quel punteggio. Conta comunque come cambiata se il metodo di valutazione è diverso.
+- Una risposta a una domanda ripetuta con lo stesso punteggio di prima ha un segno chiaro o con contorno, che mostra quel punteggio.
 - La colonna delle domande nuove mostra solo l’**ultima esecuzione**. Un segno di questa colonna si apre in **Questo snapshot**, perché non ha una risposta precedente.
 - La mappa conta le risposte, mentre la prima riga della pagina conta le domande. I numeri sono diversi quando le domande hanno più prove, o quando una risposta è stata valutata con un metodo diverso da prima.
 
@@ -1940,7 +1941,7 @@ Se non è arrivato nulla, compaiono **Nessuna risposta** e lo [stato](#response-
 | --- | --- |
 | **In attesa della valutazione di una persona o di un giudice IA.** | Una risposta a testo libero richiede una [valutazione](#review-an-answer). |
 | **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.** | La casella per l’[esecuzione del codice](#code-execution) non era spuntata. |
-| **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.** | L’ambiente protetto per i programmi, che richiede Docker, non era pronto. Vedi [Esecuzione del codice](#code-execution). |
+| **La sandbox non era disponibile o ha avuto un errore, quindi questo programma non ha un punteggio. La diagnostica indica il motivo.** | L’ambiente protetto per i programmi, che richiede Docker, non era pronto o ha avuto un errore. Vedi [Esecuzione del codice](#code-execution). |
 | **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.** | Il programma ha impiegato troppo tempo. |
 
 Alcune parti sono chiuse. Scegli una riga per aprirle:
@@ -2040,7 +2041,7 @@ Il testo che scrivi non va perso per errore. Esc chiude il modulo solo finché �
 
 > Il tuo nome e le motivazioni vengono salvati nello snapshot e compaiono nei report completi.
 
-Se manca qualcosa, un messaggio lo indica: **Inserisci il nome del valutatore (massimo 256 byte).**, **Indica se la risposta soddisfa il criterio 1.** oppure **Scrivi la motivazione per il criterio 1 (massimo 2048 byte).** Un byte corrisponde circa a una lettera.
+Se manca qualcosa, un messaggio lo indica: **Inserisci il nome del valutatore (massimo 256 byte).**, **Indica se la risposta soddisfa il criterio 1.** oppure **Scrivi la motivazione per il criterio 1 (massimo 2048 byte).** Un byte corrisponde circa a una lettera. Un nome o una motivazione che sembra una chiave API viene rifiutato, perché verrebbe salvato nello snapshot.
 
 Un confronto abbina solo risposte valutate con lo stesso metodo. Se valuti una risposta in uno snapshot, valuta la stessa risposta nell’altro. Gli snapshot con una valutazione umana o di un giudice restano fuori dalla [cronologia dei punteggi](#score-history).
 
@@ -2225,7 +2226,7 @@ I punteggi di ogni categoria prima e dopo, con tutte le variazioni su una scala 
 
 Un punto è rosso se il punteggio è più basso, verde se è più alto e grigio se è invariato. Un punto vuoto indica che manca l’intervallo. I motivi più comuni sono troppo poche domande, risposte quasi tutte uguali o domande nuove presenti in entrambe le esecuzioni. Passa il puntatore su una riga per leggere il motivo.
 
-Il test esatto e l’intervallo sono spiegati in [Come interpretare le differenze di punteggio](#interpreting-score-changes). In statistica il test si chiama test esatto di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa. Un trattino significa che il test non c’è. È così per tutte le domande nuove e per le domande poste più volte.
+Il test esatto e l’intervallo sono spiegati in [Come interpretare le differenze di punteggio](#interpreting-score-changes). In statistica il test si chiama test esatto di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa. Un trattino significa che il test non c’è. È così per tutte le domande nuove, per le domande poste più volte e per due snapshot con le stesse risposte.
 
 Con più categorie, una può finire per caso sotto la soglia del 5%. **Holm** è p dopo una correzione per questo effetto, che porta il nome del suo autore. Non è mai più piccolo di p. Per una categoria, leggi **Holm**. Per **Ripetute, tutte**, leggi p.
 
@@ -2252,6 +2253,9 @@ Poi **Limiti di questo confronto** elenca le condizioni rilevate:
 | **Ordine invertito** | Lo snapshot di riferimento e l’ultimo sono in ordine inverso. Scambiali. |
 | **La seconda esecuzione non deriva direttamente** | L’ultimo snapshot non è stato creato ripetendo proprio questo snapshot di riferimento. Le domande corrispondono comunque. |
 | **È presente una cronologia delle valutazioni** | In uno dei file, una persona o un giudice ha valutato una risposta. Controlla quelle risposte. |
+| **I due snapshot contengono le stesse risposte** | Uno è una copia dell’altro, rivalutata offline, da una persona o da un giudice. Il modello ha risposto una volta sola, quindi non ci sono né test né intervallo. |
+| **Il giudice IA o le sue impostazioni non sono gli stessi** | Un altro giudice, o lo stesso con altre impostazioni, può valutare diversamente la stessa risposta. |
+| **Le due esecuzioni non sono state valutate dalla stessa persona** | Due persone possono valutare diversamente la stessa risposta. I nomi in **Nome del valutatore** sono diversi. |
 | **Alcune domande nuove sono presenti in entrambi gli snapshot** | Alcune domande nuove erano in entrambe le esecuzioni, quindi per le domande nuove non c’è un intervallo. |
 | **Il numero di operazioni delle domande nuove è diverso** | La composizione delle domande nuove è cambiata. Vedi [Operazioni delle domande nuove](#fresh-operations). |
 | **I gruppi di domande nuove con metodi di valutazione misti** | I gruppi valutati in modi diversi sono stati esclusi. |
@@ -2306,13 +2310,13 @@ Una conferma comincia con **Report salvato in** e indica il file. Un file esiste
 | Scelta | Contenuto del file |
 | --- | --- |
 | **Dati completi** | Domande, risposte attese, risposte, impostazioni, costo e valutazioni umane o di un giudice. |
-| **Solo dati aggregati** | Punteggi, quota di risposte valutate, numero di risposte per stato e avvertenze di un confronto. |
+| **Solo dati aggregati** | Punteggi, quota di risposte valutate, numero di risposte per stato e, per un confronto, le avvertenze e che cosa è cambiato tra le esecuzioni. |
 
 All’inizio è selezionato **Dati completi**.
 
 > Un report completo contiene dati privati: prompt, risposte, impostazioni e motivazioni delle valutazioni. Leggi il file di persona prima di inviarlo a qualcuno.
 
-**Solo dati aggregati** esclude il modello, il costo e tutti i testi. Per un benchmark che proviene da un file riporta solo i totali, senza i nomi delle categorie. I punteggi restano, e chi conosce il benchmark può comunque riconoscere l’esecuzione.
+**Solo dati aggregati** esclude il modello, il costo e tutti i testi. Di un’impostazione cambiata riporta il nome e non i valori, per esempio **Changed between the runs: the model, the system prompt.** Per un benchmark che proviene da un file riporta solo i totali, senza i nomi delle categorie. I punteggi restano, e chi conosce il benchmark può comunque riconoscere l’esecuzione.
 
 **Includi cronologia** è disponibile con **Dati completi** e all’inizio non è spuntata. Aggiunge i punteggi e le date degli snapshot completi precedenti con lo stesso benchmark, modello e impostazioni, ma non le loro risposte. Il report ne ricava un grafico. Se gli snapshot di questo tipo sono meno di due, la casella è grigia e dice **Non c’è ancora una cronologia da aggiungere.** Gli snapshot incompleti, recuperati, rivalutati o con una valutazione umana o di un giudice non hanno una cronologia.
 
@@ -2545,7 +2549,15 @@ Un elenco pubblico di benchmark della community. Puoi leggerne le descrizioni e 
 
 Un benchmark è un insieme di domande con le risposte attese. Per aprire l’elenco, scegli **Marketplace** nella barra laterale o premi Ctrl e 4. Lo apre anche **Esplora il marketplace** nella pagina [Benchmark](#benchmarks-page).
 
-Ogni riga mostra il titolo di un benchmark, una breve descrizione, il numero di domande, la loro lingua e l’autore. In un marketplace con account mostra anche la valutazione e il numero di download. L’etichetta **Nella tua libreria** indica quelli che hai già. In cima ci sono le ultime aggiunte. Un benchmark con più versioni ha una sola riga, per la versione più recente. Scegli una riga per aprirne i [dettagli](#benchmark-details).
+Ogni riga mostra il titolo di un benchmark, l’autore, la data, la lingua e una breve descrizione. In un marketplace con account, accanto all’autore compare il nome GitHub di chi l’ha pubblicato, preceduto da una @, oppure solo questo se i due nomi coincidono. L’etichetta **Nella tua libreria** indica quelli che hai già. In cima ci sono le ultime aggiunte. Un benchmark con più versioni ha una sola riga, per la versione più recente. Mostra il giorno della prima versione e quello dell’aggiornamento. In una finestra stretta mostra solo l’aggiornamento, e l’altro giorno compare portandoci sopra il puntatore. Scegli una riga per aprirne i [dettagli](#benchmark-details).
+
+| Colonna | Contenuto |
+| --- | --- |
+| **Domande** | Quante domande ha il benchmark, con un quadratino per ognuna. Un contorno è una domanda facile, un riempimento tenue una media e un riempimento intenso una difficile. In una finestra stretta compare solo il numero, accanto alla data. |
+| **Download** | Quante volte è stato scaricato negli ultimi 30 giorni, con una barra per ogni giorno. Un giorno senza download mostra solo la linea, un giorno precedente alla pubblicazione solo un punto. Tutte le righe hanno la stessa scala, indicata sopra. Una barra che la supera ha un’interruzione vicino alla cima, e accanto o sopra compare il numero più alto. Porta il puntatore su una barra per leggere la data e il numero. |
+| **Valutazione** | La media e il numero di valutazioni. La media compare quando ce ne sono almeno 5. |
+
+Solo un marketplace con account conosce i download e le valutazioni. La colonna **Valutazione** manca finché nessuno ha valutato un benchmark. I download dicono quante volte un benchmark è stato scaricato, non quanto è buono.
 
 | Pulsante | Funzione |
 | --- | --- |
@@ -2559,7 +2571,7 @@ Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì mancano gl
 
 Modelshot non legge nulla dal marketplace finché non apri questa pagina. A quel punto richiede l’elenco se non ne ha uno, o se l’ultimo risale a più di un giorno prima. Conserva l’ultimo elenco nella sottocartella `marketplace` della [cartella dei dati](#data-folder), quindi puoi leggere la pagina anche senza connessione. Puoi eliminare quella sottocartella in qualsiasi momento. Se hai effettuato l’accesso a un marketplace, l’eliminazione ti disconnette su questo computer.
 
-> L’elenco, i file e le valutazioni provengono da `api.modelshot.dev`, il server del marketplace. Il server vede il tuo indirizzo di rete e che cosa richiedi, e conta quante volte viene scaricato ogni benchmark, ma non da chi. La sola consultazione non invia nessuna chiave, nessuno snapshot e nessun benchmark tuo.
+> L’elenco, i file e le valutazioni provengono da `api.modelshot.dev`, il server del marketplace. Il server vede il tuo indirizzo di rete e che cosa richiedi, e conta, giorno per giorno, quante volte viene scaricato ogni benchmark, ma non da chi. La sola consultazione non invia nessuna chiave, nessuno snapshot e nessun benchmark tuo.
 
 | Messaggio | Significato |
 | --- | --- |
@@ -2582,8 +2594,8 @@ Filtra il marketplace per testo, lingua e argomento. I filtri agiscono sul tuo c
 | --- | --- | --- |
 | **Cerca benchmark** | Mostra solo i benchmark che contengono tutte le parole scritte | Vuoto |
 | **Qualsiasi lingua** | Mostra solo le domande in una lingua | Tutte le lingue |
-| **Qualsiasi argomento** | Mostra solo un argomento, per esempio **Planning** | Tutti gli argomenti |
-| **Più recenti** | Cambia l’ordine in **Più scaricati** o **Valutazione più alta**. Compare solo in un marketplace con account. | Più recenti |
+| **Qualsiasi argomento** | Mostra solo un argomento, per esempio **Pianificazione** | Tutti gli argomenti |
+| **Più recenti** | Cambia l’ordine in **Più scaricati, 30 giorni**, **Più scaricati, totale** o **Valutazione più alta**. Compare solo in un marketplace con account, e **Valutazione più alta** solo quando ci sono valutazioni. | Più recenti |
 
 La ricerca esamina il titolo, la descrizione, l’autore, la lingua in inglese, gli argomenti, le abilità e il nome breve di ogni benchmark. Non esamina le domande. L’ordine delle parole, le maiuscole e gli accenti non contano, e basta una parte di una parola. Per esempio, `sql english` trova un benchmark su SQL in inglese, e `comprension` trova un titolo con la parola spagnola “comprensión”.
 
@@ -2593,23 +2605,38 @@ I tre filtri agiscono insieme. Una riga resta visibile solo se li soddisfa tutti
 
 I filtri restano invariati mentre apri un benchmark e torni all’elenco. All’avvio successivo sono di nuovo vuoti.
 
-Nel terminale, usa `modelshot marketplace list --search WORDS`, `--topic NAME` o `--language en`.
+Con l’ordine **Più scaricati, totale**, i numeri della colonna **Download** contano tutti i download. Le barre mostrano sempre gli ultimi 30 giorni.
+
+Nel terminale, usa `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` o `--sort recent-downloads`.
 
 ### Dettagli del benchmark
 
-Mostra la descrizione, i metodi di valutazione, l’autore, la licenza e una domanda di esempio di un benchmark prima di scaricarlo.
+Mostra l’autore, il numero e la difficoltà delle domande, i download, le valutazioni, la licenza e una domanda di esempio di un benchmark prima di scaricarlo.
+
+| Parte | Contenuto |
+| --- | --- |
+| **Autore** | Il nome indicato dall’autore. Nessuno l’ha verificato. |
+| **Pubblicato da** | L’account GitHub di chi ha inviato il benchmark. |
+| **Pubblicazione** | Il giorno della prima versione. |
+| **Versione** | La versione più recente. Se ce n’era una precedente, accanto compare il giorno dell’aggiornamento. |
+| **Domande** | Quante sono, e quante sono facili, medie e difficili secondo l’autore. Sono i [livelli](#difficulty) 1, 2 e 3. |
+| **Download** | Quante volte il benchmark è stato scaricato negli ultimi 30 giorni e in totale. Ogni barra è un giorno. Portaci sopra il puntatore per leggere la data e il numero. |
+| **Valutazione** | La media, se ci sono almeno 5 valutazioni, e quante persone hanno dato ogni numero di stelle. |
+| **Abilità valutate** | Di che cosa trattano le domande, con le parole dell’autore. |
+| **Esempio di domanda** | Una domanda come la riceve un modello, senza la risposta. Una domanda lunga viene abbreviata. Il pulsante accanto al titolo la copia. |
+| **Valutazione risposte** | Come le risposte ottengono i punti. Un benchmark può usare più metodi. |
+
+In **Dettagli** c’è il resto:
 
 | Riga | Contenuto |
 | --- | --- |
-| **Domande** | Quante sono, e quante sono facili, medie e difficili secondo l’autore. Sono i [livelli](#difficulty) 1, 2 e 3. |
+| **Autore** | Il testo completo, se è troppo lungo per lo spazio sotto il titolo. |
 | **Lingua** | La lingua delle domande. |
-| **Valutazione risposte** | Come le risposte ottengono i punti. Un benchmark può usare più metodi. |
-| **Autore** | Il nome indicato dall’autore. Nessuno l’ha verificato. |
-| **Autore precedente** | Chi ha scritto le domande in precedenza, se il file lo indica. |
+| **Argomenti** | Fino a cinque parole scelte dall’autore. Servono a [filtrare](#find-a-shared-benchmark) l’elenco. |
+| **Domande** | Una di queste due frasi. **Sono le stesse in ogni snapshot.** significa che un nuovo test ripete tutte le domande e non ne aggiunge di nuove. **Ognuna ha delle varianti, quindi un nuovo test può porne di nuove.** significa che ogni domanda esiste in più varianti, quindi ottieni anche un [punteggio delle domande nuove](#fresh-score). |
 | **Licenza** | Che cosa puoi fare con il testo. Vedi [Condividi benchmark](#share-your-own-benchmark). Le condizioni che le domande avevano già restano valide e sono riportate anche qui. |
-| **Versione** | La versione, il giorno in cui è stata aggiunta all’elenco e la dimensione del file. |
-
-Dopo il numero di domande c’è una di queste due frasi. **Sono le stesse in ogni snapshot.** significa che un nuovo test ripete tutte le domande e non ne aggiunge di nuove. **Ognuna ha delle varianti, quindi un nuovo test può porne di nuove.** significa che ogni domanda esiste in più varianti, quindi ottieni anche un [punteggio delle domande nuove](#fresh-score).
+| **Autore precedente** | Chi ha scritto le domande in precedenza, se il file lo indica. |
+| **Dimensione** | La dimensione del file. |
 
 I metodi di valutazione sono quelli disponibili quando [scrivi un benchmark](#grading-method):
 
@@ -2620,9 +2647,7 @@ I metodi di valutazione sono quelli disponibili quando [scrivi un benchmark](#gr
 | **Risposta breve** | Conta solo la risposta finale, quindi un modello può prima ragionare e poi concludere con “The answer is:”. |
 | **Testo libero** | Ogni risposta viene giudicata in base ai suoi criteri, da te o da un modello giudice. |
 
-**Pubblicato da** indica l’account GitHub di chi ha inviato il benchmark, e **Download** quante volte è stato scaricato. Le opinioni degli altri si trovano sotto, in **Valutazioni**. Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì tutto questo manca. Con un account, in questa pagina puoi anche [valutare](#rate-a-shared-benchmark) un benchmark.
-
-Sotto le righe c’è **Esempio di domanda**, senza la risposta. Una domanda lunga viene abbreviata. Il pulsante accanto al titolo la copia.
+Le opinioni degli altri si trovano in **Valutazioni**. Con un account, lì puoi anche [valutare](#rate-a-shared-benchmark) il benchmark. Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi mancano **Pubblicato da**, **Download**, **Valutazione** e **Valutazioni**.
 
 - **Vedi tutte le domande** apre tutte le domande con le risposte attese nell’[anteprima](#preview-a-benchmark). Se il benchmark non è nella tua libreria, Modelshot scarica il file a questo scopo e non lo conserva. **Indietro** torna a questa pagina.
 - **Scarica** aggiunge il benchmark alla tua libreria. Vedi [Scarica benchmark condivisi](#download-a-shared-benchmark).
@@ -2631,7 +2656,7 @@ Sotto le righe c’è **Esempio di domanda**, senza la risposta. Una domanda lun
 
 Modelshot verifica che il file sia integro. Non può verificare che ogni risposta sia giusta, che una domanda sia equa o che il testo appartenga all’autore. Leggi le domande prima di fare affidamento su un punteggio.
 
-Nel terminale, usa `modelshot marketplace show NAME`.
+Nel terminale, usa `modelshot marketplace show NAME`, e `modelshot marketplace ratings NAME` per le stelle e i commenti.
 
 ### Scarica benchmark condivisi
 
@@ -2645,7 +2670,7 @@ Da quel momento il benchmark funziona senza connessione. Si trova anche in [La t
 
 Prima di salvare, Modelshot confronta il checksum del file con quello dell’elenco. Un checksum è un codice che rivela se un file è stato modificato. Il file può avere al massimo 4 MiB, deve corrispondere alla descrizione e deve superare le stesse verifiche di un [benchmark importato](#import-a-benchmark). Contiene domande, risposte e regole di valutazione, mai un programma.
 
-Apri **Nome e verifica** in fondo alla pagina per vedere tre dettagli:
+Nella stessa pagina, **Comando per il terminale** è il comando che scarica questo benchmark in un terminale. Il pulsante accanto lo copia. Apri **Nome e verifica**, subito sotto, per vedere tre dettagli:
 
 - Il nome breve, per esempio `read-sql`. Serve nella [riga di comando](#marketplace-commands), e compare al posto del titolo nella tua libreria e negli snapshot.
 - La versione.
@@ -2799,7 +2824,7 @@ Apri un benchmark nella pagina **Marketplace** e scendi fino a **Valutazioni**. 
 - Il tuo account GitHub deve avere almeno 30 giorni.
 - Un moderatore può nascondere un commento che viola le condizioni. Il motivo compare al suo posto e in **Il tuo account**.
 
-Nell’elenco dei benchmark una nuova valutazione compare entro circa dieci minuti. **Valutazione più alta** tiene conto anche del numero di valutazioni, quindi una sola da cinque stelle pesa meno di molte buone.
+Nell’elenco dei benchmark una nuova valutazione compare entro circa dieci minuti. La media richiede almeno 5 valutazioni, perché una sola dice poco. **Valutazione più alta** mette in fondo i benchmark che ne hanno meno di 5. Per gli altri tiene conto anche del numero di valutazioni, quindi poche ottime pesano meno di molte buone.
 
 Le valutazioni sono opinioni. Leggi le domande di persona prima di fare affidamento su un punteggio.
 
@@ -4024,7 +4049,7 @@ Se le domande di un tuo benchmark cambiano, ognuna ha una variante ripetuta e un
 | `--diff` | Disattivata | Mostra riga per riga le differenze tra le due risposte a una domanda |
 | `--fresh` | Disattivata | Mostra anche le risposte alle domande nuove dello snapshot più recente. Per queste non esiste una risposta precedente. |
 | `--threshold N` | 0.05 | La variazione più piccola che per te conta, da 0 a 1. Il valore 0.05 corrisponde a 5 punti percentuali. |
-| `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha ottenuto un punteggio più basso, o se non se ne può confrontare nessuna |
+| `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha ottenuto un punteggio più basso, se non se ne può confrontare nessuna o se i due snapshot contengono le stesse risposte |
 
 `--fail-on-regression` serve per gli script. Basta una sola risposta con un punteggio più basso per attivarla, e questo può dipendere anche solo dal caso. Non prova che il modello sia cambiato. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes). Senza questa opzione, anche un risultato negativo termina con 0.
 
@@ -4104,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Dal nome del file, oppure `html` | `html` per la lettura in un browser, `json` per altri programmi |
 | `--redact` | Disattivata | Esclude domande, risposte, nomi e impostazioni |
 | `--with-history` | Disattivata | Aggiunge i punteggi di snapshot precedenti confrontabili del tuo elenco. Non insieme a `--redact` o `--method`. |
-| `--method NAME` | Valutazione valida più recente | Usa solo le valutazioni `deterministic`, `ai` o `human`. Con `ai` e `human` il report esclude le risposte che non hanno una valutazione di quel tipo. |
+| `--method NAME` | Valutazione valida più recente | Usa solo le valutazioni `deterministic`, `ai` o `human`. Con `ai` e `human` il report esclude le risposte che non hanno una valutazione di quel tipo. Un confronto elenca comunque le risposte che ne hanno una in una sola delle due esecuzioni. |
 | `--out FILE` | Vedi sotto | Il nuovo report, o la cartella in cui salvarlo. A un nome senza `.html` o `.json` viene aggiunta l’estensione. |
 
 Senza `--out`, il report di uno snapshot indicato tramite il suo file viene salvato accanto a quel file. Qualsiasi altro viene salvato nella cartella `exports` della cartella dei dati.
@@ -4234,8 +4259,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` mostra i benchmark disponibili, ognuno con nome breve, versione, titolo, riassunto, numero di domande, lingua, licenza e autore.
-- `show NAME` descrive un benchmark, con autore, versioni e prima domanda. Indica un autore precedente o una licenza precedente quando il file li contiene.
+- `list` mostra i benchmark disponibili, ognuno con nome breve, versione, titolo, riassunto, autore, data, numero di domande, lingua e licenza. In un marketplace con account mostra anche il nome GitHub di chi l’ha pubblicato, la valutazione e i download, e disegna gli ultimi 30 giorni come una riga di blocchi. Tutte le righe hanno la stessa scala, indicata sotto l’elenco.
+- `show NAME` descrive un benchmark, con autore, versioni, abilità valutate e prima domanda. Disegna i download degli ultimi 30 giorni come una riga di blocchi con una scala propria. Un trattino è un giorno senza download, un punto è un giorno precedente alla pubblicazione. Indica un autore precedente o una licenza precedente quando il file li contiene.
 - `get NAME` scarica un benchmark, lo verifica e lo aggiunge alla [tua libreria](#your-library), dove lo trova anche l’app. Ripetere il comando non cambia nulla.
 
 `NAME` può includere una versione, per esempio `read-sql@1`. Senza una versione ottieni la più recente.
@@ -4248,7 +4273,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | Tutte | Per `list`. Mostra una sola lingua, in base al suo codice o al suo nome inglese, per esempio `es` o `Spanish`. |
 | `--topic NAME` | Tutti | Per `list`. Mostra un solo argomento. Ripetila per più argomenti insieme. |
 | `--topics` | Disattivata | Per `list`. Mostra le lingue e gli argomenti con il numero di benchmark. |
-| `--sort ORDER` | `newest` | Per `list`. Comincia dai più recenti con `newest` oppure, in un marketplace con account, ordina per `downloads` o `rating`. |
+| `--sort ORDER` | `newest` | Per `list`. L’ordine: `newest` (i più recenti), `recent-downloads` (i più scaricati negli ultimi 30 giorni), `downloads` (i più scaricati in totale) o `rating` (quelli con la valutazione più alta, con in fondo quelli che hanno meno di 5 valutazioni). Tutti tranne `newest` richiedono un marketplace con account. |
 | `--json` | Disattivata | Per `list`. Stampa l’elenco per altri programmi. |
 | `--version V` | La più recente | Per `show` e `get`. Sceglie una versione precedente, come `NAME@V`. |
 | `--questions` | Disattivata | Per `show`. Scarica il benchmark, stampa i riconoscimenti del file e ogni domanda con la risposta attesa, e non salva nulla. |
@@ -4333,7 +4358,7 @@ L’ultimo comando non pubblica ancora nulla. Indica dove leggere le condizioni 
 | `account` | Mostra benchmark, valutazioni e segnalazioni del [tuo account](#marketplace-account) |
 | `publish FILE` | [Pubblica](#publish-a-benchmark) un file creato da `prepare` |
 | `withdraw NAME VERSION` | Ritira una versione, con `--yes` |
-| `ratings NAME` | Mostra le valutazioni di un benchmark |
+| `ratings NAME` | Mostra quante persone hanno dato ogni numero di stelle, e le ultime valutazioni con i loro commenti |
 | `rate NAME` | Lo [valuta](#rate-a-shared-benchmark) con `--stars N`, e con un commento in `--text`. Senza `--text` un commento precedente resta, e `--text ""` lo elimina. |
 | `unrate NAME` | Elimina la tua valutazione. Se un moderatore l’ha nascosta, viene eliminato solo il testo. |
 | `report NAME` | [Segnala](#report-a-shared-benchmark) un problema con `--reason` e `--detail` |
@@ -4577,7 +4602,7 @@ Questi messaggi compaiono solo in un terminale:
 - **The judge answered, but its verdict could not be kept.** Non è stato possibile scrivere il giudizio in nessun file, e la richiesta può essere costata denaro. **The last answer is lost** segnala lo stesso per l’ultima risposta di un’esecuzione, e il comando che segue salva le risposte precedenti. **no answer of this run is kept** significa che non resta nulla da salvare.
 - **the output could not be written**, con un motivo come un disco pieno, significa che il testo per lo schermo o per il tuo file è stato troncato. Se il messaggio indica uno snapshot, quello è salvato. Altrimenti non è stato creato nessuno snapshot.
 - **the snapshot could not be saved in the file you named, so it is in your history** significa che nessuna risposta è andata persa. Il messaggio indica il file.
-- **the run ended early, because the file for its answers took no more** significa spesso che il disco è pieno. Le risposte già arrivate sono salvate. Libera spazio e crea un nuovo snapshot.
+- **the run ended early, because the file for its answers took no more** significa spesso che il disco è pieno. Le risposte già arrivate sono salvate. Libera spazio e crea un nuovo snapshot. Se il messaggio dice che uno snapshot contiene al massimo 64 MiB, usa meno domande o meno prove, perché le risposte sono troppo lunghe per un solo file.
 - **the snapshot is saved in**, un file, e **but the file with the answers of its run could not be moved away** significano che non manca nulla. Elimina il file che termina con `.pending`.
 - **the schedule ended after 1 of 3 runs**, con un motivo, compare quando `watch` termina in anticipo. Il messaggio indica allora il comando che continua con le esecuzioni rimaste. Aggiungi le altre opzioni che avevi usato. Se l’importo di `--stop-at` è esaurito, quel comando non c’è.
 
@@ -4718,6 +4743,7 @@ Questi messaggi compaiono solo in un terminale:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** ha la stessa causa e lo stesso rimedio della tabella precedente.
 - **cannot compare different snapshot schemas** significa che uno dei due proviene dalla prima versione.
 - **no comparable replay answers. Regression check is inconclusive.** Le domande coincidono, ma nessuna coppia ha due valutazioni.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Uno è una copia dell’altro, rivalutata offline, da una persona o da un giudice. Confronta con uno snapshot di un’altra esecuzione.
 - **observed a lower replay task score.** È il risultato richiesto con `--fail-on-regression`, non un difetto.
 
 ### Benchmark non accettato

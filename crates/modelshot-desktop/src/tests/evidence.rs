@@ -45,7 +45,7 @@ fn quick() -> Plan {
     Plan::new(settings, 5, 1).unwrap()
 }
 
-fn open_pair(app: &mut App, before: &Record, after: &Record) {
+pub fn open_pair(app: &mut App, before: &Record, after: &Record) {
     let [a, b] = [before, after].map(|r| app.home.save(r, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(a)).unwrap();
@@ -223,6 +223,17 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
         "{page}"
     );
     assert!(page.contains("kept their score"), "{page}");
+    // The map agrees, because no answer got worse.
+    assert!(page.contains("1 graded in another way"), "{page}");
+    assert!(!page.contains("1 scored lower"), "{page}");
+    // Nor did the model do anything between the two.
+    for told in [
+        "The same answers, graded again",
+        "so a test would say nothing about the model.",
+        "A change of the score says nothing about the model.",
+    ] {
+        assert!(page.contains(told), "{told}: {page}");
+    }
 }
 
 #[test]
@@ -717,6 +728,83 @@ fn both_models_of_a_comparison_are_in_its_title_and_its_tooltip() {
     }
     let page = texts(frame_at(&mut app, &ctx, size, vec![])).join("\n");
     assert!(names.iter().all(|name| page.contains(name)), "{page}");
+}
+
+#[test]
+fn names_that_differ_in_the_middle_are_told_apart_in_a_comparison() {
+    let w = Workspace::new("middle-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = ["3.1", "3.3"].map(|v| format!("meta-llama/llama-{v}-70b-instruct-preview"));
+    let [a, b] = names
+        .each_ref()
+        .map(|name| sheet(&plan, name, |_| "no".into()));
+    open_pair(&mut app, &a, &b);
+    app.perform(Action::Refresh).unwrap();
+    for size in [WINDOW, vec2(880., 600.)] {
+        frame_at(&mut app, &ctx, size, vec![]);
+        let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+        let title = page.iter().find(|line| line.contains(" → ")).unwrap();
+        let (first, second) = title.split_once(" → ").unwrap();
+        assert!(first.contains("3.1") && second.contains("3.3"), "{title}");
+    }
+    // The two closed lists below the title.
+    app.reading.choosing = true;
+    ctx.enable_accesskit();
+    let size = vec2(733., 500.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let heard = output.platform_output.accesskit_update.clone().unwrap();
+    let page = texts(output);
+    let chosen = page.iter().filter(|line| line.contains("  ·  Quick"));
+    let chosen: Vec<_> = chosen.collect();
+    assert_eq!(chosen.len(), 2, "{page:?}");
+    for (version, line, whole) in [("3.1", chosen[0], &names[0]), ("3.3", chosen[1], &names[1])] {
+        assert!(line.contains("…") && line.contains(version), "{line}");
+        let value = |node: &egui::accesskit::Node| node.value().is_some_and(|v| v.contains(whole));
+        assert!(heard.nodes.iter().any(|(_, node)| value(node)), "{whole}");
+    }
+}
+
+#[test]
+fn long_names_are_told_apart_in_the_lists_of_snapshots() {
+    let w = Workspace::new("list-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick();
+    let names = ["opus-5.6", "haiku-5.5"]
+        .map(|v| format!("sample-laboratory/assistant-{v}-large-instruct-preview"));
+    for name in &names {
+        let sheet = sheet(&plan, name, |_| "no".into());
+        app.home.save(&sheet, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    // The list of recent ones in the sidebar, which has little room.
+    let recent = visible(&mut app, &ctx);
+    let cut = |word: &str| {
+        let mut lines = recent.lines();
+        lines.any(|line| line.contains('…') && line.contains(word))
+    };
+    assert!(cut("opus-5.6") && cut("haiku-5.5"), "{recent}");
+    let size = vec2(880., 600.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let page = texts(output.clone());
+    let shown: Vec<_> = page.iter().filter(|t| t.starts_with("sample")).collect();
+    assert!(shown.iter().all(|name| name.contains('…')), "{shown:?}");
+    let told = shown[0].contains("assistant-haik") && shown[1].contains("assistant-opus");
+    assert!(told, "{shown:?}");
+    // The whole name is one hover away.
+    let at = text_place(&output, shown[0]).unwrap().center();
+    frame_at(&mut app, &ctx, size, vec![Input::PointerMoved(at)]);
+    for time in 1..4 {
+        let time = Some(ctx.input(|i| i.time) + f64::from(time));
+        frame_when(&mut app, &ctx, size, time, vec![]);
+    }
+    let page = texts(frame_at(&mut app, &ctx, size, vec![]));
+    assert!(page.contains(&names[1]), "{page:?}");
 }
 
 #[test]

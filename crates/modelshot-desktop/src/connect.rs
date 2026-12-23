@@ -546,7 +546,7 @@ impl Connections {
                 let name = editor::provider_label(provider);
                 t!("Paste your {provider} key", provider = name)
             };
-            let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
+            let entered = enter_in(ui, id);
             let flaw = flaw(provider, &connection.key);
             let refused = matches!(connection.list, List::Failed { key: true, .. });
             // While a key is being typed it is not wrong yet. Enter ends that.
@@ -1121,12 +1121,7 @@ impl Connection {
             self.open = false;
             self.index = None;
             // Put the cursor behind the new text, where typing goes on.
-            let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
-            let end = egui::text::CCursor::new(name.chars().count());
-            let range = egui::text::CCursorRange::one(end);
-            state.cursor.set_char_range(Some(range));
-            state.store(ui.ctx(), id);
-            field.request_focus();
+            cursor_behind(&field, name);
         }
     }
 

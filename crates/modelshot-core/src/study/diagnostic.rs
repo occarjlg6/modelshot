@@ -154,7 +154,7 @@ impl Observation {
                 "Running code was not allowed for this run, so this program was saved and not run."
             }
             Some(ExecutionStatus::Unavailable) => {
-                "No safe sandbox was available, so this program was not run. The diagnostics say what it needs."
+                "The sandbox was not available or failed, so this program has no score. The diagnostics say why."
             }
             _ if self.response.status == Status::NotSent => Status::NotSent.label(),
             _ => recorded,

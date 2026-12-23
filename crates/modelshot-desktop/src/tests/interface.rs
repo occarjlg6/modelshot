@@ -158,6 +158,23 @@ fn the_wheel_with_control_and_the_keyboard_change_the_size_of_text() {
 }
 
 #[test]
+fn the_key_beside_the_wheel_is_the_one_of_this_system() {
+    let w = Workspace::new("zoom-key");
+    let mut app = w.app();
+    app.navigate(Page::Settings);
+    let ctx = test_context();
+    let mut told = |system| {
+        ctx.set_os(system);
+        let page = visible(&mut app, &ctx);
+        let line = page.lines().find(|line| line.starts_with("Or hold"));
+        line.expect("the wheel is explained").to_owned()
+    };
+    assert!(told(egui::os::OperatingSystem::Windows).starts_with("Or hold Ctrl and"));
+    let mac = told(egui::os::OperatingSystem::Mac);
+    assert!(mac.contains('⌘') || mac.contains("Cmd"), "{mac}");
+}
+
+#[test]
 fn sizes_move_in_round_steps_between_their_limits() {
     for (from, steps, to) in [
         (120, 1, 130),
@@ -240,10 +257,10 @@ fn settings_that_cannot_be_saved_say_so_and_still_apply() {
     let w = Workspace::new("unsaved");
     let ctx = test_context();
     let mut app = w.app();
-    // A folder where the file belongs.
-    fs::create_dir_all(app.home.interface_path().join("inside")).unwrap();
-    let blocked = app.home.0.clone();
-    app.home = Home(blocked.join("missing"));
+    // A file where the data folder belongs. One that is only missing is made.
+    let blocked = app.home.0.join("file");
+    fs::write(&blocked, b"").unwrap();
+    app.home = Home(blocked);
     app.interface.theme = Theme::Dark;
     let mut desk = Desk::new(vec2(1200., 800.));
     desk.closing = true;

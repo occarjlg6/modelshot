@@ -49,6 +49,8 @@ struct ModelForm {
     alias: String,
     id: String,
     endpoint: String,
+    /// It has just opened, so the cursor goes to the alias.
+    opened: bool,
 }
 
 /// The fields of a profile as text. An empty one leaves the setting out.
@@ -167,6 +169,12 @@ impl Shelf {
             Some(_) => t!("Edit profile"),
             None => t!("New profile"),
         })
+    }
+
+    /// The dialog of the entry being edited.
+    pub fn form_dialog(&self) -> Option<Dialog> {
+        let model = self.model.as_ref().map(|_| Dialog::Models);
+        model.or(self.profile.as_ref().map(|_| Dialog::Profiles))
     }
 
     /// Whether an entry is being edited.
@@ -692,6 +700,7 @@ impl App {
                     id: old.id.clone(),
                     endpoint: old.endpoint.clone().unwrap_or_default(),
                     old,
+                    opened: true,
                 });
             }
             Ask::ChangeModel(old, new) => {
@@ -871,10 +880,20 @@ fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
 fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<Ask> {
     let provider = form.old.provider;
     let mut ask = None;
+    let mut entered = false;
+    // Enter in any of the fields saves the entry.
+    let mut line = |ui: &mut Ui, name: &str, field: egui::TextEdit<'_>| {
+        let id = Id::unique(("saved-model", name));
+        entered |= enter_in(ui, id);
+        ui.add(field.id(id).desired_width(f32::INFINITY))
+    };
     ui.spacing_mut().item_spacing.y = space::S;
     field(ui, (t!("Alias (optional)"), Topic::SavedModels), |ui| {
         let alias = input(&mut form.alias).hint_text(t!("A short name of your own"));
-        ui.add(alias.desired_width(f32::INFINITY));
+        let alias = line(ui, "alias", alias);
+        if std::mem::take(&mut form.opened) {
+            cursor_behind(&alias, &form.alias);
+        }
     });
     let name = if provider == Provider::Compatible {
         t!("Model identifier on your local server").to_owned()
@@ -885,13 +904,13 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
         )
     };
     field(ui, (name.as_str(), Topic::Model), |ui| {
-        ui.add(input(&mut form.id).desired_width(f32::INFINITY));
+        line(ui, "id", input(&mut form.id));
     });
     if provider.local() {
         let name = t!("Server address on this computer");
         field(ui, (name, Topic::ServerAddress), |ui| {
             let address = input(&mut form.endpoint).hint_text(editor::usual_address(provider));
-            ui.add(address.desired_width(f32::INFINITY));
+            line(ui, "address", address);
         });
     }
     if let Some(error) = error {
@@ -899,7 +918,7 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
     }
     ui.add_space(space::XS);
     ui.horizontal(|ui| {
-        if primary(ui, t!("Save changes")).clicked() {
+        if primary(ui, t!("Save changes")).clicked() || entered {
             let text = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
             let new = SavedModel {
                 alias: text(&form.alias),
@@ -1003,12 +1022,13 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
             follow_focus(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
                 field(ui, (t!("Profile name"), Topic::Profiles), |ui| {
+                    let id = Id::unique("profile-name");
+                    entered = enter_in(ui, id);
                     let name = input(&mut form.name).hint_text(t!("For example Single request"));
-                    let name = ui.add(name.desired_width(f32::INFINITY));
+                    let name = ui.add(name.id(id).desired_width(f32::INFINITY));
                     if std::mem::take(&mut form.opened) {
-                        name.request_focus();
+                        cursor_behind(&name, &form.name);
                     }
-                    entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 });
                 hint(ui, t!("An empty field keeps the default shown in it."));
                 let valid = |text: &str, set: fn(&mut Model, f64)| {

@@ -161,7 +161,7 @@ Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac
 | **En el manual** | Hasta cinco secciones de este manual que contienen el texto buscado. También puedes escribir una pregunta completa. Escribe al menos tres letras. |
 | **Respuestas de la instantánea abierta** | Hasta 50 respuestas que contienen tus palabras. Escribe al menos dos letras. |
 
-Escribe parte de un nombre. Si escribes varias palabras, todas deben aparecer en el nombre o en el texto gris que tiene al lado. Los ajustes también se encuentran con palabras relacionadas: «dinero» encuentra **Detener al llegar a este coste comunicado (USD)**. **No hay coincidencias.** significa que ninguna línea contiene todas tus palabras.
+Escribe parte de un nombre. Si escribes varias palabras, todas deben aparecer en el nombre o en el texto gris que tiene al lado. Los ajustes y la página **Programación** también se encuentran con palabras relacionadas: «dinero» encuentra **Detener al llegar a este coste comunicado (USD)**. **No hay coincidencias.** significa que ninguna línea contiene todas tus palabras.
 
 Al elegir una línea:
 
@@ -1144,7 +1144,7 @@ Un prompt del sistema solo se envía al proveedor para el que lo escribiste. Si 
 
 Para conservar un prompt del sistema para ejecuciones posteriores, inclúyelo en un [perfil de ajustes](#settings-profiles).
 
-Un texto demasiado largo muestra **El prompt del sistema supera los 16 KiB.**
+Un texto demasiado largo muestra **El prompt del sistema supera los 16 KiB.** Uno que contiene lo que parece una clave de API se rechaza, porque el prompt se envía y se guarda con la instantánea.
 
 | Valor predeterminado | Valores admitidos | Se conserva con «Guardar como predeterminado» | Se guarda en la instantánea |
 | --- | --- | --- | --- |
@@ -1261,12 +1261,12 @@ Estas líneas son para una terminal en Linux o macOS. En Windows, escribe el nú
 
 Cada programa tiene su propio contenedor, sin red y sin acceso a tus archivos. Puede usar un procesador, 768 MiB de memoria, 15 segundos para compilarse y 3 segundos para ejecutarse.
 
-- Un programa que no compila, o que termina con un error, no recibe puntos.
+- Un programa que no compila, que termina con un error o que imprime más de 16 KiB no recibe puntos.
 - Un programa que tarda demasiado no recibe calificación. La respuesta muestra **Se ha agotado el tiempo del entorno aislado. Sin puntuación de corrección.**
 - Si la casilla estaba vacía, el programa se guarda sin calificación. La respuesta muestra **En esta ejecución no estaba permitido ejecutar código, así que este programa se ha guardado sin ejecutarlo.**
-- Si Docker no estaba preparado, tampoco hay calificación. La respuesta muestra **No había ningún entorno aislado seguro, así que este programa no se ha ejecutado. El diagnóstico indica qué hace falta.**
+- Si Docker no estaba preparado o ha fallado, tampoco hay calificación. La respuesta muestra **El entorno aislado no estaba disponible o ha fallado, así que este programa no tiene puntuación. El diagnóstico indica el motivo.**
 
-**Pruebas y diagnóstico**, debajo de la respuesta, contiene los detalles. Si Docker no estaba preparado, enumera lo que hace falta. Si el programa se ha ejecutado, contiene todas las pruebas. En ese caso, Modelshot lo ejecuta una vez más con entradas pequeñas, para encontrar un ejemplo sencillo de un error. Eso no cambia la puntuación.
+**Pruebas y diagnóstico**, debajo de la respuesta, contiene los detalles. Si Docker no estaba preparado, enumera lo que hace falta. Si el programa se ha ejecutado, contiene todas las pruebas. En ese caso, Modelshot lo ejecuta una vez más con entradas pequeñas, para encontrar un ejemplo sencillo de un error. Eso no cambia la puntuación. Si la salida o los mensajes ocupan más de 16 KiB, solo se guarda el principio, y una línea lo indica.
 
 Decídelo antes de la ejecución. Un programa que se ha guardado sin ejecutarlo no se puede ejecutar más tarde. Solo puede calificarlo una persona. Consulta [Evaluar una respuesta](#review-an-answer).
 
@@ -1697,13 +1697,13 @@ Para comparar instantáneas que ya tienes:
 2. En **Referencia**, abre la lista y elige la instantánea anterior. Al hacerlo, también queda fijada como referencia.
 3. En **Última**, elige la posterior.
 
-Cada lista empieza por la instantánea más reciente. Cada fila indica el modelo, el benchmark y la hora, porque solo se pueden comparar dos ejecuciones con las mismas preguntas. Un campo muestra **Selecciona una instantánea guardada** mientras no hayas elegido nada, y una lista vacía muestra **Todavía no hay instantáneas guardadas.** Cuando ya hay una referencia, el símbolo **Comparar con la referencia** de cualquier otra fila de la página de instantáneas abre la comparación directamente.
+Cada lista empieza por la instantánea más reciente. Cada fila indica el modelo, el benchmark y la hora, porque solo se pueden comparar dos ejecuciones con las mismas preguntas. Dos instantáneas del mismo segundo muestran además el principio de su ID. Un campo muestra **Selecciona una instantánea guardada** mientras no hayas elegido nada, y una lista vacía muestra **Todavía no hay instantáneas guardadas.** Cuando ya hay una referencia, el símbolo **Comparar con la referencia** de cualquier otra fila de la página de instantáneas abre la comparación directamente.
 
 Para cambiar después cualquiera de las dos, elige el título de la comparación, que tiene una flecha pequeña junto al nombre del modelo. Debajo se abren las dos listas. Se cierran cuando eliges una instantánea o haces clic en otro sitio.
 
 Los botones de carpeta, **Elegir archivo de la referencia…** y **Elegir archivo de la última…**, abren un archivo de otra ubicación. Si lo usas como referencia, solo queda fijado hasta que cierras la aplicación.
 
-La primera línea de la comparación cuenta las preguntas repetidas, por ejemplo **2 de 6 preguntas repetidas han bajado de puntuación**. Si alguna ha bajado, la línea cuenta esas, aunque otras hayan subido. La línea siguiente indica el resto. También indica cuántas respuestas quedan excluidas porque están pendientes de tu [evaluación](#review-an-answer), han perdido la calificación o se han calificado de otra manera que antes. El botón abre las respuestas que han cambiado. **Sin puntuaciones comparables en las repetidas** significa que ninguna pregunta repetida se ha calificado de la misma manera en las dos.
+La primera línea de la comparación cuenta las preguntas repetidas, por ejemplo **2 de 6 preguntas repetidas han bajado de puntuación**. Si alguna ha bajado, la línea cuenta esas, aunque otras hayan subido. La línea siguiente indica el resto. También indica cuántas respuestas quedan excluidas porque están pendientes de tu [evaluación](#review-an-answer), han perdido la calificación o se han calificado de otra manera que antes. El botón abre las respuestas que han cambiado. **Sin puntuaciones comparables en las repetidas** significa que ninguna pregunta repetida se ha calificado de la misma manera en las dos. **Las mismas respuestas, calificadas de nuevo** significa que una instantánea es una copia de la otra, evaluada o calificada de nuevo. En ese caso el modelo solo ha respondido una vez, así que una puntuación distinta no dice nada de él.
 
 Puede aparecer uno de estos avisos en un recuadro ámbar: **Has elegido la misma instantánea en los dos lados.** o **Cobertura parcial. Las puntuaciones y los cambios usan solo lo que está calificado en las dos ejecuciones. Las respuestas que faltan pueden sesgarlos.**
 
@@ -1743,7 +1743,7 @@ En una comparación de dos ejecuciones completas también aparecen:
 - un símbolo: una flecha hacia abajo si ha bajado, una flecha hacia arriba si ha subido, un signo igual si no hay cambio
 - la puntuación anterior, como **Antes: 100,0 %**, y una barra de 0 a 100 % con una marca en esa puntuación. La parte perdida aparece en rojo y la ganada, en verde.
 
-Si a una de las dos ejecuciones le faltan calificaciones, el propio cambio aparece en letra grande. Debajo se indican las puntuaciones anterior y posterior, y en cuántas preguntas se basan, como **en las 5 preguntas calificadas en las dos ejecuciones**. Se excluyen las preguntas que solo están calificadas en una ejecución. Si la puntuación de cada ejecución por separado es otra, aparece en **Todas las respuestas calificadas:**. Para comparar, usa la primera pareja de puntuaciones.
+Si a una de las dos ejecuciones le faltan calificaciones, el propio cambio aparece en letra grande. Debajo se indican las puntuaciones anterior y posterior, y en cuántas preguntas se basan, como **en las 5 preguntas calificadas en las dos ejecuciones**. Si cada pregunta se ha hecho varias veces, la línea cuenta los intentos. Se excluyen las respuestas que solo están calificadas en una ejecución. Si la puntuación de cada ejecución por separado es otra, aparece en **Todas las respuestas calificadas:**. Para comparar, usa la primera pareja de puntuaciones.
 
 También se excluye una respuesta calificada con otro método que antes, por ejemplo por una persona en lugar de la calificación automática. Si no falta nada más, la línea termina entonces con **calificadas de la misma manera en las dos ejecuciones**.
 
@@ -1812,7 +1812,7 @@ La prueba exacta es la prueba de McNemar. Cuenta las respuestas que han pasado d
 | **Poco probable si nada ha cambiado** | p es del 5 % o menos, a la izquierda de la línea discontinua **Umbral del 5 %**. |
 | **No concluyente** | No se puede descartar la variación aleatoria. |
 | **Sin datos para la prueba** | Ninguna respuesta ha pasado de la puntuación máxima a una menor ni al revés. |
-| **Sin prueba exacta** | Cada pregunta se ha hecho varias veces, o ninguna se ha calificado de la misma manera en las dos ejecuciones. |
+| **Sin prueba exacta** | Cada pregunta se ha hecho varias veces, ninguna se ha calificado de la misma manera en las dos ejecuciones o las dos instantáneas contienen las mismas respuestas. |
 
 Los repartos más pequeños que quedan por debajo del umbral son 6 a 0, 8 a 1 y 10 a 2. Con seis preguntas repetidas, las seis tienen que cambiar en el mismo sentido. Usa **Estándar** o **Exhaustivo** para detectar cambios más pequeños.
 
@@ -1844,21 +1844,22 @@ La tarjeta se llama **Todas las respuestas**. Cada fila es una categoría, y cad
 | **Ha subido de puntuación** | Verde relleno, flecha hacia arriba | Más puntos que en la referencia. |
 | **Ha perdido la calificación** | Ámbar relleno, raya | Calificada en la referencia, sin calificar ahora. |
 | **Ahora calificada** | Gris relleno, signo más | Sin calificar en la referencia, calificada ahora. |
+| **Otro método de calificación** | Gris relleno, dos flechas | Calificada en las dos ejecuciones, pero con otro método, por ejemplo antes por una regla y ahora por una persona. Las dos puntuaciones no se comparan. |
 | **Puntuación máxima** | Verde pálido, marca de verificación | Todos los puntos. |
 | **Por debajo del máximo** | Rojo pálido, cruz | Al menos un punto perdido. |
 | **Solo formato** | Contorno rojo, líneas de texto | Contenido correcto en un formato incorrecto. Aun así pierde puntos. |
 | **Sin calificar** | Contorno ámbar discontinuo, raya | Sin puntuación. No cuenta como incorrecta. Una respuesta abierta pendiente de tu [evaluación](#review-an-answer) también tiene este aspecto, incluso si tenía calificación en la referencia. |
 | **Misma puntuación** | Gris, signo igual | Aparece junto a una puntuación, nunca en el mapa. |
 
-Con muchas respuestas, los símbolos se reducen y pierden sus iconos. Entonces, un triángulo hacia abajo indica que la respuesta ha bajado de puntuación, uno hacia arriba que ha subido, un círculo relleno que ha perdido la calificación y un anillo que ahora está calificada. Un cuadrado pálido indica la puntuación máxima, y uno con contorno una puntuación por debajo del máximo. Un contorno con una línea dentro indica un fallo solo de formato, y uno discontinuo una respuesta sin calificar.
+Con muchas respuestas, los símbolos se reducen y pierden sus iconos. Entonces, un triángulo hacia abajo indica que la respuesta ha bajado de puntuación, uno hacia arriba que ha subido, un círculo relleno que ha perdido la calificación, un anillo que ahora está calificada y un rombo que se ha calificado con otro método. Un cuadrado pálido indica la puntuación máxima, y uno con contorno una puntuación por debajo del máximo. Un contorno con una línea dentro indica un fallo solo de formato, y uno discontinuo una respuesta sin calificar.
 
-La línea situada encima del mapa explica los símbolos que aparecen y los cuenta, por ejemplo **2 han bajado de puntuación** o **2 han perdido la calificación**. Los fallos solo de formato aparecen allí como **con fallo solo de formato**.
+La línea situada encima del mapa explica los símbolos que aparecen y los cuenta, por ejemplo **2 han bajado de puntuación** o **2 han perdido la calificación**. Los fallos solo de formato aparecen allí como **con fallo solo de formato**, y las respuestas con otro método como **calificadas de otra manera**.
 
 Deja el puntero sobre un símbolo para ver el ID de la pregunta, la habilidad y la puntuación. Elígelo para leer la respuesta. Con el teclado, pulsa Tab hasta que un símbolo del mapa tenga un contorno, muévete con las teclas de flecha y pulsa Intro.
 
 En una comparación:
 
-- Una respuesta repetida con la misma puntuación que antes tiene un símbolo pálido o con contorno, que muestra esa puntuación. Aun así cuenta como cambiada si el método de calificación es otro.
+- Una respuesta repetida con la misma puntuación que antes tiene un símbolo pálido o con contorno, que muestra esa puntuación.
 - La columna de las nuevas muestra solo la **última ejecución**. Un símbolo de esa columna se abre en **Esta instantánea**, porque no tiene una respuesta anterior.
 - El mapa cuenta respuestas, mientras que la primera línea de la página cuenta preguntas. Los números difieren cuando las preguntas tienen varios intentos o cuando una respuesta se ha calificado con otro método que antes.
 
@@ -1940,7 +1941,7 @@ Si no se ha recibido nada, aparecen **Sin respuesta** y el [estado](#response-st
 | --- | --- |
 | **A la espera de que una persona o un modelo juez la evalúe por criterios.** | Una respuesta abierta necesita una [evaluación](#review-an-answer). |
 | **En esta ejecución no estaba permitido ejecutar código, así que este programa se ha guardado sin ejecutarlo.** | La casilla de [ejecución de código](#code-execution) no estaba marcada. |
-| **No había ningún entorno aislado seguro, así que este programa no se ha ejecutado. El diagnóstico indica qué hace falta.** | El entorno protegido para los programas, que necesita Docker, no estaba preparado. Consulta [Ejecución de código](#code-execution). |
+| **El entorno aislado no estaba disponible o ha fallado, así que este programa no tiene puntuación. El diagnóstico indica el motivo.** | El entorno protegido para los programas, que necesita Docker, no estaba preparado o ha fallado. Consulta [Ejecución de código](#code-execution). |
 | **Se ha agotado el tiempo del entorno aislado. Sin puntuación de corrección.** | El programa ha tardado demasiado. |
 
 Algunas partes están plegadas. Elige una línea para desplegarla:
@@ -2040,7 +2041,7 @@ Lo que has escrito no se pierde por accidente. Esc solo cierra el formulario mie
 
 > Tu nombre y tus justificaciones se guardan en la instantánea y aparecen en los informes completos.
 
-Si falta algo, un mensaje indica qué es: **Introduce el nombre del evaluador (hasta 256 bytes).**, **Indica si la respuesta cumple el criterio 1.** o **Indica el motivo en el criterio 1 (hasta 2048 bytes).** Un byte equivale más o menos a una letra.
+Si falta algo, un mensaje indica qué es: **Introduce el nombre del evaluador (hasta 256 bytes).**, **Indica si la respuesta cumple el criterio 1.** o **Indica el motivo en el criterio 1 (hasta 2048 bytes).** Un byte equivale más o menos a una letra. Un nombre o un motivo que parece una clave de API se rechaza, porque se guardaría en la instantánea.
 
 Una comparación solo empareja respuestas calificadas con el mismo método. Si evalúas una respuesta en una instantánea, evalúa la misma en la otra. Las instantáneas con alguna evaluación no aparecen en el [historial de puntuaciones](#score-history).
 
@@ -2225,7 +2226,7 @@ Es la parte principal de la pestaña **Análisis** en una comparación. **Repeti
 
 Un punto rojo indica una bajada, uno verde una subida y uno gris que no hay cambio. Un punto hueco no tiene intervalo. Los motivos habituales son muy pocas preguntas, respuestas que apenas varían o preguntas nuevas que estaban en las dos ejecuciones. Deja el puntero sobre una fila para ver el motivo.
 
-La prueba exacta y el intervalo se explican en [Cómo interpretar los cambios de puntuación](#interpreting-score-changes). En estadística, la prueba se llama prueba exacta de McNemar. Cuenta las respuestas que han pasado de la puntuación máxima a una menor, o al revés. Una raya significa que no hay prueba. Es el caso de todas las nuevas y de las preguntas que se han hecho varias veces.
+La prueba exacta y el intervalo se explican en [Cómo interpretar los cambios de puntuación](#interpreting-score-changes). En estadística, la prueba se llama prueba exacta de McNemar. Cuenta las respuestas que han pasado de la puntuación máxima a una menor, o al revés. Una raya significa que no hay prueba. Es el caso de todas las nuevas, de las preguntas que se han hecho varias veces y de dos instantáneas con las mismas respuestas.
 
 Con varias categorías, una de ellas puede quedar por debajo del umbral del 5 % por azar. **Holm** es p después de una corrección para ese efecto, que lleva el nombre de su autor. Nunca es menor que p. Para una categoría, usa **Holm**. Para **Repetidas, todas**, usa p.
 
@@ -2252,6 +2253,9 @@ Después, **Limitaciones de esta comparación** enumera las que se aplican:
 | **Orden invertido** | La referencia y la última están al revés. Intercámbialas. |
 | **La segunda ejecución no procede directamente** | La última no se ha creado como comprobación de esta misma referencia. Aun así, las preguntas coinciden. |
 | **Hay un historial de evaluaciones** | Una persona o un modelo juez ha evaluado una respuesta en uno de los archivos. Lee esas respuestas. |
+| **Las dos instantáneas contienen las mismas respuestas** | Una es una copia de la otra, evaluada o calificada de nuevo. El modelo solo ha respondido una vez, así que no hay prueba ni intervalo. |
+| **El modelo juez o su configuración no son los mismos** | Otro modelo juez, o el mismo con otra configuración, puede puntuar de otra manera la misma respuesta. |
+| **Las dos ejecuciones no las ha evaluado la misma persona** | Dos personas pueden puntuar de otra manera la misma respuesta. Los nombres de **Nombre del evaluador** son distintos. |
 | **Algunos prompts de las nuevas coinciden** | Algunas preguntas nuevas estaban en las dos ejecuciones, así que las nuevas no tienen intervalo. |
 | **El número de operaciones de las nuevas difiere** | La combinación de preguntas nuevas ha cambiado. Consulta [Operaciones de las nuevas](#fresh-operations). |
 | **los grupos de las nuevas con métodos de calificación mezclados** | Se han excluido los grupos calificados de maneras distintas. |
@@ -2306,13 +2310,13 @@ La confirmación empieza por **Informe guardado en** e indica el archivo. Un arc
 | Opción | Qué contiene el archivo |
 | --- | --- |
 | **Datos completos** | Preguntas, respuestas esperadas, respuestas del modelo, ajustes, coste y evaluaciones. |
-| **Solo datos agregados** | Puntuaciones, cobertura, número de respuestas por estado y las advertencias de una comparación. |
+| **Solo datos agregados** | Puntuaciones, cobertura, número de respuestas por estado y, en una comparación, las advertencias y lo que ha cambiado entre las ejecuciones. |
 
 Al principio está seleccionada la opción **Datos completos**.
 
 > Un informe completo contiene prompts, respuestas, ajustes y justificaciones de las evaluaciones, todo ello privado. Lee tú el archivo antes de enviárselo a nadie.
 
-**Solo datos agregados** excluye el modelo, el coste y todos los textos. De un benchmark de un archivo solo da los totales, sin los nombres de sus categorías. Las puntuaciones se mantienen, y alguien que conozca el benchmark podría reconocer la ejecución.
+**Solo datos agregados** excluye el modelo, el coste y todos los textos. De un ajuste que ha cambiado da el nombre y no los valores, por ejemplo **Changed between the runs: the model, the system prompt.** De un benchmark de un archivo solo da los totales, sin los nombres de sus categorías. Las puntuaciones se mantienen, y alguien que conozca el benchmark podría reconocer la ejecución.
 
 **Incluir historial** está disponible con **Datos completos** y al principio está desactivado. Añade las puntuaciones y las fechas de instantáneas completas anteriores con el mismo benchmark, el mismo modelo y los mismos ajustes, pero no sus respuestas. El informe dibuja un gráfico con ellas. La casilla aparece en gris con **Todavía no hay historial que añadir.** si hay menos de dos instantáneas de ese tipo. Las instantáneas evaluadas, calificadas de nuevo, recuperadas y parciales no tienen historial.
 
@@ -2545,7 +2549,15 @@ Una lista pública de benchmarks de la comunidad. Consulta sus descripciones y d
 
 Un benchmark es un conjunto de preguntas con respuestas esperadas. Para abrir la lista, elige **Marketplace** en la barra lateral o pulsa Ctrl y 4. También puedes abrirla con **Explorar el marketplace** en la página [Benchmarks](#benchmarks-page).
 
-Cada fila muestra el título de un benchmark, una descripción breve, cuántas preguntas tiene, su idioma y el autor. En un marketplace con cuentas también muestra la valoración y el número de descargas. La etiqueta **En tu biblioteca** señala los que ya tienes. Los últimos que se han añadido aparecen primero. Un benchmark con varias versiones tiene una sola fila, para la versión más reciente. Elige una fila para [ver sus detalles](#benchmark-details).
+Cada fila muestra el título de un benchmark, el autor, la fecha, el idioma y una descripción breve. En un marketplace con cuentas, el nombre de GitHub de quien lo ha publicado aparece junto al autor con una @, o solo si ambos nombres coinciden. La etiqueta **En tu biblioteca** señala los que ya tienes. Los últimos que se han añadido aparecen primero. Un benchmark con varias versiones tiene una sola fila, para la versión más reciente. Muestra el día de la primera versión y el de la actualización. En una ventana estrecha solo muestra la actualización, y al colocar el puntero encima aparece el otro día. Elige una fila para [ver sus detalles](#benchmark-details).
+
+| Columna | Qué muestra |
+| --- | --- |
+| **Preguntas** | Cuántas preguntas tiene el benchmark, con un cuadrado para cada una. Un contorno es una pregunta fácil; un relleno suave, una media; y un relleno intenso, una difícil. En una ventana estrecha solo se muestra el número, junto a la fecha. |
+| **Descargas** | Cuántas veces se ha descargado en los últimos 30 días, con una barra por día. Un día sin descargas muestra solo la línea, y un día anterior a la publicación, solo un punto. Todas las filas tienen la misma escala, indicada encima. Una barra que la supera tiene un corte cerca del extremo, y el número más alto aparece al lado o encima. Coloca el puntero sobre una barra para ver la fecha y el número. |
+| **Valoración** | La media y el número de valoraciones. La media aparece cuando hay al menos 5. |
+
+Solo un marketplace con cuentas conoce las descargas y las valoraciones. La columna **Valoración** no aparece hasta que alguien ha valorado un benchmark. Las descargas indican cuántas veces se ha descargado un benchmark, no lo bueno que es.
 
 | Botón | Qué hace |
 | --- | --- |
@@ -2559,7 +2571,7 @@ Una [lista propia](#share-your-own-benchmark) no tiene cuentas, así que allí n
 
 Modelshot no lee nada del marketplace antes de que abras esta página. Al abrirla, pide la lista si no tiene ninguna o si la última tiene más de un día. Guarda la última lista en la carpeta `marketplace`, dentro de tu [carpeta de datos](#data-folder), así que también puedes leer la página sin conexión. Puedes eliminar esa carpeta en cualquier momento. Si has iniciado sesión en un marketplace, al eliminarla se cierra tu sesión en este ordenador.
 
-> La lista, los archivos y las valoraciones proceden de `api.modelshot.dev`, el servidor del marketplace. Este servidor ve tu dirección de red y lo que pides, y cuenta cuántas veces se descarga cada benchmark, pero no quién lo descarga. Explorar la lista no envía ninguna clave, instantánea ni benchmark tuyos.
+> La lista, los archivos y las valoraciones proceden de `api.modelshot.dev`, el servidor del marketplace. Este servidor ve tu dirección de red y lo que pides, y cuenta cuántas veces se descarga cada benchmark cada día, pero no quién lo descarga. Explorar la lista no envía ninguna clave, instantánea ni benchmark tuyos.
 
 | Mensaje | Significado |
 | --- | --- |
@@ -2582,8 +2594,8 @@ Filtra el marketplace por texto, idioma y tema. El filtrado se hace en tu ordena
 | --- | --- | --- |
 | **Buscar benchmarks** | Muestra solo los benchmarks que contienen todas las palabras que escribes | Vacío |
 | **Cualquier idioma** | Muestra solo un idioma de las preguntas | Todos los idiomas |
-| **Cualquier tema** | Muestra solo un tema, como **Planning** | Todos los temas |
-| **Más recientes** | Cambia el orden a **Más descargados** o **Mejor valorados**. Solo aparece en un marketplace con cuentas. | Más recientes |
+| **Cualquier tema** | Muestra solo un tema, como **Planificación** | Todos los temas |
+| **Más recientes** | Cambia el orden a **Más descargados, 30 días**, **Más descargados, total** o **Mejor valorados**. Solo aparece en un marketplace con cuentas, y **Mejor valorados** solo cuando hay valoraciones. | Más recientes |
 
 La búsqueda lee el título, la descripción, el autor, el idioma en inglés, los temas, las habilidades y el nombre corto de cada benchmark. No lee las preguntas. No importan el orden de las palabras, las mayúsculas ni los acentos, y basta con parte de una palabra. Por ejemplo, `sql english` encuentra un benchmark sobre SQL en inglés, y `comprension` encuentra un título con la palabra «comprensión».
 
@@ -2593,23 +2605,38 @@ Los tres filtros se combinan. Una fila solo se muestra si los cumple todos. **No
 
 Los filtros se mantienen mientras consultas un benchmark y vuelves. Se vacían la próxima vez que inicias la aplicación.
 
-En la terminal, usa `modelshot marketplace list --search WORDS`, `--topic NAME` o `--language en`.
+En el orden **Más descargados, total**, los números de la columna **Descargas** cuentan todas las descargas. Las barras siguen mostrando los últimos 30 días.
+
+En la terminal, usa `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` o `--sort recent-downloads`.
 
 ### Detalles del benchmark
 
-Muestra la descripción, los métodos de calificación, el autor, la licencia y una pregunta de ejemplo de un benchmark antes de descargarlo.
+Muestra el autor, el número y la dificultad de las preguntas, las descargas, las valoraciones, la licencia y una pregunta de ejemplo de un benchmark antes de descargarlo.
+
+| Parte | Qué indica |
+| --- | --- |
+| **Autor** | El nombre que ha dado el autor. Nadie lo ha verificado. |
+| **Publicado por** | La persona de GitHub que ha enviado el benchmark. |
+| **Publicado el** | El día de la primera versión. |
+| **Versión** | La versión más reciente. Si hubo una anterior, aparece al lado el día de la actualización. |
+| **Preguntas** | Cuántas hay, y cuántas considera el autor fáciles, medias y difíciles. Son los [niveles](#difficulty) 1, 2 y 3. |
+| **Descargas** | Cuántas veces se ha descargado el benchmark en los últimos 30 días y en total. Cada barra es un día. Coloca el puntero encima para ver la fecha y el número. |
+| **Valoración** | La media, si hay al menos 5 valoraciones, y cuántas personas han dado cada número de estrellas. |
+| **Habilidades evaluadas** | De qué tratan las preguntas, con las palabras del autor. |
+| **Pregunta de ejemplo** | Una pregunta tal como la recibe un modelo, sin su respuesta. Si es larga, aparece cortada. El botón situado junto al título la copia. |
+| **Calificación** | Cómo obtienen sus puntos las respuestas. Un benchmark puede usar más de un método. |
+
+En **Detalles** aparece el resto:
 
 | Línea | Qué indica |
 | --- | --- |
-| **Preguntas** | Cuántas hay, y cuántas considera el autor fáciles, medias y difíciles. Son los [niveles](#difficulty) 1, 2 y 3. |
+| **Autor** | El texto completo, si es demasiado largo para el espacio que hay bajo el título. |
 | **Idioma** | El idioma de las preguntas. |
-| **Calificación** | Cómo obtienen sus puntos las respuestas. Un benchmark puede usar más de un método. |
-| **Autor** | El nombre que ha dado el autor. Nadie lo ha verificado. |
-| **Autor anterior** | Quién escribió antes las preguntas, si el archivo lo indica. |
+| **Temas** | Hasta cinco palabras elegidas por el autor. Sirven para [filtrar](#find-a-shared-benchmark) la lista. |
+| **Preguntas** | Una de estas dos frases. **Las mismas en cada instantánea.** significa que una comprobación repite todas las preguntas y no añade ninguna nueva. **Cada una tiene variantes, así que una comprobación puede hacer otras nuevas.** significa que cada pregunta existe en varias variantes, así que también obtienes una [puntuación de las nuevas](#fresh-score). |
 | **Licencia** | Qué puedes hacer con el texto. Consulta [Compartir tu propio benchmark](#share-your-own-benchmark). Las condiciones que ya tenían las preguntas se siguen aplicando y también aparecen aquí. |
-| **Versión** | La versión, el día en que se añadió a la lista y el tamaño del archivo. |
-
-Después del número de preguntas aparece una de estas dos frases. **Las mismas en cada instantánea.** significa que una comprobación repite todas las preguntas y no añade ninguna nueva. **Cada una tiene variantes, así que una comprobación puede hacer otras nuevas.** significa que cada pregunta existe en varias variantes, así que también obtienes una [puntuación de las nuevas](#fresh-score).
+| **Autor anterior** | Quién escribió antes las preguntas, si el archivo lo indica. |
+| **Tamaño** | El tamaño del archivo. |
 
 Los métodos de calificación son los que puedes elegir cuando [escribes un benchmark](#grading-method):
 
@@ -2620,9 +2647,7 @@ Los métodos de calificación son los que puedes elegir cuando [escribes un benc
 | **Respuesta corta** | Solo cuenta la respuesta final, así que un modelo puede razonar primero y terminar con «The answer is:». |
 | **Respuesta abierta** | Cada respuesta la evalúas tú, o un modelo juez, según sus criterios. |
 
-**Publicado por** indica la persona de GitHub que ha enviado el benchmark, y **Descargas** cuenta cuántas veces se ha descargado. Las opiniones aparecen debajo, en **Valoraciones**. Una [lista propia](#share-your-own-benchmark) no tiene cuentas, así que allí no aparece nada de esto. Con una cuenta también puedes [valorar](#rate-a-shared-benchmark) un benchmark en esta página.
-
-Debajo de las líneas aparece la **Pregunta de ejemplo**, sin su respuesta. Una pregunta larga aparece cortada. El botón situado junto al título la copia.
+Las opiniones de otras personas aparecen en **Valoraciones**. Con una cuenta también puedes [valorar](#rate-a-shared-benchmark) el benchmark allí. Una [lista propia](#share-your-own-benchmark) no tiene cuentas, así que faltan **Publicado por**, **Descargas**, **Valoración** y **Valoraciones**.
 
 - **Ver todas las preguntas** abre todas las preguntas con sus respuestas esperadas en la [vista previa](#preview-a-benchmark). Si el benchmark no está en tu biblioteca, Modelshot descarga el archivo para mostrarlas y no lo conserva. **Atrás** vuelve a esta página.
 - **Descargar** añade el benchmark a tu biblioteca. Consulta [Descargar un benchmark compartido](#download-a-shared-benchmark).
@@ -2631,7 +2656,7 @@ Debajo de las líneas aparece la **Pregunta de ejemplo**, sin su respuesta. Una 
 
 Modelshot verifica que el archivo esté intacto. No puede verificar que todas las respuestas sean correctas, que una pregunta sea justa ni que el texto pertenezca al autor. Lee las preguntas antes de fiarte de una puntuación.
 
-En la terminal, usa `modelshot marketplace show NAME`.
+En la terminal, usa `modelshot marketplace show NAME`, y `modelshot marketplace ratings NAME` para ver las estrellas y los comentarios.
 
 ### Descargar un benchmark compartido
 
@@ -2645,7 +2670,7 @@ Después, el benchmark funciona sin conexión. También está en [Tu biblioteca]
 
 Antes de guardar nada, Modelshot compara la suma de verificación del archivo con la de la lista. Una suma de verificación es un código que revela si un archivo ha cambiado. El archivo puede tener como máximo 4 MiB, tiene que coincidir con su descripción y tiene que superar las mismas verificaciones que un [benchmark importado](#import-a-benchmark). Contiene preguntas, respuestas y reglas de calificación, nunca un programa.
 
-Abre **Nombre y verificación** al final de la página para ver tres datos:
+**Comando para la terminal**, en la misma página, es el comando que descarga este benchmark en una terminal. El botón situado al lado lo copia. Abre **Nombre y verificación**, debajo, para ver tres datos:
 
 - El nombre corto, como `read-sql`. Lo usa la [línea de comandos](#marketplace-commands), y tu biblioteca y tus instantáneas lo muestran en lugar del título.
 - La versión.
@@ -2799,7 +2824,7 @@ Abre un benchmark en la página **Marketplace** y baja hasta **Valoraciones**. E
 - Tu cuenta de GitHub debe tener al menos 30 días.
 - Un moderador puede ocultar un comentario que incumpla las condiciones. El motivo aparece en su lugar y en **Tu cuenta**.
 
-La lista de benchmarks muestra una valoración nueva en unos diez minutos. **Mejor valorados** también tiene en cuenta cuántas valoraciones hay, así que una sola valoración de cinco estrellas pesa menos que muchas buenas.
+La lista de benchmarks muestra una valoración nueva en unos diez minutos. La media necesita al menos 5 valoraciones, porque una sola dice poco. **Mejor valorados** deja al final los benchmarks que tienen menos de 5. Entre los demás también tiene en cuenta cuántas hay, así que unas pocas muy buenas pesan menos que muchas buenas.
 
 Las valoraciones son opiniones. Lee tú las preguntas antes de fiarte de una puntuación.
 
@@ -4024,7 +4049,7 @@ Si las preguntas de tu propio benchmark cambian, cada una tiene una variante rep
 | `--diff` | Desactivado | Muestra línea por línea en qué se diferencian las dos respuestas a una pregunta |
 | `--fresh` | Desactivado | Muestra también las respuestas a las preguntas nuevas de la instantánea más reciente. No tienen una respuesta anterior. |
 | `--threshold N` | 0.05 | El cambio más pequeño que te importaría, de 0 a 1. El valor 0.05 son 5 puntos porcentuales. |
-| `--fail-on-regression` | Desactivado | Termina con el código de salida 1 si alguna pregunta repetida ha bajado de puntuación, o si no se puede comparar ninguna |
+| `--fail-on-regression` | Desactivado | Termina con el código de salida 1 si alguna pregunta repetida ha bajado de puntuación, si no se puede comparar ninguna o si las dos instantáneas contienen las mismas respuestas |
 
 `--fail-on-regression` es para scripts. Basta con que una sola respuesta pierda puntos, algo que puede deberse solo al azar. No demuestra que el modelo haya cambiado. Consulta [Cómo interpretar los cambios de puntuación](#interpreting-score-changes). Sin esta opción, un mal resultado también termina con 0.
 
@@ -4104,7 +4129,7 @@ modelshot share latest --baseline baseline --copy
 | `--format NAME` | Según el nombre del archivo, o `html` | `html` para leer en un navegador, `json` para otros programas |
 | `--redact` | Desactivado | Omite preguntas, respuestas, nombres y ajustes |
 | `--with-history` | Desactivado | Añade las puntuaciones de instantáneas anteriores comparables de tu lista. No se puede combinar con `--redact` ni `--method`. |
-| `--method NAME` | La calificación válida más reciente | Usa solo las calificaciones `deterministic`, `ai` o `human`. Con `ai` y `human`, el informe omite las respuestas que no tienen una calificación de ese tipo. |
+| `--method NAME` | La calificación válida más reciente | Usa solo las calificaciones `deterministic`, `ai` o `human`. Con `ai` y `human`, el informe omite las respuestas que no tienen una calificación de ese tipo. Una comparación sí incluye las respuestas que solo la tienen en una de las dos ejecuciones. |
 | `--out FILE` | Consulta más abajo | El informe nuevo, o una carpeta para él. A un nombre sin `.html` ni `.json` se le añade la extensión. |
 
 Sin `--out`, el informe de una instantánea que has indicado por su archivo se guarda junto a ese archivo. Cualquier otro se guarda en la carpeta `exports` de tu carpeta de datos.
@@ -4234,8 +4259,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` muestra los benchmarks disponibles, cada uno con su nombre corto, versión, título, resumen, número de preguntas, idioma, licencia y autor.
-- `show NAME` describe un benchmark, con su autor, sus versiones y su primera pregunta. Indica un autor anterior o una licencia anterior cuando el archivo los contiene.
+- `list` muestra los benchmarks disponibles, cada uno con su nombre corto, versión, título, resumen, autor, fecha, número de preguntas, idioma y licencia. En un marketplace con cuentas también muestra el nombre de GitHub de quien lo ha publicado, la valoración y las descargas, y dibuja los últimos 30 días como una fila de bloques. Todas las filas tienen la misma escala, indicada debajo de la lista.
+- `show NAME` describe un benchmark, con su autor, sus versiones, las habilidades evaluadas y su primera pregunta. Dibuja las descargas de los últimos 30 días como una fila de bloques con su propia escala. Un guion es un día sin descargas, y un punto, un día anterior a la publicación. Indica un autor anterior o una licencia anterior cuando el archivo los contiene.
 - `get NAME` descarga un benchmark, lo verifica y lo añade a [tu biblioteca](#your-library), donde también lo encuentra la aplicación. Repetirlo no cambia nada.
 
 `NAME` puede llevar una versión, como `read-sql@1`. Sin ella se usa la más reciente.
@@ -4248,7 +4273,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | Todos | Para `list`. Muestra solo un idioma, por su código o su nombre en inglés, como `es` o `Spanish`. |
 | `--topic NAME` | Todos | Para `list`. Muestra solo un tema. Repite la opción para varios a la vez. |
 | `--topics` | Desactivado | Para `list`. Muestra los idiomas y los temas con el número de benchmarks. |
-| `--sort ORDER` | `newest` | Para `list`. Empieza por los más recientes (`newest`) o, en un marketplace con cuentas, por `downloads` (descargas) o `rating` (valoración). |
+| `--sort ORDER` | `newest` | Para `list`. El orden: `newest` (los más recientes), `recent-downloads` (los más descargados en los últimos 30 días), `downloads` (los más descargados en total) o `rating` (los mejor valorados, con los que tienen menos de 5 valoraciones al final). Todos menos `newest` necesitan un marketplace con cuentas. |
 | `--json` | Desactivado | Para `list`. Muestra la lista para otros programas. |
 | `--version V` | La más reciente | Para `show` y `get`. Elige una versión anterior, como `NAME@V`. |
 | `--questions` | Desactivado | Para `show`. Descarga el benchmark, muestra los créditos del archivo y todas las preguntas con su respuesta esperada, y no guarda nada. |
@@ -4333,7 +4358,7 @@ El último comando todavía no publica nada. Indica dónde se leen las condicion
 | `account` | Muestra los benchmarks, las valoraciones y los avisos de [tu cuenta](#marketplace-account) |
 | `publish FILE` | [Publica](#publish-a-benchmark) un archivo creado con `prepare` |
 | `withdraw NAME VERSION` | Retira una versión, con `--yes` |
-| `ratings NAME` | Muestra las valoraciones de un benchmark |
+| `ratings NAME` | Muestra cuántas personas han dado cada número de estrellas y las últimas valoraciones con sus comentarios |
 | `rate NAME` | Lo [valora](#rate-a-shared-benchmark) con `--stars N`, y con un comentario en `--text`. Sin `--text`, un comentario anterior se mantiene, y `--text ""` lo elimina. |
 | `unrate NAME` | Elimina tu valoración. Si un moderador la ha ocultado, solo se elimina el texto. |
 | `report NAME` | [Avisa](#report-a-shared-benchmark) de un problema con `--reason` y `--detail` |
@@ -4577,7 +4602,7 @@ Estos mensajes solo aparecen en una terminal:
 - **The judge answered, but its verdict could not be kept.** Ningún archivo ha podido guardarlo, y la solicitud puede haber costado dinero. **The last answer is lost** indica lo mismo de la última respuesta de una ejecución, y el comando que aparece a continuación guarda las respuestas anteriores a esa. **no answer of this run is kept** significa que no queda nada que guardar.
 - **the output could not be written**, seguido de un motivo como un disco lleno, significa que se ha cortado el texto para la pantalla o para tu archivo. Si el mensaje menciona una instantánea, esa está guardada. Si no menciona ninguna, no se ha creado ninguna instantánea.
 - **the snapshot could not be saved in the file you named, so it is in your history** significa que no se ha perdido ninguna respuesta. El mensaje indica el archivo.
-- **the run ended early, because the file for its answers took no more** suele significar que el disco está lleno. Las respuestas que habían llegado están guardadas. Libera espacio y crea una nueva instantánea.
+- **the run ended early, because the file for its answers took no more** suele significar que el disco está lleno. Las respuestas que habían llegado están guardadas. Libera espacio y crea una nueva instantánea. Si el mensaje dice que una instantánea admite hasta 64 MiB, usa menos preguntas o menos intentos, porque las respuestas son demasiado largas para un solo archivo.
 - **the snapshot is saved in**, un archivo y **but the file with the answers of its run could not be moved away** significan que no falta nada. Elimina el archivo que termina en `.pending`.
 - **the schedule ended after 1 of 3 runs**, seguido de un motivo, aparece cuando `watch` termina antes de tiempo. El mensaje indica entonces el comando que continúa con las ejecuciones restantes. Añade las demás opciones que habías indicado. Si se ha agotado el importe de `--stop-at`, no aparece ese comando.
 
@@ -4718,6 +4743,7 @@ Estos mensajes solo aparecen en una terminal:
 - **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** tiene la misma causa y la misma solución que la tabla anterior.
 - **cannot compare different snapshot schemas** significa que una de las dos procede de la primera versión.
 - **no comparable replay answers. Regression check is inconclusive.** Las preguntas coinciden, pero ninguna pareja tiene dos calificaciones.
+- **both snapshots hold the same answers, and only the grades can differ. Regression check is inconclusive.** Una es una copia de la otra, evaluada o calificada de nuevo. Compara con una instantánea de otra ejecución.
 - **observed a lower replay task score.** Es el resultado que has pedido con `--fail-on-regression`, no un defecto.
 
 ### El benchmark no se acepta

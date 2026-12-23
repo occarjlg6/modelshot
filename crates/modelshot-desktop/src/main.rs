@@ -48,7 +48,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Permissions,
     interface::{Interface, Start},
-    manual, no_completions, report, require_new, rows,
+    keys, manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, free_name, report_name, timed_name},
 };
@@ -1104,6 +1104,7 @@ impl App {
                     t!("Saved the manual to {file}", file = path.display()),
                     false,
                 ));
+                self.shell.book.told = 3;
             }
             Picker::Import => {
                 let job = manual::import(&path, self.editor.model()?)?;
@@ -1211,7 +1212,7 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err(t!("Enter a model name before saving these defaults.").into());
                 }
-                if modelshot_engine::keys::is_key(&self.editor.name) {
+                if keys::is_key(&self.editor.name) {
                     return Err(t!("The model identifier looks like an API key. Type the name of a model before saving these defaults.").into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
@@ -1457,6 +1458,8 @@ impl App {
                     judge: None,
                 };
                 self.free_of_keys(|key| key.check(&review))?;
+                let evidence = review.verdict.marks.iter().map(|m| m.evidence.as_str());
+                keys::none_in(evidence.chain([review.reviewer.as_str()]))?;
                 let updated = record.review(&form.task, form.attempt, review)?;
                 let answer = (form.task.clone(), form.attempt);
                 let path = self.home.save(&updated, None)?;
@@ -1687,7 +1690,10 @@ impl App {
         self.type_ahead(ui.ctx());
         self.tab_goes_on(ui.ctx());
         if matches!(self.page, Page::New | Page::Schedule) {
-            let held = self.free_of_keys(|key| key.check(&self.editor.system));
+            let system = &self.editor.system;
+            let held = self
+                .free_of_keys(|key| key.check(system))
+                .and_then(|()| Ok(keys::none_in([system.as_str()])?));
             self.editor.leak = held.err().map(|e| e.to_string());
         }
         self.display(ui);

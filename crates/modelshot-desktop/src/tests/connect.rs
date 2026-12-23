@@ -88,6 +88,8 @@ impl Fake {
 }
 
 const FAKE: &str = "synthetic-key-that-opens-nothing";
+/// A key that is known only by its form.
+const OTHER: &str = "sk-ant-synthetic-canary-0123";
 
 pub(super) fn listed(id: &str) -> Listed {
     Listed {
@@ -1598,6 +1600,10 @@ fn a_typed_key_is_refused_where_it_was_pasted_by_mistake() {
         "{why}"
     );
     assert!(app.editor.model().is_err());
+    // A key that nobody typed in this session is one too.
+    app.editor.system = format!("Use {OTHER} here.");
+    let why = ready(&mut app).unwrap();
+    assert!(why.contains("what looks like an API key"), "{why}");
     // A simulation is sent nowhere and gets no prompt.
     app.editor.provider = Provider::Mock;
     app.editor.name = "perfect".into();
@@ -1629,20 +1635,23 @@ fn a_typed_key_is_refused_where_it_was_pasted_by_mistake() {
     app.perform(Action::PrepareReview("replay-001".into(), 1))
         .unwrap();
     let before = app.home.history(false).unwrap().entries.len();
-    for field in 0..2 {
-        let form = app.review.as_mut().unwrap();
-        form.name = if field == 0 { FAKE } else { "Reviewer" }.into();
-        for mark in &mut form.marks {
-            mark.pass = Some(true);
-            mark.evidence = format!("Pasted {} by mistake.", if field == 0 { "" } else { FAKE });
+    for (key, why) in [(FAKE, "this session"), (OTHER, "looks like an API key")] {
+        for (name, pasted) in [(key, ""), ("Reviewer", key)] {
+            let form = app.review.as_mut().unwrap();
+            form.name = name.into();
+            for mark in &mut form.marks {
+                mark.pass = Some(true);
+                mark.evidence = format!("Pasted {pasted} by mistake.");
+            }
+            let error = app.perform(Action::SubmitReview).unwrap_err().to_string();
+            assert!(error.contains(why), "{error}");
+            assert!(app.review.is_some());
         }
-        let error = app.perform(Action::SubmitReview).unwrap_err().to_string();
-        assert!(error.contains("this session"), "{error}");
-        assert!(app.review.is_some());
     }
     assert_eq!(app.home.history(false).unwrap().entries.len(), before);
     let files = written(&w.0);
-    assert!(!String::from_utf8_lossy(&files).contains(FAKE));
+    let files = String::from_utf8_lossy(&files);
+    assert!(!files.contains(FAKE) && !files.contains(OTHER));
 }
 
 #[test]

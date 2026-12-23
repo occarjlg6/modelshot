@@ -1,6 +1,7 @@
 //! Forms, dialogs and menus: what they offer, what they leave off until it is
 //! chosen, and how they look in the theme of the application.
 use super::*;
+use crate::overlay::Dialog;
 use modelshot_core::bench::Preset;
 
 #[test]
@@ -667,6 +668,29 @@ pub fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
 }
 
 #[test]
+fn a_dialog_that_opens_again_starts_at_its_first_control() {
+    let w = Workspace::new("dialog-again");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut first = Vec::new();
+    for dialog in [Dialog::Profiles, Dialog::About, Dialog::Profiles] {
+        // With the mouse, so nothing on the page waits for the cursor.
+        app.open_shelf(dialog);
+        frame(&mut app, &ctx, vec![]);
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame(&mut app, &ctx, vec![]);
+        key(&mut app, &ctx, egui::Key::Tab);
+        frame(&mut app, &ctx, vec![]);
+        first.push(ctx.memory(|m| m.focused()).unwrap());
+        app.shell.dialog = None;
+        frame(&mut app, &ctx, vec![]);
+        ctx.memory_mut(|m| m.stop_text_input());
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(first.iter().all(|id| *id == first[0]), "{first:?}");
+}
+
+#[test]
 fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     let w = Workspace::new("keyboard-lists");
     let mut app = w.app();
@@ -754,6 +778,36 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
     assert!(!app.reading.choosing);
     let at = place(&mut app, &ctx, title);
     assert!(cursor_at(&ctx, at), "after Escape");
+}
+
+#[test]
+fn snapshots_of_the_same_second_are_told_apart_by_their_ids() {
+    let w = Workspace::new("same-second");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(19).unwrap();
+    for record in [&a, &a.regrade().unwrap()] {
+        app.home.save(record, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    let ids = [0, 1].map(|i| app.history.entries[i].short().to_owned());
+    for (later, named) in [(0, 2), (999, 2), (1_000, 0)] {
+        let times = [1_797_637_789_000, 1_797_637_789_000 + later];
+        for (entry, ms) in app.history.entries.iter_mut().zip(times) {
+            entry.time_ms = ms;
+        }
+        // The list of a comparison opens, and the one of a schedule is there.
+        app.navigate(Page::Compare);
+        tab_to(&mut app, &ctx, "Select a saved snapshot");
+        key(&mut app, &ctx, egui::Key::Enter);
+        let chooser = visible(&mut app, &ctx);
+        key(&mut app, &ctx, egui::Key::Escape);
+        app.navigate(Page::Schedule);
+        for page in [chooser, visible(&mut app, &ctx)] {
+            let shown = ids.iter().filter(|id| page.contains(*id)).count();
+            assert_eq!(shown, named, "{later} ms: {page}");
+        }
+    }
 }
 
 #[test]

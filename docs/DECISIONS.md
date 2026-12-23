@@ -369,3 +369,37 @@ The owner asked for a button and a shortcut that collapse the sidebar, and for s
 **Why not one rule.** A shortcut by place alone, as games use it, would put Ctrl+K on another letter in Dvorak and Ctrl+Z on Y in Germany, against every other program. By character alone, Ctrl+4 did not exist in France, where that key types an apostrophe, and Ctrl+1 enlarged the text in Czechia, where it types a plus. So the character decides. The toolkit already takes the place on a US keyboard for a character that it does not know, such as a Cyrillic letter. `keyboard.rs` adds two rules before anything reads the input: the keys 0 to 4 without Shift are digits whatever they type, and with Ctrl a period at the place of the US slash is a slash, because Cyrillic keyboards have both printed there. Ctrl with Alt and a character triggers nothing, since that is how Windows reports AltGr.
 
 **How it was checked.** A test presses every shortcut on 54 layouts from xkeyboard-config, by the character and by the printed digit, and the signs of the numeric keypad. The same rules were compared with the 589 layouts and variants of that collection. Before, a shortcut did not answer to its printed key in 86 of them. In 37 one still does not, nearly always because of a conflict: where one key has a digit and `+`, `-`, `/` or `,`, the digit wins, and the sign needs another key or the numeric keypad. That concerns Czech, Slovak, Thai and Amharic keyboards and some rare variants. A new shortcut goes into the list `SHORTCUTS` of that test.
+
+## ADR 058 — Tell a change of the model from a change of the grading
+
+Two reviews by other AI models, which the owner asked for in December 2026, found comparisons that blamed the model for what a grader did. Answers were paired when their method was the same, and a method is only `deterministic`, `ai` or `human`. Another judge model or another person moved the score without a word about it. A snapshot and its reviewed copy looked like two runs, with an exact test for answers that the model gave once.
+
+1. **The same answers are one observation.** A review, a judgment or a regrade makes a snapshot with the model, the plan and the answers of its source. Compared with that source it shows both scores and every grade that moved, under the title **The same answers, graded again**. It has no exact test, no interval and no material change, and `--fail-on-regression` is inconclusive. Refusing the comparison was considered. It is the natural way to see what a second grader changed, so it stays. Two runs that happen to give equal answers are still two runs, because neither of them is a copy.
+2. **Who graded belongs to the comparison.** Another judge, other settings of the judge or another name under a review becomes a warning, and the list of what changed names it. The pairs stay in the score. Leaving them out would empty the comparison of written answers for whoever moves to a newer judge.
+3. **Another method is no lower score.** An answer that a rule graded before and a person now has its own sign in the answer map, **Grading method changed**. It never counts as lower or higher.
+
+Every score that does not rest on all planned answers says on how many it rests. With several attempts per question it counts attempts, because a question that lost some of its attempts still looks complete when questions are counted. A redacted report now names what changed between the runs, such as the model or the system prompt, and gives no value. Without the name, a score that fell after a change of the settings read like a worse model.
+
+## ADR 059 — Keep an answer that was paid for
+
+An answer can have cost money, and nobody can ask for the same one again. The same reviews found ways to lose one that had already arrived.
+
+- **What stands beside an answer never costs the answer.** An identity field that a server fills with more than the 512 bytes of the format is dropped, and the answer stays. An empty refusal is no refusal.
+- **A run ends before its file is full.** Before each request the checkpoint must have room for the longest answer with its grade and for a line about every question that is left. If it has none, nothing more is sent, and the answers that had arrived are saved. A higher limit would only move the end, and every reader has to hold a whole snapshot in memory.
+- **Long output is cut and not refused.** The sandbox keeps the first 16 KiB of what a program prints and of what the compiler says. A program that prints more fails its test, because no right answer is that long. A long message of the compiler changes no grade. Before, both left the program without a grade, and the reason named a sandbox that was fine.
+
+A row of the history index is bound to its own summary as well as to its file, which completes [ADR 029](#adr-029--hash-each-source-file-when-listing-history). A damaged score is made again from the snapshot instead of drawing a drop that never happened.
+
+## ADR 060 — Show how a shared benchmark is received without calling it good
+
+The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. A page of npm came with the request, for the kind of information and not for its style.
+
+**Rows and not cards.** Three designs were drawn with the real list and with an imagined one three months later: rows, cards and a list beside a reading pane. Rows won in the app, because numbers in one column can be compared by eye and a card puts them in different places. The website keeps its cards, where a visitor reads one after another. Both show the same numbers with the same rules.
+
+**One scale for the list.** Every small chart with a scale of its own would make 3 downloads look like 3,000. All rows share one scale, which stands above the column. It follows the usual day of the most popular benchmarks, because the first day of a single one would flatten all others. A bar beyond the scale has a gap, and the highest one has its number. The scale never ends below 20, so the first downloads of a benchmark stay small. There is no trend line, no percentage and no arrow, because a few days do not make a trend. The page of a benchmark has a scale of its own with its numbers.
+
+**Three kinds of nothing.** A day before a benchmark was published is a dot, a day without a download is only the line, and a marketplace that does not count days has no chart. The difference is in the shape and not in the color.
+
+**Grey and not green.** Green means a good result in the scores of Modelshot. Downloads only say that somebody took a benchmark, so the bars and the average are grey, and no order is called the best. The tiles of the questions use the green of the brand, because their fill shows the difficulty and not a result, and the stars of a single rating keep the accent color. An average needs at least 5 ratings. Below that a single five would stand above everything else, so those benchmarks come last in the order by rating.
+
+**Only sums.** The server counts downloads by benchmark and day. It keeps no address, account or time for them, and the first count was written from the totals that it already had.
