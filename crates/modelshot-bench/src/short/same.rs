@@ -1,12 +1,12 @@
 //! Whether two short answers are the same.
 use super::{
-    after::opening,
     clean::{BOX, MATH},
     kind::{self, Kind, figure},
+    said::opening,
     words::HOLES,
 };
 use crate::number::Number;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, ops::Range};
 
 /// What names the letter or the number of an option after it, as in "option B"
 /// and "la respuesta es la letra B".
@@ -356,7 +356,9 @@ fn inner(text: &str, reply: bool) -> Option<&str> {
         // 5! is a number and "Paris!" is not.
         let word = rest.chars().rev().take_while(|c| c.is_alphabetic()).count() > 1;
         let ends = ['.', ',', ';', ':', '?'].contains(&last) || last == '!' && word;
-        ends.then_some(rest)
+        // "2, 3, 4, ..." goes on.
+        let more = text.ends_with("...") && text.contains(", ");
+        (ends && !more).then_some(rest)
     };
     // A mark can begin before the words that announce the answer, as in
     // (Answer: 42) and *Answer: 42*.
@@ -478,7 +480,12 @@ fn unbracketed(text: &str) -> String {
             false => inside.trim_start_matches(char::is_alphabetic),
         };
         let single = sign.is_some() && end.len() < inside.len();
-        match end.strip_prefix(')').filter(|_| single) {
+        // √(2)5 is not √25.
+        let next = end.strip_prefix(')').filter(|next| {
+            let digits = inside.starts_with(|c: char| c.is_ascii_digit());
+            single && !(digits && next.starts_with(|c: char| c.is_ascii_digit()))
+        });
+        match next {
             Some(next) => {
                 out.push_str(&after[..after.len() - end.len()]);
                 rest = next;
@@ -608,12 +615,12 @@ fn scale(text: &str) -> Option<char> {
     (symbol && text.contains(|c: char| c.is_ascii_digit())).then_some(first)
 }
 
-/// A list with a comma in place of the word before its last item, as in "Ana,
-/// Berta and Carla", and in place of the arrows in "Ana → Berta → Carla".
+/// A list with commas in place of other signs and of the word before its last
+/// item, as in "Ana, Berta and Carla", "Ana → Berta → Carla" and "2; 3; 4".
 fn listed(text: &str) -> Option<String> {
-    for arrow in [" → ", " -> "] {
-        if text.contains(arrow) {
-            return Some(text.replace(arrow, ", "));
+    for sign in [" → ", " -> ", "; "] {
+        if text.contains(sign) {
+            return Some(text.replace(sign, ", "));
         }
     }
     let words = [" and ", " & ", " y ", " e ", " et ", " und "];
@@ -621,6 +628,10 @@ fn listed(text: &str) -> Option<String> {
         .iter()
         .filter_map(|word| Some((text.rfind(word)?, word)));
     let (at, word) = last.max()?;
+    // "2 and 3 and 4"
+    if !text.contains(',') {
+        return Some(text.replace(word, ", "));
+    }
     let before = text[..at].trim_end_matches(',');
     Some(format!("{before}, {}", &text[at + word.len()..]))
 }
@@ -895,10 +906,17 @@ impl Forms {
     }
 }
 
-/// A text as it is compared, from its first letter, digit or minus on.
+/// Text in which another one is looked for. A sign between two values belongs to
+/// none of them, as in "40, 42", "in total - 42" and "42 / 7".
+fn apart(text: &str) -> String {
+    let text = text.replace(", ", "; ").replace(" - ", " — ");
+    fold(&text.replace(" / ", " ÷ "))
+}
+
+/// The same from its first letter, digit or minus on.
 fn start(text: &str) -> String {
     let text = unmarked(text).replace('$', "");
-    fold(text.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '-'))
+    apart(text.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '-'))
 }
 
 /// An answer without what surrounds it.
@@ -907,12 +925,23 @@ fn core(answer: &str) -> String {
     core.map(|core| start(&core)).unwrap_or_default()
 }
 
-/// Whether nothing of a word or of a number follows.
-fn ends(rest: &str) -> bool {
-    let mut rest = rest.chars();
-    let next = rest.next().unwrap_or(' ');
-    let decimals = [',', '.'].contains(&next) && rest.next().is_some_and(char::is_numeric);
-    !next.is_alphanumeric() && !decimals
+/// Whether a part of a text is a whole word or a whole number. 42 is none in
+/// 0.42, -42, 1/42, 42%, 42^2 and 42-45, and in 50-42 it is one.
+fn whole(text: &str, part: Range<usize>) -> bool {
+    let (before, after) = (&text[..part.start], &text[part.end..]);
+    let mut before = before.chars().rev().chain([' ', ' ']);
+    let mut after = after.chars().chain([' ', ' ']);
+    let (last, next) = (before.next(), after.next());
+    let digit = |c: Option<char>| c.is_some_and(char::is_numeric);
+    let sign = |c: Option<char>, signs: &str| c.is_some_and(|c| signs.contains(c));
+    let (above, below) = (before.next(), after.next());
+    let minus = sign(last, "-") && !digit(above) && !sign(above, ")");
+    let number = digit(text[part.clone()].chars().next());
+    let begins = number && (minus || sign(last, ",.:") && digit(above));
+    let number = digit(text[part].chars().next_back());
+    let goes_on = number && (sign(next, "%") || sign(next, ",.:-") && digit(below));
+    let joined = |c: Option<char>| c.is_some_and(char::is_alphanumeric) || sign(c, "/^");
+    !joined(last) && !joined(next) && !begins && !goes_on
 }
 
 /// Whether a text to compare has a word or a number that no other word denies,
@@ -921,10 +950,8 @@ fn holds(text: &str, core: &str) -> bool {
     // To prepare the search for a long core takes time, also in a short text.
     (1..=text.len()).contains(&core.len())
         && text.match_indices(core).any(|(at, _)| {
-            let before = text[..at].trim_end();
-            let word = before.rsplit(' ').next().unwrap_or_default();
-            let begins = !text[..at].ends_with(char::is_alphanumeric);
-            begins && !DENY.contains(&word) && ends(&text[at + core.len()..])
+            let word = || text[..at].trim_end().rsplit(' ').next();
+            whole(text, at..at + core.len()) && word().is_none_or(|word| !DENY.contains(&word))
         })
 }
 
@@ -939,7 +966,7 @@ pub(super) struct Known {
 impl Known {
     pub(super) fn new(answer: &str) -> Self {
         Self {
-            text: fold(&unmarked(answer)),
+            text: apart(&unmarked(answer)),
             core: core(answer),
             answer: Forms::answer(answer, true),
             reference: Forms::reference(answer),
@@ -949,8 +976,9 @@ impl Known {
     /// Whether a text about the answer repeats it, as "the answer is B, which
     /// breathes air" does after "Answer: B".
     pub(super) fn repeats(&self, text: &str) -> bool {
-        !self.core.is_empty() && start(text).strip_prefix(&*self.core).is_some_and(ends)
-            || self.is(text)
+        let about = start(text);
+        let begins = !self.core.is_empty() && about.starts_with(&self.core);
+        begins && whole(&about, 0..self.core.len()) || self.is(text)
     }
 
     /// Whether a text is the same answer.
@@ -960,7 +988,7 @@ impl Known {
 
     /// Whether the answer stands in a text.
     pub(super) fn stands_in(&self, text: &str) -> bool {
-        holds(&fold(&unmarked(text)), &self.core)
+        holds(&apart(&unmarked(text)), &self.core)
     }
 
     /// Whether a value is a part of the answer, as Ana in "Ana, Berta".

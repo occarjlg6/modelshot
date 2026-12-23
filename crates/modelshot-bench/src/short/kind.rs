@@ -51,6 +51,15 @@ pub(super) fn bare(text: &str) -> &str {
     text.trim_start_matches(|c: char| !c.is_alphanumeric())
 }
 
+/// The same with the minus of a number, as in "**-3**". "- 3" has the sign of a
+/// list.
+pub(super) fn signed(text: &str) -> &str {
+    let rest = bare(text);
+    let at = text.len() - rest.len();
+    let minus = text[..at].ends_with('-') && rest.starts_with(|c: char| c.is_ascii_digit());
+    &text[at - usize::from(minus)..]
+}
+
 /// The words of a text, in small letters and with their places.
 pub(super) fn words(text: &str) -> Vec<(Range<usize>, String)> {
     let mut found = Vec::new();
@@ -109,7 +118,7 @@ pub(super) fn figure(text: &str) -> Option<Number> {
 }
 
 /// The form of a time, a date or a fraction, such as 0:0 for 10:40.
-fn shape(text: &str) -> Option<String> {
+pub(super) fn shape(text: &str) -> Option<String> {
     let digit = |c: char| c.is_ascii_digit();
     let text = text.trim_matches(|c: char| !c.is_alphanumeric());
     if !text.starts_with(digit) || !text.chars().all(|c| digit(c) || ":-/".contains(c)) {
@@ -128,11 +137,19 @@ pub(super) fn contradicts(new: &str, given: &str) -> bool {
     differs(new, given) && !repeats(new, given)
 }
 
+/// Whether a text has nothing but numbers, as in "60, 2".
+pub(super) fn numbers(text: &str) -> bool {
+    let core = text.trim_matches(|c| MARKS.contains(&c) || "[](){}.$".contains(c));
+    let mut parts = core.split(", ");
+    core.contains(", ") && parts.all(|part| Number::read(part).is_some())
+}
+
 /// Whether two texts that are not the same can give two answers.
 pub(super) fn differs(new: &str, given: &str) -> bool {
     let kind = kind(new);
     kind == self::kind(given)
         && match kind {
+            Kind::Number if numbers(new) && numbers(given) => true,
             Kind::Number => match (figure(new), figure(given)) {
                 (Some(new), given) => Some(new) != given,
                 _ => shape(new).is_some_and(|new| Some(new) == shape(given)),

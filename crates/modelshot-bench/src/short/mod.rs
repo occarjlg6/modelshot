@@ -13,6 +13,7 @@ mod clean;
 mod find;
 mod kind;
 mod list;
+mod said;
 mod same;
 mod words;
 
@@ -183,7 +184,8 @@ pub fn retracted(after: &str) -> bool {
         start += line.len() + 1;
         from..from + line.len()
     });
-    after::retraction(&text, &lines.collect::<Vec<_>>(), &(0..ANSWER.len())).is_some()
+    let lines: Vec<_> = lines.collect();
+    after::retraction(&text, &lines, &(0..ANSWER.len()), true).is_some()
 }
 
 /// Whether a reply gives the answer of the reference.

@@ -173,6 +173,41 @@ fn an_integer_at_both_ends_of_a_reply_has_to_agree() {
 }
 
 #[test]
+fn an_answer_is_read_before_its_explanation() {
+    let cases = [
+        ("x = 42, because 9 * 14 + 15 = 141", Right),
+        ("x = 42 since 126 / 9 = 14", Right),
+        ("The answer is 42 (9 * 14 + 15 = 141).", Right),
+        ("The median is 42 (40 + 2).", Right),
+        ("42 (since 126 / 9 = 14)", Right),
+        ("42 (6 × 7)", Right),
+        ("The median is 42, which is 84 / 2 = 42", Right),
+        (
+            "The sum is 126 because 3 × 42 = 126, so the median is 42.",
+            Right,
+        ),
+        (
+            "The sum is 42 because 3 × 14 = 42, so the median is 41.",
+            Wrong,
+        ),
+        ("x = 41, because 40 + 2 = 42", Wrong),
+        ("x = 41 since 40 + 2 = 42", Wrong),
+        ("The answer is 41 (40 + 2 = 42).", Wrong),
+        ("41 (since 40 + 2 = 42)", Wrong),
+        ("42 (x = 41)", Unclear),
+        ("42 (or 40 + 3 = 43)", Unclear),
+        ("42 (43)", Unclear),
+    ];
+    check("integer-reasoning", "42", &cases);
+    let cases = [
+        ("x = -13 because 9 * 14 = 126", Right),
+        ("-13 (since 126 / 9 = 14)", Right),
+        ("x = 13 because 9 * 14 = 126", Wrong),
+    ];
+    check("integer-reasoning", "-13", &cases);
+}
+
+#[test]
 fn units_belong_to_the_inventory_and_grouped_digits_to_a_number() {
     let cases = [
         ("14 units", Right),

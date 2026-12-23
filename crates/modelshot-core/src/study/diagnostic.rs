@@ -213,7 +213,8 @@ impl Asked {
     /// The surest answer of a text. Of equal ones the whole text comes first,
     /// and then the shortest end.
     fn said(&self, text: &str, last: bool) -> Option<Found> {
-        let ends = concluded(text, last).filter_map(|(end, step)| self.one(end, step, last));
+        let ends = concluded(text, last).into_iter();
+        let ends = ends.filter_map(|(end, step)| self.one(end, step, last));
         // "42 is the median."
         let named = text.split_once(" is the ");
         let named = named.filter(|(_, name)| last && plain(name));
@@ -265,9 +266,10 @@ impl Asked {
 /// An answer without the signs around it and the reason or note after it.
 fn bare(text: &str) -> &str {
     let text = unexplained(text).trim_end_matches(['.', ',', ' ']);
-    // "42 (the median)", but not "42 (or 43)" and "42 (not certain)".
+    // "42 (the median)" and "42 (6 × 7)", but not "42 (or 43)" and "42 (not
+    // certain)".
     let text = match text.split_once(" (") {
-        Some((value, note)) if note.ends_with(')') && plain(note) => value,
+        Some((value, note)) if note.ends_with(')') && (plain(note) || worked(note)) => value,
         _ => text,
     };
     text.trim_matches(['"', '\'', '(', ')'])
@@ -331,6 +333,12 @@ fn says(text: &str, words: &[&str]) -> bool {
 fn plain(note: &str) -> bool {
     let another = |c: char| c.is_ascii_digit() || c == '[';
     !note.contains(another) && !denied(note) && !says(note, &DOUBTS)
+}
+
+/// Whether a remark is a calculation, as in "8 (since 126 / 9 = 14)".
+fn worked(note: &str) -> bool {
+    let left = note.rsplit_once('=').map_or(note, |(left, _)| left);
+    calculated(left) == Some(true) && !denied(note) && !says(note, &DOUBTS)
 }
 
 /// Whether the words before an answer say that it is none, or only a guess.
@@ -468,8 +476,26 @@ fn calculated(left: &str) -> Option<bool> {
 
 /// What the last sentence of a line can say that something is, as in "The
 /// median is 42.", and whether that is only a step on the way. The shortest
-/// text comes first. Nothing is read from a sentence with a doubt.
-fn concluded(line: &str, last: bool) -> impl Iterator<Item = (&str, bool)> {
+/// text comes first.
+fn concluded(line: &str, last: bool) -> Vec<(&str, bool)> {
+    let line = line.trim();
+    let (_, sentence) = line.rsplit_once(". ").unwrap_or(("", line));
+    // "x = 16, because 9 × 14 + 15 = 141"
+    let said = unexplained(sentence);
+    let (_, reason) = sentence.split_once(said).unwrap_or_default();
+    let found = match says(reason, &["so", "therefore", "thus", "hence"]) {
+        true => Vec::new(),
+        false => linked(said, last),
+    };
+    match found.is_empty() {
+        true => linked(sentence, last),
+        false => found,
+    }
+}
+
+/// What stands after the words of a sentence that give a value. Nothing is read
+/// from a sentence with a doubt.
+fn linked(sentence: &str, last: bool) -> Vec<(&str, bool)> {
     const LINKS: [&str; 12] = [
         " is ", "'s ", " are ", " be ", " gives ", " prints ", " equals ", " number ", ": ", " = ",
         " → ", " -> ",
@@ -483,14 +509,12 @@ fn concluded(line: &str, last: bool) -> impl Iterator<Item = (&str, bool)> {
         "answer", "result", "output", "solution", "value", "final", "x", "median", "total",
         "count", "pairs", "lost", "demand", "order", "ordering", "number",
     ];
-    let line = line.trim();
-    let (_, sentence) = line.rsplit_once(". ").unwrap_or(("", line));
     let links = LINKS
         .iter()
         .filter_map(|link| Some((sentence.rfind(link)?, *link)));
     let mut links: Vec<_> = links.collect();
     links.sort_unstable_by(|one, other| other.cmp(one));
-    links.into_iter().filter_map(move |(at, link)| {
+    let found = links.into_iter().filter_map(|(at, link)| {
         let (before, after) = (&sentence[..at], &sentence[at + link.len()..]);
         let step = match link {
             " = " => calculated(before)?,
@@ -500,7 +524,8 @@ fn concluded(line: &str, last: bool) -> impl Iterator<Item = (&str, bool)> {
         };
         let clear = !denied(before) && !says(before, &DOUBTS);
         clear.then_some((after, step || says(before, &EARLIER)))
-    })
+    });
+    found.collect()
 }
 
 /// The JSON objects of a text with their places, each one whole. An object

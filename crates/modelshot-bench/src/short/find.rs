@@ -1,9 +1,12 @@
 //! Where a reply gives its final answer.
 use super::{
-    after::{self, concluding, negates, retraction},
+    after::{retraction, settles},
     clean::BOX,
-    kind::{Kind, MARKS, alone, contradicts, figure, kind, stressed, supposes, words},
+    kind::{
+        Kind, MARKS, alone, contradicts, figure, kind, numbers, shape, stressed, supposes, words,
+    },
     list::lettered,
+    said::{self, concluding, negates},
     same::{option, picture, raised, reasoned, reasons, repeats, short, value},
     words::{
         BETWEEN, GUESSES, JOINS, LANGUAGES, List, PARTINGS, QUALITIES, STOPS, TITLES, VAGUE, WRONG,
@@ -204,7 +207,7 @@ fn phrase(
     // "Answer - 42"
     let dash = || {
         let sign = [" - ", " — "].iter().find(|sign| after.starts_with(**sign));
-        sign.filter(|_| !verb && sentence.is_empty())
+        sign.filter(|sign| sentence.is_empty() && (!verb || **sign == " — "))
             .map(|sign| sign.len())
     };
     let colon = colon(&after[link..]).map(|at| at + link).or_else(dash);
@@ -542,8 +545,9 @@ fn entries(line: &str) -> &str {
 /// made of.
 fn rivals(one: &str, other: &str) -> bool {
     let two = alone(one) && alone(other) && !other.starts_with('=');
-    let lists = [one, other].map(|line| line.contains(", "));
-    two && lists[0] == lists[1] && kind(one) == kind(other) && !repeats(one, other)
+    // "Step 2: Ben" does not have the form of "Ana", and "35, 7" has none of 42.
+    let forms = [one, other].map(|line| (line.contains(", "), line.contains(": ")));
+    two && forms[0] == forms[1] && kind(one) == kind(other) && !repeats(one, other)
 }
 
 /// A line of a calculation, such as "3x = 126" or "x = 42".
@@ -677,9 +681,10 @@ fn goes_on(text: &str, one: &Range<usize>, next: &Range<usize>) -> bool {
     // The reasons against the other options can follow the answer.
     let ordered = options.is_some_and(|(one, next)| one < next && item(next).len() < 60);
     let size = |line: &str| item(line).split(' ').count();
+    // "42" and "6 boxes with 7 pens" are no list.
     let alike = marked(one)
         && marked(next)
-        && size(one) > 1
+        && (size(one) > 1 || size(next) == 1)
         && size(one).abs_diff(size(next)) < 3
         && one.ends_with('.') == next.ends_with('.');
     above.starts_with("```") && !fence(between) || ordered || options.is_none() && alike
@@ -770,6 +775,21 @@ fn loose(text: &str, line: &Range<usize>) -> Option<Cue> {
     })
 }
 
+/// The same in a reply with a calculation above that line. "42 × 2 = 84" and
+/// "There are 84 chairs." give the number with and without its unit.
+fn result_of(text: &str, line: &Range<usize>, above: Option<&Cue>) -> Option<Cue> {
+    let cue = loose(text, line)?;
+    let step = above.and_then(|above| step(&text[above.answer.clone()]));
+    let same = step.filter(|step| {
+        let number = figure(step.value);
+        number.is_some() && number == figure(&text[cue.answer.clone()])
+    });
+    Some(Cue {
+        inside: cue.inside.or(same.map(|step| place(text, step.value))),
+        ..cue
+    })
+}
+
 /// How sure it is that the text after a phrase is an answer and no remark.
 fn force(phrase: &Phrase, given: &str, long: bool) -> Force {
     let marked = given.starts_with(|c: char| MARKS.contains(&c) || c == '$');
@@ -856,16 +876,33 @@ fn heading(line: &str) -> bool {
     noun && !digits || title && (words.len() == 1 || stressed(line) || line.ends_with(':'))
 }
 
-/// Whether a line is a number or an option and nothing else.
+/// Whether a line is a number, a time, a date or an option and nothing else.
 fn settled(line: &str) -> bool {
     let core = line
         .trim_matches(|c| MARKS.contains(&c) || c == '$' || picture(c))
         .trim_end_matches('.');
-    alone(line) && (kind(line) == Kind::Letter || Number::read(core).is_some())
+    let number = || Number::read(core).is_some() || shape(core).is_some();
+    alone(line) && (kind(line) == Kind::Letter || number())
+}
+
+/// Whether two lines are lists that share an item, as two orders of the same
+/// names do. "60, 2" and "70, 3" are two lists, too.
+fn reordered(one: &str, other: &str) -> bool {
+    let [one, other] = [one, other].map(|line| line.trim_matches(|c| MARKS.contains(&c)));
+    let items = |line: &str| -> Vec<String> {
+        let items = line.trim_end_matches('.').split(", ");
+        items.map(|item| item.trim().to_lowercase()).collect()
+    };
+    let (first, second) = (items(one), items(other));
+    let shared = || first.iter().any(|item| second.contains(item));
+    let list =
+        |line: &str, items: &[String]| items.len() > 1 && alone(line) && !line.contains([':', '=']);
+    let lists = list(one, &first) && list(other, &second);
+    lists && (numbers(one) && numbers(other) || shared()) && !repeats(other, one)
 }
 
 /// Whether a line only takes its leave, as "Hope this helps!" does.
-fn parting(line: &str) -> bool {
+pub(super) fn parting(line: &str) -> bool {
     let line = item(line).trim_start_matches(|c| MARKS.contains(&c));
     PARTINGS.after(&line.to_lowercase()).is_some()
 }
@@ -915,7 +952,9 @@ pub(super) fn find(text: &str) -> Option<Found> {
     let listed = last > 0
         && match lettered(line(0)).zip(lettered(line(1))) {
             Some((one, next)) => one < next,
-            None => rivals(line(0), line(1)) && kind(line(0)).plain(),
+            None => {
+                rivals(line(0), line(1)) && kind(line(0)).plain() || reordered(line(0), line(1))
+            }
         };
     // A title such as "Final answer" is no answer.
     let title = line(0).starts_with('#') || !phrases(line(0), true).is_empty() || heading(line(0));
@@ -934,7 +973,7 @@ pub(super) fn find(text: &str) -> Option<Found> {
         }),
         None if !begins || listed => None,
         None if alone(line(0)) => Some(whole(0, force)),
-        None => after::opening(line(0), last == 0).map(|value| Cue {
+        None => said::opening(line(0), last == 0).map(|value| Cue {
             answer: part(text, place(text, value)),
             ..whole(0, Force::Said)
         }),
@@ -1010,21 +1049,32 @@ pub(super) fn find(text: &str) -> Option<Found> {
             });
         } else if stands && let Some(best) = &mut best {
             let given = &text[best.answer.clone()];
-            // "Paris" in the first line and "London" in the last one.
+            // "Paris" and "London" in the last line, but not "That is why."
             let bare = |line: &str| line.split(' ').count();
-            let two = !best.announced && kind(end) == Kind::Name && bare(end) == bare(given);
-            if (settled(end) || two) && contradicts(end, given) {
+            let verb = |word: &str| LANGUAGES.iter().any(|l| l.verbs.has(word));
+            let says = words(end).iter().any(|(_, word)| verb(word));
+            let name = matches!(kind(end), Kind::Name | Kind::Word) && !says;
+            let two = name && bare(end) == bare(given) && !settles(end) && !heading(end);
+            // "Total = 43"
+            let total = |step: &Step| {
+                let name = step.name.unwrap_or_default().to_lowercase();
+                let known = LANGUAGES.iter().any(|l| l.others.has(&name));
+                known && settled(step.value) && settled(given) && contradicts(step.value, given)
+            };
+            let rival = (settled(end) || two) && contradicts(end, given);
+            if rival || reordered(given, end) || step.as_ref().is_some_and(total) {
                 best.rival = Some(lines[last].clone());
             }
         }
     }
-    // "The answer in minutes is 85" says more than a calculation above it.
-    let sure = best
-        .as_ref()
-        .is_some_and(|best| best.force > Force::Remark && (best.announced || result.is_none()));
+    // "The answer in minutes is 85" says more than a calculation above it, and
+    // "The true count is 43" says more than "The naive answer is 42".
+    let sure = best.as_ref().is_some_and(|best| {
+        !best.aside && best.force > Force::Remark && (best.announced || result.is_none())
+    });
     let best = match sure {
         true => best,
-        false => loose(text, &lines[last]).or(best),
+        false => result_of(text, &lines[last], best.as_ref()).or(best),
     };
     let Some(best) = best.or_else(|| (!listed).then(|| whole(0, Force::Said))) else {
         return Some(Found::Two([lines[0].clone(), lines[1].clone()]));
@@ -1032,7 +1082,7 @@ pub(super) fn find(text: &str) -> Option<Found> {
     let rival = best
         .rival
         .clone()
-        .or_else(|| retraction(text, &lines, &best.answer));
+        .or_else(|| retraction(text, &lines, &best.answer, false));
     Some(match rival {
         Some(rival) => Found::Two([best.answer, part(text, rival)]),
         None => Found::One {

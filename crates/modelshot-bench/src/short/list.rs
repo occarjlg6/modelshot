@@ -1,7 +1,7 @@
 //! Answers of several lines, such as a list of names.
 use super::{
     find::announces,
-    kind::{Kind, bare, figure, kind, stressed},
+    kind::{Kind, bare, figure, kind, shape, stressed},
     same::option,
     words::{LANGUAGES, PARTINGS, TITLES},
 };
@@ -59,13 +59,15 @@ fn item(line: &str) -> Option<(Mark, &str)> {
     };
     let small = first.trim().to_lowercase();
     let verb = |word: &str| LANGUAGES.iter().any(|l| l.verbs.has(word));
+    // 08:30, 2028-02-29 and 1/2.
+    let form = shape(text).is_some();
     let none = text.is_empty()
-        || text.contains([':', '=', '|', '?', '!', '<', '>'])
+        || text.contains([':', '=', '|', '?', '!', '<', '>']) && !form
         || text.starts_with(['(', '#', '`'])
         || option(text, true).is_some()
         || small.split(' ').any(|word| title(word) || verb(word))
         || PARTINGS.after(&small).is_some()
-        || kind(text) == Kind::Number && (figure(text).is_none() || words > 2)
+        || kind(text) == Kind::Number && (figure(text).is_none() && !form || words > 2)
         || announces(text);
     (!none && words <= 3).then_some((mark, text))
 }

@@ -503,6 +503,19 @@ fn brackets(part: &str, place: Place) -> [&'static str; 2] {
     }
 }
 
+/// The same for a part in braces. \sqrt{2}5 is √(2)5, because √25 is another
+/// number.
+fn enclosed(text: &str, part: &Range<usize>, place: Place) -> [&'static str; 2] {
+    let digit = |c: char| c.is_ascii_digit();
+    let inside = &text[part.clone()];
+    let after = text[part.end..].strip_prefix('}');
+    let joined = inside.ends_with(digit) && after.is_some_and(|after| after.starts_with(digit));
+    match joined {
+        true => ["(", ")"],
+        false => brackets(inside, place),
+    }
+}
+
 fn digits(text: &str) -> bool {
     text.bytes().all(|b| b.is_ascii_digit())
 }
@@ -596,7 +609,7 @@ fn plain(text: &str) -> String {
                 } else {
                     Place::Lowered
                 };
-                let [open, close] = brackets(inside, place);
+                let [open, close] = enclosed(text, &(next + 1..*end), place);
                 // 5^{\text{th}} is 5th.
                 let word = inside.strip_prefix("\\text{").unwrap_or(inside);
                 let ordinal = ["st", "nd", "rd", "th"].contains(&word.trim_end_matches('}'));
@@ -653,7 +666,7 @@ fn plain(text: &str) -> String {
                         Some("3") => out.push('∛'),
                         Some(index) => out.extend([index, "√"]),
                     }
-                    let [open, close] = brackets(&text[part.inside.clone()], Place::Root);
+                    let [open, close] = enclosed(text, &part.inside, Place::Root);
                     out.push_str(open);
                     at = part.inside.start;
                     closing.push(Close {
@@ -679,7 +692,7 @@ fn plain(text: &str) -> String {
                         out.push(' ');
                     }
                     let [first, second] = brackets(top, Place::Above);
-                    let [third, fourth] = brackets(bottom, Place::Below);
+                    let [third, fourth] = enclosed(text, &below.inside, Place::Below);
                     out.push_str(first);
                     at = above.inside.start;
                     closing.push(Close {
@@ -789,6 +802,7 @@ mod tests {
             ),
             (r"2\frac{3}{4} 2 \frac{x}{4}", "2 3/4 2 x/4"),
             (r"\sqrt{2} \sqrt2 \sqrt[3]{8}", "√2 √2 ∛8"),
+            (r"\sqrt{2}5 2^{3}4 \frac{1}{2}3", "√(2)5 2^(3)4 1/(2)3"),
             (r"\sqrt{x+1} \sqrt{2x} \sqrt{x^2}", "√(x+1) √(2x) √(x^2)"),
             (
                 r"2^{n+1} x^{2y} e^{-x} 10^{12}",
