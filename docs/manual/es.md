@@ -3045,7 +3045,7 @@ Los puntos de una pregunta se dividen entre los que puede obtener, así que toda
 | `B` | `The answer is: (B)` | Correcta |
 | `Velázquez` | `The answer is: Velazquez` | Sin puntos, falta el acento |
 
-No importan las mayúsculas, el punto final, la negrita, los signos de LaTeX ni el formato de un número. Sí importan los acentos, las unidades y las palabras de más. Indica en tu pregunta qué unidad y qué idioma esperas. En tu propia respuesta, no escribas una coma ante tres cifras, porque `1,234` es más de mil en unos países y un número decimal en otros. En la respuesta de un modelo cuenta como `1234`.
+No importan las mayúsculas, el punto final, la negrita, los signos de LaTeX ni el formato de un número. Sí importan los acentos, las unidades y las palabras de más. Indica en tu pregunta qué unidad y qué idioma esperas. `1,234` y `1.234` son más de mil en unos países y un número decimal en otros, así que una respuesta del modelo con cualquiera de los dos vale para `1234` y para `1.234`. En tu propia respuesta, escribe los miles sin separador y los decimales con un punto. Si tu respuesta es un número como `1.234`, un mensaje avisa de que se lee como un número decimal.
 
 **Pedir al modelo que termine con «The answer is: …»** añade una línea después de tu pregunta: `End your reply with one line in this form: The answer is: X`. Así, el modelo sabe dónde poner su respuesta y puede explicarse antes. Deja la casilla marcada a menos que tu pregunta ya lo pida. La línea forma parte de la pregunta, así que se envía, se guarda y aparece en la vista previa. Está en inglés, aunque tu pregunta no lo esté. La casilla está marcada en una pregunta nueva, y también en una que cambias de otro método a **Respuesta corta**.
 

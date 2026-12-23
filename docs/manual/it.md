@@ -3045,7 +3045,7 @@ I punti ottenuti in una domanda vengono divisi per quelli disponibili, quindi og
 | `B` | `The answer is: (B)` | Giusta |
 | `Velázquez` | `The answer is: Velazquez` | Nessun punto, manca l’accento |
 
-Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX e il formato di un numero. Contano invece gli accenti, le unità e le parole in più. Indica nella domanda quale unità e quale lingua ti aspetti. Nella tua risposta non scrivere una virgola davanti a tre cifre, perché `1,234` vale più di mille in alcuni paesi ed è un numero decimale in altri. Nella risposta di un modello vale come `1234`.
+Non contano le maiuscole, un punto finale, il grassetto, i segni di LaTeX e il formato di un numero. Contano invece gli accenti, le unità e le parole in più. Indica nella domanda quale unità e quale lingua ti aspetti. `1,234` e `1.234` valgono più di mille in alcuni paesi e sono un numero decimale in altri, quindi una risposta del modello con uno dei due è giusta per `1234` e per `1.234`. Nella tua risposta scrivi le migliaia senza separatore e i decimali con un punto. Se la tua risposta è un numero come `1.234`, un messaggio avvisa che viene letto come un numero decimale.
 
 **Chiedi al modello di finire con “The answer is: …”** aggiunge una riga dopo la domanda: `End your reply with one line in this form: The answer is: X`. Il modello sa allora dove mettere la soluzione, e può spiegarla prima. Lascia la spunta, a meno che la domanda non lo chieda già. La riga fa parte della domanda, quindi viene inviata, salvata e mostrata nell’anteprima. È in inglese, anche quando la domanda non lo è. La casella è spuntata in una nuova domanda, e anche quando passi da un altro metodo a **Risposta breve**.
 

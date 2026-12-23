@@ -442,7 +442,7 @@ fn grading(out: &mut impl Write, questions: &[Question]) -> Result<()> {
     fact(out, "Checked by", &rules.collect::<Vec<_>>().join(" · "))
 }
 
-fn rule_name(rubric: &Rubric) -> &'static str {
+pub(super) fn rule_name(rubric: &Rubric) -> &'static str {
     sheet::rule(rubric).map_or("Rust program", |(name, _)| name)
 }
 

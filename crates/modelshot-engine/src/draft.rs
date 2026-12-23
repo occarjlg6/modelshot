@@ -413,7 +413,8 @@ impl Question {
             && self.criteria.iter().all(|c| c.trim().is_empty())
     }
 
-    fn rubric(&self) -> Rubric {
+    /// The rule that grades its replies.
+    pub fn rubric(&self) -> Rubric {
         match self.grading {
             Grading::Final if self.bbeh => Rubric::BbehV1,
             Grading::Final => Rubric::ShortV1,

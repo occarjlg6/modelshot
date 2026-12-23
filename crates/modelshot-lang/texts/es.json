@@ -1536,6 +1536,7 @@
   "This file is not plain text. Save the spreadsheet as CSV in UTF-8.": "Este archivo no es de texto sin formato. Guarda la hoja de cálculo como CSV en UTF-8.",
   "This is larger than {most} KiB, the most accepted here.": "Ocupa más de {most} KiB, el máximo que se acepta aquí.",
   "This is my own work. Do not credit the earlier author, {author}.": "Este trabajo es mío. No mencionar al autor anterior, {author}.",
+  "This is read as a decimal number. For more than a thousand, write it without the point.": "Se lee como un número decimal. Para más de mil, escríbelo sin el punto.",
   "This kind of grading has its own rules.": "Este tipo de calificación tiene sus propias reglas.",
   "This line is added after your question, so the answer is easy to find.": "Esta línea se añade después de la pregunta para localizar la respuesta.",
   "This looks like a key for {owner}, not for {provider}.": "Esto parece una clave de {owner}, no de {provider}.",

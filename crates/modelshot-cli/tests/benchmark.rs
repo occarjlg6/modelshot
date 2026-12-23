@@ -611,6 +611,26 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         assert!(!error.contains(" show -e"), "{error}");
         holds(&error, &["benchmark show ", " --question 1\n"]);
     }
+    // The rule of an older benchmark says what it accepts.
+    let (shown, _) = refused(
+        &dir,
+        &[
+            "benchmark",
+            "try",
+            "example",
+            "--question",
+            "11",
+            "--answer",
+            "**The answer is:** clementine",
+        ],
+    );
+    holds(
+        &shown,
+        &[
+            " · Short answer (BBEH v1)\nNo credit.",
+            "BBEH v1 is the first rule for short answers.",
+        ],
+    );
     let missing = [
         "benchmark",
         "try",

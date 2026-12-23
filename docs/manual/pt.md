@@ -3045,7 +3045,7 @@ Os pontos de uma pergunta são divididos pelos pontos possíveis, por isso todas
 | `B` | `The answer is: (B)` | Certa |
 | `Velázquez` | `The answer is: Velazquez` | Nenhum ponto, falta o acento |
 
-Maiúsculas, um ponto final, o negrito, os sinais de LaTeX e o formato de um número não importam. Acentos, unidades e palavras a mais importam. Indique na sua pergunta que unidade e que idioma você espera. Na sua própria resposta, não escreva uma vírgula antes de três dígitos, porque `1,234` é mais de mil em alguns países e um número decimal em outros. Na resposta de um modelo, vale como `1234`.
+Maiúsculas, um ponto final, o negrito, os sinais de LaTeX e o formato de um número não importam. Acentos, unidades e palavras a mais importam. Indique na sua pergunta que unidade e que idioma você espera. `1,234` e `1.234` são mais de mil em alguns países e um número decimal em outros, então uma resposta do modelo com qualquer um dos dois vale para `1234` e para `1.234`. Na sua própria resposta, escreva os milhares sem separador e os decimais com um ponto. Se a sua resposta for um número como `1.234`, uma mensagem avisa que ele é lido como um número decimal.
 
 **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha depois da sua pergunta: `End your reply with one line in this form: The answer is: X`. O modelo sabe então onde colocar a solução e pode se explicar antes. Deixe a caixa marcada, a não ser que sua pergunta já peça isso. A linha faz parte da pergunta, por isso é enviada, salva e mostrada na prévia. Ela está em inglês, mesmo que sua pergunta esteja em outro idioma. A caixa vem marcada em uma nova pergunta e também em uma que você muda de outro método para **Resposta curta**.
 

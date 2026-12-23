@@ -824,7 +824,7 @@ impl Try {
             "Question {} · {} · {}",
             at + 1,
             short(&version.prompt, 80),
-            Rule::from(question.grading).name()
+            show::rule_name(&question.rubric())
         )?;
         if question.grading == Grading::Written {
             let place = if finished {
@@ -853,6 +853,12 @@ impl Try {
             }
             Some(Err(short)) => {
                 writeln!(out, "{}", plain(&short.to_string()))?;
+                // Right answers can lose the credit of this rule.
+                if question.rubric() == Rubric::BbehV1
+                    && let Some((_, accepts)) = sheet::rule(&Rubric::BbehV1)
+                {
+                    writeln!(out, "{accepts}")?;
+                }
                 Err("this reply does not get full credit".into())
             }
         }

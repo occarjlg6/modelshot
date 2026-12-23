@@ -6,6 +6,7 @@ use crate::help::Label;
 use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar_back, page_notice, scroll_page};
 use egui::{Id, Role, Ui, WidgetInfo};
+use modelshot_core::bench::short;
 use modelshot_engine::{draft::*, names::first_line};
 use std::{
     borrow::Cow,
@@ -1168,6 +1169,14 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
                 ui,
                 t!(
                     "This text begins or ends with a space or an empty line. The reply must have it too."
+                ),
+            );
+        }
+        if q.grading == Grading::Final && short::decimal(answer) {
+            small(
+                ui,
+                t!(
+                    "This is read as a decimal number. For more than a thousand, write it without the point."
                 ),
             );
         }

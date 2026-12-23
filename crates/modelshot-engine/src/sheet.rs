@@ -18,7 +18,7 @@ use crate::{
     storage::unwritable,
 };
 use modelshot_core::{
-    bench::{Example, Manifest, Pack, Rubric},
+    bench::{Example, Manifest, Pack, Rubric, short},
     study::write_new,
 };
 use serde::{
@@ -769,6 +769,12 @@ pub fn remarks(draft: &Draft) -> Vec<String> {
                     "There is a space or an empty line at an end of this text. The reply must have it too.",
                 );
             }
+            if q.grading == Grading::Final && short::decimal(answer) {
+                say(
+                    "answer",
+                    "This is read as a decimal number. For more than a thousand, write it without the point.",
+                );
+            }
         }
         let asks = |v: &Example| v.prompt.contains("answer is");
         silent += usize::from(q.grading == Grading::Final && !q.finish && !used.iter().all(asks));
@@ -945,6 +951,23 @@ mod tests {
             question.trial = format!("**The answer is:** {}", question.versions[0].reference);
             assert_eq!(question.try_out().unwrap().is_ok(), right);
         }
+    }
+
+    #[test]
+    fn an_answer_that_can_mean_thousands_gets_a_note() {
+        let folder = Folder::new("thousands");
+        let text = r#"{"name": "Quiz", "questions": [
+            {"question": "One?", "answer": "1.234"},
+            {"question": "Two?", "answer": "1234"},
+            {"question": "Three?", "answer": "1.234", "rule": "exact"}
+        ]}"#;
+        let notes = remarks(&folder.typed(text).unwrap());
+        assert_eq!(
+            notes,
+            [
+                "Question 1, answer: This is read as a decimal number. For more than a thousand, write it without the point."
+            ]
+        );
     }
 
     #[test]

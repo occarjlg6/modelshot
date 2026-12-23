@@ -128,6 +128,13 @@ impl Flaw {
     }
 }
 
+/// Whether the author of a reference can have meant thousands, as in 1.234. Its
+/// point stands before the decimals.
+pub fn decimal(reference: &str) -> bool {
+    let number = reference.trim_matches(|c: char| !c.is_ascii_digit());
+    number.contains('.') && Number::thousands(number).is_some()
+}
+
 /// What is wrong with a reference, or `None` when it can be used. Only a new
 /// benchmark asks, so this can become stricter without a second version.
 pub fn flaw(reference: &str) -> Option<Flaw> {

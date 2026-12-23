@@ -3045,7 +3045,7 @@ The points of a question are divided by the points it can have, so every questio
 | `B` | `The answer is: (B)` | Right |
 | `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
 
-Capital letters, a final dot, bold marks, the signs of LaTeX and the format of a number do not matter. Accents, units and extra words do. Say in your question which unit and which language you expect. In your own answer, write no comma before three digits, because `1,234` is more than a thousand in some countries and a decimal number in others. In a reply it counts as `1234`.
+Capital letters, a final dot, bold marks, the signs of LaTeX and the format of a number do not matter. Accents, units and extra words do. Say in your question which unit and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
 
 **Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 
