@@ -35,11 +35,11 @@ const local = [
 const terminal = [
   { ask: 'modelshot recheck monday.modelshot --allow-remote --out friday.modelshot' },
   { ask: 'modelshot compare monday.modelshot friday.modelshot --fail-on-regression' },
-  { say: '  replay all categories   100.0% (25/25 graded) →  64.0% (25/25 graded)' },
-  { say: '  replay math             100.0% (4/4 graded) → 100.0% (4/4 graded)' },
-  { say: '  replay programming      100.0% (5/5 graded) →   0.0% (5/5 graded)' },
-  { say: '  replay reasoning        100.0% (8/8 graded) →  50.0% (8/8 graded)' },
-  { bad: 'modelshot: observed a lower replay task score.' },
+  { say: '9 of 25 Replay questions scored lower. The other 16 kept their score.' },
+  { say: 'Answers · 9 scored lower · 16 full credit' },
+  { say: '  Replay 100.0% (25/25 graded) →  64.0% (25/25 graded, 9 unclear) · -36.0 pp …' },
+  { say: '  Fresh  100.0% (25/25 graded) →  64.0% (25/25 graded, 9 unclear) · -36.0 pp …' },
+  { bad: 'modelshot: observed a lower replay task score. …' },
 ];
 ---
 <Base code={code} page="/" title={t.title} description={use(code).site.description}>
