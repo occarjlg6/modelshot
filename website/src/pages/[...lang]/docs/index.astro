@@ -59,4 +59,6 @@ const cards = [
   li a { text-decoration-color: transparent; }
   li a:hover { text-decoration-color: currentColor; }
   @media (max-width: 860px) { .docs { display: block; } .content { padding-top: 28px; } }
+  /* The menus are not printed, so the text takes the whole paper. */
+  @media print { .docs { display: block; } }
 </style>

@@ -32,6 +32,7 @@ Rules that a change has to keep:
 - **English first.** Write the English text, then the other five with the same keys, headings, links and commands. `npm test` compares them. Addresses and anchors are the English ones in every language, so a link from the application works in all of them. A page without a translation shows the English text and says so.
 - **Follow [the writing style](../docs/WRITING.md)** in every language.
 - **An address that changes needs a redirect** in `public/_redirects`.
+- **A command goes in a block marked `sh` or `powershell`.** The site gives it its colors, prompt and copy buttons (`src/lib/commands.ts`). An `sh` block with a `powershell` block right after it is the same step on two systems and becomes tabs.
 - **No inline styles and no code of others.** The content security policy refuses both.
 - **Data of the marketplace is text by strangers.** Print it as text, never as HTML. Do not request `/v1/listings/…` to show a page, because that counts as a download.
 

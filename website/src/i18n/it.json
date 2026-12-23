@@ -10,7 +10,10 @@
     "language": "Lingua",
     "theme": "Passa dal tema chiaro a quello scuro e viceversa",
     "copy": "Copia",
+    "copyLine": "Copia questo comando",
     "copied": "Copiato",
+    "notCopied": "Impossibile copiare. Il testo è selezionato.",
+    "system": "Sistema operativo",
     "close": "Chiudi",
     "hint": "Questa pagina è disponibile in italiano.",
     "hintLink": "Leggi in italiano"

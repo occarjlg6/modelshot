@@ -8,6 +8,7 @@ import Base from '../../layouts/Base.astro';
 import release from '../../data/release.json';
 import { site } from '../../../site.config.mjs';
 import { guide, path, prefixes, use } from '../../lib/i18n';
+import { command } from '../../lib/commands';
 import { arrange, copy } from '../../lib/market';
 export const getStaticPaths = () => prefixes;
 
@@ -109,7 +110,7 @@ const terminal = [
         <a class="more" href={page('/docs/command-line/basics/')}>{guide(code, t.terminal.link)}</a>
       </div>
       <pre tabindex="0"><span class="note"># {t.terminal.comment}</span>{terminal.map((l) => (
-        <>{'\n'}{l.ask ? <><span class="mark">$ </span><b>{l.ask}</b></> : l.bad ? <span class="bad">{l.bad}</span> : l.say}</>
+        <>{'\n'}{l.ask ? <><span class="mark"></span><b set:html={command(l.ask, true)} /></> : l.bad ? <span class="bad">{l.bad}</span> : l.say}</>
       ))}</pre>
     </div>
   </section>
@@ -183,7 +184,9 @@ const terminal = [
   .terminal .wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
   .terminal h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); }
   pre { padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: #0c1110; color: #b9c6c1; font-size: 0.8125rem; line-height: 1.75; overflow-x: auto; }
-  pre b { color: #edf3f0; font-weight: 500; } pre .note, pre .mark { color: #95a49e; } pre .bad { color: #ff9580; }
+  pre b { color: #edf3f0; font-weight: 400; } pre .note, pre .mark { color: #95a49e; } pre .bad { color: #ff9580; }
+  pre .mark::before { content: '$ '; content: '$ ' / ''; }
+  pre b :global(.c) { color: #5cd0b3; font-weight: 600; } pre b :global(.o) { color: #b9c6c1; }
 
   .private ul { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line-strong); }
   .private li { padding: 28px 28px 30px; border-left: 1px solid var(--line); }
@@ -193,6 +196,7 @@ const terminal = [
 
   .end { border-top: 1px solid var(--line); padding-block: clamp(64px, 8vw, 112px); }
   .end .wrap { display: grid; justify-items: start; gap: 20px; }
+  .end :global(.command) { width: min(100%, 34rem); }
 
   @media (max-width: 860px) {
     .hero .wrap, .feature .wrap, .terminal .wrap { grid-template-columns: minmax(0, 1fr); }
