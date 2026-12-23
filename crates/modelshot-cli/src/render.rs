@@ -39,6 +39,19 @@ fn graded(coverage: Coverage) -> String {
     format!("{}/{}", coverage.graded, coverage.total)
 }
 
+/// How many answers were right in another form and how many gave no clear
+/// answer, in both runs. Nothing is said of a count that is zero in both.
+fn missed(before: Coverage, after: Coverage) -> String {
+    [
+        ("format-only misses", before.format_only, after.format_only),
+        ("unclear", before.unclear, after.unclear),
+    ]
+    .into_iter()
+    .filter(|(_, before, after)| before + after > 0)
+    .map(|(name, before, after)| format!(" · {name} {before} → {after}"))
+    .collect()
+}
+
 /// Asked to run code and unable to. The run itself is complete and saved.
 pub fn not_executed(out: &mut impl Write, r: &Record) -> Result<()> {
     let skipped = r
@@ -648,7 +661,7 @@ fn both(d: &Delta) -> String {
     )
 }
 
-/// What an incomplete group leaves out. Both means rest on the matched slots
+/// What an incomplete group leaves out, and what its two scores do not say. Both means rest on the matched slots
 /// only. Never print one of them beside the count of all the graded answers of
 /// its run.
 fn partial(d: &Delta, whole: &[Summary; 2]) -> String {
@@ -668,7 +681,7 @@ fn partial(d: &Delta, whole: &[Summary; 2]) -> String {
     if before != percent(d.before) || after != percent(d.after) {
         text += &format!(" · every graded answer {before} → {after}");
     }
-    text
+    text + &missed(d.before_coverage, d.after_coverage)
 }
 
 fn group(
@@ -794,11 +807,12 @@ pub fn matched_scores(cmp: &Comparison) -> impl Fn(Track, &str) -> Option<String
     |track, category| {
         let own = |d: &&Delta| d.track == track && d.category.as_deref() == Some(category);
         let d = cmp.groups.iter().find(own)?;
+        let missed = missed(d.before_coverage, d.after_coverage);
         if d.usable == 0 {
-            return Some("nothing to compare".into());
+            return Some(format!("nothing to compare{missed}"));
         }
         Some(format!(
-            "{} → {} {}",
+            "{} → {} {}{missed}",
             percent(d.before),
             percent(d.after),
             basis(d)
@@ -856,9 +870,16 @@ pub fn skills(
         } else {
             String::new()
         };
+        let missed = match old {
+            Some(old) => missed(old.coverage(), g.coverage()),
+            None => {
+                let parts = g.coverage().missed().into_iter();
+                parts.map(|part| format!(" · {part}")).collect()
+            }
+        };
         writeln!(
             out,
-            "  {:width$}  {:6}  {}  {}{range}",
+            "  {:width$}  {:6}  {}  {}{range}{missed}",
             name(g),
             readable(g.track.label()),
             both(&|g| format!("{:>6}", percent(g.mean))),

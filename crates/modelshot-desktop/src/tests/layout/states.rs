@@ -95,12 +95,20 @@ fn answered(text: String, number: usize, model: &Model) -> Response {
     response
 }
 
-/// Right, wrong, right in the wrong format, and then every other outcome.
+/// Right, unclear, right in the wrong format, and then every other outcome.
 fn mixture(task: &Task, turn: usize, model: &Model) -> Response {
-    match turn % (OUTCOMES.len() + 3) {
-        0 => answered(task.reference.clone(), turn, model),
-        1 => answered("I am not sure about this one.".into(), turn, model),
-        2 => answered(format!("```\n{}\n```", task.reference), turn, model),
+    let kinds = OUTCOMES.len() + 3;
+    let right = &task.reference;
+    let first = turn < kinds;
+    match turn % kinds {
+        0 => answered(right.clone(), turn, model),
+        1 if first => answered("I am not sure about this one.".into(), turn, model),
+        1 => answered(format!("{right} or 1000"), turn, model),
+        2 if first => answered(format!("```\n{right}\n```"), turn, model),
+        2 => {
+            let text = format!("I worked it out step by step.\n\nThe answer is:\n\n{right}");
+            answered(text, turn, model)
+        }
         n => {
             let status = OUTCOMES[n - 3];
             let mut response = Response::unavailable(status);

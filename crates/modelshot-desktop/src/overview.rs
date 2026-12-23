@@ -514,6 +514,7 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
                     total = coverage.total
                 ),
             );
+            second_look(ui, Some(earlier.coverage), coverage);
         }
         (None, true) => {
             // The count comes first. A score on some of the answers must not
@@ -530,27 +531,52 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
                 ui.label(words(graded, Weight::Medium, size::BODY, c.secondary));
             });
             meter(ui, ui.available_width(), value, None, known(coverage));
-            let score = pct(value);
-            graded(
-                ui,
-                &match (value, coverage.format_only) {
-                    (None, _) => t!("No score without a graded answer").into(),
-                    (_, 0) => t!("{score} on the graded answers", score),
-                    (_, misses) => plural!(
-                        misses,
-                        "{score} on the graded answers, 1 format-only miss",
-                        "{score} on the graded answers, {n} format-only misses",
-                        score
-                    ),
-                },
-                true,
-            );
+            let measured = match value {
+                None => t!("No score without a graded answer").into(),
+                _ => t!("{score} on the graded answers", score = pct(value)),
+            };
+            graded(ui, &measured, true);
+            second_look(ui, None, coverage);
         }
         (None, false) => {
             ui.label(words(pct(value), Weight::Display, size::DISPLAY, c.ink));
             meter(ui, ui.available_width(), value, None, 1.);
-            graded(ui, &graded_of(coverage), false);
+            let measured = t!(
+                "{graded}/{total} graded",
+                graded = coverage.graded,
+                total = coverage.total
+            );
+            graded(ui, &measured, false);
+            second_look(ui, None, coverage);
         }
+    }
+}
+
+/// What the score does not say: how many answers were right in another form,
+/// and how many gave no clear answer. The score stays the strict one.
+fn second_look(ui: &mut Ui, earlier: Option<Coverage>, now: Coverage) {
+    let counted = |of: fn(Coverage) -> usize| {
+        let before = earlier.map(of);
+        let shown = of(now) + before.unwrap_or(0) > 0;
+        let count = before.map_or_else(
+            || of(now).to_string(),
+            |before| format!("{before} → {}", of(now)),
+        );
+        shown.then_some(count)
+    };
+    if let Some(count) = counted(|c| c.format_only) {
+        let shown = ui.horizontal_top(|ui| {
+            // The text starts where the one beside a warning sign does.
+            ui.spacing_mut().item_spacing.x = 3.;
+            mark_sized(ui, Sign::Format, 15.);
+            let ink = colors(ui).ink;
+            let text = t!("Right answers in the wrong format: {count}", count);
+            ui.add(egui::Label::new(words(text, Weight::Medium, size::SMALL, ink)).wrap());
+        });
+        shown.response.about(ui, Topic::WrongFormat);
+    }
+    if let Some(count) = counted(|c| c.unclear) {
+        small(ui, t!("Unclear answers: {count}", count)).about(ui, Topic::WrongFormat);
     }
 }
 
@@ -635,6 +661,7 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
         total_after = coverage.total
     );
     graded(ui, &text, missing);
+    second_look(ui, Some(earlier.coverage), coverage);
     // The page of each run shows its own score, so name the difference.
     let whole = earlier.whole.map(pct);
     if whole != [before, after] {

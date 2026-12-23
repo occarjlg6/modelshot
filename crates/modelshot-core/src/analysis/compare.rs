@@ -85,14 +85,8 @@ struct Counts {
 
 impl Counts {
     fn include(&mut self, other: &Self) {
-        for (total, c) in [
-            (&mut self.before, other.before),
-            (&mut self.after, other.after),
-        ] {
-            total.total += c.total;
-            total.graded += c.graded;
-            total.format_only += c.format_only;
-        }
+        self.before.include(other.before);
+        self.after.include(other.after);
     }
 }
 
@@ -467,18 +461,10 @@ pub fn compare(
         let aa = &left.observations[i * n..(i + 1) * n];
         let bb = &right.observations[i * n..(i + 1) * n];
         let categories = [None, Some(task.category.clone())];
-        let mut counts = Counts::default();
-        for (t, answers, c) in [
-            (task, aa, &mut counts.before),
-            (other, bb, &mut counts.after),
-        ] {
-            c.total = answers.len();
-            c.graded = answers
-                .iter()
-                .filter(|o| score(t, o, method).is_some())
-                .count();
-            c.format_only = answers.iter().filter(|o| o.format_only(t, method)).count();
-        }
+        let counts = Counts {
+            before: Coverage::of(task, aa, method),
+            after: Coverage::of(other, bb, method),
+        };
         match task.track {
             Track::Replay => {
                 if task != other {

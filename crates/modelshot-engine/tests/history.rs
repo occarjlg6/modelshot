@@ -134,6 +134,10 @@ fn a_score_that_changed_inside_the_index_is_read_again_from_its_file() {
     let mended = row("");
     assert_eq!(mended.1, kept.1);
     assert_ne!(mended.0, kept.0);
+    // An earlier version counted the answers in another way.
+    let earlier = row("UPDATE snapshots SET modified = replace(modified, 'sha256-v', 'sha256-v1')");
+    assert_eq!(score(), Some(1.0));
+    assert_ne!(row("").0, earlier.0);
     fs::remove_dir_all(root).unwrap();
 }
 

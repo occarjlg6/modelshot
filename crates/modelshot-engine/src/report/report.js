@@ -12,11 +12,14 @@
   const complete = d => d.usable === d.tasks &&
     [d.before_coverage,d.after_coverage].every(c => c.graded === c.total) &&
     (d.matched_attempts == null || d.matched_attempts === d.before_coverage.total);
+  // Right answers in another form, and those without a clear final answer.
+  const missed = c => (c.format_only ? " · " + c.format_only + " format-only" : "") +
+    (c.unclear ? " · " + c.unclear + " unclear" : "");
   function coverage(c) {
     if (!c) return "";
     const graded = c.graded ?? c.scored_responses, total = c.total ?? c.responses;
     return (graded < total ? "PARTIAL · " : "") + graded + "/" + total + " graded" +
-      (c.format_only ? " · " + c.format_only + " format-only" : "");
+      missed(c);
   }
   function node(parent, tag, text, cls) {
     const n = document.createElement(tag);
@@ -87,8 +90,7 @@
       // An incomplete run must not read like a complete one.
       card(name,latest.scored_responses + "/" + latest.responses + " graded",
         latest.mean == null ? "PARTIAL · No score without a graded answer" :
-        "PARTIAL · " + percent(latest.mean) + " on the graded answers" +
-        (latest.format_only ? " · " + latest.format_only + " format-only" : ""),true);
+        "PARTIAL · " + percent(latest.mean) + " on the graded answers" + missed(latest),true);
     }
   }
   const ops = run.summary.operations;
@@ -231,7 +233,7 @@
       node(tr,"td",p==null?"—":p.toPrecision(3)+(g.adjusted_p!=null?" Holm":""));
     }else{
       const mean=meter(tr,g.mean);
-      if(g.scored_responses<g.responses)node(mean,"div",coverage(g),"small");
+      if(g.scored_responses<g.responses||missed(g))node(mean,"div",coverage(g),"small");
       node(tr,"td",percent(g.pass_rate));
       node(tr,"td",g.scored_tasks+" / "+g.tasks);node(tr,"td",coverage(g));
     }
@@ -339,7 +341,9 @@
     if(a.diagnostic){
       const match=v=>v==null?"unverified":v?"match":"mismatch";
       const d=a.diagnostic;
-      node(parent,"p","Content "+match(d.content)+" · Format "+match(d.format));
+      const content=d.content==null&&d.format!=null?"unclear":match(d.content);
+      node(parent,"p","Content "+content+" · Format "+match(d.format));
+      if(d.answer)node(parent,"p","Read as "+d.answer);
       node(parent,"p",d.reason,"small");
     }
     if(a.format_only)node(parent,"p","Format-only miss. Strict points are unchanged.","bad");

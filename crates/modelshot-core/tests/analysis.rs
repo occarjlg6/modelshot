@@ -254,7 +254,7 @@ fn coverage_counts_attempts_but_an_outage_never_changes_identity_or_counts_as_wr
             Coverage {
                 graded: 12,
                 total: 36,
-                format_only: 0
+                ..Coverage::default()
             }
         );
         let c = compare(&a, &b, None, 0.05).unwrap();
@@ -281,7 +281,7 @@ fn coverage_counts_attempts_but_an_outage_never_changes_identity_or_counts_as_wr
 }
 
 #[test]
-fn format_diagnostic_is_separate_from_scoring_and_never_excuses_prose() {
+fn format_diagnostic_is_separate_from_scoring() {
     let first = capture(Plan::new(Settings::default(), 49, 1).unwrap(), false);
     let plan = first.run().plan.recheck(89).unwrap();
     let items = plan
@@ -295,15 +295,6 @@ fn format_diagnostic_is_separate_from_scoring_and_never_excuses_prose() {
             let o = Observation::new(t, 1, response, None).unwrap();
             assert!(o.format_only(t, None));
             assert_eq!(o.original.passed(), Some(false));
-            let prose = Response::answer(format!(
-                "\x60\x60\x60\n{}\n\x60\x60\x60\nExplanation",
-                t.reference
-            ));
-            assert!(
-                !Observation::new(t, 1, prose, None)
-                    .unwrap()
-                    .format_only(t, None)
-            );
             o
         })
         .collect();
@@ -369,6 +360,46 @@ fn one_answer_is_not_counted_as_several() {
 }
 
 #[test]
+fn each_category_counts_its_answers_with_the_right_content_and_the_unclear_ones() {
+    let first = capture(Plan::new(Settings::default(), 49, 1).unwrap(), false);
+    let plan = first.run().plan.recheck(89).unwrap();
+    let answer = |i: usize, reference: &str| match i % 3 {
+        0 => format!("**{reference}**"),
+        1 => format!("**{reference}** or something else?"),
+        _ => reference.to_owned(),
+    };
+    let answers = plan.tasks.iter().enumerate().map(|(i, t)| {
+        let raw = match t.rubric {
+            Rubric::JsonFields if i % 3 == 1 => "It depends.".to_owned(),
+            Rubric::JsonFields if i % 3 == 0 => format!("Here:\n{}", t.reference),
+            _ => answer(i, &t.reference),
+        };
+        Observation::new(t, 1, Response::answer(raw), None).unwrap()
+    });
+    let answers = answers.collect();
+    let model = first.run().model.clone();
+    let second = Record::new(model, plan, Some(first.id().into()), answers).unwrap();
+    let whole = summarize(&second, None);
+    let coverage = whole.coverage();
+    assert_eq!((coverage.format_only, coverage.unclear), (4, 4));
+    assert_eq!(
+        coverage.label(),
+        "12/12 graded, 4 format-only misses, 4 unclear"
+    );
+    let by_category = whole.groups.iter().filter(|g| g.skill.is_none());
+    let by_category = by_category.filter(|g| g.category.is_some());
+    let sum = by_category.fold((0, 0), |(format, unclear), g| {
+        (format + g.format_only, unclear + g.unclear)
+    });
+    assert_eq!(sum, (4, 4));
+    let compared = compare(&first, &second, None, 0.05).unwrap();
+    let after = compared.groups[0].after_coverage;
+    assert_eq!((after.format_only, after.unclear), (2, 2));
+    // The score is the strict one.
+    assert!(compared.groups[0].after.unwrap() < 0.5);
+}
+
+#[test]
 fn vector_content_and_format_are_distinct_and_never_rescore() {
     let mut t = Plan::new(Settings::default(), 42, 1)
         .unwrap()
@@ -386,9 +417,9 @@ fn vector_content_and_format_are_distinct_and_never_rescore() {
             Some(false),
             false,
         ),
-        ("[41, 54] or\n[40, 54]", None, None, false),
-        ("The answer is not\n[40, 54]", None, None, false),
-        ("Maybe [40, 54] or [80, 90]", None, None, false),
+        ("[41, 54] or\n[40, 54]", None, Some(false), false),
+        ("The answer is not\n[40, 54]", None, Some(false), false),
+        ("Maybe [40, 54] or [80, 90]", None, Some(false), false),
     ] {
         let o = Observation::new(&t, 1, Response::answer(raw.into()), None).unwrap();
         let d = o.diagnostic(&t, None).unwrap();

@@ -270,7 +270,7 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
                 c.secondary
             };
             let (graded, total) = (coverage.graded, coverage.total);
-            let note = format_only(coverage.format_only);
+            let note = missed(coverage);
             let track = match g.track {
                 Track::Replay => t!("Replay" as short),
                 Track::Fresh => t!("Fresh" as short),

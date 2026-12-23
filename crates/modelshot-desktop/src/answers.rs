@@ -646,6 +646,7 @@ pub(super) fn noted(note: Note) -> Cow<'static, str> {
         Note::ToJudge => t!("To judge" as answer),
         Note::Ungraded => t!("Ungraded" as answer),
         Note::FormatOnly => t!("Format-only" as answer),
+        Note::Unclear => t!("Unclear" as answer),
         Note::NewlyUngraded => t!("Newly ungraded" as answer),
         Note::NewlyGraded => t!("Newly graded" as answer),
         Note::MethodChanged => t!("Grading method changed"),
@@ -1043,6 +1044,7 @@ fn diagnosis(d: &Diagnostic) -> String {
     let content = match d.content {
         Some(true) => t!("Content match"),
         Some(false) => t!("Content mismatch"),
+        None if d.unclear() => t!("Content unclear"),
         None => t!("Content unverified"),
     };
     let format = match d.format {
@@ -1050,7 +1052,11 @@ fn diagnosis(d: &Diagnostic) -> String {
         Some(false) => t!("Format mismatch"),
         None => t!("Format unverified"),
     };
-    format!("{content} · {format} · {}", say(d.reason))
+    let read = d.answer.as_deref();
+    let read = read.map_or_else(String::new, |answer| {
+        format!("{} · ", t!("Read as {answer}", answer))
+    });
+    format!("{content} · {format} · {read}{}", say(d.reason))
 }
 
 /// What came back with an answer, as `modelshot_engine::display::metadata`

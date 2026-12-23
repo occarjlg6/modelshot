@@ -353,8 +353,8 @@ fn a_comparison_is_short_and_names_the_command_for_the_rest() {
     for part in [
         "Note: SIMULATED.",
         "Note: Observed changes cannot establish permanent degradation",
-        "  Replay 100.0% (6/6 graded) →  66.7% (6/6 graded) · -33.3 pp, which reaches the threshold of 5.0 pp\n",
-        "  Fresh  100.0% (6/6 graded) →  66.7% (6/6 graded) · ",
+        "  Replay 100.0% (6/6 graded) →  66.7% (6/6 graded, 2 unclear) · -33.3 pp, which reaches the threshold of 5.0 pp\n",
+        "  Fresh  100.0% (6/6 graded) →  66.7% (6/6 graded, 2 unclear) · ",
         "Regressed  replay-001 #1  1/1 → 0/1",
     ] {
         assert!(short.contains(part), "{part}\n{short}");
@@ -909,4 +909,64 @@ fn a_report_says_what_it_holds_and_gets_a_name_of_its_own() {
     dir.cli(&["demo", "--out", "pair"], true);
     let shown = dir.cli(&["export", "pair/latest.modelshot"], true);
     assert!(shown.contains("report \"pair/latest.html\""), "{shown}");
+}
+
+#[test]
+fn right_answers_in_the_wrong_format_are_counted_beside_the_strict_score() {
+    let dir = Workspace::new();
+    dir.cli(&["prepare", "--seed", "7", "--out", "a.json"], true);
+    let read = |name: &str| -> serde_json::Value {
+        serde_json::from_slice(&fs::read(dir.0.join(name)).unwrap()).unwrap()
+    };
+    let plan = read("a.json.private.json");
+    let answer = |file: &str, form: &dyn Fn(usize, &str) -> String| {
+        let mut sheet = read("a.json");
+        let slots = sheet["responses"].as_array_mut().unwrap();
+        for (i, slot) in slots.iter_mut().enumerate() {
+            let tasks = plan["plan"]["tasks"].as_array().unwrap();
+            let task = tasks.iter().find(|t| t["id"] == slot["task"]).unwrap();
+            slot["answer"] = form(i, task["reference"].as_str().unwrap()).into();
+        }
+        fs::write(dir.0.join("a.json"), sheet.to_string()).unwrap();
+        let import = ["import", "a.json", "--model", "chat", "--out", file];
+        dir.cli(&import, true)
+    };
+    answer("a.modelshot", &|_, right| right.to_owned());
+    // Two Replay questions, one in each of the first two categories.
+    let shown = answer("b.modelshot", &|i, right| match i {
+        0 => format!("I worked it out.\n\n**Answer:** {right}"),
+        1 => format!("{right} or 1000"),
+        _ => right.to_owned(),
+    });
+    let count = "6/6 graded, 1 format-only miss, 1 unclear";
+    assert!(shown.contains(count), "{shown}");
+    let whole = dir.cli(&["inspect", "b.modelshot"], true);
+    for part in [
+        // The score is the strict one.
+        "  replay all categories   mean  66.7%",
+        count,
+        "  replay programming      mean   0.0% · full credit   0.0% · 1/1 graded, 1 format-only miss\n",
+        "  replay math             mean   0.0% · full credit   0.0% · 1/1 graded, 1 unclear\n",
+        "Content match · Format mismatch · Read as ",
+        "Content unclear · Format mismatch · Read as ",
+        "The response gives several answers that differ.",
+    ] {
+        assert!(whole.contains(part), "{part}\n{whole}");
+    }
+    let skills = dir.cli(&["inspect", "b.modelshot", "--skills"], true);
+    assert!(skills.contains("1/1 · 1 format-only miss\n"), "{skills}");
+    let list = dir.cli(&["inspect", "b.modelshot", "--list"], true);
+    assert!(list.contains(" · Unclear\n"), "{list}");
+    let pair = ["compare", "a.modelshot", "b.modelshot"];
+    let short = dir.cli(&pair, true);
+    assert!(short.contains(count), "{short}");
+    for (more, part) in [
+        ("--skills", "1/1 → 1/1 · format-only misses 0 → 1\n"),
+        ("--skills", "1/1 → 1/1 · unclear 0 → 1\n"),
+        ("--list", "Programming · Replay · 100.0% → 0.0% on "),
+        ("--list", " · format-only misses 0 → 1\n"),
+    ] {
+        let shown = dir.cli(&with(&pair, &[more]), true);
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
 }

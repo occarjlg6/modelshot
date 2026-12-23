@@ -151,6 +151,7 @@ pub struct Aggregate {
     pub responses: usize,
     pub scored_responses: usize,
     pub format_only: usize,
+    pub unclear: usize,
     pub mean: Option<f64>,
     pub pass_rate: Option<f64>,
     pub repeat_variation: Option<f64>,
@@ -163,24 +164,58 @@ pub struct Aggregate {
 pub struct Coverage {
     pub graded: usize,
     pub total: usize,
+    /// Answers with the right content that lost points for their format.
     pub format_only: usize,
+    /// Answers without points that give no clear final answer to check.
+    pub unclear: usize,
 }
 
 impl Coverage {
+    fn of(task: &Task, answers: &[Observation], method: Option<Method>) -> Self {
+        let graded = |o: &&Observation| {
+            let grade = o.effective(task, method);
+            grade.is_some_and(|grade| grade.fraction().is_some())
+        };
+        let mut found = Self {
+            graded: answers.iter().filter(graded).count(),
+            total: answers.len(),
+            ..Self::default()
+        };
+        for missed in answers.iter().filter_map(|o| o.missed(task, method)) {
+            found.format_only += usize::from(missed.format_only());
+            found.unclear += usize::from(missed.unclear());
+        }
+        found
+    }
+
+    pub fn include(&mut self, other: Self) {
+        self.graded += other.graded;
+        self.total += other.total;
+        self.format_only += other.format_only;
+        self.unclear += other.unclear;
+    }
+
     pub fn partial(self) -> bool {
         self.graded < self.total
+    }
+    /// What a second look found in the answers that lost points.
+    pub fn missed(self) -> Vec<String> {
+        let format = match self.format_only {
+            0 => None,
+            1 => Some("1 format-only miss".into()),
+            n => Some(format!("{n} format-only misses")),
+        };
+        let unclear = (self.unclear > 0).then(|| format!("{} unclear", self.unclear));
+        format.into_iter().chain(unclear).collect()
     }
     pub fn label(self) -> String {
         if self.total == 0 {
             return "N/A".into();
         }
         let marker = if self.partial() { "PARTIAL " } else { "" };
-        let details = match self.format_only {
-            0 => String::new(),
-            1 => ", 1 format-only miss".into(),
-            n => format!(", {n} format-only misses"),
-        };
-        format!("{marker}{}/{} graded{details}", self.graded, self.total)
+        let mut parts = vec![format!("{marker}{}/{} graded", self.graded, self.total)];
+        parts.extend(self.missed());
+        parts.join(", ")
     }
 }
 
@@ -190,6 +225,7 @@ impl Aggregate {
             graded: self.scored_responses,
             total: self.responses,
             format_only: self.format_only,
+            unclear: self.unclear,
         }
     }
 }
@@ -200,9 +236,7 @@ impl Summary {
             .iter()
             .filter(|g| g.category.is_none())
             .fold(Coverage::default(), |mut c, g| {
-                c.total += g.responses;
-                c.graded += g.scored_responses;
-                c.format_only += g.format_only;
+                c.include(g.coverage());
                 c
             })
     }
@@ -245,10 +279,7 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     let repeats = usize::from(run.plan.repeats);
     for (task, attempts) in run.plan.tasks.iter().zip(run.observations.chunks(repeats)) {
         let (count, score, pass_rate) = task_scores(task, attempts, method);
-        let format_only = attempts
-            .iter()
-            .filter(|o| o.format_only(task, method))
-            .count();
+        let coverage = Coverage::of(task, attempts, method);
         let cat = Some(task.category.clone());
         if count >= 2 {
             let (lo, hi) = attempts
@@ -266,44 +297,38 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
             (task.track, cat.clone(), None),
             (task.track, cat, Some(task.skill.clone())),
         ] {
-            let entry = groups
-                .entry(key)
-                .or_insert((0usize, 0usize, 0usize, 0.0, 0.0, 0usize));
+            let entry =
+                groups
+                    .entry(key)
+                    .or_insert((0usize, 0usize, 0.0, 0.0, Coverage::default()));
             entry.0 += 1;
-            entry.5 += format_only;
+            entry.4.include(coverage);
             if let (Some(score), Some(rate)) = (score, pass_rate) {
                 entry.1 += 1;
-                entry.2 += count;
-                entry.3 += score;
-                entry.4 += rate;
+                entry.2 += score;
+                entry.3 += rate;
             }
         }
     }
     let groups = groups
         .into_iter()
         .map(
-            |(
-                (track, category, skill),
-                (tasks, scored_tasks, scored_responses, score, pass, format_only),
-            )| {
+            |((track, category, skill), (tasks, scored_tasks, score, pass, coverage))| {
                 let repeat_variation = ranges
                     .get(&(track, category.clone(), skill.clone()))
                     .map(|(sum, n)| sum / *n as f64);
-                let saturation = if skill.is_some()
-                    && !run.simulated
-                    && tasks >= 12
-                    && scored_responses == tasks * repeats
-                {
-                    if score == 0.0 {
-                        Some("Possible floor · all zero")
-                    } else if score == tasks as f64 {
-                        Some("Possible ceiling · all perfect")
+                let saturation =
+                    if skill.is_some() && !run.simulated && tasks >= 12 && !coverage.partial() {
+                        if score == 0.0 {
+                            Some("Possible floor · all zero")
+                        } else if score == tasks as f64 {
+                            Some("Possible ceiling · all perfect")
+                        } else {
+                            None
+                        }
                     } else {
                         None
-                    }
-                } else {
-                    None
-                };
+                    };
                 Aggregate {
                     repeat_variation,
                     saturation,
@@ -312,9 +337,10 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
                     skill,
                     tasks,
                     scored_tasks,
-                    scored_responses,
-                    format_only,
-                    responses: tasks * repeats,
+                    scored_responses: coverage.graded,
+                    format_only: coverage.format_only,
+                    unclear: coverage.unclear,
+                    responses: coverage.total,
                     mean: mean(score, scored_tasks),
                     pass_rate: mean(pass, scored_tasks),
                 }

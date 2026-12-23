@@ -299,7 +299,7 @@ Definições dos termos usados no aplicativo e neste manual. Os termos com link 
 | Servidor local | Um programa neste computador que executa modelos. |
 | [Simulação](#simulated-and-partial-tags) | Respostas predefinidas, sem um modelo real. |
 | Snapshot | Uma execução salva, com as notas. |
-| Só formato | Conteúdo certo no formato errado. |
+| [Só formato](#right-answers-in-the-wrong-format) | Conteúdo certo no formato errado. |
 | [Status](#response-statuses) | O que aconteceu com uma solicitação. |
 | [Tentativa](#attempts-per-task) | Uma de várias respostas à mesma pergunta. |
 | [Teste exato, p](#interpreting-score-changes) | A probabilidade de o acaso produzir uma divisão pelo menos tão desigual. |
@@ -1780,7 +1780,6 @@ O texto ao lado de cada pontuação tem estas formas:
 | Texto | O que significa |
 | --- | --- |
 | **25/25 com nota** | Todas as respostas planejadas têm nota. |
-| **25/25 com nota, 1 erro só de formato** | Uma delas tem o conteúdo certo no formato errado. |
 | **4/6 com nota** em letras grandes | Duas de seis não têm nota. A pontuação das outras quatro fica abaixo. |
 | **6/6 com nota em cada execução** | Em uma comparação: as duas execuções estão completas. |
 | **6/6 com nota antes, 4/6 depois** | Em uma comparação: faltam duas notas no snapshot mais recente. |
@@ -1798,6 +1797,25 @@ Uma resposta não tem nota por um destes três motivos:
 As respostas ausentes não são solicitadas de novo depois. Corrija a causa e crie um novo snapshot. Snapshots parciais ficam fora do [histórico de pontuações](#score-history).
 
 No terminal, cada pontuação aparece ao lado do número de respostas com nota e de respostas planejadas. `modelshot inspect SNAPSHOT --only ungraded --list` lista as respostas sem nota.
+
+### Respostas certas no formato errado
+
+O número de respostas com o conteúdo certo que só perderam pontos pelo formato, por exemplo um número em negrito quando a pergunta pede apenas o número. A pontuação não muda.
+
+O Modelshot examina de novo cada resposta que perdeu pontos em **Texto exato** ou **Campos JSON**. Ele encontra a resposta final em negrito, em um bloco de código, depois de **The answer is** ou na última linha de uma explicação, sem usar a resposta esperada. Só depois compara as duas.
+
+| Linha abaixo da pontuação | Significado |
+| --- | --- |
+| **Respostas certas no formato errado: 3** | Em três casos, a resposta final é a esperada. No mapa e na lista, elas aparecem como **Só formato**. |
+| **Respostas pouco claras: 1** | Em um caso, não é possível determinar com segurança qual é a resposta final, como em **42 or 43**, **not 42**, **42 milliseconds** ou **I do not know**. Ela nunca conta como certa. Na lista, aparece como **Pouco clara**. |
+
+Cada linha só aparece quando há algo para contar. Todas as outras respostas abaixo da nota máxima dão outro resultado.
+
+Em uma comparação, cada linha mostra os números das duas execuções. Se a pontuação cai enquanto o primeiro número sobe, os pontos perdidos podem vir do formato, e não do conteúdo. Leia essas respostas antes de tirar conclusões.
+
+As respostas pouco claras só são contadas no benchmark incluído no aplicativo e em **Campos JSON**. Em um benchmark de um arquivo, o Modelshot não sabe qual é o formato de um texto exato.
+
+No terminal, `modelshot inspect SNAPSHOT` mostra os dois números ao lado das pontuações, por exemplo **25/25 graded, 3 format-only misses, 1 unclear**, para toda a execução e para cada categoria. `--skills` mostra os números de cada habilidade, e `modelshot compare BASELINE LATEST`, os das duas execuções.
 
 ### Como interpretar as diferenças de pontuação
 
@@ -1907,7 +1925,7 @@ Uma comparação lista só as respostas repetidas, porque as perguntas novas mud
 
 **Pesquisar respostas** procura em IDs de perguntas, categorias e habilidades, e não no texto das respostas. No seu próprio benchmark, também encontra as primeiras palavras de uma pergunta, que são o nome dela na lista. O texto digitado permanece até você apagá-lo, abrir outro snapshot ou selecionar uma resposta em **Visão geral**. Se uma resposta esperada não estiver na lista, confira primeiro este campo. Quando nada corresponde, aparece **Nenhuma resposta encontrada**, e você pode selecionar **Limpar pesquisa**. Se só o filtro ocultar o que corresponde, aparece **Nenhuma resposta encontrada neste filtro**, e você pode selecionar **Pesquisar em todas as respostas**.
 
-Cada linha mostra o símbolo, a habilidade, a pontuação ou **Sem nota** e o ID da pergunta. Se as perguntas foram feitas várias vezes, a tentativa vem depois do ID, como **tentativa 2** ou, em uma lista estreita, **2/3**. Uma pequena observação indica o que há de especial: a pontuação anterior, como **antes: 100,0%**, **Agora sem nota**, **Agora com nota**, **Método de avaliação mudou**, **Só formato**, **A revisar**, **Sem nota** ou um [status](#response-statuses). **A revisar** indica uma resposta em texto livre que aguarda sua [revisão](#review-an-answer).
+Cada linha mostra o símbolo, a habilidade, a pontuação ou **Sem nota** e o ID da pergunta. Se as perguntas foram feitas várias vezes, a tentativa vem depois do ID, como **tentativa 2** ou, em uma lista estreita, **2/3**. Uma pequena observação indica o que há de especial: a pontuação anterior, como **antes: 100,0%**, **Agora sem nota**, **Agora com nota**, **Método de avaliação mudou**, **Só formato**, **Pouco clara**, **A revisar**, **Sem nota** ou um [status](#response-statuses). **A revisar** indica uma resposta em texto livre que aguarda sua [revisão](#review-an-answer).
 
 Para percorrer a lista:
 
@@ -2014,9 +2032,10 @@ Uma resposta pode ter o conteúdo certo e ainda assim perder pontos pela forma, 
 
 - **confere** ou **não confere** depois de **Conteúdo** indica se o conteúdo estava certo.
 - Depois de **Formato**, indica se a forma estava certa.
+- **pouco claro** significa que a resposta não dá um único resultado final.
 - **não verificado** significa que a verificação não conseguiu decidir.
 
-O Modelshot marca uma resposta como **Só formato** quando consegue reconhecer que o conteúdo está certo. Ele só reconhece casos simples. Se o modelo pôs uma resposta certa no meio de frases, a linha pode mostrar **não verificado**, e só uma leitura sua revela isso.
+**Lida como** cita a resposta final encontrada, se o texto contém mais do que isso. Se o conteúdo está certo, a resposta é marcada como **Só formato** e [contada ao lado da pontuação](#right-answers-in-the-wrong-format).
 
 Uma [revisão](#review-an-answer) substitui a nota automática. A original permanece no arquivo.
 
@@ -2147,7 +2166,7 @@ Ela faz parte da aba **Detalhes**. Em uma comparação, aparecem no lugar dela a
 | **Com nota** | Respostas com nota e respostas planejadas. Em âmbar se faltarem algumas. |
 | **Amplitude por pergunta** | Só com várias tentativas: quanto as pontuações de uma mesma pergunta diferem. |
 
-Depois da contagem pode aparecer **1 erro só de formato**: conteúdo certo no formato errado.
+Depois da contagem pode aparecer **1 erro só de formato** ou **1 pouco clara**. Consulte [Respostas certas no formato errado](#right-answers-in-the-wrong-format).
 
 Para a amplitude, o Modelshot subtrai a pontuação mais baixa da mais alta em cada pergunta e calcula a média dessas diferenças. Com 0,0%, cada pergunta feita várias vezes teve sempre a mesma pontuação. Uma amplitude alta significa que respostas isoladas deste modelo dizem pouco. Um traço significa que nenhuma pergunta tem duas respostas com nota.
 
@@ -2265,7 +2284,7 @@ A última linha usa a palavra contaminação. Ela significa que um modelo já vi
 
 Se grupos ficarem de fora, você pode comparar por um só método de avaliação com `modelshot compare` e a opção `--method`. O aplicativo não tem essa opção.
 
-Outra linha conta as notas menores em que só o formato estava errado, por exemplo **3/9 tentativas de perguntas repetidas com nota menor têm o conteúdo certo e um erro de formato. As notas estritas não mudam.** Leia essas respostas antes de contá-las como erradas.
+Outra linha conta as notas menores em que só o formato estava errado, por exemplo **3/9 tentativas de perguntas repetidas com nota menor têm o conteúdo certo e um erro de formato. As notas estritas não mudam.** Consulte [Respostas certas no formato errado](#right-answers-in-the-wrong-format).
 
 **Configurações diferentes** lista cada configuração com o valor nas duas execuções, como uma temperatura que não estava definida e agora é 0,2. Uma configuração alterada pode explicar uma pontuação alterada. A lista só deixa de fora [Parar após gasto informado (USD)](#stop-after-reported-usd), que cada snapshot mostra como **Parada por gasto** se foi definido. Um prompt do sistema, uma versão do aplicativo ou um nome de modelo informado que seja diferente é apenas mencionado, sem os valores. Se o provedor não informar nada, o Modelshot não pode ver uma mudança do lado dele.
 
