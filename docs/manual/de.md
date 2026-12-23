@@ -159,8 +159,8 @@ Auf einem Mac drücken Sie statt Alt die Befehlstaste. Während Sie in einem Fel
 - Eine andere Seite, ein anderer Snapshot, ein anderer Benchmark, ein anderer Tab oder ein anderer Abschnitt des Handbuchs ist ein Schritt. Ein Filter, eine Antwort oder eine Suche ist keiner.
 - Der Weg zurück startet oder wiederholt nie einen Durchlauf und stellt nie eine Erlaubnis wieder her. Ein Formular, das wieder erscheint, braucht seine Erlaubnisse erneut, und die Prüfung vor einem Durchlauf ist kein Schritt.
 - Ein geänderter Entwurf eines Benchmarks bleibt offen, bis Sie ihn speichern oder verwerfen.
-- Über dem Handbuch, das neben oder auf einer Seite liegt, führen die Seitentasten zum vorherigen und nächsten Abschnitt des Handbuchs, auch während eines Durchlaufs.
-- Sonst geschieht während eines von Ihnen gestarteten Durchlaufs oder bei einem offenen Dialog oder Bereich nichts.
+- Über dem Handbuch, das neben oder auf einer Seite liegt, führen die Seitentasten zum vorherigen und nächsten Abschnitt des Handbuchs, auch während eines Durchlaufs. Neben einer Seite wechseln sie die Seite, wenn in dieser Richtung kein Abschnitt mehr übrig ist, außer während eines Durchlaufs.
+- Sonst geschieht während eines von Ihnen gestarteten Durchlaufs nichts, und auch nicht, solange ein Dialog, die Suche, der Rundgang oder das Formular **Antwort beurteilen** offen ist. Ein offenes Menü oder ein kleiner Bereich wie der von **Bericht exportieren** wird geschlossen.
 - Die letzten 50 Schritte bleiben erhalten, bis Sie die App schließen.
 
 Im Terminal gibt es keine Seiten und keinen Befehl dafür.
@@ -3576,7 +3576,7 @@ Weitere Einzelheiten:
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die Anfangsbreite wieder her.
 - Auf einem Mac gehen Sie mit der Befehlstaste und einer Pfeiltaste [zurück und vorwärts](#back-and-forward). In einem Feld bewegen diese Tasten den Cursor.
 - Auf einem Mac schließt Befehl+W das Fenster, und Befehl+M legt es im Dock ab.
-- Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt. Strg+B ist in denselben Fällen gesperrt, außer während eines Durchlaufs.
+- Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Dialog offen ist und solange dieses Handbuch als Bereich über der Seite liegt. Strg+B ist in denselben Fällen gesperrt, außer während eines Durchlaufs.
 - Entscheidend ist das Zeichen, das eine Taste schreibt, unabhängig vom Tastaturlayout. Auf einer spanischen Tastatur ist Strg+`/` also Strg, Umschalttaste und 7. Bei einem anderen Alphabet, etwa dem griechischen oder russischen, zählt die Taste an derselben Stelle wie auf einer US-Tastatur.
 - Die Tasten 1 bis 4 und 0 gelten auch dort als Ziffern, wo dafür die Umschalttaste nötig ist, etwa in Frankreich. Schreibt eine von ihnen `+`, `-` oder `/`, etwa in Tschechien, nehmen Sie für dieses Zeichen den Ziffernblock.
 - Im [Rundgang](#guided-tour) wechseln Sie mit den Pfeiltasten nach links und rechts den Schritt, und Esc beendet ihn.
@@ -4580,7 +4580,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-Unter Windows braucht die App Direct3D 12. Erscheint dort kein Fenster, aktualisieren Sie Windows und den Grafiktreiber.
+Unter Windows braucht die App Direct3D 12. Erscheint dort kein Fenster, aktualisieren Sie Windows und den Grafiktreiber. Ohne Grafikkarte, wie in vielen virtuellen Maschinen, zeichnet der Prozessor das Fenster, und eine Änderung kann erst nach einer Sekunde oder später erscheinen.
 
 Meldet das System, dass das Programm nicht ausgeführt werden kann, ist das Paket möglicherweise für einen anderen Prozessor oder ein anderes System. Nehmen Sie das für Ihres. Die Pakete sind nicht von einem überprüften Herausgeber signiert, deshalb kann Ihr System Sie warnen. Lassen Sie seinen Schutz eingeschaltet, und übergehen Sie nie eine Warnung, dass die App beschädigt oder schädlich ist. Vergleichen Sie das Paket mit seiner Prüfsumme auf der [Seite mit den Versionen](https://github.com/occarjlg6/modelshot/releases), oder kompilieren Sie die App aus dem Quellcode.
 
