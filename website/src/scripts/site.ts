@@ -62,30 +62,29 @@ const spoken = document.createElement('p');
 spoken.className = 'sr';
 spoken.setAttribute('role', 'status');
 body.append(spoken);
+let quiet: ReturnType<typeof setTimeout>;
+const say = (text: string) => {
+  spoken.textContent = text;
+  clearTimeout(quiet);
+  quiet = setTimeout(() => { spoken.textContent = ''; }, 1800);
+};
+const marked = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 async function copy(button: HTMLElement, text: string): Promise<void> {
-  try { await navigator.clipboard.writeText(text); } catch { return; }
+  try { await navigator.clipboard.writeText(text); } catch {
+    // The browser said no. With the text selected, Ctrl+C is all that is left.
+    const code = button.closest('.run') ?? button.closest('.snippet')?.querySelector('code');
+    if (!code) return;
+    getSelection()?.selectAllChildren(code);
+    say(body.dataset.notCopied!);
+    return;
+  }
   button.dataset.done = body.dataset.copied!;
-  spoken.textContent = body.dataset.copied!;
-  setTimeout(() => { delete button.dataset.done; spoken.textContent = ''; }, 1800);
+  say(body.dataset.copied!);
+  clearTimeout(marked.get(button));
+  marked.set(button, setTimeout(() => { delete button.dataset.done; }, 1800));
 }
 for (const button of all('[data-copy]:not(body)')) {
   button.addEventListener('click', () => void copy(button, button.dataset.copy!));
-}
-// The commands of a block are one stop for the keyboard, and the arrows go
-// from one to the next.
-for (const block of all('.snippet')) {
-  const commands = [...block.querySelectorAll<HTMLButtonElement>('.one')];
-  for (const [i, button] of commands.entries()) {
-    button.tabIndex = i ? -1 : 0;
-    button.addEventListener('keydown', (event) => {
-      const next = commands[i + ({ ArrowDown: 1, ArrowUp: -1 }[event.key] ?? NaN)];
-      if (!next) return;
-      event.preventDefault();
-      button.tabIndex = -1;
-      next.tabIndex = 0;
-      next.focus();
-    });
-  }
 }
 for (const button of all('[data-copy-from]')) {
   button.addEventListener('click', async () => {
@@ -123,8 +122,11 @@ for (const buttons of blocks) {
     };
     button.addEventListener('click', () => take(button));
     button.addEventListener('keydown', (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (step) take(buttons[(i + step + buttons.length) % buttons.length]!);
+      const last = buttons.length - 1;
+      const to = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i ? i - 1 : last, Home: 0, End: last }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      take(buttons[to]!);
     });
   }
 }

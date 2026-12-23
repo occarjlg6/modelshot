@@ -26,32 +26,50 @@ const part = (kind: string, text: string) => (kind ? `<span class="${kind}">${br
 
 const words = /(\s+)|("(?:[^"\\]|\\.)*"|'[^']*')|(\|\||&&|[|;()=\\])|([^\s"'|;()=\\]+(?:\\[^\s"'|;()=\\]+)*)/g;
 
-/** One command of a shell, with its parts told apart. */
-export function command(text: string): string {
-  let html = '';
+/**
+ * One command of a shell, with its parts told apart. A command that is `ready`
+ * to run has nothing to replace.
+ */
+export function command(text: string, ready = false): string {
+  const all: { text: string; html: string }[] = [];
   let first = true;
   let end = 0;
   for (const found of text.matchAll(words)) {
-    const [all, space, quoted, mark, word] = found;
+    const [whole, space, quoted, mark, word] = found;
     if (found.index !== end) throw new Error(`Cannot read the command ${text}`);
-    end += all.length;
-    if (space) html += space;
-    else if (quoted) html += part('s', quoted);
+    end += whole.length;
+    let kind = '';
+    if (quoted) kind = 's';
     else if (mark) {
-      html += part('q', mark);
+      kind = 'q';
       if (/^[|;&(]/.test(mark)) first = true;
     } else if (word) {
-      const rest = text.slice(end);
-      if (/^\$?[\w:]+$/.test(word) && /^\s*=/.test(rest) && !word.startsWith('-')) html += part('n', word);
-      else if (/^--?([A-Za-z?]|$)/.test(word)) html += part('o', word);
+      if (/^\$?[\w:]+$/.test(word) && /^\s*=/.test(text.slice(end)) && !word.startsWith('-')) kind = 'n';
+      else if (/^--?([A-Za-z?]|$)/.test(word)) kind = 'o';
+      else if (first && text[found.index - 1] === '=') kind = 's';
       else if (first) {
-        html += part('c', word);
+        kind = 'c';
         // The program comes after these.
         first = word === 'sudo' || word === 'export';
-      } else html += part(/^[A-Z][A-Z_]+$/.test(word) ? 'h' : /^[^/\\]{1,24}$/.test(word) && word.includes('-') ? 'w' : '', word);
+      } else if (!ready && /^[A-Z][A-Z_]+$/.test(word)) kind = 'h';
+      else if (/^[^/\\]{1,24}$/.test(word) && word.includes('-')) kind = 'w';
     }
+    all.push({ text: whole, html: space ?? part(kind, whole) });
   }
   if (end !== text.length) throw new Error(`Cannot read the command ${text}`);
+  // A short value stays in the line of its option, and a last `\` in the line
+  // of the word before it.
+  let html = '';
+  for (let i = 0; i < all.length;) {
+    let to = i + 1;
+    const next = (at: number) => (all[at]?.text === ' ' ? all[at + 1]?.text ?? '' : '');
+    if (/^--?\w/.test(all[i]!.text) && /^[^-|;&()=\\]/.test(next(to))) to += 2;
+    if (next(to) === '\\') to += 2;
+    const group = all.slice(i, to);
+    if (to > i + 1 && group.map((g) => g.text).join('').length <= 26) html += `<span class="w">${group.map((g) => g.html).join('')}</span>`;
+    else { to = i + 1; html += all[i]!.html; }
+    i = to;
+  }
   return html;
 }
 
@@ -65,32 +83,41 @@ function json(text: string): string {
 
 interface Step { kind: 'command' | 'comment' | 'empty'; text: string }
 
-/** The commands of a block. One that ends in `\` goes on in the next line. */
-export function steps(code: string): Step[] {
+/**
+ * The commands of a block. One goes on in the next line after `\`, `|` or `&&`,
+ * in PowerShell after a backtick or `|`. A loop or a text between marks would
+ * be cut into pieces, so it stops the build.
+ */
+export function steps(code: string, language: string): Step[] {
   const all: Step[] = [];
+  const goesOn = language === 'powershell' ? /[`|]$/ : /(?:\\|\||&&)$/;
+  const lines = code.split('\n');
   let open = false;
-  for (const line of code.split('\n')) {
+  for (const line of lines) {
     const last = all.at(-1);
     if (open && last) last.text += `\n${line}`;
     else all.push({ kind: !line.trim() ? 'empty' : /^\s*#/.test(line) ? 'comment' : 'command', text: line });
-    open = /\\$/.test(line);
+    open = all.at(-1)!.kind === 'command' && goesOn.test(line);
+    if (lines.length > 1 && all.at(-1)!.kind === 'command' && !open && /<<-?\s*[\w'"]|(?:[({]|\b(?:do|then|else))$/.test(line)) {
+      throw new Error(`A command on several lines that this page cannot show: ${line}`);
+    }
   }
   return all;
 }
 
 const shells: Record<string, string> = { sh: '', powershell: 'PowerShell', json: 'JSON' };
-const button = (kind: string, text: string, label: string) =>
-  `<button type="button" class="${kind}" data-copy="${escape(text).replace(/\n/g, '&#10;')}" aria-label="${escape(label)}" title="${escape(label)}"></button>`;
+const button = (kind: string, text: string, label: string, name = label) =>
+  `<button type="button" class="${kind}" data-copy="${escape(text).replace(/\n/g, '&#10;')}" aria-label="${escape(name)}" title="${escape(label)}"></button>`;
 
-export function block(language: string, code: string, labels: Labels): string {
+export function block(language: string, code: string, labels: Labels, ready = false): string {
   const shell = language === 'sh' || language === 'powershell';
   let inside = language === 'json' ? json(code) : escape(code);
   if (shell) {
-    const all = steps(code);
+    const all = steps(code, language);
     const several = all.filter((s) => s.kind === 'command').length > 1;
     inside = all.map((step) => {
       if (step.kind !== 'command') return `<span class="step ${step.kind}">${step.kind === 'comment' ? part('r', step.text) : ''}\n</span>`;
-      return `<span class="step run">${several ? button('one', step.text, labels.copyLine) : ''}${command(step.text)}\n</span>`;
+      return `<span class="step run">${several ? button('one', step.text, labels.copyLine, `${labels.copyLine}, ${step.text.split('\n')[0]}`) : ''}${command(step.text, ready)}\n</span>`;
     }).join('');
   }
   const name = shells[language];
@@ -100,20 +127,19 @@ export function block(language: string, code: string, labels: Labels): string {
 }
 
 /**
- * Every block of a page. Two that stand side by side, the first for `sh` and
- * the second for `powershell`, are the same step on two systems: tabs.
+ * Every block of a page. One for `sh` with one for `powershell` right after it
+ * is the same step on two systems: tabs.
  */
 export function blocks(html: string, labels: Labels): string {
-  const one = '<pre[^>]*><code(?: class="language-(\\w+)")?>((?:(?!</code>)[^])*)</code></pre>';
+  const inside = '((?:(?!</code>)[^])*)</code></pre>';
+  const one = (language: string) => `<pre[^>]*><code${language}>${inside}`;
+  const pair = `${one(' class="language-sh"')}\\s*${one(' class="language-powershell"')}`;
   let at = 0;
-  return html.replace(new RegExp(`${one}(?:\\s*${one})?`, 'g'), (_, language = '', inside, second = '', other) => {
-    const own = block(language, read(inside), labels);
-    if (other === undefined) return own;
-    const next = block(second, read(other), labels);
-    if (language !== 'sh' || second !== 'powershell') return `${own}\n${next}`;
+  return html.replace(new RegExp(`${pair}|${one('(?: class="language-([^"]+)")?')}`, 'g'), (_, sh, powershell, language = '', other) => {
+    if (sh === undefined) return block(language, read(other), labels);
     return systems([
-      { system: 'linux macos', name: 'Linux · macOS', html: own },
-      { system: 'windows', name: 'Windows', html: next },
+      { system: 'linux macos', name: 'Linux · macOS', html: block('sh', read(sh), labels) },
+      { system: 'windows', name: 'Windows', html: block('powershell', read(powershell), labels) },
     ], labels.system, ++at);
   });
 }

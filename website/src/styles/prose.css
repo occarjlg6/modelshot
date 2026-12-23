@@ -19,7 +19,9 @@
 .prose table { width: 100%; font-size: 0.9375rem; line-height: 1.5; }
 .prose :is(th, td) { padding: 10px 16px; text-align: left; vertical-align: top; min-width: 7.5rem; }
 /* Paths may break after a slash, never inside a name. */
-.prose td code { overflow-wrap: break-word; }
+.prose td code { overflow-wrap: break-word; padding-block: 0; }
+/* On these the usual color of the names would not be seen. */
+.prose :is(blockquote, th) { --chip: light-dark(#e2eae6, #202927); }
 .whole { white-space: nowrap; }
 .prose :not(pre) > code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .prose h3 a > code { padding: 0; border: 0; background: none; font-size: 0.94em; }

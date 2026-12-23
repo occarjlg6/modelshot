@@ -12,6 +12,7 @@
     "copy": "Copiar",
     "copyLine": "Copiar este comando",
     "copied": "Copiado",
+    "notCopied": "Não foi possível copiar. O texto está selecionado.",
     "system": "Sistema operacional",
     "close": "Fechar",
     "hint": "Esta página está disponível em português.",

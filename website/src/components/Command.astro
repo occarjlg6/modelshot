@@ -6,7 +6,7 @@ const { code, text, label, shell = 'sh' } = Astro.props;
 ---
 <div class="command">
   {label && <span class="sr">{label}</span>}
-  <Fragment set:html={block(shell, text, use(code).site)} />
+  <Fragment set:html={block(shell, text, use(code).site, true)} />
 </div>
 
 <style>

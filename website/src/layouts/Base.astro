@@ -58,7 +58,7 @@ const hints = Object.fromEntries(languages.map((l) => [l.code, { text: use(l.cod
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
   </head>
-  <body data-copy={t.site.copy} data-copied={t.site.copied}>
+  <body data-copy={t.site.copy} data-copied={t.site.copied} data-not-copied={t.site.notCopied}>
     <a class="skip" href="#site-content">{t.site.skip}</a>
     <aside class="hint no-print" data-hint={JSON.stringify(hints)} hidden>
       <p><span></span> <a href="/"></a></p>
