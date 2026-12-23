@@ -7,7 +7,7 @@ use crate::help::manual;
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
-    SETTINGS, SHOW_KEYS, keys_label,
+    SETTINGS, SHOW_KEYS, TOGGLE_SIDEBAR, keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
@@ -87,6 +87,7 @@ enum Target {
     Act(Action),
     Dialog(Dialog),
     Theme(Theme),
+    Sidebar,
     /// A benchmark of the library, which opens.
     Benchmark(PathBuf),
     NewBenchmark,
@@ -230,7 +231,7 @@ impl App {
 
     /// Everything that can be reached by its name. The settings and what is
     /// saved apart from snapshots wait for a query, so the first list is short.
-    fn choices(&mut self, query: &str) -> Vec<Choice> {
+    fn choices(&mut self, ctx: &egui::Context, query: &str) -> Vec<Choice> {
         let actions = actions();
         let mut kept = Vec::new();
         if !query.is_empty() {
@@ -374,6 +375,17 @@ impl App {
                 Choice::new(t!("Appearance"), Icon::Theme, name, Target::Theme(theme))
             }),
         );
+        let sidebar = if self.rail(ctx) {
+            t!("Expand sidebar")
+        } else {
+            t!("Collapse sidebar")
+        };
+        found.push(Choice::new(
+            t!("Appearance"),
+            Icon::Sidebar,
+            sidebar,
+            Target::Sidebar,
+        ));
         found
     }
 
@@ -383,7 +395,7 @@ impl App {
             return;
         };
         let query = folded(jump.query.trim());
-        let mut choices = self.choices(&query);
+        let mut choices = self.choices(ctx, &query);
         choices.retain(|choice| {
             let text = folded(&format!("{} {}", choice.name, choice.detail));
             matches!(choice.target, Target::Setting(_))
@@ -595,6 +607,7 @@ impl App {
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => self.interface.theme = theme,
+            Target::Sidebar => self.toggle_sidebar(ctx),
             Target::NewBenchmark => self.write_benchmark(),
             Target::Benchmark(path) => {
                 self.navigate(Page::Library);
@@ -980,6 +993,10 @@ fn keys(ui: &mut Ui) {
                 (t!("Scroll a page"), words(same!("PgUp PgDn Home End"))),
                 (t!("Text larger, smaller or automatic"), with("+ − 0")),
                 (t!("Text larger or smaller"), with("wheel")),
+                (
+                    t!("Collapse or expand the sidebar"),
+                    combined(&TOGGLE_SIDEBAR),
+                ),
                 (t!("Settings"), combined(&SETTINGS)),
                 (t!("Close a panel"), words(same!("Esc"))),
                 (t!("Show this list"), combined(&SHOW_KEYS)),

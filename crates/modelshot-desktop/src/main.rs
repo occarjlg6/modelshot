@@ -13,6 +13,7 @@ mod find;
 mod guide;
 mod help;
 mod icons;
+mod keyboard;
 mod library;
 mod map;
 mod marketplace;

@@ -129,7 +129,7 @@ La barre latérale contient, de haut en bas :
 
 Sous **Récents**, choisissez un instantané pour l’ouvrir. Celui qui est ouvert figure en premier s’il est plus ancien ou si son fichier est dans un autre dossier. Un signet marque la [référence](#baseline). À droite figure l’âge de l’instantané, comme **<1 min** pour moins d’une minute, **5 min** pour des minutes, **3 h** pour des heures, **2 j** pour des jours ou **1 a** pour des années. Survolez une ligne pour voir son benchmark, son fournisseur et l’heure exacte en UTC.
 
-Dans une fenêtre étroite, la barre latérale se réduit à une bande d’icônes. C’est le cas quand la fenêtre a moins de 940 points de large, sans compter ce guide s’il est affiché à côté de la page. Le point est une unité qui grandit avec la taille du texte : un texte plus grand demande une fenêtre plus large. Survolez une icône pour lire son nom et son raccourci. Un point de couleur marque une planification active, et seul l’instantané ouvert reste affiché parmi les récents. Vous pouvez aussi choisir cette bande pour toutes les tailles de fenêtre. Voir [Barre latérale](#sidebar).
+Dans une fenêtre étroite, la barre latérale se réduit à une bande d’icônes. C’est le cas quand la fenêtre a moins de 940 points de large, sans compter ce guide s’il est affiché à côté de la page. Le point est une unité qui grandit avec la taille du texte : un texte plus grand demande une fenêtre plus large. Survolez une icône pour lire son nom et son raccourci. Un point de couleur marque une planification active, et seul l’instantané ouvert reste affiché parmi les récents. Quand elle affiche les noms, vous pouvez aussi la réduire vous-même, avec le bouton à côté du nom Modelshot ou avec Ctrl et B. Voir [Barre latérale](#sidebar).
 
 Pour agrandir ou réduire l’affichage, maintenez Ctrl et appuyez sur `+` ou `-`. Voir [Taille du texte](#text-size). Sur un Mac, appuyez sur Commande partout où ce guide indique Ctrl. Pour les autres touches, voir [Raccourcis clavier](#keyboard-shortcuts).
 
@@ -138,7 +138,7 @@ Emplacement des messages :
 - Les problèmes et les avertissements s’affichent au-dessus de la page, les confirmations dans l’angle inférieur droit. Ils restent affichés jusqu’à ce que vous choisissiez la croix, **Fermer**, ou que vous fassiez autre chose.
 - Si vos préférences enregistrées sont illisibles au démarrage, un message propose **Garder l’ancien fichier et réinitialiser**. Voir [Préférences endommagées](#damaged-preferences).
 
-Une exécution que vous lancez prend la place de la page. Jusqu’à sa fin, seul **Guide** fonctionne dans la barre latérale, et la plupart des raccourcis sont désactivés. Voir [Progression d’une exécution](#run-progress). Une exécution planifiée a lieu en arrière-plan et ne change pas la page affichée.
+Une exécution que vous lancez prend la place de la page. Jusqu’à sa fin, seuls **Guide** et le bouton de réduction fonctionnent dans la barre latérale, et la plupart des raccourcis sont désactivés. Voir [Progression d’une exécution](#run-progress). Une exécution planifiée a lieu en arrière-plan et ne change pas la page affichée.
 
 Dans le terminal, `modelshot --help` affiche la liste des commandes. Elles lisent et écrivent les mêmes fichiers que l’application.
 
@@ -146,7 +146,7 @@ Dans le terminal, `modelshot --help` affiche la liste des commandes. Elles lisen
 
 Recherche dans les pages, les paramètres, les instantanés, les modèles, les benchmarks et les réponses. Tapez quelques lettres et appuyez sur Entrée pour ouvrir le résultat sélectionné.
 
-Choisissez **Rechercher…** dans la barre latérale, ou appuyez sur Ctrl et K, ou sur Ctrl et F. Sur un Mac, remplacez Ctrl par Commande. Une liste s’ouvre par-dessus la page, avec un champ de saisie. Tant que le champ est vide, elle contient les pages, tous les instantanés enregistrés, les actions courantes et les thèmes de couleurs. Pendant la saisie, elle ne garde que les éléments correspondants, en commençant par ceux dont le nom contient vos mots.
+Choisissez **Rechercher…** dans la barre latérale, ou appuyez sur Ctrl et K, ou sur Ctrl et F. Sur un Mac, remplacez Ctrl par Commande. Une liste s’ouvre par-dessus la page, avec un champ de saisie. Tant que le champ est vide, elle contient les pages, tous les instantanés enregistrés, les actions courantes, les thèmes de couleurs et la barre latérale. Pendant la saisie, elle ne garde que les éléments correspondants, en commençant par ceux dont le nom contient vos mots.
 
 | Groupe | Contenu |
 | --- | --- |
@@ -157,7 +157,7 @@ Choisissez **Rechercher…** dans la barre latérale, ou appuyez sur Ctrl et K, 
 | **Profils de paramètres** | Vos groupes d’options enregistrés. Voir [Profils de paramètres](#settings-profiles). |
 | **Benchmarks** | Les benchmarks intégrés et votre bibliothèque. |
 | **Actions** | Des actions comme **Nouveau benchmark**, **Ouvrir un instantané…** et **Reconstruire l’index**. |
-| **Apparence** | **Thème clair**, **Thème sombre** et **Thème du système**, appliqués immédiatement. |
+| **Apparence** | **Thème clair**, **Thème sombre** et **Thème du système**, appliqués immédiatement, ainsi que **Réduire la barre latérale** ou **Développer la barre latérale**. |
 | **Dans le guide** | Jusqu’à cinq sections de ce guide qui contiennent votre saisie. Une question entière convient aussi. Tapez au moins trois lettres. |
 | **Réponses de l’instantané ouvert** | Jusqu’à 50 réponses qui contiennent vos mots. Tapez au moins deux lettres. |
 
@@ -1452,7 +1452,7 @@ Dans le terminal, `modelshot snapshot --allow-remote` donne l’autorisation pou
 
 Affiche la progression de l’exécution en cours. Si vous l’arrêtez, les réponses déjà reçues sont conservées.
 
-La page affiche le fournisseur, le modèle, une case par réponse, **Réponse 5 sur 12** et le temps écoulé. Les questions sont envoyées une par une. La barre latérale et les raccourcis sont désactivés jusqu’à la fin de l’exécution, sauf **Guide** et F1, qui ouvrent ce guide à côté. Vous pouvez réduire la fenêtre.
+La page affiche le fournisseur, le modèle, une case par réponse, **Réponse 5 sur 12** et le temps écoulé. Les questions sont envoyées une par une. La barre latérale et les raccourcis sont désactivés jusqu’à la fin de l’exécution, sauf **Guide** et F1, qui ouvrent ce guide à côté, ainsi que le bouton et le raccourci qui réduisent la barre latérale. Vous pouvez réduire la fenêtre.
 
 **Arrêter après la requête** met fin à l’exécution. Une requête en cours peut encore aboutir, et sa réponse est enregistrée. Avec un fournisseur dans le cloud, elle peut entraîner des frais. Si Modelshot attend avant une nouvelle tentative, l’attente prend fin aussitôt et plus rien n’est envoyé. Les questions non posées reçoivent l’état **Annulée**, et le message **Exécution arrêtée. Les réponses reçues sont enregistrées dans cet instantané.** s’affiche. Si aucune n’est arrivée, le message est **Exécution arrêtée avant l’arrivée d’une réponse. Dans l’instantané, toutes les questions figurent sans réponse.**
 
@@ -3342,7 +3342,9 @@ Affiche la barre latérale avec les noms et les icônes, ou avec les icônes seu
 | **Automatique** | Noms et icônes tant que la fenêtre a assez de place, icônes seules dans une fenêtre étroite. C’est le choix par défaut. |
 | **Icônes seules** | Toujours les icônes seules. |
 
-Avec **Automatique**, une plus grande [taille du texte](#text-size) et ce guide affiché à côté de la page prennent aussi de la place. Les noms peuvent donc disparaître sans que vous ayez changé la fenêtre. Pour les réafficher, élargissez la fenêtre, choisissez un texte plus petit ou fermez le guide.
+**Réduire la barre latérale**, le bouton à côté du nom Modelshot, choisit **Icônes seules**. **Développer la barre latérale**, au-dessus des icônes, revient à **Automatique**. Ctrl et B font de même. Sur un Mac, appuyez sur Commande au lieu de Ctrl. Le choix est conservé après un redémarrage.
+
+Avec **Automatique**, une plus grande [taille du texte](#text-size) et ce guide affiché à côté de la page prennent aussi de la place. Les noms peuvent donc disparaître sans que vous ayez changé la fenêtre. Pour les réafficher, élargissez la fenêtre, choisissez un texte plus petit ou fermez le guide. En attendant, le bouton n’est pas affiché, et Ctrl et B choisissent **Automatique** et indiquent ce qu’il faut faire.
 
 Quand seules les icônes sont affichées :
 
@@ -3474,6 +3476,7 @@ Pour afficher la liste dans l’application, choisissez **Outils** et **Raccourc
 | Faire défiler une page | Pg préc, Pg suiv, Début ou Fin |
 | Texte plus grand, plus petit ou automatique | Ctrl et `+`, `-` ou `0` |
 | Texte plus grand ou plus petit | Ctrl et la molette de la souris |
+| Réduire ou développer la barre latérale | Ctrl et B |
 | Paramètres | Ctrl et `,` |
 | Fermer un panneau | Échap |
 | Afficher la liste des raccourcis | Ctrl et `/` |
@@ -3489,7 +3492,9 @@ Remarques :
 
 - Les touches 1, 2, 3, J et K n’ont aucun effet pendant la saisie dans un champ. Les flèches haut et bas parcourent tout de même la liste des réponses pendant une recherche dans celle-ci.
 - La ligne entre la liste des réponses et la réponse est aussi un élément. Atteignez-la avec Tab, puis appuyez sur la flèche gauche ou droite pour changer la largeur de la liste. Vous pouvez aussi la faire glisser. Un double clic rétablit la largeur initiale.
-- Les touches du premier tableau, et celles pour **Paramètres** et pour la liste des raccourcis, sont inactives pendant une exécution que vous avez lancée. Elles le sont aussi quand le formulaire **Évaluer la réponse**, une boîte de dialogue de fichier, la recherche ou un autre panneau est ouvert, et quand ce guide recouvre la page.
+- Les touches du premier tableau, et celles pour **Paramètres** et pour la liste des raccourcis, sont inactives pendant une exécution que vous avez lancée. Elles le sont aussi quand le formulaire **Évaluer la réponse**, une boîte de dialogue de fichier, la recherche ou un autre panneau est ouvert, et quand ce guide recouvre la page. Ctrl et B sont inactives dans les mêmes cas, sauf pendant une exécution.
+- Un raccourci dépend du caractère que la touche produit, quelle que soit la disposition du clavier. Sur un clavier espagnol, Ctrl et `/` correspond à Ctrl, Maj et 7. Avec un autre alphabet, comme le grec ou le russe, c’est la touche placée au même endroit que sur un clavier américain qui compte.
+- Les touches 1 à 4 et 0 comptent comme des chiffres même là où il faut Maj pour les saisir, comme en France. Si l’une d’elles produit `+`, `-` ou `/`, comme en Tchéquie, utilisez le pavé numérique pour ce signe.
 - Pendant la [visite guidée](#guided-tour), les flèches gauche et droite changent d’étape et Échap y met fin.
 
 Dans le terminal, le seul raccourci est Ctrl et C, qui arrête une exécution proprement.

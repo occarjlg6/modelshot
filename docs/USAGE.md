@@ -18,7 +18,7 @@ To look around on your own, choose **Tools → Run offline example**. Two simula
 
 After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
 
-The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. [**Search…**](#search) finds pages, settings, snapshots, answers and sections of the manual.
+The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. In a wider one, the button beside the name, or Ctrl+B, collapses it. [**Search…**](#search) finds pages, settings, snapshots, answers and sections of the manual.
 
 | Keys | Action |
 | --- | --- |
@@ -31,12 +31,13 @@ The sidebar holds **New snapshot**, **Search…**, the four destinations **Snaps
 | **Page Up**, **Page Down**, **Home**, **End** | Scroll a long page |
 | Ctrl with the mouse wheel | Larger or smaller text |
 | Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the size that suits the display |
+| Ctrl or Cmd with **B** | Collapse or expand the sidebar |
 | Ctrl or Cmd with **,** | Settings |
 | Ctrl or Cmd with **/** | Show every shortcut |
 | **F1** | Explain the control in use, or the page |
 | Ctrl or Cmd with a click | Explain what is under the pointer |
 
-Tab moves a visible focus ring between controls. No shortcut grants permission to send requests or run code.
+Tab moves a visible focus ring between controls. The shortcuts follow the character that a key types, so they work with other keyboard layouts too. See [Keyboard shortcuts](MANUAL.md#keyboard-shortcuts). No shortcut grants permission to send requests or run code.
 
 ### Ask about an option
 
