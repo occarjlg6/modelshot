@@ -3095,7 +3095,7 @@ Testen Sie nicht nur die perfekte Antwort. Zum Beispiel:
 
 Erhält eine gute Antwort keine Punkte, ändern Sie die Frage so, dass sie ein klareres Format verlangt, oder wählen Sie eine andere Bewertungsart.
 
-Das Feld hat eine einzige Zeile. Zeilenumbrüche in einem Text, den Sie einfügen, werden zu Leerzeichen. Ein Antworttext, der nach der Lösung in einer neuen Zeile weitergeht, kann deshalb hier scheitern und in einem Durchlauf bestehen. Bei einem Benchmark mit [mehreren Varianten](#question-versions) wird Ihre Beispielantwort mit der Antwort von **Variante 1** verglichen.
+Das Feld nimmt einen Antworttext mit mehreren Zeilen an. Sie können ihn also so einfügen, wie das Modell ihn geschrieben hat. Bei einem Benchmark mit [mehreren Varianten](#question-versions) wird Ihre Beispielantwort mit der Antwort von **Variante 1** verglichen.
 
 Im Terminal verwenden Sie `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -4698,8 +4698,8 @@ Die Meldung beginnt mit dem Namen der Datei und **konnte nicht geöffnet werden*
 | **Diese Datei ist nicht vorhanden.** | Sie wurde verschoben, umbenannt oder gelöscht. Steht sie noch in der Liste, wählen Sie **Index neu aufbauen** unter **Extras**. |
 | **Der SHA-256 des Snapshots stimmt nicht überein.** | Der Inhalt hat sich nach dem Speichern geändert, durch eine Bearbeitung oder eine beschädigte Kopie. Kopieren Sie die Datei erneut von ihrem Ursprung. |
 | **Die Datei ist kein Snapshot, oder sie ist beschädigt.** | Es ist eine andere Art von Datei, oder ein Teil von ihr fehlt. |
-| **Ungültiges Snapshot-JSON** | Teile der Datei fehlen oder sind unbekannt. Sie kann von einer neueren Version von Modelshot stammen. |
-| **Schema oder Bewertungsversion wird nicht unterstützt.** oder **Die Version des Benchmarks wird nicht unterstützt.** | Eine neuere Version hat sie geschrieben. Aktualisieren Sie Modelshot. |
+| **Ungültiges Snapshot-JSON** | Teile der Datei fehlen oder sind unbekannt. Sie wurde also geändert oder beschädigt. Kopieren Sie sie noch einmal von der Quelle. |
+| **Eine neuere Version von Modelshot hat diese Datei geschrieben. Aktualisieren Sie Modelshot.** | Installieren Sie die neueste Version. Die Datei ist nicht beschädigt. |
 | **Antwortdaten, Testfälle, Einstellungen oder Bewertung sind widersprüchlich.** | Die Teile der Datei passen nicht zusammen. Vertrauen Sie ihren Scores nicht. |
 | **Die gespeicherten Fragen weichen von der Ausgabe des Generators ab.** | Die Fragen sind nicht die, die dieser Seed ergibt. Vertrauen Sie ihren Scores nicht. |
 | **Der Snapshot überschreitet das Limit von 64 MiB.** | Die Datei ist zu groß, um geöffnet zu werden. |
@@ -4746,7 +4746,7 @@ Auf der Seite steht dann **Diese Snapshots lassen sich nicht einander zuordnen, 
 | **Benchmark** | Derselbe Benchmark mit derselben Version, demselben Umfang, derselben Stufe und denselben Zusatzaufgaben |
 | **Seed für wiederholte Fragen** | Dieselbe Zahl. Sie entscheidet, welche Fragen gestellt werden. |
 | **Versuche** | Dieselbe Anzahl von Versuchen für jede Frage |
-| **Bewertungsregeln** | Dieselbe Version der Regeln, die die Punkte vergeben |
+| **Bewertungsregeln** | Dieselbe Version der Regeln, die die Punkte vergeben, und dieselben [Bewertungsarten](#grading-method) |
 
 Lösung:
 
@@ -4809,7 +4809,8 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | Meldung | Bedeutung |
 | --- | --- |
 | **geben Sie einen Namen, eine Version und 1 bis 50 Fragen an** | Der Name oder die Version fehlt, ist länger als 64 Zeichen oder hat andere Zeichen als Buchstaben, Ziffern, `-`, `_` und `.`, oder die Anzahl der Fragen stimmt nicht. Eine Frage zählt hier mit allen ihren Varianten als eine. |
-| **erwartet werden Schema 1 und eine eindeutige ID pro Frage** | Zwei Fragen haben dieselbe ID, oder eine neuere Version von Modelshot hat die Datei geschrieben. |
+| **erwartet werden Schema 1 und eine eindeutige ID pro Frage** | Zwei Fragen haben dieselbe ID. |
+| **dieser Benchmark braucht eine neuere Version von Modelshot.** | Die Datei hat ein neueres Format, das diese Version nicht kennt. Installieren Sie die neueste Version. |
 | **geben Sie Autor, Lizenz, Quelle und Auswahl jeweils in einer Zeile an** | Eine Herkunftsangabe ist leer oder hat einen Zeilenumbruch. |
 | **doppelter Prompt oder ein leeres oder zu großes Feld** | Zwei Fragen sind gleich, ein Feld ist leer, oder ein Text ist zu lang. |
 | **der Wert für „difficulty“ muss 1, 2 oder 3 sein** und ähnliche Meldungen zu Kategorie, Fähigkeit oder Varianten | Eine Angabe fehlt oder ist nicht erlaubt. Verwenden Sie 1 bis 64 Buchstaben, Ziffern, Bindestriche, Unterstriche oder Punkte. Entweder hat jede Frage eine Variante, oder jede Frage hat 3 bis 128. |
@@ -4822,7 +4823,7 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | **der SHA-256 der geteilten Benchmark-Datei stimmt nicht überein** | Die Datei wurde nach dem Speichern geändert. Besorgen Sie sich das Original erneut. |
 | **Die Datei ist größer als das Limit von 4 MiB** | Die Datei ist zu groß. Teilen Sie sie in zwei Benchmarks auf. |
 
-Bei einem Text wie **unbekanntes Feld**, **fehlendes Feld** oder **ungültiges JSON oder unerwarteter Feldtyp** stehen eine Zeile und eine Spalte. Dort ist ein Tippfehler in der Datei. Eine Datei, die Ihren API-Schlüssel enthält, wird ebenfalls abgelehnt.
+Bei einem Text wie **unbekanntes Feld**, **fehlendes Feld** oder **ungültiges JSON oder unerwarteter Feldtyp** stehen eine Zeile und eine Spalte. Dort ist ein Tippfehler in der Datei. **Unbekannter Wert** kann auch heißen, dass eine neuere Version von Modelshot die Datei geschrieben hat, mit einer Bewertungsregel, die Ihre nicht kennt. Eine Datei, die Ihren API-Schlüssel enthält, wird ebenfalls abgelehnt.
 
 In Ihrer Bibliothek und im Marketplace:
 

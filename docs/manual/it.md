@@ -3095,7 +3095,7 @@ Non provare solo la risposta perfetta. Prova per esempio:
 
 Se una buona risposta non ottiene punti, modifica la domanda in modo che richieda una forma più chiara, oppure scegli un altro metodo di valutazione.
 
-Il campo contiene una sola riga. Gli a capo di un testo incollato diventano spazi. Perciò una risposta che dopo la soluzione continua su una nuova riga può non ottenere punti qui e ottenerli in un’esecuzione. In un benchmark con [più varianti](#question-versions), la risposta di prova viene confrontata con quella della **Variante 1**.
+Il campo accetta una risposta di più righe, quindi puoi incollarla così come l’ha scritta il modello. In un benchmark con [più varianti](#question-versions), la risposta di prova viene confrontata con quella della **Variante 1**.
 
 Nel terminale, usa `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
@@ -4698,8 +4698,8 @@ Il messaggio comincia con **Impossibile aprire** e il nome del file. In un termi
 | **Questo file non esiste.** | È stato spostato, rinominato o eliminato. Se l’elenco lo mostra ancora, scegli **Ricostruisci indice** in **Strumenti**. |
 | **Lo SHA-256 dello snapshot non corrisponde.** | Il contenuto è cambiato dopo il salvataggio, per una modifica o per una copia danneggiata. Copia di nuovo il file dall’origine. |
 | **Il file non è uno snapshot oppure è danneggiato.** | È un altro tipo di file, oppure ne manca una parte. |
-| **JSON dello snapshot non valido** | Alcune parti del file mancano o sono sconosciute. Può provenire da una versione più recente di Modelshot. |
-| **Schema o versione della valutazione non supportati.** o **Versione del benchmark non supportata.** | Il file è stato creato da una versione più recente. Aggiorna Modelshot. |
+| **JSON dello snapshot non valido** | Alcune parti del file mancano o sono sconosciute, quindi è stato modificato o danneggiato. Copialo di nuovo dall’origine. |
+| **Questo file è di una versione più recente di Modelshot. Aggiorna Modelshot.** | Installa la versione più recente. Il file non è danneggiato. |
 | **Dati raccolti, casi di esecuzione, configurazione o punteggi incoerenti.** | Le parti del file non sono coerenti tra loro. Non fidarti dei suoi punteggi. |
 | **Le domande salvate sono diverse da quelle prodotte dal generatore.** | Le domande non sono quelle che produce questo seed. Non fidarti dei suoi punteggi. |
 | **Lo snapshot supera il limite di 64 MiB.** | Il file è troppo grande per essere aperto. |
@@ -4746,7 +4746,7 @@ La pagina mostra allora **Questi snapshot non si possono abbinare, perché non c
 | **Benchmark** | Lo stesso benchmark con la stessa versione, dimensione, livello e domande aggiuntive |
 | **Seed domande ripetute** | Lo stesso numero. Determina quali domande vengono poste. |
 | **Numero di prove** | Lo stesso numero di prove per ogni domanda |
-| **Regole di valutazione** | La stessa versione delle regole che assegnano i punti |
+| **Regole di valutazione** | La stessa versione delle regole che assegnano i punti e gli stessi [metodi di valutazione](#grading-method) |
 
 Soluzione:
 
@@ -4809,7 +4809,8 @@ Per un file di benchmark, il messaggio indica il file, poi **benchmark non valid
 | Messaggio | Significato |
 | --- | --- |
 | **indica un nome, una versione e da 1 a 50 domande** | Il nome o la versione manca, supera i 64 segni o contiene segni diversi da lettere, cifre, `-`, `_` e `.`, oppure il numero di domande è sbagliato. Una domanda con le sue varianti conta una volta sola. |
-| **servono lo schema 1 e un ID univoco per ogni domanda** | Due domande hanno lo stesso ID, oppure il file è stato creato da una versione più recente di Modelshot. |
+| **servono lo schema 1 e un ID univoco per ogni domanda** | Due domande hanno lo stesso ID. |
+| **questo benchmark richiede una versione più recente di Modelshot.** | Il file ha un formato più recente, che questa versione non conosce. Installa la versione più recente. |
 | **indica autore, licenza, fonte e selezione, ciascuno su una sola riga** | Un campo dei riconoscimenti è vuoto o contiene un a capo. |
 | **prompt duplicato, oppure campo vuoto o troppo grande** | Due domande sono uguali, un campo è vuoto, oppure un testo è troppo lungo. |
 | **la difficoltà deve essere 1, 2 o 3** e messaggi simili sulla categoria, l’abilità o le varianti | Un’etichetta manca o non è ammessa. Usa da 1 a 64 lettere, cifre, trattini, trattini bassi o punti. Tutte le domande devono avere una sola variante, oppure tutte da 3 a 128. |
@@ -4822,7 +4823,7 @@ Per un file di benchmark, il messaggio indica il file, poi **benchmark non valid
 | **lo SHA-256 del file di benchmark della community non corrisponde** | Il file è stato modificato dopo il salvataggio. Procurati di nuovo l’originale. |
 | **Supera il limite di 4 MiB** | Il file è troppo grande. Dividilo in due benchmark. |
 
-Un testo come **campo sconosciuto**, **campo mancante** o **JSON non valido o tipo di campo imprevisto** è accompagnato da una riga e una colonna. Indica un errore di battitura nel file. Viene rifiutato anche un file che contiene la tua chiave API.
+Un testo come **campo sconosciuto**, **campo mancante** o **JSON non valido o tipo di campo imprevisto** è accompagnato da una riga e una colonna. Indica un errore di battitura nel file. **Valore sconosciuto** può anche voler dire che il file è di una versione più recente di Modelshot, con una regola di valutazione che la tua non conosce. Viene rifiutato anche un file che contiene la tua chiave API.
 
 Nella tua libreria e nel marketplace:
 

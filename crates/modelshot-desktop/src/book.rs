@@ -71,7 +71,7 @@ pub(super) struct Book {
     /// The entry that the contents bring into view, and since when.
     marked: Option<(Place, f64)>,
     /// The control the keyboard was on when the manual covered the page.
-    focus: Option<Id>,
+    pub focus: Option<Id>,
     /// The control it was on before Escape, which takes it away from there.
     used: Option<Id>,
     /// The control on the page that had the cursor last.

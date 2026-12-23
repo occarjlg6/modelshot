@@ -28,6 +28,33 @@ pub fn digest(value: &impl Serialize) -> Result<String, Error> {
     Ok(format!("{:x}", sha.finalize()))
 }
 
+/// Whether a snapshot that this version cannot read is still as it was saved.
+/// A newer version wrote it then, with a rule, a provider or a field that did
+/// not exist yet.
+fn intact(bytes: &[u8]) -> bool {
+    use sha2::{Digest, Sha256};
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Sealed<'a> {
+        sha256: String,
+        #[serde(borrow)]
+        run: &'a serde_json::value::RawValue,
+    }
+    let Ok(Sealed { sha256, run }) = serde_json::from_slice(bytes) else {
+        return false;
+    };
+    // The digest leaves out the spaces between the parts, not those in a text.
+    let (mut text, mut escaped) = (false, false);
+    let mut run = run.get().as_bytes().to_vec();
+    run.retain(|c| {
+        let ends = *c == b'"' && !escaped;
+        escaped = text && *c == b'\\' && !escaped;
+        text ^= ends;
+        text || !c.is_ascii_whitespace()
+    });
+    format!("{:x}", Sha256::digest(run)) == sha256
+}
+
 pub fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     if !path.metadata()?.is_file() {
         return Err(Error::Io(std::io::Error::other("expected a regular file")));
@@ -167,7 +194,10 @@ impl Run {
             return Err(Error::Version);
         }
         self.model.validate()?;
-        self.plan.validate()?;
+        self.plan.validate().map_err(|e| match e {
+            crate::bench::Error::Version => Error::Version,
+            e => e.into(),
+        })?;
         if self.simulated != (self.model.provider == Provider::Mock)
             || self.app_version.is_empty()
             || self.app_version.len() > 64
@@ -347,7 +377,13 @@ impl Record {
         if bytes.len() as u64 > MAX_DOCUMENT {
             return Err(Error::TooLarge);
         }
-        let envelope: Envelope = serde_json::from_slice(bytes)?;
+        let envelope: Envelope = serde_json::from_slice(bytes).map_err(|e| {
+            if intact(bytes) {
+                Error::Version
+            } else {
+                e.into()
+            }
+        })?;
         if envelope.sha256 != digest(&envelope.run)? {
             return Err(Error::Integrity);
         }

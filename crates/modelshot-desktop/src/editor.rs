@@ -462,8 +462,11 @@ impl Editor {
 
     /// Whether the seed is a number, or left to the application.
     pub fn seeded(&self) -> bool {
-        let seed = self.seed.trim();
-        seed.is_empty() || seed.parse::<u64>().is_ok()
+        self.seed.trim().is_empty() || self.typed_seed().is_some()
+    }
+
+    fn typed_seed(&self) -> Option<u64> {
+        ungrouped(&self.seed).trim().parse().ok()
     }
 
     /// Load data once, so the preview and capture see the same version
@@ -530,7 +533,7 @@ impl Editor {
     pub fn seed_note(&self, plan: &Plan) -> String {
         if self.paired
             && !plan.settings.pack.as_ref().is_some_and(|p| p.fixed())
-            && let Ok(requested) = self.seed.trim().parse::<u64>()
+            && let Some(requested) = self.typed_seed()
             && requested != plan.fresh_seed
         {
             return t!(
@@ -543,12 +546,12 @@ impl Editor {
     }
 
     fn build(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
-        let seed = self.seed.trim();
-        let seed = if seed.is_empty() {
+        let seed = if self.seed.trim().is_empty() {
             now_ms()?
         } else {
-            seed.parse()
-                .map_err(|_| mark!("Seed must be a whole number from 0 to 18446744073709551615"))?
+            self.typed_seed().ok_or(mark!(
+                "Seed must be a whole number from 0 to 18446744073709551615"
+            ))?
         };
         if self.paired {
             let previous = old.ok_or(mark!("Choose a baseline first."))?;

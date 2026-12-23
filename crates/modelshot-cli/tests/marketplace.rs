@@ -168,6 +168,12 @@ fn a_description_is_explained_in_words() {
         let expected = notice.contains("counts no downloads or ratings, so the newest");
         assert_eq!(expected, told, "{notice}");
     }
+    // Neither is there anything to sort here.
+    for more in [&["--topics"][..], &["--search", "zzzz"]] {
+        let args = ["marketplace", "list", "--offline", "--sort", "rating"];
+        let output = dir.command(&[&args[..], more].concat()).output().unwrap();
+        assert!(output.status.success() && output.stderr.is_empty());
+    }
 }
 
 #[test]

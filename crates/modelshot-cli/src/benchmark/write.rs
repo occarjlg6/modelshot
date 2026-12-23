@@ -26,6 +26,8 @@ use std::path::{Path, PathBuf};
 /// More than a model may answer.
 const ANSWER: u64 = 1024 * 1024;
 
+const RENEWED: &str = "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1.";
+
 const NOTHING: &str = "this would change nothing. Add --out quiz.json to change the benchmark in a text editor, or --only 1-10 to keep some of its questions";
 
 /// What makes the draft, because each has its own way to another version.
@@ -333,6 +335,20 @@ fn preview(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<Vec<Gap>>
     Ok(gaps)
 }
 
+/// Say when a sheet gives short answers another rule than the newest version in
+/// the library has. A sheet of an earlier program does, and names no rule.
+fn renewed(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<()> {
+    let present = |q: &Question| q.grading == Grading::Final;
+    let first = |pack: Pack| pack.families.iter().any(|f| f.rubric == Rubric::BbehV1);
+    let saved = home.benchmarks()?;
+    let newest = library::named(&saved, &label(&draft.content.name));
+    let mut newest = newest.iter().filter_map(|s| load_pack(&s.path).ok());
+    if draft.content.questions.iter().any(present) && newest.any(first) {
+        writeln!(out, "{RENEWED}")?;
+    }
+    Ok(())
+}
+
 /// The first questions with their answers, without the `before` that were
 /// there already, so that a person sees how the rows were understood.
 fn asked(out: &mut impl Write, draft: &Draft, before: usize) -> Result<()> {
@@ -483,15 +499,19 @@ fn store(
     draft: Draft,
     next_version: bool,
     by: By,
-) -> Result<Pack> {
-    // Two commands at the same time never take the same free version.
+) -> Result<Option<Pack>> {
+    // Two commands at the same time never take the same free version, and never
+    // save the same next one twice.
     let _held = home.lock()?;
+    if next_version && known(out, home, &draft, true)? {
+        return Ok(None);
+    }
     let draft = beside(home, draft, next_version)?;
     match draft.pack() {
         Ok(pack) => {
             notes(out, &draft)?;
             keep(out, home, &pack)?;
-            Ok(pack)
+            Ok(Some(pack))
         }
         Err(gaps) => {
             missing(out, home, &draft, &gaps, by)?;
@@ -534,15 +554,6 @@ impl Edit {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
         no_key("--name", self.name.as_deref().unwrap_or_default())?;
         let path = self.out.as_deref().map(new_sheet).transpose()?;
-        if path.is_none()
-            && self.only.is_none()
-            && self.from.is_none()
-            && self.name.is_none()
-            && !self.rotating
-            && !self.fixed
-        {
-            return Err(NOTHING.into());
-        }
         let pack = home.benchmark(&self.benchmark).map_err(|e| {
             if show::size_of(&self.benchmark).is_some() {
                 "the questions of a built-in size are generated, so there is nothing to change. Start your own with modelshot benchmark new".into()
@@ -552,22 +563,37 @@ impl Edit {
         })?;
         let seed = pack.manifest.as_ref().and_then(|m| m.seed);
         let bbeh = pack.families.iter().any(|f| f.rubric == Rubric::BbehV1);
+        if path.is_none()
+            && !bbeh
+            && self.only.is_none()
+            && self.from.is_none()
+            && self.name.is_none()
+            && !self.rotating
+            && !self.fixed
+        {
+            return Err(NOTHING.into());
+        }
         let before = Draft::edit(pack.clone()).content;
         let draft = self.change(out, pack)?;
-        if bbeh {
-            writeln!(
-                out,
-                "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1."
-            )?;
-        }
         let Some(path) = path else {
             varied(&draft)?;
             // Another version starts a series of its own, so it needs a reason.
             if !bbeh && alike(&before, &draft.content) {
                 return Err(NOTHING.into());
             }
-            return store(out, home, draft, true, By::Command).map(drop);
+            let flawed = !draft.gaps().is_empty();
+            let saved = store(out, home, draft, true, By::Command).map_err(|e| match flawed {
+                true => format!("{e}. Add --out quiz.json to correct it in a text editor").into(),
+                false => e,
+            })?;
+            if saved.is_some() && bbeh {
+                writeln!(out, "{RENEWED}")?;
+            }
+            return Ok(());
         };
+        if bbeh {
+            writeln!(out, "{RENEWED}")?;
+        }
         let draft = beside(home, draft, true)?;
         write(out, home, &draft, seed, &path)
     }
@@ -676,6 +702,7 @@ impl Check {
                 let draft = beside(home, *draft, false)?;
                 let gaps = draft.gaps();
                 notes(out, &draft)?;
+                renewed(out, home, &draft)?;
                 missing(out, home, &draft, &gaps, By::Sheet(&self.file))?;
                 left(&gaps)?;
                 // The file has the last word, for example about its size.
@@ -745,9 +772,13 @@ impl Save {
                 if known(out, home, &draft, self.next_version)? {
                     return Ok(());
                 }
+                renewed(out, home, &draft)?;
                 let placed = draft.placed;
                 let pack = store(out, home, *draft, self.next_version, By::Sheet(&self.sheet))?;
-                if placed && let Some(name) = called(&home.benchmarks()?, &pack) {
+                if placed
+                    && let Some(pack) = pack
+                    && let Some(name) = called(&home.benchmarks()?, &pack)
+                {
                     writeln!(
                         out,
                         "Start the next version with modelshot benchmark edit {name} --out SHEET, which keeps the ID of every question"

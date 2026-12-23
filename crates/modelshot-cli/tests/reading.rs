@@ -827,6 +827,10 @@ fn words_are_found_where_they_stand() {
         .unwrap();
     assert_eq!(nothing.status.code(), Some(1));
     assert!(nothing.stdout.is_empty());
+    // Behind two dashes everything is a word to look for, as it was typed.
+    let words = ["find", "before.modelshot", "--", "--threshold", "-0,3"];
+    let told = dir.cli(&words, false);
+    assert!(told.contains("\"--threshold -0,3\""), "{told}");
     let told = dir.cli(&["find", "zebra", "crossing"], false);
     assert!(told.contains("The snapshot comes first"), "{told}");
 }

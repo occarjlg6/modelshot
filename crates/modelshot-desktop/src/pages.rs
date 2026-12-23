@@ -378,6 +378,9 @@ impl App {
             }
             return;
         }
+        // A long name keeps the part that tells it from the others.
+        let all = groups.iter().flat_map(|(_, entries)| entries);
+        let names: BTreeSet<&str> = all.map(|e| model_name(e)).collect();
         let mut action = None;
         for (i, (name, entries)) in groups.iter().enumerate() {
             if i > 0 {
@@ -417,8 +420,6 @@ impl App {
                     help::explains(ui, name.union(sign), topic);
                 }
             }
-            // A long name keeps the part that tells it from its neighbors.
-            let names: BTreeSet<&str> = entries.iter().map(|e| model_name(e)).collect();
             list(ui, |ui| {
                 for (n, entry) in entries.iter().enumerate() {
                     if n > 0 {

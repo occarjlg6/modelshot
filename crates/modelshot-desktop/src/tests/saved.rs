@@ -556,6 +556,9 @@ fn values_pasted_with_a_blank_or_a_line_break_are_read() {
     assert_eq!(editor.as_saved().endpoint, model.endpoint);
     assert!(editor.seeded() && editor.refusal().is_none());
     assert_eq!(editor.preview(None).unwrap().replay_seed, 77);
+    editor.seed = "1,234".into();
+    assert!(editor.seeded());
+    assert_eq!(editor.preview(None).unwrap().replay_seed, 1234);
     editor.seed = "7 7".into();
     assert!(!editor.seeded() && editor.preview(None).is_err());
 }
@@ -1239,6 +1242,68 @@ fn tab_goes_on_after_a_button_that_its_own_press_replaces() {
     let id = ctx.memory(|m| m.focused()).unwrap();
     let next = ctx.read_response(id).unwrap().rect;
     assert!((next.center().y - button.y).abs() < 60., "{next} {button}");
+}
+
+/// The same with Shift, and after the manual has covered the button.
+#[test]
+fn a_replaced_button_keeps_its_place_in_both_directions() {
+    let small = vec2(880., 600.);
+    let press = |app: &mut App, ctx: &Context, code, shift| {
+        let modifiers = egui::Modifiers {
+            shift,
+            ..Default::default()
+        };
+        let events = [true, false].map(|pressed| Input::Key {
+            key: code,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers,
+        });
+        let held = vec![Input::ModifiersChanged(modifiers)];
+        frame_at(app, ctx, small, [held, events.into()].concat());
+        for _ in 0..3 {
+            frame_at(
+                app,
+                ctx,
+                small,
+                vec![Input::ModifiersChanged(Default::default())],
+            );
+        }
+        ctx.memory(|m| m.focused())
+    };
+    for (manual, shift) in [(false, true), (true, false), (true, true)] {
+        let w = Workspace::new("save-model-back");
+        let mut app = w.app();
+        let ctx = test_context();
+        app.navigate(Page::New);
+        app.editor.provider = Provider::Openai;
+        app.editor.name = "example-model".into();
+        let mut walk = Vec::new();
+        let button = loop {
+            walk.extend(press(&mut app, &ctx, egui::Key::Tab, false));
+            let spot = help::find(&mut app, &ctx, small, "Save this model");
+            if forms::cursor_at(&ctx, spot.center()) {
+                break spot;
+            }
+            assert!(walk.len() < 80);
+        };
+        if manual {
+            press(&mut app, &ctx, egui::Key::F1, false);
+            assert!(app.floating(&ctx));
+            press(&mut app, &ctx, egui::Key::Escape, false);
+            assert!(forms::cursor_at(&ctx, button.center()));
+        }
+        press(&mut app, &ctx, egui::Key::Enter, false);
+        assert_eq!(app.home.saved().unwrap().models().len(), 1);
+        let next = press(&mut app, &ctx, egui::Key::Tab, shift).unwrap();
+        if shift {
+            assert_eq!(next, walk[walk.len() - 2], "{manual}");
+        } else {
+            let place = ctx.read_response(next).unwrap().rect;
+            assert!((place.center().y - button.center().y).abs() < 60.);
+        }
+    }
 }
 
 #[test]

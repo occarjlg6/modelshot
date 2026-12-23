@@ -701,7 +701,7 @@ impl Writing {
         }
         if let Some((_, question)) = self.draft.removed.last() {
             let mut undo = false;
-            ui.horizontal(|ui| {
+            let line = |ui: &mut Ui| {
                 let name = short(first_line(&question.versions[0].prompt), 40);
                 small(
                     ui,
@@ -716,13 +716,17 @@ impl Writing {
                     back.request_focus();
                 }
                 undo = back.clicked();
-            });
+            };
+            let own = Id::unique(("draft-undo", self.view.token));
+            fixed(ui, own, |ui| ui.horizontal(line));
             if undo {
                 self.draft.restore();
             }
         }
         self.view.go = go;
-        self.adding(ui);
+        // The lines above come and go, and none of them hands its cursor on.
+        let own = Id::unique(("draft-add", self.view.token));
+        fixed(ui, own, |ui| self.adding(ui));
         self.options(ui, gaps);
     }
 
@@ -1201,6 +1205,10 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
     if let Some(j) = delete {
         q.versions.remove(j);
         cut = true;
+        // The button that was pressed with the keyboard is gone.
+        if !ui.input(|i| i.pointer.any_released()) {
+            *guide.go = Some(at(j.min(q.versions.len() - 1), Part::Ask));
+        }
     }
     if several
         && q.versions.len() < *VERSIONS.end()
@@ -1213,9 +1221,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
     }
     if q.grading != Grading::Written {
         field(ui, (t!("Test an answer"), Topic::TryAnswer), |ui| {
-            let given = input(&mut q.trial)
-                .hint_text(t!("Example of a model’s answer"))
-                .desired_width(f32::INFINITY);
+            let given = text_area(&mut q.trial, 1).hint_text(t!("Example of a model’s answer"));
             ui.add(given);
         });
         match q.try_out() {

@@ -3,7 +3,7 @@
 //! The application, the command line and the marketplace server check a
 //! listing with this same code, so none of them accepts what another one
 //! refuses. Nothing here reads a file, the environment or the network.
-use modelshot_bench::{Manifest, Pack, Rubric};
+use modelshot_bench::{Error, Manifest, Pack, Rubric};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -402,6 +402,10 @@ impl Listing {
         let listing: Self = serde_json::from_slice(bytes)
             // Never repeat text from the file, which can contain anything.
             .map_err(|e| {
+                // Only a rule for the answers has a name from a fixed list.
+                if e.to_string().starts_with("unknown variant") {
+                    return rejected(NEWER);
+                }
                 let (line, column) = (e.line(), e.column());
                 rejected(format!(
                     "it is not a listing, see line {line}, column {column}"
@@ -487,7 +491,10 @@ impl Listing {
                 "its description and its questions name different licenses",
             ));
         }
-        self.pack.validate().map_err(|e| rejected(e.to_string()))
+        self.pack.validate().map_err(|e| match e {
+            Error::Version => rejected(NEWER),
+            e => rejected(e.to_string()),
+        })
     }
 
     /// SHA-256 of the questions alone. It finds a copy whatever its name, its
