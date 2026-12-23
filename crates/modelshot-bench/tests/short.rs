@@ -1,6 +1,6 @@
 //! What the short-answer rule reads and accepts. A snapshot is graded again
 //! when it is opened, so no line of the two tables may ever change its result.
-use modelshot_bench::short::{Reading, read};
+use modelshot_bench::short::{Reading, decimal, read};
 use std::collections::BTreeMap;
 
 /// Pairs of a reply and a reference, by what they show.
@@ -30,6 +30,26 @@ fn the_right_answer_counts_in_every_usual_form() {
 #[test]
 fn another_answer_never_counts() {
     all(include_str!("short/wrong.json"), false);
+}
+
+#[test]
+fn an_author_can_mean_thousands_by_a_point_before_three_digits() {
+    for text in ["1.234", "-1.234", "12.500 €", "$999.000"] {
+        assert!(decimal(text), "{text}");
+    }
+    for text in [
+        "1234",
+        "1,234",
+        "3.14",
+        "0.125",
+        "1234.567",
+        "1.234.567",
+        "1.234,5",
+        "192.168.0.100",
+        "Paris",
+    ] {
+        assert!(!decimal(text), "{text}");
+    }
 }
 
 #[test]

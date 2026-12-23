@@ -6,6 +6,7 @@ use crate::help::Label;
 use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar_back, page_notice, scroll_page};
 use egui::{Id, Role, Ui, WidgetInfo};
+use modelshot_core::bench::short;
 use modelshot_engine::{draft::*, names::first_line};
 use std::{
     borrow::Cow,
@@ -304,7 +305,7 @@ fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
             t!(
-                "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter. Accents do."
+                "Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do."
             )
         }
         Grading::Exact => {
@@ -657,6 +658,12 @@ impl Writing {
                 )
             };
             ui.label(words(text, Weight::Regular, size::SMALL, ink));
+            if self.draft.regraded {
+                let text = t!(
+                    "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1."
+                );
+                ui.label(words(text, Weight::Regular, size::SMALL, c.secondary));
+            }
         }
         let mut remove = None;
         let mut up = None;
@@ -1175,6 +1182,14 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
                 ui,
                 t!(
                     "This text begins or ends with a space or an empty line. The reply must have it too."
+                ),
+            );
+        }
+        if q.grading == Grading::Final && short::decimal(answer) {
+            small(
+                ui,
+                t!(
+                    "This is read as a decimal number. For more than a thousand, write it without the point."
                 ),
             );
         }

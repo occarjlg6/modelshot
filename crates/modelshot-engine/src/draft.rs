@@ -7,7 +7,11 @@
 //! written differently is shown, and a gap is named where it is.
 use crate::{names, rows};
 use modelshot_core::{
-    bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
+    bench::{
+        Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object,
+        number::Number,
+        short::{self, Flaw, Reading},
+    },
     listing,
     study::{Response, grade},
 };
@@ -23,7 +27,7 @@ pub const VERSIONS: std::ops::RangeInclusive<usize> = 3..=128;
 pub const CRITERIA: usize = 12;
 
 /// The last line of a question whose answer is read from the reply. The
-/// grader looks for these words.
+/// grader looks for these words and for others that say the same.
 pub const FINISH: &str = "End your reply with one line in this form: The answer is: X";
 pub const NO_REASON: &str = "The author gave no explanation.";
 pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
@@ -31,7 +35,7 @@ pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the crite
 /// Who decides whether a reply is right, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Grading {
-    /// The answer at the end of a reply, whatever surrounds it.
+    /// The final answer of a reply, whatever surrounds it.
     Final,
     /// The whole reply, letter by letter.
     Exact,
@@ -59,6 +63,9 @@ pub struct Question {
     pub selected: bool,
     /// An answer someone tries before using the question.
     pub trial: String,
+    /// Graded by BBEH v1, the first rule for short answers. Only a finished
+    /// benchmark has it. A new version of it gets the present rule.
+    pub(crate) bbeh: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -85,6 +92,9 @@ pub struct Draft {
     pub existing: bool,
     /// The fingerprint of that benchmark.
     pub parent: Option<String>,
+    /// That benchmark has short answers under BBEH v1. The present rule grades
+    /// them from now on.
+    pub regraded: bool,
     /// Its sheet has a question without an ID, which then gets one for its
     /// place in the list.
     pub placed: bool,
@@ -222,6 +232,12 @@ pub enum Problem {
 pub enum Unfit {
     #[error("This cannot be checked as a short answer. Write it on one line.")]
     Lines,
+    #[error("A short answer has up to 500 characters. Choose Exact text for a longer one.")]
+    Long,
+    #[error(
+        "The comma can mean thousands or decimals. Write the number without it, or with a point for decimals."
+    )]
+    Comma,
     #[error("Write only the answer, without “The answer is”.")]
     Phrase,
     #[error("This cannot be checked as a short answer. Choose Exact text for it.")]
@@ -239,6 +255,8 @@ pub enum Lost {
     Text,
     #[error("The final answer differs.")]
     Answer,
+    #[error("The reply gives more than one final answer.")]
+    Several,
     #[error("The reply has to be only the answer, or end with “The answer is: …”.")]
     Unmarked,
 }
@@ -337,44 +355,21 @@ fn following(version: &str) -> String {
     }
 }
 
-/// An answer the way the grader can find it. It reads the end of a reply
-/// without its bold signs, dollar signs and final dot, so an answer that
-/// keeps them would never match. `None` when nothing would, or when a reply
-/// without any answer would match as well.
-fn findable(answer: &str) -> Option<String> {
-    let right = |answer: &str, given: &str| {
-        let task = trial(Rubric::BbehV1, String::new(), answer.into(), String::new());
-        let reply = Response::answer(format!("The answer is: {given}"));
-        let given = grade(&task, &reply, None).ok();
-        given.is_some_and(|g| g.criteria.iter().all(|c| c.awarded == c.maximum))
-    };
-    let found = |answer: &str| right(answer, answer) && !right(answer, "");
-    if found(answer) {
-        return Some(answer.to_owned());
-    }
-    let mut plain = answer.trim();
-    for sign in ["**", "$"] {
-        let inside = plain.strip_prefix(sign).and_then(|p| p.strip_suffix(sign));
-        plain = inside.unwrap_or(plain).trim();
-    }
-    let plain = plain.strip_suffix('.').unwrap_or(plain).trim();
-    (!plain.is_empty() && found(plain)).then(|| plain.to_owned())
-}
-
 /// Whether `label` keeps something to read, and not only signs.
 fn legible(text: &str) -> bool {
     label(text).chars().any(|c| c.is_ascii_alphanumeric())
 }
 
-/// Why an answer is not `findable`.
-fn unfindable(answer: &str) -> Unfit {
-    if answer.trim().contains(['\n', '\r']) {
-        Unfit::Lines
-    } else if answer.to_lowercase().contains("answer is") {
-        Unfit::Phrase
-    } else {
-        Unfit::Signs
-    }
+/// Why no reply can match a short answer, if that is so.
+fn unfit(answer: &str) -> Option<Unfit> {
+    let announces = matches!(short::read(answer), Reading::Answer { announced, .. } if announced);
+    short::flaw(answer).map(|flaw| match flaw {
+        Flaw::Lines => Unfit::Lines,
+        Flaw::Long => Unfit::Long,
+        Flaw::Comma => Unfit::Comma,
+        Flaw::Unread if announces => Unfit::Phrase,
+        Flaw::Unread => Unfit::Signs,
+    })
 }
 
 /// A question for the real grader that belongs to no benchmark.
@@ -402,11 +397,12 @@ impl Question {
             difficulty: 2,
             grading,
             criteria: vec![String::new()],
-            // It counts once the answer is read from the end of a reply.
+            // It counts once the final answer of a reply is read.
             finish: true,
             versions: vec![blank()],
             selected: true,
             trial: String::new(),
+            bbeh: false,
         }
     }
 
@@ -420,9 +416,11 @@ impl Question {
             && self.criteria.iter().all(|c| c.trim().is_empty())
     }
 
-    fn rubric(&self) -> Rubric {
+    /// The rule that grades its replies.
+    pub fn rubric(&self) -> Rubric {
         match self.grading {
-            Grading::Final => Rubric::BbehV1,
+            Grading::Final if self.bbeh => Rubric::BbehV1,
+            Grading::Final => Rubric::ShortV1,
             Grading::Exact => Rubric::Exact,
             Grading::Fields => Rubric::JsonFields,
             Grading::Written => Rubric::Written {
@@ -452,9 +450,6 @@ impl Question {
             },
             reference: match self.grading {
                 Grading::Written => or(&version.reference, NO_ANSWER),
-                Grading::Final => {
-                    findable(&version.reference).unwrap_or_else(|| version.reference.clone())
-                }
                 _ => version.reference.clone(),
             },
             rationale: or(&version.rationale, NO_REASON),
@@ -488,15 +483,11 @@ impl Question {
                 },
                 Grading::Fields => Lost::Shape,
                 Grading::Exact => Lost::Text,
-                _ => {
-                    let marked = self.trial.to_lowercase().contains("answer is");
-                    let words = |text: &str| text.split_whitespace().count();
-                    if marked || words(&self.trial) <= words(&version.reference) {
-                        Lost::Answer
-                    } else {
-                        Lost::Unmarked
-                    }
-                }
+                _ => match short::read(&self.trial) {
+                    Reading::Several(_) => Lost::Several,
+                    reading if reading.brief(&version.reference) => Lost::Answer,
+                    _ => Lost::Unmarked,
+                },
             })
             .collect();
         let points = given.criteria.iter();
@@ -520,6 +511,7 @@ impl Draft {
             content,
             existing,
             parent: None,
+            regraded: false,
             placed: false,
             seed,
             saved: Vec::new(),
@@ -638,6 +630,7 @@ impl Draft {
     /// A copy of a finished benchmark, under the version that follows.
     pub fn edit(mut pack: Pack) -> Self {
         let n = pack.families.len();
+        let regraded = pack.families.iter().any(|f| f.rubric == Rubric::BbehV1);
         let fingerprint = pack.fingerprint().unwrap_or_default();
         let m = pack.manifest.take().unwrap_or_else(|| Manifest {
             schema: 1,
@@ -664,6 +657,7 @@ impl Draft {
         };
         Self {
             parent: Some(fingerprint),
+            regraded,
             ..Self::from(content, true, m.seed)
         }
     }
@@ -796,8 +790,11 @@ impl Draft {
                     }
                 } else if answer.len() > 8192 {
                     gap(Part::Answer, Problem::LongAnswer);
-                } else if q.grading == Grading::Final && findable(answer).is_none() {
-                    gap(Part::Answer, Problem::Unmatched(unfindable(answer)));
+                } else if q.grading == Grading::Final
+                    && !q.bbeh
+                    && let Some(why) = unfit(answer)
+                {
+                    gap(Part::Answer, Problem::Unmatched(why));
                 } else if q.grading == Grading::Fields
                     && let Some(problem) = fields_gap(answer, &used[0].reference)
                 {
@@ -913,7 +910,7 @@ impl Draft {
 /// A question of a finished benchmark, the way it is written here.
 fn known(key: usize, id: String, family: Family) -> Question {
     let (grading, criteria) = match family.rubric {
-        Rubric::BbehV1 => (Grading::Final, None),
+        Rubric::BbehV1 | Rubric::ShortV1 => (Grading::Final, None),
         Rubric::JsonFields => (Grading::Fields, None),
         Rubric::Written { criteria } => (Grading::Written, Some(criteria)),
         // A benchmark file with a program to run is refused when it is read.
@@ -946,6 +943,7 @@ fn known(key: usize, id: String, family: Family) -> Question {
         versions,
         selected: true,
         trial: String::new(),
+        bbeh: false,
     }
 }
 
@@ -977,8 +975,9 @@ fn fields_gap(answer: &str, first: &str) -> Option<Problem> {
     (!same).then_some(Problem::OtherFields)
 }
 
-/// Whether a whole number in this JSON has more digits than the grader keeps.
-/// One with an exponent, such as 6.022e23, is compared as it is written.
+/// Whether a number in this JSON has more digits than the grader keeps. A
+/// snapshot is graded again when it is opened, so the grader cannot learn to
+/// keep them.
 fn vast(json: &str) -> bool {
     let mut quoted = false;
     let mut escaped = false;
@@ -995,11 +994,15 @@ fn vast(json: &str) -> bool {
     let outside: String = outside.collect();
     outside
         .split(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
-        .filter(|number| {
+        .any(|number| {
             let digits = number.trim_start_matches('-');
-            !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+            if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+                return number.parse::<i64>().is_err() && number.parse::<u64>().is_err();
+            }
+            // With a point or an exponent it is kept as a binary fraction.
+            let kept = number.parse::<f64>().map(|kept| kept.to_string());
+            kept.is_ok_and(|kept| Number::read(&kept) != Number::read(number))
         })
-        .any(|number| number.parse::<i64>().is_err() && number.parse::<u64>().is_err())
 }
 
 #[cfg(test)]
@@ -1027,12 +1030,15 @@ mod tests {
         for fine in [
             "{\"n\":18446744073709551615}",
             "{\"n\":-5,\"m\":[0.25,1e9]}",
+            "{\"n\":[0.1,-0.0,1.50,6.022e23,0.30000000000000004,1E+5]}",
         ] {
             assert_eq!(gap(fine), None, "{fine}");
         }
         for long in [
             "{\"n\":100000000000000000001}",
             "{\"n\":[{\"m\":-9223372036854775809}]}",
+            "{\"n\":9007199254740993.0}",
+            "{\"n\":3.14159265358979323846}",
         ] {
             assert!(matches!(gap(long), Some(Problem::LongNumber(_))), "{long}");
         }
@@ -1372,8 +1378,11 @@ mod tests {
         };
         for (answer, says) in [
             ("The answer is Paris", "without “The answer is”"),
+            ("La respuesta es: París", "without “The answer is”"),
             ("Paris\nFrance", "Write it on one line."),
-            ("2**3", "Choose Exact text"),
+            (&*"Paris ".repeat(100), "up to 500 characters"),
+            ("1,234", "The comma can mean thousands or decimals."),
+            ("$$", "Choose Exact text"),
         ] {
             let text = first(&answered(answer));
             assert!(text.contains(says), "{answer:?}: {text}");
@@ -1407,25 +1416,27 @@ mod tests {
 
     #[test]
     fn an_answer_that_no_reply_could_match_is_never_saved() {
-        for (typed, kept) in [
-            ("Paris.", "Paris"),
-            ("9:40 a.m.", "9:40 a.m"),
-            ("**Paris**", "Paris"),
-            ("$5$", "5"),
-            ("Alcalá-Zamora", "Alcalá-Zamora"),
+        for typed in [
+            "Paris.",
+            "9:40 a.m.",
+            "**Paris**",
+            "$5$",
+            "Alcalá-Zamora",
+            "2**3",
+            "1, 234",
+            "[]",
+            ".",
         ] {
             let mut draft = answered(typed);
             let pack = draft.pack().unwrap();
-            assert_eq!(pack.families[0].variants[0].reference, kept);
+            assert_eq!(pack.families[0].variants[0].reference, typed);
             for reply in [typed.to_owned(), format!("Well. The answer is: {typed}")] {
                 draft.content.questions[0].trial = reply;
                 let given = draft.content.questions[0].try_out();
                 assert_eq!(given, Some(Ok(())), "{typed}");
             }
         }
-        // The first grader takes the last sign away, so nothing would be left.
-        // The last two stay, but a reply without an answer would match them.
-        for typed in ["Paris\nor Lyon", ".", "$$", "****", "$.$", "[]", "'"] {
+        for typed in ["Paris\nor Lyon", "$$", "****", "'", "#"] {
             let gaps = missing(&answered(typed));
             assert_eq!(gaps.len(), 1, "{typed}: {gaps:?}");
             assert!(

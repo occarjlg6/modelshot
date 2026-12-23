@@ -2018,11 +2018,13 @@ Each question has one of these rules:
 | --- | --- | --- |
 | **Exact text** | 1 | The same characters as the expected answer. An extra space or word loses the point. |
 | **JSON fields** | 1 for the form, 1 per field | Exactly the fields that were asked for, each with the right value. |
-| **Short answer** | 1 | The text after “The answer is:” is right. Without these words, the first line has to be the answer. Capitals and some formatting do not matter. |
+| **Short answer** | 1 | The final answer of the reply is right, as in “The answer is: 42”. Without such words, the answer has to stand alone on the first or the last line. Capitals and the format of a number do not matter. |
 | **Written answer** | 1 per criterion | A person or a judge model says that it passed. |
 | **Rust program** | 31 | The program runs, and each of 30 test cases is right. |
 
-JSON is a strict way to write named values, such as `{"total": 7}`. The [Public example](#public-example) and some benchmarks of the marketplace use **Short answer**, and so can [your own questions](#grading-method). Rust is a programming language. A program that cannot be built, or that stops with an error, earns nothing. A program that was not run has no grade.
+JSON is a strict way to write named values, such as `{"total": 7}`. Some benchmarks of the marketplace use **Short answer**, and so can [your own questions](#grading-method). Rust is a programming language. A program that cannot be built, or that stops with an error, earns nothing. A program that was not run has no grade.
+
+**Short answer (BBEH v1)** is the first version of that rule. The [Public example](#public-example) and earlier versions of shared benchmarks keep it, so their scores stay comparable. It reads what follows `The answer is:`, written exactly like that, or else a first line that is only the answer. `Answer: 42` and `**The answer is:** 42` earn nothing there, and `1,000` is not the same as `1000`.
 
 **No score** in place of the points means that there was nothing to grade, or that nobody has judged it yet. Such an answer is left out of the average. See [Graded coverage](#graded-coverage).
 
@@ -2487,13 +2489,13 @@ A benchmark of 30 published reasoning questions included with the app. It is mor
 
 The row is **BIG-Bench Extra Hard**. Choosing it opens the [preview](#preview-a-benchmark) and downloads nothing. Its name in the preview, in a new snapshot and in the results is `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, or BBEH, is a public collection of difficult questions. This selection has 10 on arithmetic in several steps, 10 on positions in space and 10 on order in time. All have level 3 and are checked as a [Short answer](#grading-method). Every snapshot asks the same 30, and each is worth 3.33 points of a score out of 100.
+BIG-Bench Extra Hard, or BBEH, is a public collection of difficult questions. This selection has 10 on arithmetic in several steps, 10 on positions in space and 10 on order in time. All have level 3 and are checked with the first version of the short-answer rule, [Short answer (BBEH v1)](#grading). Every snapshot asks the same 30, and each is worth 3.33 points of a score out of 100.
 
 Know this before you run it with a real model:
 
 - The questions are long. One run sends about 27,000 [tokens](#glossary) of text, before any answer. This is an estimate at four letters for each. A paid provider charges for them.
 - A model can need a long answer to solve one. An answer that is cut off gets no grade. If that happens, raise the [output token cap](#output-token-cap).
-- The questions do not ask for a line that says `The answer is:`, but the check looks for one. Without it, only a reply whose first line is the answer and nothing else can be right. Put `End your reply with one line in this form: The answer is: X` in the [system prompt](#system-prompt), and keep it the same in every run.
+- The questions do not ask for a line that says `The answer is:`, but the check looks for exactly these words, not in bold. Without them, only a reply whose first line is the answer and nothing else can be right. Put `End your reply with one line in this form: The answer is: X` in the [system prompt](#system-prompt), and keep it the same in every run.
 - The questions are public. A model may have seen them in training, so a high score can be memory.
 - The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
 
@@ -2663,7 +2665,7 @@ The ways of grading are the ones that you can choose when you [write a benchmark
 | --- | --- |
 | **Exact text** | The whole reply has to be the expected answer, letter by letter. |
 | **JSON fields** | The answer is a list of named values, and every value counts. |
-| **Short answer** | Only the last answer counts, so a model can reason first and end with “The answer is:”. |
+| **Short answer** | Only the final answer counts, so a model can reason first. |
 | **Written answer** | You or a judge model grade each answer by its criteria. |
 
 What people wrote about the benchmark stands under **Ratings**. With an account you can also [rate](#rate-a-shared-benchmark) it there. A [list of your own](#share-your-own-benchmark) has no accounts, so **Published by**, **Downloads**, **Rating** and **Ratings** are missing.
@@ -3023,24 +3025,27 @@ Sets how the answer is graded: short answer, exact text, JSON fields or written 
 
 The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the method you chose under [New benchmark](#new-benchmark), and a new question with the method of the one before it. Test your choice with [Test an answer](#test-an-answer).
 
-**Short answer** looks in the reply for the last `The answer is` or `The final answer is`, with or without a colon, and reads the first line of text after it. If these words are missing, the first line of the reply must be the answer and nothing else.
+**Short answer** reads the final answer of the reply. The model can announce it, as in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` or `\boxed{42}`. The same words in Spanish, French, German, Portuguese and Italian count too, such as `Respuesta: 42`. If the model announces no answer, the answer has to stand alone on the first or the last line. If it announces several, the last one counts. An answer under a condition, as in `If you count both days, the answer is 43`, counts only if there is no other.
 
 | Correct answer | Reply | Result |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Right |
 | `Paris` | `Paris` | Right |
-| `Paris` | `The answer is: **Paris**` | Right |
-| `Paris` | `**The answer is:** Paris` | No credit, the bold marks are around the wrong words |
+| `Paris` | `**Answer:** Paris` | Right |
 | `Paris` | `The capital is Paris` | No credit, the answer does not stand alone |
 | `Paris` | `The answer is: Paris, France` | No credit, there is another word |
+| `42` | `$\boxed{42}$` | Right, LaTeX marks an answer like this |
+| `42` | `The answer is: 42 or 43` | No credit, there are two answers |
 | `85` | `The answer is: 85.0` | Right, the numbers are equal |
 | `85` | `The answer is: 85 minutes` | No credit, there is a unit |
-| `1000` | `The answer is: 1,000` | No credit, write numbers without a separator |
-| `10.5` | `The answer is: 10,5` | No credit, the decimal sign differs |
+| `1000` | `The answer is: 1,000` | Right, the separator does not matter |
+| `10.5` | `The answer is: 10,5` | Right, the decimal sign does not matter |
+| `08:30` | `The answer is: 8:30` | Right, the first zero does not matter |
+| `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Right, it is the same list |
 | `B` | `The answer is: (B)` | Right |
 | `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
 
-Capital letters, a final dot, bold marks around the answer and a space after a comma do not matter. In `The answer is`, the capital T does. Say in your question which unit, language and decimal sign you expect.
+Capital letters, a final dot, bold marks, the signs of LaTeX and the format of a number do not matter. Accents, units and extra words do. Say in your question which unit and which language you expect. `1,234` and `1.234` are more than a thousand in some countries and a decimal number in others, so a reply with either is right for `1234` and for `1.234`. In your own answer, write thousands without a separator and decimals with a point. If your answer is a number like `1.234`, a message says that it is read as a decimal number.
 
 **Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 
@@ -3073,7 +3078,8 @@ The field is there for every question that Modelshot checks itself. It is missin
 | Message | What it means |
 | --- | --- |
 | **Correct. Full credit.** | This reply earns every point. |
-| **No credit. The final answer differs.** | Modelshot read an answer that is not yours. Look for a unit, a second word, a missing accent, bold marks around the wrong words, or a small letter at the start of `The answer is`. |
+| **No credit. The final answer differs.** | Modelshot read an answer that is not yours. Look for a unit, an extra word or a missing accent. |
+| **No credit. The reply gives more than one final answer.** | The reply corrects itself, as in `42. Actually, 41.`, and Modelshot cannot tell which answer counts. |
 | **No credit. The reply has to be only the answer, or end with “The answer is: …”.** | The reply is a sentence, and Modelshot cannot tell which part is the answer. |
 | **No credit. The text differs, spaces and signs included.** | With **Exact text**, every character counts. |
 | **No credit. It must be one JSON object with exactly these fields.** | With **JSON fields**, there is other text, or a field is missing or too many. |
@@ -3235,7 +3241,9 @@ If something is missing, a line at the top says how much, and names the first th
 | **This asks the same as question 1.** | Two questions are equal. Change or remove one. |
 | **This repeats another version of the same question.** | Change the facts in one of the versions. |
 | **Add the correct answer.** | Only a question that you judge yourself can do without one. |
-| **This cannot be checked as a short answer.** and what to do | The answer has a line break, or signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#grading-method). |
+| **This cannot be checked as a short answer.** and what to do | The answer has a line break, or only signs that the check does not compare. Write it on one line, or use another [way to check the reply](#grading-method). |
+| **A short answer has up to 500 characters. Choose Exact text for a longer one.** | Shorten the answer, or use [Exact text](#grading-method). |
+| **The comma can mean thousands or decimals. Write the number without it, or with a point for decimals.** | `1,234` can be read in two ways. Write `1234` or `1.234`. |
 | **Write only the answer, without “The answer is”.** | Those words mark the answer in a reply, so they cannot be part of it. |
 | **2 pasted questions are not added yet.** | You left the page [Import from a spreadsheet](#import-from-a-spreadsheet) without adding them. **Show** returns to them. **Discard** forgets them. |
 | **Write the answer as JSON, such as {"city": "Paris"}.** | Check the braces, the quotes and the commas. |
@@ -3257,9 +3265,9 @@ If something is missing, a line at the top says how much, and names the first th
 
 Two more messages can stand in red above the page. **pack exceeds 4 MiB** means that the whole benchmark has too much text, about four million letters, so split it into two. **data containing a provider credential** means that one of your API keys is somewhere in the text. Remove it.
 
-Saving writes one file into the folder `benchmarks` of your [data folder](#data-folder). It holds the questions, the answers, the notes, the points of judgment, the labels and the credits as readable text. What you typed in [Test an answer](#test-an-answer) is not in it, and neither are questions without a mark. A dot at the end of a short answer is left out, because the check ignores it.
+Saving writes one file into the folder `benchmarks` of your [data folder](#data-folder). It holds the questions, the answers, the notes, the points of judgment, the labels and the credits as readable text. What you typed in [Test an answer](#test-an-answer) is not in it, and neither are questions without a mark.
 
-A saved version never changes. **Save new version** writes a second file beside the first, even if you changed nothing. If the form of a new snapshot was using the earlier version, it takes the new one, and the message is **Saved to your library. New snapshot uses this version now.** Your snapshots keep the questions they were made with.
+A saved version never changes. **Save new version** writes a second file beside the first, even if you changed nothing. If the earlier version used [Short answer (BBEH v1)](#grading), the new one uses the present rule for short answers, and a line above the questions says so. If the form of a new snapshot was using the earlier version, it takes the new one, and the message is **Saved to your library. New snapshot uses this version now.** Your snapshots keep the questions they were made with.
 
 Snapshots made with two versions cannot be compared, however small the change is, even a credit. So correct your questions before you begin a long series. See [Two snapshots cannot be compared](#two-snapshots-cannot-be-compared).
 
@@ -4778,7 +4786,8 @@ While you write a benchmark, the [benchmark editor](#benchmark-editor) names the
 | **A benchmark holds up to 50 questions. Remove some.** | Divide the questions between two benchmarks. |
 | **This asks the same as question 3.** | Change or remove one of the two. |
 | **Add the correct answer.** | The [check of the reply](#grading-method) needs something to compare with. |
-| **This cannot be checked as a short answer.** and what to do | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
+| **This cannot be checked as a short answer.** and what to do | The chosen check reads only one line and does not compare most signs, so it cannot use an answer made only of signs. Shorten the answer, or choose another check. |
+| **The comma can mean thousands or decimals. Write the number without it, or with a point for decimals.** | `1,234` is more than a thousand in some countries and a decimal number in others. |
 | **Shorten the question to 96 KiB.** | The text is too long. The limits are 8 KiB for the answer, 4 KiB for the explanation and 1 KiB for each criterion. |
 | **Write 3 to 128 versions of this question.** | See [Question versions](#question-versions). |
 | **Add a criterion.** | A question that a person or an AI judges needs 1 to 12 criteria. |
@@ -4805,7 +4814,8 @@ For a benchmark file, the message names the file, then **invalid benchmark:** an
 | **provide author, license, source and selection as single lines** | A credit is empty or has a line break. |
 | **duplicate prompt, empty or oversized field** | Two questions are equal, a field is empty, or a text is too long. |
 | **the difficulty must be 1, 2 or 3** and similar messages about the category, the skill or the variants | A label is missing or not allowed. Use 1 to 64 letters, digits, hyphens, underscores or dots. Every question has one version, or every question has 3 to 128. |
-| **BBEH requires a versioned manifest** | The file has a question that is checked as a [short answer](#grading-method), but no credits. |
+| **BBEH requires a versioned manifest** | The file has a question with the rule [Short answer (BBEH v1)](#grading), but no credits. |
+| **a short answer has one line**, **a short answer has up to 500 characters**, **a comma before three digits can mean thousands or decimals** or **no reply could match this short answer** | The expected answer of a question does not fit the [check of a short answer](#grading-method). |
 | **written tasks need 1 to 12 explicit criteria** | A question for a judge has no criteria or too many. |
 | **json_fields expects an object with 1 to 12 named fields** | The expected answer is not a list of named values. |
 | **json_fields variants in a family must use the same field names** | The versions of one question have different field names in their expected answers. |

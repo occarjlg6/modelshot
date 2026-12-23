@@ -2018,11 +2018,13 @@ Für jede Frage gilt eine dieser Regeln:
 | --- | --- | --- |
 | **Exakter Text** | 1 | Dieselben Zeichen wie in der erwarteten Antwort. Ein zusätzliches Leerzeichen oder Wort kostet den Punkt. |
 | **JSON-Felder** | 1 für das Format, 1 pro Feld | Genau die verlangten Felder, jedes mit dem richtigen Wert. |
-| **Kurze Antwort** | 1 | Der Text nach „The answer is:“ ist richtig. Ohne diese Wörter muss die erste Zeile die Antwort sein. Groß- und Kleinschreibung und manche Formatierungen spielen keine Rolle. |
+| **Kurze Antwort** | 1 | Die endgültige Antwort des Modells ist richtig, wie in „The answer is: 42“. Ohne solche Wörter muss die Antwort allein in der ersten oder der letzten Zeile stehen. Groß- und Kleinschreibung und das Format einer Zahl spielen keine Rolle. |
 | **Freitextantwort** | 1 pro Kriterium | Eine Person oder ein Judge-Modell gibt an, dass es erfüllt ist. |
 | **Rust-Programm** | 31 | Das Programm läuft, und jeder von 30 Testfällen stimmt. |
 
-JSON ist ein strenges Format für benannte Werte, etwa `{"total": 7}`. Das [öffentliche Beispiel](#public-example) und einige Benchmarks im Marketplace verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#grading-method) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
+JSON ist ein strenges Format für benannte Werte, etwa `{"total": 7}`. Einige Benchmarks im Marketplace verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#grading-method) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
+
+**Kurze Antwort (BBEH v1)** ist die erste Fassung dieser Regel. Das [öffentliche Beispiel](#public-example) und frühere Versionen geteilter Benchmarks behalten sie, damit ihre Scores vergleichbar bleiben. Sie liest, was auf `The answer is:` in genau dieser Schreibweise folgt, oder sonst eine erste Zeile, die nur die Antwort enthält. `Answer: 42` und `**The answer is:** 42` erhalten dort keinen Punkt, und `1,000` ist nicht dasselbe wie `1000`.
 
 **Kein Score** an der Stelle der Punkte heißt, dass es nichts zu bewerten gab oder dass die Antwort noch nicht beurteilt wurde. Sie fließt dann nicht in den Durchschnitt ein. Siehe [Anteil bewerteter Antworten](#graded-coverage).
 
@@ -2487,13 +2489,13 @@ Ein Benchmark aus 30 veröffentlichten Fragen zum logischen Denken, der mit der 
 
 Die Zeile heißt **BIG-Bench Extra Hard**. Wenn Sie sie wählen, öffnet sich die [Vorschau](#preview-a-benchmark), ohne dass etwas heruntergeladen wird. In der Vorschau, in einem neuen Snapshot und in den Ergebnissen heißt der Benchmark `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Zusammenstellung schwieriger Fragen. Diese Auswahl enthält 10 Fragen zum Rechnen in mehreren Schritten, 10 zu Positionen im Raum und 10 zur zeitlichen Reihenfolge. Alle haben Stufe 3 und werden als [Kurze Antwort](#grading-method) geprüft. Jeder Snapshot stellt dieselben 30, und jede ist 3,33 Punkte eines Scores von 100 wert.
+BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Zusammenstellung schwieriger Fragen. Diese Auswahl enthält 10 Fragen zum Rechnen in mehreren Schritten, 10 zu Positionen im Raum und 10 zur zeitlichen Reihenfolge. Alle haben Stufe 3 und werden nach der ersten Fassung der Regel für kurze Antworten geprüft, [Kurze Antwort (BBEH v1)](#grading). Jeder Snapshot stellt dieselben 30, und jede ist 3,33 Punkte eines Scores von 100 wert.
 
 Beachten Sie Folgendes, bevor Sie ihn mit einem echten Modell verwenden:
 
 - Die Fragen sind lang. Ein Durchlauf sendet etwa 27.000 [Token](#glossary) Text, noch ohne Antworten. Das ist eine Schätzung mit vier Zeichen pro Token. Ein kostenpflichtiger Anbieter stellt sie in Rechnung.
 - Ein Modell kann für eine Frage eine lange Antwort brauchen. Eine abgeschnittene Antwort erhält keine Bewertung. Erhöhen Sie in diesem Fall das [Ausgabelimit](#output-token-cap).
-- Die Fragen verlangen keine Zeile mit `The answer is:`, aber die Prüfung sucht danach. Ohne diese Zeile kann nur eine Antwort richtig sein, deren erste Zeile ausschließlich die Antwort enthält. Schreiben Sie `End your reply with one line in this form: The answer is: X` in den [System-Prompt](#system-prompt) und behalten Sie ihn in jedem Durchlauf bei.
+- Die Fragen verlangen keine Zeile mit `The answer is:`, aber die Prüfung sucht nach genau diesen Wörtern ohne Fettdruck. Ohne sie kann nur eine Antwort richtig sein, deren erste Zeile ausschließlich die Antwort enthält. Schreiben Sie `End your reply with one line in this form: The answer is: X` in den [System-Prompt](#system-prompt) und behalten Sie ihn in jedem Durchlauf bei.
 - Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also auf Erinnerung beruhen.
 - Die Auswahl ist klein und inoffiziell. Vergleichen Sie ihren Score nicht mit veröffentlichten Ergebnissen, und verstehen Sie ihn nicht als Maß für allgemeine Fähigkeiten.
 
@@ -2663,7 +2665,7 @@ Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#g
 | --- | --- |
 | **Exakter Text** | Der gesamte Antworttext muss Zeichen für Zeichen der erwarteten Antwort entsprechen. |
 | **JSON-Felder** | Die Antwort ist eine Liste benannter Werte, und jeder Wert zählt. |
-| **Kurze Antwort** | Nur die Antwort am Ende zählt. Ein Modell kann also zuerst überlegen und mit „The answer is:“ enden. |
+| **Kurze Antwort** | Nur die endgültige Antwort zählt, ein Modell kann also vorher überlegen. |
 | **Freitextantwort** | Sie oder ein Judge-Modell beurteilen jede Antwort anhand ihrer Kriterien. |
 
 Was andere über den Benchmark geschrieben haben, steht unter **Bewertungen**. Mit einem Konto können Sie ihn dort auch [bewerten](#rate-a-shared-benchmark). Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlen dort **Veröffentlicht von**, **Downloads**, **Bewertung** und **Bewertungen**.
@@ -3023,24 +3025,27 @@ Legt fest, wie die Antwort bewertet wird: als kurze Antwort, exakter Text, JSON-
 
 Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sind. Deshalb wiegt jede Frage gleich viel. Ein neuer Benchmark beginnt mit der Art, die Sie unter [Neuer Benchmark](#new-benchmark) gewählt haben, eine neue Frage mit der Art der Frage davor. Testen Sie Ihre Wahl mit [Antwort ausprobieren](#test-an-answer).
 
-**Kurze Antwort** sucht im Antworttext nach dem letzten `The answer is` oder `The final answer is`, mit oder ohne Doppelpunkt, und liest die erste Textzeile danach. Fehlen diese Wörter, muss die erste Zeile des Antworttexts die Antwort sein und sonst nichts.
+**Kurze Antwort** liest die endgültige Antwort des Modells. Das Modell kann sie ankündigen, wie in `The answer is: 42`, `Answer: 42`, `<answer>42</answer>` oder `\boxed{42}`. Dieselben Wörter auf Spanisch, Französisch, Deutsch, Portugiesisch und Italienisch gelten ebenfalls, etwa `Respuesta: 42`. Kündigt das Modell keine Antwort an, muss sie allein in der ersten oder der letzten Zeile stehen. Kündigt es mehrere an, zählt die letzte. Eine Antwort mit einer Bedingung wie in `If you count both days, the answer is 43` zählt nur, wenn es keine andere gibt.
 
 | Richtige Antwort | Antworttext | Ergebnis |
 | --- | --- | --- |
 | `Paris` | `It lies on the Seine. The answer is: paris.` | Richtig |
 | `Paris` | `Paris` | Richtig |
-| `Paris` | `The answer is: **Paris**` | Richtig |
-| `Paris` | `**The answer is:** Paris` | Kein Punkt, die Zeichen für Fettdruck umschließen die falschen Wörter |
+| `Paris` | `**Answer:** Paris` | Richtig |
 | `Paris` | `The capital is Paris` | Kein Punkt, die Antwort steht nicht allein |
 | `Paris` | `The answer is: Paris, France` | Kein Punkt, da steht noch ein anderes Wort |
+| `42` | `$\boxed{42}$` | Richtig, so kennzeichnet LaTeX eine Antwort |
+| `42` | `The answer is: 42 or 43` | Kein Punkt, da stehen zwei Antworten |
 | `85` | `The answer is: 85.0` | Richtig, die Zahlen sind gleich |
 | `85` | `The answer is: 85 minutes` | Kein Punkt, da steht eine Einheit |
-| `1000` | `The answer is: 1,000` | Kein Punkt, schreiben Sie Zahlen ohne Tausendertrennzeichen |
-| `10.5` | `The answer is: 10,5` | Kein Punkt, das Dezimalzeichen ist ein anderes |
+| `1000` | `The answer is: 1,000` | Richtig, das Tausendertrennzeichen spielt keine Rolle |
+| `10.5` | `The answer is: 10,5` | Richtig, das Dezimalzeichen spielt keine Rolle |
+| `08:30` | `The answer is: 8:30` | Richtig, die erste Null spielt keine Rolle |
+| `Ana, Ben, Eva` | `The answer is: Ana, Ben and Eva` | Richtig, es ist dieselbe Liste |
 | `B` | `The answer is: (B)` | Richtig |
 | `Velázquez` | `The answer is: Velazquez` | Kein Punkt, der Akzent fehlt |
 
-Großschreibung, ein Punkt am Ende, Zeichen für Fettdruck um die Antwort und ein Leerzeichen nach einem Komma spielen keine Rolle. Nur in `The answer is` muss das T großgeschrieben sein. Sagen Sie in Ihrer Frage, welche Einheit, welche Sprache und welches Dezimalzeichen Sie erwarten.
+Großschreibung, ein Punkt am Ende, Fettdruck, die Zeichen von LaTeX und das Format einer Zahl spielen keine Rolle. Akzente, Einheiten und zusätzliche Wörter zählen. Sagen Sie in Ihrer Frage, welche Einheit und welche Sprache Sie erwarten. `1,234` und `1.234` sind in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. Eine Antwort des Modells mit einer der beiden Formen ist deshalb für `1234` und für `1.234` richtig. Schreiben Sie in Ihrer eigenen Antwort Tausender ohne Trennzeichen und Dezimalstellen mit einem Punkt. Ist Ihre Antwort eine Zahl wie `1.234`, sagt eine Meldung, dass sie als Dezimalzahl gelesen wird.
 
 **Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
 
@@ -3073,7 +3078,8 @@ Das Feld gibt es bei jeder Frage, die Modelshot selbst prüft. Bei **Freitextant
 | Meldung | Bedeutung |
 | --- | --- |
 | **Richtig. Volle Punktzahl.** | Diese Antwort erhält alle Punkte. |
-| **Keine Punkte. Die endgültige Antwort weicht ab.** | Modelshot hat eine Antwort gelesen, die nicht Ihre ist. Achten Sie auf eine Einheit, ein zweites Wort, einen fehlenden Akzent, Zeichen für Fettdruck um die falschen Wörter oder einen kleinen Buchstaben am Anfang von `The answer is`. |
+| **Keine Punkte. Die endgültige Antwort weicht ab.** | Modelshot hat eine Antwort gelesen, die nicht Ihre ist. Achten Sie auf eine Einheit, ein zusätzliches Wort oder einen fehlenden Akzent. |
+| **Keine Punkte. Das Modell nennt mehr als eine endgültige Antwort.** | Das Modell korrigiert sich, wie in `42. Actually, 41.`, und Modelshot kann nicht erkennen, welche Antwort zählt. |
 | **Keine Punkte. Der Antworttext darf nur die Antwort selbst enthalten oder muss mit „The answer is: …“ enden.** | Die Antwort ist ein Satz, und Modelshot kann nicht erkennen, welcher Teil die Antwort ist. |
 | **Keine Punkte. Der Text weicht ab. Auch Leerzeichen und Satzzeichen zählen.** | Bei **Exakter Text** zählt jedes Zeichen. |
 | **Keine Punkte. Die Antwort muss ein einziges JSON-Objekt mit genau diesen Feldern sein.** | Bei **JSON-Felder** steht noch anderer Text da, oder ein Feld fehlt oder ist zu viel. |
@@ -3235,7 +3241,9 @@ Fehlt etwas, nennt eine Zeile oben die Zahl der Probleme und das erste davon. Zu
 | **Diese Frage ist gleichbedeutend mit Frage 1.** | Zwei Fragen sind gleich. Ändern oder entfernen Sie eine. |
 | **Diese Variante wiederholt eine andere Variante derselben Frage.** | Ändern Sie die Angaben in einer der Varianten. |
 | **Fügen Sie die richtige Antwort hinzu.** | Nur eine Frage, die Sie selbst beurteilen, kommt ohne sie aus. |
-| **Das kann nicht als kurze Antwort geprüft werden.** und was zu tun ist | Die Antwort hat einen Zeilenumbruch oder nur Zeichen, die die Prüfung entfernt oder auch in einer leeren Antwort findet. Kürzen Sie sie, oder nehmen Sie eine andere [Bewertungsart](#grading-method). |
+| **Das kann nicht als kurze Antwort geprüft werden.** und was zu tun ist | Die Antwort hat einen Zeilenumbruch oder nur Zeichen, die die Prüfung nicht vergleicht. Schreiben Sie sie in eine Zeile, oder nehmen Sie eine andere [Bewertungsart](#grading-method). |
+| **Eine kurze Antwort hat bis zu 500 Zeichen. Wählen Sie für eine längere „Exakter Text“.** | Kürzen Sie die Antwort, oder nehmen Sie [Exakter Text](#grading-method). |
+| **Das Komma kann Tausender oder Dezimalstellen trennen. Schreiben Sie die Zahl ohne Komma, oder mit einem Punkt vor den Dezimalstellen.** | `1,234` lässt sich auf zwei Arten lesen. Schreiben Sie `1234` oder `1.234`. |
 | **Schreiben Sie nur die Antwort, ohne „The answer is“.** | Diese Wörter markieren die Antwort in einem Antworttext und können deshalb nicht zu ihr gehören. |
 | **2 eingefügte Fragen sind noch nicht hinzugefügt.** | Sie haben die Seite [Aus einer Tabelle importieren](#import-from-a-spreadsheet) verlassen, ohne sie hinzuzufügen. **Anzeigen** führt zu ihnen zurück. **Verwerfen** gibt sie auf. |
 | **Schreiben Sie die Antwort als JSON, etwa {"city": "Paris"}.** | Prüfen Sie die geschweiften Klammern, die Anführungszeichen und die Kommas. |
@@ -3257,9 +3265,9 @@ Fehlt etwas, nennt eine Zeile oben die Zahl der Probleme und das erste davon. Zu
 
 Zwei weitere Meldungen können in Rot über der Seite stehen. **die Benchmark-Datei überschreitet 4 MiB** heißt, dass der ganze Benchmark zu viel Text hat, mehr als etwa vier Millionen Zeichen. Teilen Sie ihn in zwei. **Zugangsdaten eines Anbieters** heißt, dass irgendwo im Text einer Ihrer API-Schlüssel steht. Entfernen Sie ihn.
 
-Beim Speichern entsteht eine Datei im Ordner `benchmarks` in Ihrem [Datenordner](#data-folder). Sie enthält die Fragen, die Antworten, die Erklärungen, die Kriterien für die Beurteilung, Thema, Fähigkeit, Stufe und ID sowie die Herkunftsangaben als lesbaren Text. Was Sie unter [Antwort ausprobieren](#test-an-answer) eingegeben haben, steht nicht darin, und auch keine Fragen ohne Häkchen. Ein Punkt am Ende einer kurzen Antwort wird weggelassen, weil die Prüfung ihn ignoriert.
+Beim Speichern entsteht eine Datei im Ordner `benchmarks` in Ihrem [Datenordner](#data-folder). Sie enthält die Fragen, die Antworten, die Erklärungen, die Kriterien für die Beurteilung, Thema, Fähigkeit, Stufe und ID sowie die Herkunftsangaben als lesbaren Text. Was Sie unter [Antwort ausprobieren](#test-an-answer) eingegeben haben, steht nicht darin, und auch keine Fragen ohne Häkchen.
 
-Eine gespeicherte Version ändert sich nie. **Neue Version speichern** schreibt eine zweite Datei neben die erste, auch wenn Sie nichts geändert haben. Hat das Formular für einen neuen Snapshot die frühere Version verwendet, nimmt es die neue, und die Meldung lautet **In Ihrer Bibliothek gespeichert. „Neuer Snapshot“ verwendet jetzt diese Version.** Ihre Snapshots behalten die Fragen, mit denen sie entstanden sind.
+Eine gespeicherte Version ändert sich nie. **Neue Version speichern** schreibt eine zweite Datei neben die erste, auch wenn Sie nichts geändert haben. Hat die frühere Version [Kurze Antwort (BBEH v1)](#grading) verwendet, gilt in der neuen die jetzige Regel für kurze Antworten, und eine Zeile über den Fragen weist darauf hin. Hat das Formular für einen neuen Snapshot die frühere Version verwendet, nimmt es die neue, und die Meldung lautet **In Ihrer Bibliothek gespeichert. „Neuer Snapshot“ verwendet jetzt diese Version.** Ihre Snapshots behalten die Fragen, mit denen sie entstanden sind.
 
 Snapshots, die mit zwei Versionen entstanden sind, lassen sich nicht vergleichen, wie klein die Änderung auch ist, selbst wenn es nur eine Herkunftsangabe ist. Korrigieren Sie Ihre Fragen also, bevor Sie eine lange Reihe beginnen. Siehe [Snapshots lassen sich nicht vergleichen](#two-snapshots-cannot-be-compared).
 
@@ -4778,7 +4786,8 @@ Während Sie einen Benchmark schreiben, nennt der [Benchmark-Editor](#benchmark-
 | **Ein Benchmark enthält höchstens 50 Fragen. Entfernen Sie einige.** | Verteilen Sie die Fragen auf zwei Benchmarks. |
 | **Diese Frage ist gleichbedeutend mit Frage 3.** | Ändern oder entfernen Sie eine der beiden. |
 | **Fügen Sie die richtige Antwort hinzu.** | Die [Prüfung der Antwort](#grading-method) braucht etwas zum Vergleichen. |
-| **Das kann nicht als kurze Antwort geprüft werden.** und was zu tun ist | Die gewählte Prüfung liest nur eine Zeile, und eine Antwort nur aus Sonderzeichen kann mit einer leeren Antwort übereinstimmen. Kürzen Sie die Antwort, oder wählen Sie eine andere Prüfung. |
+| **Das kann nicht als kurze Antwort geprüft werden.** und was zu tun ist | Die gewählte Prüfung liest nur eine Zeile und vergleicht die meisten Sonderzeichen nicht. Eine Antwort nur aus Sonderzeichen kann sie deshalb nicht prüfen. Kürzen Sie die Antwort, oder wählen Sie eine andere Prüfung. |
+| **Das Komma kann Tausender oder Dezimalstellen trennen. Schreiben Sie die Zahl ohne Komma, oder mit einem Punkt vor den Dezimalstellen.** | `1,234` ist in manchen Ländern mehr als tausend und in anderen eine Dezimalzahl. |
 | **Kürzen Sie die Frage auf 96 KiB.** | Der Text ist zu lang. Die Grenzen sind 8 KiB für die Antwort, 4 KiB für die Erklärung und 1 KiB für jedes Kriterium. |
 | **Schreiben Sie 3 bis 128 Varianten dieser Frage.** | Siehe [Varianten einer Frage](#question-versions). |
 | **Fügen Sie ein Kriterium hinzu.** | Eine Frage, deren Antwort eine Person oder eine KI beurteilt, braucht 1 bis 12 Kriterien. |
@@ -4805,7 +4814,8 @@ Bei einer Benchmark-Datei nennt die Meldung die Datei, dann **ungültiger Benchm
 | **geben Sie Autor, Lizenz, Quelle und Auswahl jeweils in einer Zeile an** | Eine Herkunftsangabe ist leer oder hat einen Zeilenumbruch. |
 | **doppelter Prompt oder ein leeres oder zu großes Feld** | Zwei Fragen sind gleich, ein Feld ist leer, oder ein Text ist zu lang. |
 | **der Wert für „difficulty“ muss 1, 2 oder 3 sein** und ähnliche Meldungen zu Kategorie, Fähigkeit oder Varianten | Eine Angabe fehlt oder ist nicht erlaubt. Verwenden Sie 1 bis 64 Buchstaben, Ziffern, Bindestriche, Unterstriche oder Punkte. Entweder hat jede Frage eine Variante, oder jede Frage hat 3 bis 128. |
-| **BBEH erfordert ein Manifest mit Version** | Die Datei enthält eine Frage, die als [kurze Antwort](#grading-method) geprüft wird, aber keine Herkunftsangaben. |
+| **BBEH erfordert ein Manifest mit Version** | Die Datei enthält eine Frage mit der Regel [Kurze Antwort (BBEH v1)](#grading), aber keine Herkunftsangaben. |
+| **eine kurze Antwort hat nur eine Zeile**, **eine kurze Antwort hat bis zu 500 Zeichen**, **ein Komma vor drei Ziffern kann Tausender oder Dezimalstellen trennen** oder **keine Antwort eines Modells könnte mit dieser kurzen Antwort übereinstimmen** | Die erwartete Antwort einer Frage passt nicht zur [Prüfung als kurze Antwort](#grading-method). |
 | **Freitextfragen brauchen 1 bis 12 ausdrückliche Kriterien** | Eine Frage zum Beurteilen hat keine oder zu viele Kriterien. |
 | **json_fields erwartet ein Objekt mit 1 bis 12 benannten Feldern** | Die erwartete Antwort ist keine Liste benannter Werte. |
 | **alle json_fields-Varianten einer Frage müssen dieselben Feldnamen verwenden** | Die Varianten einer Frage haben in ihren erwarteten Antworten verschiedene Feldnamen. |

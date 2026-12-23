@@ -1,5 +1,6 @@
 //! Writing a benchmark, as someone does it who never saw the file format.
 use super::*;
+use modelshot_engine::draft::Grading;
 
 fn type_in(app: &mut App, ctx: &Context, text: &str) {
     frame(app, ctx, vec![Input::Text(text.into())]);
@@ -825,6 +826,47 @@ fn the_page_stays_in_its_place_when_nothing_is_missing_any_more() {
     assert_eq!(place(&mut app, &ctx, "Clear selection").y, before.y);
     click(&mut app, &ctx, "Hide");
     assert!(!visible(&mut app, &ctx).contains(ready));
+}
+
+#[test]
+fn a_new_version_of_an_old_benchmark_says_that_its_rule_changes() {
+    let w = Workspace::new("newer-rule");
+    let mut app = w.app();
+    let ctx = test_context();
+    let note = "The new version grades its short answers by the present rule.";
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
+    click(&mut app, &ctx, "Edit");
+    assert!(visible(&mut app, &ctx).contains(note));
+    // The next version has nothing to change.
+    click(&mut app, &ctx, "Save new version");
+    click(&mut app, &ctx, "Edit");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The new version keeps the questions with a mark.") && !page.contains(note),
+        "{page}"
+    );
+}
+
+#[test]
+fn an_answer_that_can_mean_thousands_is_explained() {
+    let w = Workspace::new("thousands");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Short answers");
+    let note = "This is read as a decimal number.";
+    for (answer, grading, explained) in [
+        ("1.234", Grading::Final, true),
+        ("1234", Grading::Final, false),
+        ("1.234", Grading::Exact, false),
+    ] {
+        let question = &mut app.library.draft.as_mut().unwrap().content.questions[0];
+        question.grading = grading;
+        question.versions[0].reference = answer.into();
+        let page = visible(&mut app, &ctx);
+        assert_eq!(page.contains(note), explained, "{answer}: {page}");
+    }
 }
 
 #[test]

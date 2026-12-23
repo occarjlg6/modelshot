@@ -335,7 +335,7 @@
     "gradings": {
       "exact": "Correspondance exacte : la réponse entière doit être identique à la réponse attendue.",
       "json-fields": "Champs JSON : la réponse est un objet JSON dont chaque champ est noté.",
-      "final-answer": "Réponse finale : seul le texte placé après « The answer is: » est noté. Le modèle peut donc raisonner avant.",
+      "final-answer": "Réponse finale : seule la réponse finale est notée. Le modèle peut donc raisonner avant.",
       "written": "Grille d’évaluation : chaque réponse est jugée selon des critères, par vous ou par un modèle de votre choix.",
       "rust": "Tests Rust : la réponse est un programme Rust qui doit réussir les tests.",
       "other": "Règles de notation propres au benchmark."

@@ -135,7 +135,7 @@ fn a_description_is_explained_in_words() {
         "Language     English (en)",
         "18, fixed. Every snapshot asks the same ones.",
         " easy, ",
-        "Short answer. Only the text after",
+        "Short answer. Only the final answer counts",
         "Size         24 KB",
         "In library   no",
         "never programs",

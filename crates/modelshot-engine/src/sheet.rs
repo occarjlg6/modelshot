@@ -18,7 +18,7 @@ use crate::{
     storage::unwritable,
 };
 use modelshot_core::{
-    bench::{Example, Manifest, Pack, Rubric},
+    bench::{Example, Manifest, Pack, Rubric, short},
     study::write_new,
 };
 use serde::{
@@ -68,7 +68,7 @@ impl Rule {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Short => {
-                "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold, or a reply that is only the answer. In the answer itself, capital letters and a final dot do not matter. Accents do."
+                "Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents, units and extra words do."
             }
             Self::Exact => {
                 "The whole reply must be this text, with the same spaces and capital letters."
@@ -101,16 +101,23 @@ impl From<Grading> for Rule {
     }
 }
 
-/// The rule of a finished question. A program is checked by running it, which
-/// only the built-in questions do.
-pub fn rule(rubric: &Rubric) -> Option<Rule> {
-    match rubric {
-        Rubric::BbehV1 => Some(Rule::Short),
-        Rubric::Exact => Some(Rule::Exact),
-        Rubric::JsonFields => Some(Rule::Json),
-        Rubric::Written { .. } => Some(Rule::Written),
-        Rubric::Rust { .. } => None,
-    }
+/// The rule of a finished question: its name and what it accepts. A program is
+/// checked by running it, which only the built-in questions do.
+pub fn rule(rubric: &Rubric) -> Option<(&'static str, &'static str)> {
+    let rule = match rubric {
+        Rubric::BbehV1 => {
+            return Some((
+                "Short answer (BBEH v1)",
+                "BBEH v1 is the first rule for short answers. It reads what follows “The answer is:”, written exactly like that and not in bold, or a reply that is only the answer. In the answer itself, capital letters and a final dot do not matter. Accents do.",
+            ));
+        }
+        Rubric::ShortV1 => Rule::Short,
+        Rubric::Exact => Rule::Exact,
+        Rubric::JsonFields => Rule::Json,
+        Rubric::Written { .. } => Rule::Written,
+        Rubric::Rust { .. } => return None,
+    };
+    Some((rule.name(), rule.hint()))
 }
 
 /// Text on one line, or a list of its lines, because JSON has no other way to
@@ -425,6 +432,7 @@ impl Asked {
             versions: examples,
             selected: true,
             trial: String::new(),
+            bbeh: false,
         })
     }
 }
@@ -518,7 +526,7 @@ A benchmark to change with any text editor. Modelshot ignores these lines.
 See what is missing: modelshot benchmark check {file}
 Save it to your library: modelshot benchmark save {file}
 rule says how a reply is checked: short, exact, json or written.
-short reads the answer at the end of a reply. With ask_to_finish, the model is asked to end with \"The answer is: X\".
+short reads the final answer of a reply. With ask_to_finish, the model is asked to end with \"The answer is: X\".
 exact wants the whole reply letter by letter, and json an object with the same fields.
 written is for a person, who scores each reply against criteria, a list of what a good answer must do.
 Long text can be a list of its lines, like this one. The model never reads the explanation.
@@ -659,7 +667,12 @@ pub fn open(path: &Path) -> Result<Opened, Error> {
 pub fn finished(pack: Pack) -> Draft {
     let version = pack.version.clone();
     let selection = pack.manifest.as_ref().map(|m| m.selection.clone());
+    let families = pack.families.iter();
+    let bbeh: Vec<bool> = families.map(|f| f.rubric == Rubric::BbehV1).collect();
     let mut draft = Draft::edit(pack);
+    for (question, bbeh) in draft.content.questions.iter_mut().zip(bbeh) {
+        question.bbeh = bbeh;
+    }
     draft.content.version = version;
     if let Some(selection) = selection {
         draft.content.credits.selection = selection;
@@ -703,7 +716,7 @@ pub fn told(gap: &Gap) -> String {
             return format!("{names}: Fill {each} in, on one line of up to 4 KiB.");
         }
         Problem::RepeatsId(_) => " Remove this id or write another one.",
-        Problem::Unmatched(Unfit::Signs) => " In a sheet that is the rule exact.",
+        Problem::Unmatched(Unfit::Signs | Unfit::Long) => " In a sheet that is the rule exact.",
         Problem::Versions => {
             r#" In a sheet they are a list: "versions": [{"question": "...", "answer": "..."}, ...]"#
         }
@@ -713,9 +726,8 @@ pub fn told(gap: &Gap) -> String {
 }
 
 /// What an author should know although it keeps nobody from saving, or from
-/// using a benchmark that is finished. The answers in it are those of the
-/// draft.
-pub fn remarks(draft: &Draft, finished: bool) -> Vec<String> {
+/// using a benchmark that is finished.
+pub fn remarks(draft: &Draft) -> Vec<String> {
     let content = &draft.content;
     let mut found = Vec::new();
     let mut renamed = |place: String, text: &str| {
@@ -757,20 +769,26 @@ pub fn remarks(draft: &Draft, finished: bool) -> Vec<String> {
                     "There is a space or an empty line at an end of this text. The reply must have it too.",
                 );
             }
-            let kept = q.example(version).reference;
-            if q.grading == Grading::Final && kept != *answer {
-                let text = if finished {
-                    format!(
-                        "No reply can match {answer:?}. A new version, made with modelshot benchmark edit, has {kept:?} instead."
-                    )
-                } else {
-                    format!("It is saved as {kept:?}, because no reply could match it as it is.")
-                };
-                say("answer", &text);
+            if q.grading == Grading::Final && short::decimal(answer) {
+                say(
+                    "answer",
+                    "This is read as a decimal number. For more than a thousand, write it without the point.",
+                );
             }
         }
         let asks = |v: &Example| v.prompt.contains("answer is");
         silent += usize::from(q.grading == Grading::Final && !q.finish && !used.iter().all(asks));
+    }
+    let first = content.questions.iter().filter(|q| q.bbeh).count();
+    if first > 0 {
+        let who = if first == 1 {
+            "1 question uses".into()
+        } else {
+            format!("{first} questions use")
+        };
+        found.push(format!(
+            "{who} BBEH v1, the first rule for short answers. It gives no credit to “Answer: X” or “**The answer is:** X”. A sheet written with modelshot benchmark edit uses the present rule."
+        ));
     }
     if silent > 0 {
         let who = if silent == 1 {
@@ -830,8 +848,8 @@ mod tests {
             criteria: vec!["Names two causes\nand a date".into(), " Is short ".into()],
         };
         let texts = [
-            (Rubric::BbehV1, "Paris"),
-            (Rubric::BbehV1, "2, 3"),
+            (Rubric::ShortV1, "Paris"),
+            (Rubric::ShortV1, "2, 3"),
             (Rubric::Exact, " a \"quote\"\r\n\tand\\more\n\n"),
             (Rubric::Exact, r#"{"a":1}"#),
             (Rubric::JsonFields, r#"{"a":1,"b":[true,null,"ñ"]}"#),
@@ -887,8 +905,7 @@ mod tests {
     fn a_benchmark_comes_back_from_its_sheet_as_it_was() {
         let folder = Folder::new("lossless");
         let old = serde_json::from_str(include_str!("../../../examples/dispatch.json")).unwrap();
-        let packs = [library::example().unwrap(), pack(true), pack(false), old];
-        for (i, pack) in packs.into_iter().enumerate() {
+        for (i, pack) in [pack(true), pack(false), old].into_iter().enumerate() {
             let path = folder.0.join(format!("{i}.json"));
             let draft = Draft::edit(pack.clone());
             let seed = pack.manifest.as_ref().and_then(|m| m.seed);
@@ -911,6 +928,47 @@ mod tests {
             // A sheet is never replaced.
             assert!(matches!(write(&draft, seed, &path), Err(Error::Exists(_))));
         }
+    }
+
+    #[test]
+    fn a_new_version_of_an_old_benchmark_gets_the_present_rule_for_short_answers() {
+        let old = library::example().unwrap();
+        let rubrics = |pack: Pack| -> Vec<Rubric> {
+            let families = pack.families.into_iter();
+            families.map(|f| f.rubric).collect()
+        };
+        assert_eq!(rubrics(old.clone()), vec![Rubric::BbehV1; 30]);
+        // The rule that graded a finished benchmark is the one to try it with.
+        let mut kept = finished(old.clone());
+        assert_eq!(rubrics(kept.pack().unwrap()), rubrics(old.clone()));
+        let note = "30 questions use BBEH v1, the first rule for short answers";
+        assert!(remarks(&kept).iter().any(|line| line.starts_with(note)));
+        let mut new = Draft::edit(old);
+        assert_eq!(rubrics(new.pack().unwrap()), vec![Rubric::ShortV1; 30]);
+        assert!(new.regraded && !Draft::edit(new.pack().unwrap()).regraded);
+        assert!(!remarks(&new).iter().any(|line| line.contains("BBEH v1")));
+        for (draft, right) in [(&mut kept, false), (&mut new, true)] {
+            let question = &mut draft.content.questions[0];
+            question.trial = format!("**The answer is:** {}", question.versions[0].reference);
+            assert_eq!(question.try_out().unwrap().is_ok(), right);
+        }
+    }
+
+    #[test]
+    fn an_answer_that_can_mean_thousands_gets_a_note() {
+        let folder = Folder::new("thousands");
+        let text = r#"{"name": "Quiz", "questions": [
+            {"question": "One?", "answer": "1.234"},
+            {"question": "Two?", "answer": "1234"},
+            {"question": "Three?", "answer": "1.234", "rule": "exact"}
+        ]}"#;
+        let notes = remarks(&folder.typed(text).unwrap());
+        assert_eq!(
+            notes,
+            [
+                "Question 1, answer: This is read as a decimal number. For more than a thousand, write it without the point."
+            ]
+        );
     }
 
     #[test]
@@ -1013,11 +1071,10 @@ mod tests {
             ]}"#,
             )
             .unwrap();
-        let told = remarks(&draft, false);
+        let told = remarks(&draft);
         for (line, wanted) in told.iter().zip([
             "Name: It is saved as Ano-1.",
             "Question 1, topic: It is saved as Fisica.",
-            "Question 1, answer: It is saved as \"Paris\"",
             "Question 2, criteria: They are left out",
             "Question 2, answer: There is a space",
             "Question 4, versions: Only the first one is saved",
@@ -1025,7 +1082,7 @@ mod tests {
         ]) {
             assert!(line.starts_with(wanted), "{line}");
         }
-        assert_eq!(told.len(), 7, "{told:?}");
+        assert_eq!(told.len(), 6, "{told:?}");
         let gaps: Vec<_> = draft.gaps().iter().map(super::told).collect();
         assert_eq!(gaps, ["Question 3, question: Write the question."]);
     }

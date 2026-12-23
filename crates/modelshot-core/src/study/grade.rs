@@ -1,5 +1,8 @@
 use super::{Error, Model, Provider, Response, Status};
-use crate::bench::{Case, Rubric, Task, json_object};
+use crate::bench::{
+    Case, Rubric, Task, json_object,
+    short::{self, Reading},
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -235,6 +238,28 @@ pub fn grade(
                 } else {
                     "Lost one point because the extracted final answer differs under BBEH v1."
                 },
+            ));
+        }
+        Rubric::ShortV1 => {
+            let reading = short::read(raw);
+            let pass = reading.matches(&task.reference);
+            let actual = match &reading {
+                Reading::Answer { text, .. } | Reading::Several(text) => text,
+                Reading::None => "<missing>",
+            };
+            let reason = match &reading {
+                _ if pass => "The final answer is the expected one.",
+                Reading::Several(_) => "The reply gives more than one final answer.",
+                Reading::None => "The reply gives no final answer.",
+                _ if reading.brief(&task.reference) => "The final answer is not the expected one.",
+                _ => "The reply announces no final answer, and this line is not the expected one.",
+            };
+            criteria.push(Criterion::check(
+                "Final answer",
+                &task.reference,
+                actual,
+                pass,
+                reason,
             ));
         }
         Rubric::Exact => {

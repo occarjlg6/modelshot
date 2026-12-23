@@ -6,7 +6,7 @@ use crate::common::{Result, folder, plain, preflight_kind};
 use crate::options::no_key;
 use clap::Args;
 use modelshot_core::{
-    bench::Pack,
+    bench::{Pack, Rubric},
     study::{self, read_bounded},
 };
 use modelshot_engine::{
@@ -53,9 +53,9 @@ pub struct New {
     example: bool,
     /// How replies are checked: short, exact, json or written
     ///
-    /// short looks for the answer at the end of the reply. exact wants the whole reply letter by
-    /// letter. json wants an object with the same fields and values. written is for a person, who
-    /// scores each reply afterwards. In a sheet every question has a rule of its own.
+    /// short reads the final answer of the reply. exact wants the whole reply letter by letter. json
+    /// wants an object with the same fields and values. written is for a person, who scores each
+    /// reply afterwards. In a sheet every question has a rule of its own.
     #[arg(long, value_parser = rule, default_value = "short")]
     rule: Rule,
     /// Give each question several versions, so that a snapshot also asks one that changes. It needs
@@ -327,7 +327,7 @@ fn varied(draft: &Draft) -> Result<()> {
 fn preview(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<Vec<Gap>> {
     writeln!(out, "{}", drafted(draft))?;
     asked(out, draft, 0)?;
-    notes(out, draft, false)?;
+    notes(out, draft)?;
     let gaps = draft.gaps();
     missing(out, home, draft, &gaps, By::Command)?;
     Ok(gaps)
@@ -361,8 +361,8 @@ fn asked(out: &mut impl Write, draft: &Draft, before: usize) -> Result<()> {
     Ok(())
 }
 
-fn notes(out: &mut impl Write, draft: &Draft, finished: bool) -> Result<()> {
-    for remark in sheet::remarks(draft, finished) {
+fn notes(out: &mut impl Write, draft: &Draft) -> Result<()> {
+    for remark in sheet::remarks(draft) {
         writeln!(out, "Note · {}", plain(&remark))?;
     }
     Ok(())
@@ -489,7 +489,7 @@ fn store(
     let draft = beside(home, draft, next_version)?;
     match draft.pack() {
         Ok(pack) => {
-            notes(out, &draft, false)?;
+            notes(out, &draft)?;
             keep(out, home, &pack)?;
             Ok(pack)
         }
@@ -551,12 +551,19 @@ impl Edit {
             }
         })?;
         let seed = pack.manifest.as_ref().and_then(|m| m.seed);
+        let bbeh = pack.families.iter().any(|f| f.rubric == Rubric::BbehV1);
         let before = Draft::edit(pack.clone()).content;
         let draft = self.change(out, pack)?;
+        if bbeh {
+            writeln!(
+                out,
+                "The new version grades its short answers by the present rule. The earlier version keeps BBEH v1."
+            )?;
+        }
         let Some(path) = path else {
             varied(&draft)?;
             // Another version starts a series of its own, so it needs a reason.
-            if alike(&before, &draft.content) {
+            if !bbeh && alike(&before, &draft.content) {
                 return Err(NOTHING.into());
             }
             return store(out, home, draft, true, By::Command).map(drop);
@@ -668,7 +675,7 @@ impl Check {
                 }
                 let draft = beside(home, *draft, false)?;
                 let gaps = draft.gaps();
-                notes(out, &draft, false)?;
+                notes(out, &draft)?;
                 missing(out, home, &draft, &gaps, By::Sheet(&self.file))?;
                 left(&gaps)?;
                 // The file has the last word, for example about its size.
@@ -718,7 +725,7 @@ fn usable(out: &mut impl Write, pack: Pack) -> Result<()> {
     for gap in draft.gaps() {
         writeln!(out, "Note · {}", plain(&sheet::told(&gap)))?;
     }
-    notes(out, &draft, true)
+    notes(out, &draft)
 }
 
 #[derive(Args)]
@@ -817,7 +824,7 @@ impl Try {
             "Question {} · {} · {}",
             at + 1,
             short(&version.prompt, 80),
-            Rule::from(question.grading).name()
+            show::rule_name(&question.rubric())
         )?;
         if question.grading == Grading::Written {
             let place = if finished {
@@ -827,15 +834,11 @@ impl Try {
             };
             return Err(format!("a person judges the replies to this question, so there is nothing to try. Its criteria are in {place}").into());
         }
-        let reference = version.reference.clone();
-        if finished && question.example(&version).reference != reference {
-            return Err(format!("no reply can match the answer of this question as it is written, {reference:?}. A new version made with modelshot benchmark edit repairs it").into());
-        }
         let answer = Place::Question(question.key, nth, Part::Answer);
         let unmatched = |g: &Gap| g.place == answer && matches!(g.problem, Problem::Unmatched(_));
         if let Some(gap) = draft.gaps().iter().find(|g| unmatched(g)) {
             writeln!(out, "{}", plain(&sheet::told(gap)))?;
-            return Err("no reply can match the answer of this question as it is written".into());
+            return Err("the answer of this question cannot be used as it is written".into());
         }
         question.versions = vec![version];
         question.trial = self.reply()?;
@@ -850,6 +853,12 @@ impl Try {
             }
             Some(Err(short)) => {
                 writeln!(out, "{}", plain(&short.to_string()))?;
+                // Right answers can lose the credit of this rule.
+                if question.rubric() == Rubric::BbehV1
+                    && let Some((_, accepts)) = sheet::rule(&Rubric::BbehV1)
+                {
+                    writeln!(out, "{accepts}")?;
+                }
                 Err("this reply does not get full credit".into())
             }
         }

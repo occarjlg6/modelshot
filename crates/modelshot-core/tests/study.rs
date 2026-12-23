@@ -1,5 +1,5 @@
 use modelshot_core::{
-    bench::{Plan, Rubric, Settings},
+    bench::{Plan, Rubric, Settings, Task, Track},
     study::*,
 };
 
@@ -141,6 +141,63 @@ fn partial_credit_rejects_duplicate_fields_and_extra_prose() {
     assert_eq!(score(&changed.to_string()), Some((2, 3)));
     assert_eq!(score(r#"{"count":1,"count":3,"items":[]}"#), Some((0, 3)));
     assert_eq!(score(&format!("{}!", task.reference)), Some((0, 3)));
+}
+
+/// The words of a grade are part of the record, which is graded again when it
+/// is opened. No line of this table can change.
+#[test]
+fn a_short_answer_records_what_was_read_and_why_it_lost_the_point() {
+    let task = Task {
+        id: "question-1".into(),
+        track: Track::Replay,
+        category: "math".into(),
+        skill: "products".into(),
+        difficulty: 1,
+        prompt: "How much is 6 × 7?".into(),
+        reference: "42".into(),
+        rationale: "Six sevens are 42.".into(),
+        rubric: Rubric::ShortV1,
+    };
+    let right = "The final answer is the expected one.";
+    let wrong = "The final answer is not the expected one.";
+    let none = "The reply announces no final answer, and this line is not the expected one.";
+    let long = "I would count them one by one.";
+    for (reply, actual, awarded, explanation) in [
+        ("42", "42", 1, right),
+        ("I multiply.\n\n**Answer:** 42.0", "42.0", 1, right),
+        ("41", "41", 0, wrong),
+        (
+            "The answer is: 41, or so I think",
+            "41, or so I think",
+            0,
+            wrong,
+        ),
+        (long, long, 0, none),
+        (
+            "The answer is 42. Actually, 41.",
+            "42. … Actually, 41.",
+            0,
+            "The reply gives more than one final answer.",
+        ),
+        (
+            "<think>6 × 7 = 42",
+            "<missing>",
+            0,
+            "The reply gives no final answer.",
+        ),
+    ] {
+        let given = grade(&task, &Response::answer(reply.into()), None).unwrap();
+        let expected = Criterion {
+            name: "Final answer".into(),
+            expected: "42".into(),
+            actual: actual.into(),
+            awarded,
+            maximum: 1,
+            explanation: explanation.into(),
+        };
+        assert_eq!(given.criteria, [expected], "{reply:?}");
+        assert_eq!(given.method, Method::Deterministic);
+    }
 }
 
 #[test]

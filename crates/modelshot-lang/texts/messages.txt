@@ -215,6 +215,14 @@ Exact answer
 Exact match.
 Lost one point because the text differs, including any surrounding whitespace.
 
+# crates/modelshot-core/src/study/grade.rs, fn grade, Rubric::ShortV1: name and explanations
+Final answer
+The final answer is the expected one.
+The final answer is not the expected one.
+The reply announces no final answer, and this line is not the expected one.
+The reply gives more than one final answer.
+The reply gives no final answer.
+
 # crates/modelshot-core/src/study/grade.rs, fn grade, Rubric::JsonFields: name, expected and actual value, explanations
 JSON shape
 one object with exactly the requested fields
@@ -308,6 +316,10 @@ executable pack content is unsupported
 written tasks need 1 to 12 explicit criteria
 duplicate prompt, empty or oversized field
 json_fields expects an object with 1 to 12 named fields
+a short answer has one line
+a short answer has up to 500 characters
+a comma before three digits can mean thousands or decimals
+no reply could match this short answer
 
 # crates/modelshot-engine/src/lib.rs, enum Error
 the snapshot is saved in "{path}", but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending
@@ -502,6 +514,8 @@ This asks the same as question {number}.
 Add the correct answer.
 Shorten the answer to 8 KiB.
 This cannot be checked as a short answer. Write it on one line.
+A short answer has up to 500 characters. Choose Exact text for a longer one.
+The comma can mean thousands or decimals. Write the number without it, or with a point for decimals.
 Write only the answer, without “The answer is”.
 This cannot be checked as a short answer. Choose Exact text for it.
 The same field stands there twice. Keep one.
@@ -537,6 +551,7 @@ Modelshot subset, unofficial. First 10 per skill by SHA-256 of seed/skill/index 
 It must be one JSON object with exactly these fields.
 The text differs, spaces and signs included.
 The final answer differs.
+The reply gives more than one final answer.
 The reply has to be only the answer, or end with “The answer is: …”.
 
 # crates/modelshot-engine/src/keys.rs, enum Flaw

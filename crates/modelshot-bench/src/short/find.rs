@@ -1,7 +1,10 @@
 //! Where a reply gives its final answer.
 use super::{
     clean::BOX,
-    same::{chosen, mentions, option, reasoned, repeats, sentence, short, unmarked},
+    same::{
+        DENY, chosen, mentions, option, picture, raised, reasoned, repeats, sentence, short,
+        unmarked,
+    },
 };
 use crate::number::Number;
 use std::ops::Range;
@@ -20,6 +23,9 @@ struct Words {
     /// What makes "Here is the answer: 42" an answer, while "Check the
     /// answer: 6 × 7" is none.
     leads: &'static [&'static str],
+    /// What begins a condition, as in "If you count both days, the answer is
+    /// 43".
+    ifs: &'static [&'static str],
 }
 
 const LANGUAGES: [Words; 6] = [
@@ -30,6 +36,7 @@ const LANGUAGES: [Words; 6] = [
         after: &["to", "the", "this", "question", "should", "would", "must"],
         verbs: &["is", "are", "be"],
         leads: &["here", "is", "s", "this", "so", "thus", "therefore"],
+        ifs: &["if"],
     },
     Words {
         before: &["la", "las", "el", "mi", "mejor"],
@@ -50,6 +57,7 @@ const LANGUAGES: [Words; 6] = [
         ],
         verbs: &["es", "son", "ser", "sería"],
         leads: &["aquí", "está", "tienes", "esta", "es", "entonces"],
+        ifs: &["si"],
     },
     Words {
         before: &[
@@ -80,6 +88,7 @@ const LANGUAGES: [Words; 6] = [
         ],
         verbs: &["est", "sont", "être", "serait"],
         leads: &["voici", "c", "est", "donc"],
+        ifs: &["si"],
     },
     Words {
         before: &[
@@ -98,6 +107,7 @@ const LANGUAGES: [Words; 6] = [
         after: &["auf", "die", "frage"],
         verbs: &["ist", "sind", "lautet", "lauten", "wäre"],
         leads: &["hier", "ist", "das", "also"],
+        ifs: &["wenn", "falls"],
     },
     Words {
         before: &["a", "as", "o", "minha", "melhor"],
@@ -109,6 +119,7 @@ const LANGUAGES: [Words; 6] = [
         ],
         verbs: &["é", "são", "ser", "seria"],
         leads: &["aqui", "está", "esta", "é", "então"],
+        ifs: &["se"],
     },
     Words {
         before: &["la", "le", "il", "mia", "migliore"],
@@ -120,6 +131,7 @@ const LANGUAGES: [Words; 6] = [
         ],
         verbs: &["è", "sono", "essere", "sarebbe"],
         leads: &["ecco", "questa", "è", "quindi"],
+        ifs: &["se"],
     },
 ];
 
@@ -152,8 +164,16 @@ const QUALITIES: [&str; 25] = [
     "finales",
 ];
 
-/// Words that deny what stands after them.
-const DENY: [&str; 6] = ["not", "no", "nicht", "pas", "non", "não"];
+/// What can stand between a denial and what it denies, as in "I do not think
+/// that the answer is" and "The answer cannot be".
+const BETWEEN: [&str; 30] = [
+    "can", "could", "may", "might", "will", "possibly", "think", "believe", "true", "that",
+    "puede", "podría", "creo", "cierto", "verdad", "que", "peut", "pourrait", "pense", "crois",
+    "vrai", "pode", "poderia", "acho", "verdade", "può", "potrebbe", "credo", "vero", "che",
+];
+
+/// What makes "A common wrong answer is 43" no answer of the reply.
+const WRONG: [&str; 5] = ["wrong", "incorrect", "mauvaise", "fausse", "falsche"];
 
 /// What begins a sentence that takes the answer before it back, or adds
 /// another one, as in "The answer is 42. Actually, 41."
@@ -222,6 +242,9 @@ const PLACES: usize = 8;
 /// minutes is 85".
 const WORDS: usize = 8;
 
+/// How many words of a sentence can stand between a condition and the answer.
+const SENTENCE: usize = 40;
+
 /// The words of `line`, in small letters and with their places.
 fn words(line: &str) -> Vec<(Range<usize>, String)> {
     let mut found = Vec::new();
@@ -268,6 +291,11 @@ struct Phrase {
     gives: bool,
     /// The name of a field, as in {"answer": 42}.
     field: bool,
+    /// "I do not think the answer is 42" gives none.
+    denied: bool,
+    /// "If you count both days, the answer is 43" and "A common wrong answer
+    /// is 43" change nothing in a reply that has another answer.
+    aside: bool,
 }
 
 /// Whether only marks stand between two words of a line.
@@ -287,6 +315,18 @@ fn phrases(line: &str) -> Vec<Phrase> {
     found.split_off(found.len().saturating_sub(PLACES))
 }
 
+/// The first word that belongs to a noun, as "the" in "the final answer".
+fn opening(line: &str, words: &[(Range<usize>, String)], noun: usize, language: &Words) -> usize {
+    let mut first = noun;
+    while first > 0
+        && language.before.contains(&&*words[first - 1].1)
+        && joined(line, &words[first - 1].0, &words[first].0)
+    {
+        first -= 1;
+    }
+    first
+}
+
 /// The phrase around the noun at a place of a line, if it is one.
 fn phrase(
     line: &str,
@@ -301,12 +341,10 @@ fn phrase(
     if !other && !is(noun, language.nouns) {
         return None;
     }
-    let (mut first, mut last) = (noun, noun);
+    let own = opening(line, words, noun, language);
+    let (mut first, mut last) = (own, noun);
     while is(last + 1, language.after) && joined(last) {
         last += 1;
-    }
-    while first > 0 && is(first - 1, language.before) && joined(first - 1) {
-        first -= 1;
     }
     if other && !(first..=last).any(|at| is(at, &QUALITIES)) {
         return None;
@@ -318,7 +356,6 @@ fn phrase(
     // Some models write <answer>42</answer>.
     let tag = before.ends_with('<') && after.starts_with('>');
     let field = before.ends_with('"') && after.starts_with('"');
-    let own = first;
     while first > 0 && is(first - 1, language.leads) && joined(first - 1) {
         first -= 1;
     }
@@ -347,11 +384,69 @@ fn phrase(
     }) {
         end += mark.len();
     }
+    let wrong = own > 0 && is(own - 1, &WRONG) && joined(own - 1);
+    // "If A lies, B is right, so the answer is B" draws a conclusion.
+    let concludes = own > 0
+        && is(own - 1, language.leads)
+        && !ends(&line[words[own - 1].0.end..words[own].0.start]);
+    let condition = !tag && !field && !concludes && supposed(line, words, own, language);
     Some(Phrase {
         place: start..end,
         gives,
         field,
+        denied: disowned(line, &words[..=own], language),
+        // "The answer is: a if b else c" gives all of it.
+        aside: wrong || condition || !gives && depends(line, words, last, language),
     })
+}
+
+/// Whether a sentence ends in a text. The point of 3.5 ends none.
+fn ends(text: &str) -> bool {
+    text.char_indices().any(|(at, c)| match c {
+        '.' => !text[at + 1..].starts_with(|c: char| c.is_ascii_digit()),
+        _ => ['!', '?', ';'].contains(&c),
+    })
+}
+
+/// Whether a condition stands before a word in its sentence, as in "If you
+/// count both days, the answer is 43".
+fn supposed(line: &str, words: &[(Range<usize>, String)], at: usize, language: &Words) -> bool {
+    let near = (0..at).rev().take(SENTENCE);
+    near.take_while(|&at| !ends(&line[words[at].0.end..words[at + 1].0.start]))
+        .any(|at| language.ifs.contains(&&*words[at].1))
+}
+
+/// Whether a condition stands after a word and an answer, as in "The answer is
+/// 43 if you count both days". In "la respuesta es si" it is the answer.
+fn depends(line: &str, words: &[(Range<usize>, String)], at: usize, language: &Words) -> bool {
+    let near = (at + 1..words.len()).take(SENTENCE);
+    let given = |to: usize| line[words[at].0.end..to].contains(char::is_alphanumeric);
+    near.take_while(|&at| !ends(&line[words[at - 1].0.end..words[at].0.start]))
+        .any(|at| language.ifs.contains(&&*words[at].1) && given(words[at].0.start))
+}
+
+/// Whether a word denies what stands after it. In "isn't" it is a t.
+fn negates(words: &[(Range<usize>, String)], at: usize) -> bool {
+    let word = &&*words[at].1;
+    DENY.contains(word) || at > 0 && *word == "t" && words[at - 1].1.ends_with('n')
+}
+
+/// Whether the words before the last one deny it, as in "I do not think the"
+/// and "The answer cannot be". Another part of the sentence denies nothing.
+fn disowned(line: &str, words: &[(Range<usize>, String)], language: &Words) -> bool {
+    for at in (0..words.len() - 1).rev().take(WORDS) {
+        if !joined(line, &words[at].0, &words[at + 1].0) {
+            return false;
+        }
+        if negates(words, at) {
+            return true;
+        }
+        let lists = [&BETWEEN, language.verbs, language.after];
+        if !lists.iter().any(|list| list.contains(&&*words[at].1)) {
+            return false;
+        }
+    }
+    false
 }
 
 /// Where the answer begins in a line that announces it in words of its own, as
@@ -366,14 +461,16 @@ fn loosely(line: &str) -> Option<usize> {
             .windows(2)
             .take_while(|w| joined(line, &w[0].0, &w[1].0));
         let last = joined.count();
-        let mut near = near[..=last].iter();
-        let ends = near.clone().find_map(|(place, _)| {
-            let skip = colon(&line[place.end..])?;
-            Some(place.end + skip)
-        });
+        let ends = (0..=last).find_map(|i| Some((i, colon(&line[near[i].0.end..])?)));
         // In "The answer you are looking for is 85" the last verb counts.
-        let verb = |(_, word): &&(_, String)| language.verbs.contains(&&**word);
-        ends.or_else(|| near.rfind(verb).map(|(place, _)| place.end))
+        let verb = |i: &usize| language.verbs.contains(&&*near[*i].1);
+        let (i, skip) = ends.or_else(|| Some(((0..=last).rfind(verb)?, 0)))?;
+        let denied = disowned(
+            line,
+            &words[..=opening(line, &words, at, language)],
+            language,
+        ) || disowned(line, &near[..=i], language);
+        (!denied).then_some(near[i].0.end + skip)
     })
 }
 
@@ -392,12 +489,7 @@ fn denies(text: &str) -> bool {
     };
     let ended = text[place.end..].contains(['.', '!', '?']);
     let last = words.iter().rposition(|(_, word)| !known(word));
-    !ended
-        && last.is_some_and(|at| {
-            // In "isn't" the last word is a t.
-            let short = at > 0 && words[at].1 == "t" && words[at - 1].1.ends_with('n');
-            short || DENY.contains(&&*words[at].1)
-        })
+    !ended && last.is_some_and(|at| negates(&words, at))
 }
 
 /// The places of `line` in a box.
@@ -442,6 +534,13 @@ enum Kind {
     Word,
 }
 
+impl Kind {
+    /// Whether it is an answer even in a line without any other word.
+    fn plain(self) -> bool {
+        matches!(self, Self::Number | Self::Letter)
+    }
+}
+
 fn kind(answer: &str) -> Kind {
     let answer = answer.trim_start_matches(|c: char| !c.is_alphanumeric());
     let mut letters = chosen(answer).trim_start_matches(['(', '[', '*']).chars();
@@ -477,6 +576,8 @@ struct Cue {
     /// How well it stands against an answer after it.
     force: Force,
     announced: bool,
+    /// Whether it counts only in a reply that has no other.
+    aside: bool,
     /// A later place of the reply that contradicts it.
     rival: Option<Range<usize>>,
 }
@@ -488,6 +589,7 @@ impl Cue {
             gives: force == Force::Given,
             force,
             announced: true,
+            aside: false,
             rival: None,
         }
     }
@@ -571,14 +673,7 @@ fn stressed(line: &str) -> bool {
 
 /// A line without the marks that Markdown puts before its text.
 fn item(line: &str) -> &str {
-    let mut rest = line;
-    while let Some(quoted) = rest.strip_prefix("> ") {
-        rest = quoted.trim_start();
-    }
-    let title = rest.trim_start_matches('#');
-    if title.len() < rest.len() && title.starts_with(' ') {
-        rest = title.trim_start();
-    }
+    let rest = raised(line);
     let marks = ["- ", "* ", "+ ", "• "];
     let item = marks.iter().find_map(|mark| rest.strip_prefix(mark));
     item.map_or(rest, str::trim_start)
@@ -689,7 +784,8 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
         let from = line.start + phrase.place.end;
         let next = phrases.get(i + 1).map(|next| line.start + next.place.start);
         // "Final answer: the answer is 42" announces one answer twice.
-        if next.is_some_and(|next| next <= from || blank(&text[from..next])) {
+        let twice = next.is_some_and(|next| next <= from || blank(&text[from..next]));
+        if twice || phrase.denied {
             continue;
         }
         let Some((answer, under)) = content(text, from, line, phrase.field, lines.get(1)) else {
@@ -701,7 +797,7 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
         }
         let marked = given.starts_with(|c: char| MARKS.contains(&c) || c == '$');
         let force = match (phrase.gives, kind(given)) {
-            (true, _) if alone(short(given)) => Force::Given,
+            (true, _) if alone(short(given)) && !phrase.aside => Force::Given,
             // An explanation can begin below "Answer:".
             (true, _) if under && lines.len() > 2 => Force::Remark,
             (false, Kind::Word) if marked => Force::Stressed,
@@ -709,7 +805,8 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
             _ => Force::Said,
         };
         found.push(Cue {
-            gives: phrase.gives && force > Force::Remark,
+            gives: phrase.gives && force > Force::Remark && !phrase.aside,
+            aside: phrase.aside,
             ..Cue::new(answer, force)
         });
     }
@@ -719,7 +816,7 @@ fn cues(text: &str, lines: &[Range<usize>]) -> Vec<Cue> {
 /// Whether a line is a number or an option and nothing else.
 fn settled(line: &str) -> bool {
     let core = line
-        .trim_matches(|c| MARKS.contains(&c) || c == '$')
+        .trim_matches(|c| MARKS.contains(&c) || c == '$' || picture(c))
         .trim_end_matches('.');
     alone(line) && (kind(line) == Kind::Letter || Number::read(core).is_some())
 }
@@ -756,7 +853,7 @@ pub(super) fn find(text: &str) -> Option<Found> {
     let last = lines.len().checked_sub(1)?;
     let label = |i: usize| option(line(i), true).map(|(label, _)| label);
     let listed = last > 0
-        && (rivals(line(0), line(1)) && [Kind::Number, Kind::Letter].contains(&kind(line(0)))
+        && (rivals(line(0), line(1)) && kind(line(0)).plain()
             || label(0).is_some() && label(1).is_some() && label(0) != label(1));
     // A title such as "Final answer" is no answer.
     let title = line(0).starts_with('#') || !phrases(line(0)).is_empty();
@@ -774,6 +871,10 @@ pub(super) fn find(text: &str) -> Option<Found> {
                 continue;
             };
             let (new, given) = (&text[cue.answer.clone()], &text[old.answer.clone()]);
+            let firm = old.announced && old.force > Force::Remark || kind(given).plain();
+            if cue.aside && !old.aside && firm {
+                continue;
+            }
             if cue.gives {
                 best = Some(cue);
             } else if repeats(new, given) {
@@ -795,22 +896,23 @@ pub(super) fn find(text: &str) -> Option<Found> {
                 .is_some_and(|l| text[l.clone()].starts_with("```"))
         };
         let block = at > 0 && fence(at - 1) && fence(at + 1);
-        let stands = (block || alone(line(last)) && !rivals(line(last - 1), line(last)))
-            && !denies(line(last - 1));
-        let clear = block
-            || stressed(line(last))
-            || [Kind::Number, Kind::Letter].contains(&kind(line(last)));
+        let end = raised(line(last));
+        let stands =
+            (block || alone(end) && !rivals(line(last - 1), end)) && !denies(line(last - 1));
+        let plain = kind(end).plain();
+        let clear = block || stressed(end) || plain;
         let vague = match &best {
             None => true,
+            Some(best) if best.aside => plain,
             Some(best) if best.announced => best.force == Force::Remark && clear,
             Some(best) => best.force != Force::Given && clear,
         };
         if stands && vague {
             best = Some(whole(last, Force::Given));
         } else if stands
-            && settled(line(last))
+            && settled(end)
             && let Some(best) = &mut best
-            && contradicts(line(last), &text[best.answer.clone()])
+            && contradicts(end, &text[best.answer.clone()])
         {
             best.rival = Some(lines[last].clone());
         }

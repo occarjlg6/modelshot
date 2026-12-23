@@ -335,7 +335,7 @@
     "gradings": {
       "exact": "Corrispondenza esatta: l’intera risposta deve essere uguale a quella attesa.",
       "json-fields": "Campi JSON: la risposta è un oggetto JSON e ogni campo viene valutato.",
-      "final-answer": "Risposta finale: conta solo il testo dopo “The answer is:”, quindi il modello può prima ragionare.",
+      "final-answer": "Risposta finale: conta solo la risposta finale, quindi il modello può prima ragionare.",
       "written": "Griglia di valutazione: tu o un modello scelto da te giudicate ogni risposta in base ai criteri.",
       "rust": "Test Rust: la risposta è un programma in Rust che deve superare i test.",
       "other": "Regole di valutazione proprie."
