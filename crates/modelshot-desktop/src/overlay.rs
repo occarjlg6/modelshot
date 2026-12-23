@@ -1145,6 +1145,14 @@ fn about(ui: &mut Ui) {
     ui.add_space(space::S);
     ui.label(words(
         t!(
+            "Copyright 2026 Jose Lopez Garcia. Modelshot is open source under the Apache License 2.0."
+        ),
+        Weight::Regular,
+        size::BODY,
+        c.secondary,
+    ));
+    ui.label(words(
+        t!(
             "The interface uses Inter, copyright 2016 The Inter Project Authors, under the SIL Open Font License 1.1."
         ),
         Weight::Regular,

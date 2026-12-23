@@ -97,8 +97,8 @@
       "filesText": "Snapshot e benchmark sono normali file sul tuo computer. Puoi copiarli, spostarli o eliminarli.",
       "account": "Nessuna telemetria",
       "accountText": "Modelshot non raccoglie dati di utilizzo e non richiede un account. Le domande vengono inviate solo al provider selezionato.",
-      "code": "Codice sorgente pubblico",
-      "codeText": "Il codice sorgente e le regole di valutazione sono disponibili su GitHub.",
+      "code": "Open source",
+      "codeText": "Il codice sorgente e le regole di valutazione sono su GitHub, con licenza Apache 2.0.",
       "link": "Dati salvati e accesso alla rete"
     },
     "end": {
@@ -364,6 +364,7 @@
     "first": "Guida rapida",
     "problems": "Risoluzione dei problemi",
     "releases": "Versioni",
+    "licenses": "Licenze",
     "issues": "Segnala un problema",
     "security": "Sicurezza",
     "contact": "Contatti",

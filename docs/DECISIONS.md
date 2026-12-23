@@ -443,3 +443,14 @@ The owner downloaded a benchmark in a terminal beside the open window, and the B
 The file dialog had a problem of its own on Windows. It listed "Application Data", a link for programs of Windows XP that nobody may open. Windows marks the link as hidden, but the dialog looked at the folder behind it. The dialog now leaves out what Windows marks as hidden and as part of the system, as File Explorer does.
 
 The dialog also resolved every path before it used it. On Windows, that waits for each drive, also for a server that is gone, and turns a network drive into a name that nobody can paste. Modelshot switches this off there and completes a path on its own: `C:` alone means the folder where the program was started, and people who press it want the drive. On Linux, the list of devices names this computer and what is mounted under `/media`, `/run/media` and `/mnt`, instead of one entry for each mount point. Folders that WSL and container tools mount for themselves are left out.
+
+## ADR 064 — License the repository under Apache 2.0
+
+The repository was public without a license, so nobody had permission to use, change or pass on the code. The owner chose the Apache License 2.0 on 2026-12-23. MIT, AGPL and the Functional Source License were considered. MIT is shorter and does not mention patents. AGPL would make a hosted copy publish its changes, and many companies do not accept it. The Functional Source License is not open source until two years after each version.
+
+1. **One license for the code.** It covers the application, the command line, the website and the documentation. Every crate declares it. A contribution is under the same terms, as section 5 of the license says, and there is no contributor agreement.
+2. **Third-party material and the shared benchmarks keep their terms.** The license section of the [README](../README.md#license) lists them, because it makes the grant. `NOTICE` only carries the attributions that a copy has to keep. The owner's benchmarks stay under CC BY 4.0. The examples `dispatch.json` and `human-review.json` and the built-in generators are under Apache 2.0 like the code.
+3. **A package carries its licenses.** `scripts/package.py` stops without `LICENSE` or `NOTICE`. The notices of the dependencies include the material that no crate names, and the terms that a crate keeps inside a source file.
+4. **The marketplace server stays private.** It is another repository, and this license does not reach it.
+
+Published versions stay under Apache 2.0. Later ones can have other terms. The files of the logo are under the license too. The name and the logo as trademarks are not, as its section 6 says. This decision replaces the sentence of ADR 019 that a package implies no license grant.

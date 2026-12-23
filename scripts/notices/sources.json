@@ -81,5 +81,44 @@
       "LICENSE.md"
     ],
     "mit_grant": true
+  },
+  {
+    "repository": "psychon/x11rb",
+    "revisions": [
+      "1b73245acc5dce4c4987c80dd7589e7b60af3532"
+    ],
+    "files": [
+      "xcb-proto-1.17.0/COPYING"
+    ],
+    "crates": [
+      "x11rb-protocol"
+    ]
+  },
+  {
+    "repository": "vitaut/zmij",
+    "revisions": [
+      "7b7cc48b58028e8af7be87e94c0c1c8936f1a57c"
+    ],
+    "files": [
+      "LICENSE"
+    ],
+    "origin": "b32688a1849d1b8f092c1740c61a6b05ea4679ae",
+    "crates": [
+      "zmij"
+    ]
+  },
+  {
+    "repository": "linebender/tiny-skia",
+    "revisions": [
+      "b7e8f523b45c07a5edb806bb7241ef5afe34a882"
+    ],
+    "files": [
+      "LICENSE"
+    ],
+    "origin": "68b198a7210a6bbf752b43d6bc4db62445730313",
+    "crates": [
+      "vello_common",
+      "vello_cpu"
+    ]
   }
 ]

@@ -57,7 +57,7 @@ IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines th
 - **Keep execution opt-in.** The trusted smoke suite tests specific Docker controls. A separate security review is needed before inviting arbitrary submissions. A timed-out program remains ungraded, with coverage visible.
 - **Collect minimal feedback.** Ask testers for the build, operating system, command or screen, expected behavior, observed behavior and a synthetic reproduction. Keep real answers, keys, private packs and security reports out of public issues.
 
-See [verification results and open decisions](PROJECT_STATUS.md), [platform prerequisites](INSTALL.md) and [distribution gates](RELEASE.md). The preview still requires the owner's licensing and publication decisions.
+See [verification results and open decisions](PROJECT_STATUS.md), [platform prerequisites](INSTALL.md) and [distribution gates](RELEASE.md). The preview still requires the owner's publication decision.
 
 ## Simplified desktop acceptance
 

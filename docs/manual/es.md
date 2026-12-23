@@ -2500,7 +2500,7 @@ Antes de ejecutarlo con un modelo real, ten en cuenta:
 - Las preguntas son públicas. Un modelo puede haberlas visto durante su entrenamiento, así que una puntuación alta puede deberse a la memoria.
 - La selección es pequeña y no es oficial. No compares su puntuación con resultados publicados ni la interpretes como una medida de la capacidad general.
 
-Las preguntas pertenecen a sus autores y se comparten con la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si modificas una copia o se la pasas a alguien, conserva el autor, la licencia y el texto sobre la fuente. Ese texto pide que las preguntas no se incluyan en datos de entrenamiento.
+Las preguntas pertenecen a sus autores y se comparten con la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Si modificas una copia o se la pasas a alguien, conserva el autor, la licencia y el texto sobre la fuente. Las preguntas de razonamiento espacial contienen texto de [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, con la [licencia MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). El benchmark no incluye esa licencia: añade su texto a la copia que entregues. El texto sobre la fuente pide que las preguntas no se incluyan en datos de entrenamiento.
 
 En la terminal, `modelshot benchmark show example` lo describe, y `modelshot snapshot --pack example` lo usa.
 
@@ -3481,7 +3481,7 @@ Elige **Herramientas** al final de la barra lateral.
 | **Reconstruir índice** | Vuelve a leer todas las instantáneas guardadas y crea una lista nueva. Consulta [Reconstruir índice](#rebuild-index). |
 | **Sistema**, **Claro**, **Oscuro** | Eligen los colores. Consulta [Tema](#theme). |
 | **Atajos de teclado** | Muestra la lista de teclas. Consulta [Atajos de teclado](#keyboard-shortcuts). |
-| **Acerca de Modelshot** | Muestra la versión. **Licencia de la tipografía** abre la licencia del tipo de letra que se usa en la pantalla. |
+| **Acerca de Modelshot** | Muestra la versión, el copyright y la licencia de Modelshot. **Licencia de la tipografía** abre la licencia del tipo de letra que se usa en la pantalla. |
 
 **Ejecutar ejemplo sin conexión** no necesita cuenta, clave de API ni conexión de red. Sus dos instantáneas tienen 12 preguntas cada una. La primera solo tiene respuestas correctas y la segunda tiene algunas incorrectas, así que muestra cómo se ve una bajada. Las preguntas son siempre las mismas.
 
@@ -3786,7 +3786,7 @@ modelshot history
 | `key`, `models`, `saved` | [Comandos de claves y modelos](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Comandos para diseñar estudios](#study-design-commands) |
 
-`modelshot help` y `modelshot --help` enumeran todos los comandos por grupos, además de las variables y los códigos de salida que aparecen más abajo. `modelshot snapshot --help` explica las opciones de un comando, y `modelshot --version` muestra la versión.
+`modelshot help` y `modelshot --help` enumeran todos los comandos por grupos, además de las variables y los códigos de salida que aparecen más abajo. `modelshot snapshot --help` explica las opciones de un comando, y `modelshot --version` muestra la versión y la licencia.
 
 Las palabras en mayúsculas representan valores. Escribe los decimales como `0.7` o `0,7`, y los números enteros como `1000` o `1,000`. Un `\` al final de una línea significa que el comando continúa en la línea siguiente. En PowerShell, omítelo y escribe todo el comando en una sola línea.
 
