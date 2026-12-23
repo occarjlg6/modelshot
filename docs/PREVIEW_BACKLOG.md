@@ -10,7 +10,7 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
   Done as **Settings profile** under **Advanced settings**. A setting the profile leaves out returns to its default. See [ADR 039](DECISIONS.md#adr-039--let-a-profile-decide-every-setting-it-covers).
 - [x] **#12 · Timestamped HTML names.** Suggest an editable UTC export timestamp including milliseconds, e.g. `modelshot-2026-12-18T20-57-21.512Z.html`. Use Windows-safe separators and a numeric suffix on collisions. Test two consecutive exports and protect existing files even with manual names.
   Done for **Export report**. The CLI still takes the name from `--out`.
-- [x] **#02 · Font scaling.** Ctrl + wheel up/down scales the interface from 80% to 200%. The first size suits the display, and the chosen one is kept. The painted-screen tests check every page at the smallest window, which is what large text leaves of a small display. Wayland, macOS and Windows need a check by hand.
+- [x] **#02 · Font scaling.** Ctrl + wheel up/down scales the interface from 80% to 200%. The first size is 110%, and the chosen one is kept. The painted-screen tests check every page at the smallest window, which is what large text leaves of a small display. Wayland, macOS and Windows need a check by hand.
 
 ## P3 · Follow-up after preview feedback
 

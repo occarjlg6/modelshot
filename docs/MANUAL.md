@@ -3328,13 +3328,13 @@ In the terminal, everything is in English, so that a script reads the same words
 
 ### Text size
 
-Scales text and controls from 80% to 200%. Automatic selects a size based on the height of the display.
+Scales text and controls from 80% to 200%. The default is 110%.
 
 Make the letters bigger if you have to lean forward to read them. Everything else grows with them.
 
 Choose it under **Appearance** in **Settings**:
 
-- **Automatic** is on by default. If you clear the box, the size stays at the number that is shown.
+- **Automatic** selects a size based on the height of the display. It is off by default. If you clear the box, the size stays at the number that is shown.
 - The minus and plus buttons change the size to the next step of 10%. They also turn **Automatic** off.
 
 You can change the size on every page, also during a run:
@@ -3344,7 +3344,7 @@ You can change the size on every page, also during a run:
 | Change the size step by step | Hold Ctrl and turn the mouse wheel, or pinch on a touchpad |
 | Make text larger | Ctrl and `+` |
 | Make text smaller | Ctrl and `-` |
-| Return to **Automatic** | Ctrl and `0` |
+| Return to 110% | Ctrl and `0` |
 
 On a Mac, press Command instead of Ctrl. After each of these changes the new size stands at the top of the window for a moment.
 
@@ -3453,7 +3453,7 @@ The button stands at the top right of **Settings**. It works at once, without a 
 | Returns to its first state | Value |
 | --- | --- |
 | [Language](#language) | English |
-| [Text size](#text-size) | **Automatic** |
+| [Text size](#text-size) | 110% |
 | [Theme](#theme) | **System** |
 | [Sidebar](#sidebar) | **Automatic** |
 | [Reduce motion](#reduce-motion) | Off |
@@ -3524,7 +3524,7 @@ To see the list in the app, choose **Tools** and **Keyboard shortcuts**, or pres
 | Previous control | Shift and Tab |
 | Use the marked control | Space |
 | Scroll a page | Page Up, Page Down, Home or End |
-| Text larger, smaller or automatic | Ctrl and `+`, `-` or `0` |
+| Text larger, smaller or default | Ctrl and `+`, `-` or `0` |
 | Text larger or smaller | Ctrl and the mouse wheel |
 | Collapse or expand the sidebar | Ctrl and B |
 | Settings | Ctrl and `,` |
@@ -4548,7 +4548,7 @@ On Windows the app needs Direct3D 12. If no window appears there, update Windows
 
 If the system says that the program cannot run, the package may be for another processor or system. Take the one for yours. The packages are not signed by a verified publisher, so your system may warn you. Keep its protection on, and never dismiss a warning that the app is damaged or harmful. Compare the package with its checksum on the [Releases page](https://github.com/occarjlg6/modelshot/releases), or build the app from the source code.
 
-If the window opens but looks wrong, with text that is too large or too small, press Ctrl and `0`. See [Text size](#text-size). To return the whole look to its first state, use [Restore defaults](#restore-defaults).
+If the text is too large or too small, hold Ctrl and press `-` or `+`. Ctrl and `0` returns to the default size. See [Text size](#text-size). To return the whole look to its first state, use [Restore defaults](#restore-defaults).
 
 If the window opens with a message, the app works:
 

@@ -7,7 +7,7 @@ use super::*;
 use crate::icons::Icon;
 use crate::shell::{Edges, page_bar, scroll_page};
 use eframe::egui::{self, Ui};
-use modelshot_engine::interface::{Interface, Sidebar, Theme};
+use modelshot_engine::interface::{Interface, Sidebar, TextSize, Theme};
 use modelshot_lang::Language;
 
 const WIDTH: f32 = 720.;
@@ -281,13 +281,13 @@ pub(super) fn restored() -> &'static str {
 }
 
 /// Smaller, larger, or whatever suits the display.
-fn text_size(ui: &mut Ui, chosen: &mut Option<u16>, size: u16) {
+fn text_size(ui: &mut Ui, chosen: &mut Option<TextSize>, size: u16) {
     let c = colors(ui);
     // The controls of a setting are laid out from the right.
     let (least, most) = Interface::TEXT_SIZES.into_inner();
     ui.add_enabled_ui(size < most, |ui| {
         if bordered_icon(ui, Icon::Plus, t!("Larger text")).clicked() {
-            *chosen = Some(window::stepped(size, 1));
+            *chosen = Some(TextSize::Percent(window::stepped(size, 1)));
         }
     });
     let percent = percent(f64::from(size) / 100., 0);
@@ -297,16 +297,20 @@ fn text_size(ui: &mut Ui, chosen: &mut Option<u16>, size: u16) {
         .galley(rect.center() - label.size() / 2., label, c.ink);
     ui.add_enabled_ui(size > least, |ui| {
         if bordered_icon(ui, Icon::Dash, t!("Smaller text")).clicked() {
-            *chosen = Some(window::stepped(size, -1));
+            *chosen = Some(TextSize::Percent(window::stepped(size, -1)));
         }
     });
     ui.add_space(space::XS);
-    let mut automatic = chosen.is_none();
+    let mut automatic = *chosen == Some(TextSize::Automatic);
     if ui
         .checkbox(&mut automatic, t!("Automatic" as setting))
         .on_hover_text(t!("Adapts the size to your display."))
         .changed()
     {
-        *chosen = (!automatic).then_some(size);
+        *chosen = Some(if automatic {
+            TextSize::Automatic
+        } else {
+            TextSize::Percent(size)
+        });
     }
 }

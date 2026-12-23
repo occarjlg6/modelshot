@@ -3328,13 +3328,13 @@ Dans le terminal, tout est en anglais, pour qu’un script lise les mêmes mots 
 
 ### Taille du texte
 
-Ajuste la taille du texte et des commandes de 80 % à 200 %. La valeur automatique dépend de la hauteur de l’écran.
+Ajuste la taille du texte et des commandes de 80 % à 200 %. La valeur par défaut est de 110 %.
 
 Agrandissez le texte si vous devez vous pencher pour le lire. Tout le reste s’agrandit en proportion.
 
 Choisissez la taille sous **Apparence** dans **Paramètres** :
 
-- **Automatique** est activé par défaut. Si vous décochez la case, la taille reste à la valeur affichée.
+- **Automatique** choisit une taille selon la hauteur de l’écran. Cette option est désactivée par défaut. Si vous décochez la case, la taille reste à la valeur affichée.
 - Les boutons moins et plus changent la taille par paliers de 10 %. Ils désactivent aussi **Automatique**.
 
 Vous pouvez changer la taille sur toutes les pages, y compris pendant une exécution :
@@ -3344,7 +3344,7 @@ Vous pouvez changer la taille sur toutes les pages, y compris pendant une exécu
 | Changer la taille par paliers | Ctrl et la molette de la souris, ou pincement sur un pavé tactile |
 | Agrandir le texte | Ctrl et `+` |
 | Réduire le texte | Ctrl et `-` |
-| Revenir à **Automatique** | Ctrl et `0` |
+| Revenir à 110 % | Ctrl et `0` |
 
 Sur un Mac, appuyez sur Commande au lieu de Ctrl. Après chaque changement, la nouvelle taille s’affiche un moment en haut de la fenêtre.
 
@@ -3453,7 +3453,7 @@ Le bouton se trouve en haut à droite de **Paramètres**. Il agit immédiatement
 | Paramètre rétabli | Valeur |
 | --- | --- |
 | [Langue](#language) | Anglais |
-| [Taille du texte](#text-size) | **Automatique** |
+| [Taille du texte](#text-size) | 110 % |
 | [Thème](#theme) | **Système** |
 | [Barre latérale](#sidebar) | **Automatique** |
 | [Réduire les animations](#reduce-motion) | Désactivé |
@@ -3524,7 +3524,7 @@ Pour afficher la liste dans l’application, choisissez **Outils** et **Raccourc
 | Élément précédent | Maj et Tab |
 | Activer l’élément sélectionné | Espace |
 | Faire défiler une page | Pg préc, Pg suiv, Début ou Fin |
-| Texte plus grand, plus petit ou automatique | Ctrl et `+`, `-` ou `0` |
+| Texte plus grand, plus petit ou par défaut | Ctrl et `+`, `-` ou `0` |
 | Texte plus grand ou plus petit | Ctrl et la molette de la souris |
 | Réduire ou développer la barre latérale | Ctrl et B |
 | Paramètres | Ctrl et `,` |
@@ -4548,7 +4548,7 @@ Sous Windows, l’application a besoin de Direct3D 12. Si aucune fenêtre n’ap
 
 Si le système indique que le programme ne peut pas être exécuté, le paquet est peut-être destiné à un autre processeur ou à un autre système. Prenez celui qui convient au vôtre. Les paquets ne sont pas signés par un éditeur vérifié, et votre système peut donc afficher un avertissement. Laissez sa protection activée, et n’ignorez jamais un avertissement selon lequel l’application est endommagée ou dangereuse. Comparez le paquet à sa somme de contrôle sur la [page des versions](https://github.com/occarjlg6/modelshot/releases), ou compilez l’application à partir du code source.
 
-Si la fenêtre s’ouvre mais que son aspect est anormal, avec un texte trop grand ou trop petit, appuyez sur Ctrl et `0`. Voir [Taille du texte](#text-size). Pour ramener toute l’apparence à son état d’origine, utilisez [Rétablir les valeurs par défaut](#restore-defaults).
+Si le texte est trop grand ou trop petit, maintenez Ctrl et appuyez sur `-` ou `+`. Ctrl et `0` rétablissent la taille par défaut. Voir [Taille du texte](#text-size). Pour ramener toute l’apparence à son état d’origine, utilisez [Rétablir les valeurs par défaut](#restore-defaults).
 
 Si la fenêtre s’ouvre avec un message, l’application fonctionne :
 

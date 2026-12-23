@@ -365,7 +365,7 @@ const SHORTCUTS: [(char, &str, KeyboardShortcut); 15] = [
     ('+', "larger text", ZOOM_IN),
     ('=', "larger text", ZOOM_IN_SECONDARY),
     ('-', "smaller text", ZOOM_OUT),
-    ('0', "automatic text", ZOOM_RESET),
+    ('0', "default text", ZOOM_RESET),
 ];
 
 /// What a press does, by the names above.
