@@ -2,7 +2,10 @@ use super::*;
 use egui::{
     Color32, Context, Event as Input, PointerButton, Pos2, RawInput, Rect, Shape, Vec2, vec2,
 };
-use std::fs;
+use std::{
+    fs,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 mod benchmarks;
 mod clicks;
@@ -32,13 +35,23 @@ mod ways;
 struct Workspace(PathBuf);
 impl Workspace {
     fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "modelshot-{name}-{}-{}",
-            std::process::id(),
-            now_ms().unwrap()
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
+        // Tests run side by side, and two can ask for one name in the same
+        // millisecond. macOS once reported a new name as taken, so a taken
+        // name leads to the next one.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "modelshot-{name}-{}-{}-{}",
+                std::process::id(),
+                now_ms().unwrap(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => panic!("{}: {e}", path.display()),
+            }
+        }
     }
 
     fn app(&self) -> App {
