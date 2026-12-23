@@ -86,7 +86,7 @@ impl Filter {
         if entry.matches(&self.query) {
             return true;
         }
-        let topics = entry.tags.iter().map(|tag| readable(tag));
+        let topics = entry.tags.iter().map(|tag| topic_name(tag));
         let names: Vec<_> = topics.chain([language(&entry.language)]).collect();
         let names = folded(&names.join(" "));
         let mut words = self.query.split_whitespace();
@@ -411,6 +411,41 @@ fn kilobytes(bytes: u64) -> String {
 /// The language of a benchmark, by its name in the language of the reader.
 pub(super) fn language(code: &str) -> String {
     say(&language_name(code)).into_owned()
+}
+
+/// The name of a topic. Topics are written without accents and mostly in
+/// English, so the common ones have a name in each language, the same as on the
+/// website.
+pub(super) fn topic_name(tag: &str) -> String {
+    let name = match tag {
+        "calendar" => t!("Calendar" as topic),
+        "code" => t!("Code" as topic),
+        "comprension" => t!("Comprehension" as topic),
+        "databases" => t!("Databases" as topic),
+        "dates" => t!("Dates" as topic),
+        "espanol" => t!("Spanish" as topic),
+        "extraction" => t!("Extraction" as topic),
+        "formatting" => t!("Formatting" as topic),
+        "hard" => t!("Hard" as topic),
+        "instructions" => t!("Instructions" as topic),
+        "lectura" => t!("Reading" as topic),
+        "logic" => t!("Logic" as topic),
+        "matematicas" => t!("Mathematics" as topic),
+        "math" => t!("Math" as topic),
+        "office" => t!("Office" as topic),
+        "planning" => t!("Planning" as topic),
+        "precision" => t!("Precision" as topic),
+        "puzzles" => t!("Puzzles" as topic),
+        "reasoning" => t!("Reasoning" as topic),
+        "time-zones" => t!("Time zones" as topic),
+        "tracing" => t!("Code tracing" as topic),
+        "vida-diaria" => t!("Everyday life" as topic),
+        "json" => same!("JSON"),
+        "python" => same!("Python"),
+        "sql" => same!("SQL"),
+        other => return readable(other),
+    };
+    name.into()
 }
 
 /// Languages or topics with how many benchmarks have each, common ones first.
@@ -1019,7 +1054,7 @@ impl App {
                         any[1],
                         chosen,
                         options,
-                        readable,
+                        topic_name,
                     );
                 }
                 if ordered {
@@ -1394,7 +1429,7 @@ fn details(ui: &mut Ui, entry: &Item, columns: usize) {
     }
     line(t!("Language"), language(&entry.language));
     if !entry.tags.is_empty() {
-        let topics: Vec<_> = entry.tags.iter().map(|tag| readable(tag)).collect();
+        let topics: Vec<_> = entry.tags.iter().map(|tag| topic_name(tag)).collect();
         line(t!("Topics"), topics.join(", "));
     }
     let set = if entry.fixed {

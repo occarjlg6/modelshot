@@ -49,11 +49,13 @@ const NAMES: [&str; 21] = [
 
 /// How the texts begin that stay as somebody wrote them on these screens, or
 /// as they were said before the language was another one.
-const WRITTEN: [&str; 10] = [
+const WRITTEN: [&str; 11] = [
     "Paris",
     "Everyday questions",
     "Hard reasoning, 30 questions",
     "Complete the fields marked in red.",
+    // A skill of the benchmark about dates, not the topic of that name.
+    "Time zones",
     "Arrange ABC from left to right.",
     "Arrange ABCD from left to right.",
     "Question  ·  Order the letters ",

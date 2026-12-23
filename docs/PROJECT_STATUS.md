@@ -74,6 +74,10 @@ The owner found the list of shared benchmarks too condensed and asked for the au
 - `modelshot marketplace list`, `show` and `ratings` print the same data, and `--sort recent-downloads` is new. The pages of the website under `/marketplace/` use it too.
 - The marketplace server has counted downloads by day since 22 December 2026, after the owner agreed. It keeps one number for each benchmark and day, and nothing about who downloads.
 
+**Local verification.** On Linux x86-64, with the work of `main`, all 868 Rust tests pass, and three are ignored because they write pictures, open the password store or use the clipboard. Strict Clippy with Rust 1.97 and 1.100.1, formatting, the 76 tests of the website, its build and the 13 tests of the built pages pass too. The screens were painted and looked at with the counts of the first day and with imagined ones of three months, in six languages and at sizes from 774 × 544 to 1440 × 952. The website was read in Chromium against a stand-in server with the same two lists.
+
+**Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. No native speaker has read the new texts in the five translations. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
+
 ## Manual and help under review
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).

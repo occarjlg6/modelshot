@@ -307,11 +307,14 @@ fn publishing_needs_every_field_and_both_confirmations() {
         &mut app,
         &ctx,
         "Topics, separated by commas",
-        "SQL, Databases",
+        "SQL, Matemáticas, Big O",
     );
     click(&mut app, &ctx, "Publish");
     let form = shown(&mut app);
     assert!(!form.contains("Give it a title"), "{form}");
+    // The accents go, and the page says what stands there instead.
+    let named = "Shown in the marketplace as SQL, Mathematics, Big o.";
+    assert!(form.contains(named), "{form}");
     assert!(place.asked("POST").is_empty(), "nobody has confirmed it");
     assert!(form.contains("I accept the terms of 127.0.0.1 of 22 Dec 2026."));
     // Whoever accepted earlier terms has not accepted these.
@@ -342,7 +345,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     assert_eq!(sent.len(), 1);
     let listing = Listing::decode(sent[0].2.as_bytes()).unwrap();
     assert_eq!(listing.title, "My SQL questions");
-    assert_eq!(listing.tags, ["sql", "databases"]);
+    assert_eq!(listing.tags, ["sql", "matematicas", "big-o"]);
     assert_eq!(listing.pack.families.len(), 18);
     let manifest = listing.pack.manifest.unwrap();
     assert_eq!(

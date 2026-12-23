@@ -3,7 +3,7 @@
 //! that someone chose to send leave the computer.
 use super::*;
 use crate::icons::Icon;
-use crate::marketplace::{Answer, SETTLE, WIDTH, finished, language, work};
+use crate::marketplace::{Answer, SETTLE, WIDTH, finished, language, topic_name, work};
 use crate::moderation::{Refusal, Target};
 use crate::refusals::told;
 use crate::shell::{Edges, page_bar_back, scroll_page};
@@ -1927,6 +1927,11 @@ impl Form {
                     "Add 1 to 5 different topics of 2 to 24 letters or digits, separated by commas."
                 ),
             );
+        } else if !listing.tags.is_empty() {
+            // They lose their accents, so nobody should have to guess the rest.
+            let names: Vec<_> = listing.tags.iter().map(|t| topic_name(t)).collect();
+            let topics = names.join(", ");
+            small(ui, t!("Shown in the marketplace as {topics}.", topics));
         }
 
         section(ui, t!("Credits and license"));

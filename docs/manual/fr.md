@@ -2590,7 +2590,7 @@ Filtre la marketplace par texte, par langue et par sujet. Le filtrage se fait su
 | --- | --- | --- |
 | **Rechercher un benchmark** | Ne garde que les benchmarks qui contiennent tous les mots saisis | Vide |
 | **Toutes les langues** | Ne garde qu’une langue des questions | Toutes les langues |
-| **Tous les sujets** | Ne garde qu’un sujet, comme **Planning** | Tous les sujets |
+| **Tous les sujets** | Ne garde qu’un sujet, comme **Planification** | Tous les sujets |
 | **Plus récents** | Change l’ordre en **Plus téléchargés, 30 jours**, **Plus téléchargés, au total** ou **Mieux notés**. N’apparaît que dans une marketplace avec des comptes, et **Mieux notés** seulement s’il y a des notes. | Plus récents |
 
 La recherche porte sur le titre, la description, l’auteur, la langue en anglais, les sujets, les compétences et le nom court de chaque benchmark, pas sur les questions. L’ordre des mots, les majuscules et les accents n’ont pas d’importance, et une partie d’un mot suffit. Par exemple, `sql english` trouve un benchmark sur SQL en anglais, et `comprension` trouve un titre contenant le mot espagnol « comprensión ».

@@ -464,7 +464,7 @@ fn an_answer_is_cleaned_before_anyone_reads_it() {
     // Also when one of them cannot be shown.
     let mut many = many;
     many[7] = rating("some[bot]", 4, "");
-    let server = Server::always(200, &json!({ "ratings": many }));
+    let server = Server::always(200, json!({ "ratings": many }));
     let found = server.service().ratings(None, "read-sql").unwrap();
     assert_eq!((found.counts, found.ratings.len()), (None, 49));
 

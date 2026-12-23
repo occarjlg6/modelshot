@@ -2590,7 +2590,7 @@ Filtert den Marketplace nach Text, Sprache und Thema. Das Filtern geschieht auf 
 | --- | --- | --- |
 | **Benchmarks durchsuchen** | Zeigt nur Benchmarks, die alle eingegebenen Wörter enthalten | Leer |
 | **Alle Sprachen** | Zeigt nur Benchmarks mit Fragen in der gewählten Sprache | Alle Sprachen |
-| **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planning** | Alle Themen |
+| **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planung** | Alle Themen |
 | **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads, 30 Tage**, **Meiste Downloads, gesamt** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten, und **Beste Bewertung** nur, wenn es Bewertungen gibt. | Neueste zuerst |
 
 Die Suche berücksichtigt Titel, Beschreibung, Autor, den englischen Namen der Sprache, Themen, Fähigkeiten und den Kurznamen jedes Benchmarks, nicht aber die Fragen. Reihenfolge, Groß- und Kleinschreibung und Akzente spielen keine Rolle, und ein Teil eines Wortes genügt. `sql english` findet zum Beispiel einen Benchmark über SQL auf Englisch, und `comprension` findet einen Titel mit dem spanischen Wort „comprensión“.

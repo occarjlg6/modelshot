@@ -474,7 +474,8 @@ impl Source {
         })?;
         match reply.status() {
             StatusCode::OK => {}
-            StatusCode::NOT_FOUND => {
+            // Without its list, the whole marketplace is missing.
+            StatusCode::NOT_FOUND if path != INDEX => {
                 return Err(Error::Marketplace(
                     "This benchmark is not published or was removed.",
                 ));

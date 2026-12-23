@@ -2590,7 +2590,7 @@ Filtra il marketplace per testo, lingua e argomento. I filtri agiscono sul tuo c
 | --- | --- | --- |
 | **Cerca benchmark** | Mostra solo i benchmark che contengono tutte le parole scritte | Vuoto |
 | **Qualsiasi lingua** | Mostra solo le domande in una lingua | Tutte le lingue |
-| **Qualsiasi argomento** | Mostra solo un argomento, per esempio **Planning** | Tutti gli argomenti |
+| **Qualsiasi argomento** | Mostra solo un argomento, per esempio **Pianificazione** | Tutti gli argomenti |
 | **Più recenti** | Cambia l’ordine in **Più scaricati, 30 giorni**, **Più scaricati, totale** o **Valutazione più alta**. Compare solo in un marketplace con account, e **Valutazione più alta** solo quando ci sono valutazioni. | Più recenti |
 
 La ricerca esamina il titolo, la descrizione, l’autore, la lingua in inglese, gli argomenti, le abilità e il nome breve di ogni benchmark. Non esamina le domande. L’ordine delle parole, le maiuscole e gli accenti non contano, e basta una parte di una parola. Per esempio, `sql english` trova un benchmark su SQL in inglese, e `comprension` trova un titolo con la parola spagnola “comprensión”.

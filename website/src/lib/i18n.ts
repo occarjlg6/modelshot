@@ -82,10 +82,11 @@ export function spoken(code: string, language: string): string {
   return name.charAt(0).toLocaleUpperCase(own) + name.slice(1);
 }
 
-/** A topic of the marketplace. Publishers write their own, and the address keeps what they wrote. */
+/** A topic of the marketplace. Publishers write their own, as `time-zones`, and the address keeps what they wrote. */
 export function topicName(code: string, name: string): string {
   const known: Record<string, string> = use(code).market.topics;
-  return Object.hasOwn(known, name) ? known[name]! : name;
+  const words = name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ');
+  return Object.hasOwn(known, name) ? known[name]! : words;
 }
 
 /** A short date without numbers for the month, such as `22. Dez. 2026`. The ends of a chart need no year. */

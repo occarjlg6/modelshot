@@ -2590,7 +2590,7 @@ Filtra o marketplace por texto, idioma e assunto. O filtro funciona no seu compu
 | --- | --- | --- |
 | **Pesquisar benchmarks** | Mostra só os benchmarks que contêm todas as palavras digitadas | Vazio |
 | **Qualquer idioma** | Mostra só um idioma das perguntas | Todos os idiomas |
-| **Qualquer assunto** | Mostra só um assunto, como **Planning** | Todos os assuntos |
+| **Qualquer assunto** | Mostra só um assunto, como **Planejamento** | Todos os assuntos |
 | **Mais novos primeiro** | Muda a ordem para **Mais baixados, 30 dias**, **Mais baixados, total** ou **Mais bem avaliados**. Só aparece em um marketplace com contas, e **Mais bem avaliados** só quando há avaliações. | Mais novos primeiro |
 
 A pesquisa considera o título, a descrição, o autor, o idioma em inglês, os assuntos, as habilidades e o nome curto de cada benchmark. Ela não lê as perguntas. A ordem das palavras, as maiúsculas e os acentos não importam, e uma parte de uma palavra basta. Por exemplo, `sql english` encontra um benchmark sobre SQL em inglês, e `comprension` encontra um título com a palavra espanhola “comprensión”.

@@ -359,7 +359,9 @@ fn every_failed_answer_says_what_to_do() {
         assert_eq!(server.asked().len(), 1, "no request is repeated");
         text
     };
-    assert!(list(404, "").contains("not published"));
+    // The whole list is missing, and not one benchmark.
+    let missing = list(404, "");
+    assert!(missing.contains("returned an error") && !missing.contains("benchmark"));
     assert!(list(429, "").contains("in a few minutes"));
     assert!(list(500, "").contains("Try again later"));
     assert!(list(200, "").contains("damaged"));
