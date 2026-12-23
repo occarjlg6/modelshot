@@ -202,7 +202,6 @@
       "settings": "Configurações",
       "data": "Local e backup dos dados",
       "runs": "Erros de execução e de solicitação",
-      "files": "Erros de arquivos e comparações",
       "commands": "Referência de comandos",
       "clients": "Equivalências entre o aplicativo e a linha de comando"
     }
