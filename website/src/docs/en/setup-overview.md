@@ -7,13 +7,11 @@ The package contains the desktop app and the `modelshot` command, which use the 
 
 ## Install script
 
-On Linux and macOS, run in a terminal:
+Run in a terminal, or in PowerShell on Windows:
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
-
-On Windows, run in PowerShell:
 
 ```powershell
 irm {site}/install.ps1 | iex

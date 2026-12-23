@@ -10,7 +10,10 @@
     "language": "Langue",
     "theme": "Basculer entre le thème clair et le thème sombre",
     "copy": "Copier",
+    "copyLine": "Copier cette commande",
     "copied": "Copié",
+    "notCopied": "Copie impossible. Le texte est sélectionné.",
+    "system": "Système d’exploitation",
     "close": "Fermer",
     "hint": "Cette page est disponible en français.",
     "hintLink": "Lire en français"

@@ -62,23 +62,26 @@ const spoken = document.createElement('p');
 spoken.className = 'sr';
 spoken.setAttribute('role', 'status');
 body.append(spoken);
+let quiet: ReturnType<typeof setTimeout>;
+const say = (text: string) => {
+  spoken.textContent = text;
+  clearTimeout(quiet);
+  quiet = setTimeout(() => { spoken.textContent = ''; }, 1800);
+};
+const marked = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 async function copy(button: HTMLElement, text: string): Promise<void> {
-  try { await navigator.clipboard.writeText(text); } catch { return; }
-  button.dataset.done = '';
-  spoken.textContent = body.dataset.copied!;
-  setTimeout(() => { delete button.dataset.done; spoken.textContent = ''; }, 1800);
-}
-for (const pre of all('.prose pre')) {
-  const holder = document.createElement('div');
-  holder.className = 'code';
-  pre.replaceWith(holder);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'copy';
-  button.dataset.copy = pre.textContent!.trimEnd();
-  button.title = body.dataset.copy!;
-  button.setAttribute('aria-label', body.dataset.copy!);
-  holder.append(pre, button);
+  try { await navigator.clipboard.writeText(text); } catch {
+    // The browser said no. With the text selected, Ctrl+C is all that is left.
+    const code = button.closest('.run') ?? button.closest('.snippet')?.querySelector('code');
+    if (!code) return;
+    getSelection()?.selectAllChildren(code);
+    say(body.dataset.notCopied!);
+    return;
+  }
+  button.dataset.done = body.dataset.copied!;
+  say(body.dataset.copied!);
+  clearTimeout(marked.get(button));
+  marked.set(button, setTimeout(() => { delete button.dataset.done; }, 1800));
 }
 for (const button of all('[data-copy]:not(body)')) {
   button.addEventListener('click', () => void copy(button, button.dataset.copy!));
@@ -90,30 +93,44 @@ for (const button of all('[data-copy-from]')) {
   });
 }
 
-// Shows the instructions for the system of the visitor first.
+// Shows the instructions for the system of the visitor first. A choice counts
+// for every block of the page.
 const agent = navigator.userAgent;
 const system = /Windows/.test(agent) ? 'windows' : /Mac OS X|Macintosh/.test(agent) ? 'macos' : 'linux';
-for (const tabs of all('[data-systems]')) {
-  const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-  const choose = (button: HTMLButtonElement, focus = false) => {
-    for (const other of buttons) {
-      const on = other === button;
-      other.setAttribute('aria-selected', String(on));
-      other.tabIndex = on ? 0 : -1;
-      document.getElementById(other.getAttribute('aria-controls')!)!.hidden = !on;
+const blocks = all('[data-systems]').map((block) => [...block.querySelectorAll<HTMLButtonElement>('[role="tab"]')]);
+const choose = (wanted: string) => {
+  for (const buttons of blocks) {
+    const chosen = buttons.find((b) => b.dataset.system!.split(' ').includes(wanted)) ?? buttons[0];
+    for (const button of buttons) {
+      const on = button === chosen;
+      const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+      panel.removeAttribute('data-later');
     }
-    if (focus) button.focus();
-  };
+  }
+};
+for (const buttons of blocks) {
   for (const [i, button] of buttons.entries()) {
-    button.addEventListener('click', () => choose(button));
+    const take = (next: HTMLButtonElement) => {
+      // The page above may change its height. What was pressed stays in place.
+      const before = next.getBoundingClientRect().top;
+      choose(next.dataset.system!.split(' ')[0]!);
+      scrollBy({ top: next.getBoundingClientRect().top - before, behavior: 'instant' });
+      next.focus({ preventScroll: true });
+    };
+    button.addEventListener('click', () => take(button));
     button.addEventListener('keydown', (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (step) choose(buttons[(i + step + buttons.length) % buttons.length]!, true);
+      const last = buttons.length - 1;
+      const to = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i ? i - 1 : last, Home: 0, End: last }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      take(buttons[to]!);
     });
   }
-  const own = buttons.find((b) => b.dataset.system!.split(' ').includes(system));
-  if (own) choose(own);
 }
+if (blocks.length) choose(system);
 for (const card of all('[data-card]')) card.toggleAttribute('data-own', card.dataset.card === system);
 
 // "On this page" marks the section that is being read.

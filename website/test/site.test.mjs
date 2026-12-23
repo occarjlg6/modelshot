@@ -103,7 +103,7 @@ test('before the first release every page with the install command says so', () 
   if (JSON.parse(readFileSync(new URL('../src/data/release.json', import.meta.url), 'utf8'))) return;
   let seen = 0;
   for (const [path, html] of pages) {
-    if (!/install\.(sh|ps1)(<[^>]*>)* \|/.test(html)) continue;
+    if (!/install\.(sh|ps1) \| /.test(html.replace(/<[^>]+>/g, ''))) continue;
     const { code } = languages.find((l) => path.startsWith(`/${l.code}/`)) ?? { code: 'en' };
     const { heading } = JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), 'utf8')).download.none;
     assert.ok(html.includes(heading), `${path} promises packages that do not exist yet`);

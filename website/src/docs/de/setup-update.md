@@ -7,15 +7,11 @@ Modelshot sucht nicht automatisch nach Updates und installiert keine.
 
 ## Aktualisieren
 
-Führen Sie das Installationsskript erneut aus. Es ersetzt die Programme und behält Snapshots, Benchmarks und Einstellungen bei.
-
-Unter Linux und macOS:
+Führen Sie das Installationsskript erneut aus. Es ersetzt die Programme und behält Snapshots, Benchmarks und Einstellungen bei. Schließen Sie unter Windows zuerst Modelshot.
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
-
-Unter Windows, nachdem Sie Modelshot geschlossen haben:
 
 ```powershell
 irm {site}/install.ps1 | iex
@@ -35,13 +31,11 @@ Wählen Sie in der App **Extras → Über Modelshot**. Die Änderungen jeder Ver
 
 ## Ältere Version installieren
 
-Unter Linux und macOS:
+Geben Sie die Version beim Ausführen des Installationsskripts an:
 
 ```sh
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 ```
-
-Unter Windows:
 
 ```powershell
 $env:MODELSHOT_VERSION = '0.3.0'

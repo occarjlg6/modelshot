@@ -10,7 +10,10 @@
     "language": "Sprache",
     "theme": "Zwischen hellem und dunklem Design wechseln",
     "copy": "Kopieren",
+    "copyLine": "Diesen Befehl kopieren",
     "copied": "Kopiert",
+    "notCopied": "Kopieren nicht möglich. Der Text ist markiert.",
+    "system": "Betriebssystem",
     "close": "Schließen",
     "hint": "Diese Seite ist auf Deutsch verfügbar.",
     "hintLink": "Auf Deutsch lesen"

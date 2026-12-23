@@ -109,4 +109,6 @@ const near = (other: typeof doc) => (titleLanguage(other) ? title(other, code) :
     .next { grid-column: auto; text-align: left; border-left: 0; }
     article footer nav a + a { border-top: 1px solid var(--line-strong); }
   }
+  /* The menus are not printed, so the text takes the whole paper. */
+  @media print { .docs { display: block; } }
 </style>

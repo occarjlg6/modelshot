@@ -24,9 +24,9 @@ const file = (target: string) => release?.files.find((f) => f.target === target)
 const label = (target: string) => t.files[target as keyof typeof t.files];
 const date = release && new Intl.DateTimeFormat(tag(code), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(release.date));
 const commands = [
-  { id: 'unix', systems: 'linux macos', name: 'Linux · macOS', text: t.commandUnix, command: `curl -fsSL ${site}/install.sh | sh`, script: '/install.sh' },
-  { id: 'windows', systems: 'windows', name: 'Windows', text: t.commandWindows, command: `irm ${site}/install.ps1 | iex`, script: '/install.ps1' },
-];
+  { id: 'unix', systems: 'linux macos', name: 'Linux · macOS', text: t.commandUnix, shell: 'sh', command: `curl -fsSL ${site}/install.sh | sh`, script: '/install.sh' },
+  { id: 'windows', systems: 'windows', name: 'Windows', text: t.commandWindows, shell: 'powershell', command: `irm ${site}/install.ps1 | iex`, script: '/install.ps1' },
+] as const;
 const [before, after] = t.check.split('{read}') as [string, string];
 const help = [
   { title: guide(code, t.help.start), text: t.help.startText, to: '/docs/start/quickstart/' },
@@ -54,10 +54,10 @@ const help = [
             ))}
           </div>
         </div>
-        {commands.map((c) => (
-          <div role="tabpanel" id={`panel-${c.id}`} aria-labelledby={`tab-${c.id}`}>
+        {commands.map((c, i) => (
+          <div role="tabpanel" id={`panel-${c.id}`} aria-labelledby={`tab-${c.id}`} data-later={i ? '' : undefined}>
             <p class="small">{c.text}</p>
-            <Command code={code} text={c.command} label={c.name} />
+            <Command code={code} text={c.command} label={c.name} shell={c.shell} />
             <p class="small muted">{before}<a href={c.script}>{t.read}</a>{after}</p>
           </div>
         ))}
