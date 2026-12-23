@@ -161,7 +161,7 @@ Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Ma
 | **In the manual** | Up to five sections of this manual that hold what you typed. A whole question works too. Type at least three letters. |
 | **Answers in the open snapshot** | Up to 50 answers that contain your words. Type at least two letters. |
 
-Type part of a name. With several words, every word has to match the name or the gray text beside it. Settings also answer to related words: "money" finds **Stop after reported USD**. **Nothing matches.** means that no line holds all your words.
+Type part of a name. With several words, every word has to match the name or the gray text beside it. Settings and the page **Schedule** also answer to related words: "money" finds **Stop after reported USD**. **Nothing matches.** means that no line holds all your words.
 
 What a line does when you choose it:
 
@@ -1249,7 +1249,7 @@ A program written by a model can contain anything, so Modelshot never runs one d
 
 1. Install Docker on this computer, with Linux containers. A Docker on another computer is refused.
 2. Download the one image that Modelshot accepts. An image is the ready-made content of a container. Modelshot never downloads it by itself.
-3. Check the result with `modelshot sandbox`. It names the image and then says `Docker prerequisites available`, or `sandbox unavailable` with a list of what it needs.
+3. Check the result with `modelshot sandbox`. It names the image and then says `Docker is ready`, or `no Rust program can run here` with the reason.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -4671,7 +4671,7 @@ The message starts with **Could not open** and the name of the file. In a termin
 | --- | --- |
 | **There is no such file.** | It was moved, renamed or deleted. If the list still shows it, choose **Rebuild index** in **Tools**. |
 | **Snapshot SHA-256 mismatch.** | The content changed after it was saved, by an edit or by a damaged copy. Copy the file again from its source. |
-| **Invalid JSON document.** | The file is cut off, or it is not a snapshot. |
+| **The file is not a snapshot, or it is damaged.** | It is another kind of file, or a part of it is missing. |
 | **Invalid snapshot JSON** | Parts of the file are missing or unknown. It may come from a newer version of Modelshot. |
 | **Unsupported schema or grading version.** or **Unsupported benchmark version.** | A newer version wrote it. Update Modelshot. |
 | **Inconsistent evidence, execution cases, configuration or scoring.** | The parts of the file do not fit together. Do not trust its scores. |

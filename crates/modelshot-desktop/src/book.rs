@@ -74,8 +74,20 @@ pub(super) struct Book {
     focus: Option<Id>,
     /// The control it was on before Escape, which takes it away from there.
     used: Option<Id>,
+    /// The control on the page that had the cursor last.
+    left: Option<Id>,
+    /// The control of the manual that had it last, beside the page.
+    inside: Option<Id>,
     /// It was asked for from a dialog, so it lies on top of that dialog.
     pub over: bool,
+    /// Somebody chose to save the manual with the keyboard. After the file
+    /// dialog the button gets the cursor back.
+    pub returns: bool,
+    /// The file dialog has closed, and the button has no cursor yet.
+    pub back_from_dialog: bool,
+    /// The manual has just said something at the bottom of the window, which
+    /// lies in front for as many frames as the manual needs to come back.
+    pub told: u8,
 }
 
 enum Step {
@@ -161,6 +173,7 @@ impl Book {
         self.back.clear();
         self.query.clear();
         self.focus = None;
+        self.back_from_dialog = false;
     }
 
     /// Somebody went to another page, so the book makes room for it.
@@ -253,6 +266,9 @@ impl App {
             }
         }
         if let Some(place) = asked.and_then(Topic::place) {
+            if !self.shell.book.is_open() {
+                self.shell.book.left = self.shell.left();
+            }
             if !floating {
                 self.shell.book.focus = ctx.memory(|m| m.focused());
                 self.shell.book.over = self.dialog_open();
@@ -264,6 +280,11 @@ impl App {
                 ));
             }
             self.shell.book.read(place);
+            if !floating && self.floating(ctx) {
+                // Tab starts at the top of the manual, and not where somebody
+                // left it the last time.
+                self.shell.go_on_from(None);
+            }
             help::reveal(ctx, asked.filter(|_| !whole));
         }
         // What was opened last closes first.
@@ -275,6 +296,7 @@ impl App {
         {
             if !self.floating(ctx)
                 && let Some(id) = self.shell.book.used
+                && self.shell.book.inside != Some(id)
             {
                 ctx.memory_mut(|m| m.request_focus(id));
             }
@@ -293,6 +315,13 @@ impl App {
     pub(super) fn close_book(&mut self, ctx: &egui::Context) {
         // Beside the page the manual never took the keyboard away.
         let focus = self.shell.book.focus.filter(|_| self.floating(ctx));
+        let last = self.shell.left();
+        let mine = last.is_none() || last == self.shell.book.inside;
+        if self.shell.book.is_open() && (mine || self.floating(ctx)) {
+            // Tab goes on from the page, and not from the manual that is gone.
+            let left = self.shell.book.left.take();
+            self.shell.go_on_from(left);
+        }
         self.shell.book.close();
         self.shell.book.focus = focus;
     }
@@ -328,6 +357,7 @@ impl App {
                 ctx.copy_text(address);
                 let done = t!("Address copied. Open it in your browser.");
                 self.status = Some((done.into(), false));
+                self.shell.book.told = 3;
             }
         }
     }
@@ -343,6 +373,7 @@ impl App {
             .show_separator_line(false)
             .frame(egui::Frame::new().fill(c.chrome))
             .show(root, |ui| {
+                let first = controls_so_far(ui);
                 let mut sheet = ui.max_rect();
                 sheet.min.y += SHEET_MARGIN;
                 sheet.max -= vec2(SHEET_MARGIN, SHEET_MARGIN);
@@ -358,6 +389,9 @@ impl App {
                     ui.set_clip_rect(inside.intersect(ui.clip_rect()));
                     step = self.shell.book.panel(ui, !running);
                 });
+                if let Some((id, _)) = focus_since(ui, first) {
+                    self.shell.book.inside = Some(id);
+                }
             });
         if let Some(step) = step {
             self.book_step(root.ctx(), step);
@@ -497,8 +531,14 @@ impl Book {
                 if free && icon_button(ui, Icon::Widen, t!("Read the whole manual")).clicked() {
                     step = Some(Step::Widen);
                 }
-                if free && icon_button(ui, Icon::Export, t!("Save as PDF…")).clicked() {
-                    step = Some(Step::Save);
+                if free {
+                    let save = icon_button(ui, Icon::Export, t!("Save as PDF…"));
+                    if save.clicked() {
+                        self.returns = save.has_focus();
+                        step = Some(Step::Save);
+                    } else if std::mem::take(&mut self.back_from_dialog) {
+                        save.request_focus();
+                    }
                 }
                 if toggle_icon(ui, Icon::Benchmarks, t!("Contents"), self.contents).clicked() {
                     step = Some(Step::Contents);
@@ -694,7 +734,7 @@ impl Book {
                 let body = egui::UiBuilder::new().max_rect(bounds);
                 ui.scope_builder(body, |ui| {
                     ui.set_min_width(bounds.width());
-                    follow_focus(ui, |ui| {
+                    follow_focus_from(ui, view.top(), |ui| {
                         ui.spacing_mut().item_spacing.y = space::S;
                         let top = if wide {
                             let ink = words(&chapter.title, Weight::Display, size::HEADLINE, c.ink);

@@ -12,6 +12,7 @@ use eframe::egui::{
     Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
 use modelshot_engine::interface::Sidebar;
+use std::collections::BTreeSet;
 
 pub(super) const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 pub(super) const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
@@ -104,6 +105,12 @@ pub(super) struct Shell {
     parts: u32,
     /// Who has the cursor on the page, and in a review over it.
     page_cursor: Cursor,
+    /// The last control that had the cursor.
+    left: Option<Id>,
+    /// The control that got the cursor back for one frame, to go on from it.
+    from: Option<Id>,
+    /// The dialog that was open in the frame before.
+    above: (Option<Dialog>, bool),
     form_cursor: Cursor,
     /// Frames until the cursor has left a list that closed.
     listed: u8,
@@ -160,6 +167,16 @@ fn contents_id() -> Id {
 }
 
 impl Shell {
+    /// The control where Tab goes on when nothing has the cursor.
+    pub fn left(&self) -> Option<Id> {
+        self.left
+    }
+
+    /// Without a control Tab starts from the top.
+    pub fn go_on_from(&mut self, left: Option<Id>) {
+        self.left = left;
+    }
+
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
         self.jump.is_some()
@@ -360,6 +377,8 @@ const FOOT: f32 = 99.;
 struct Item<'a> {
     icon: Icon,
     text: &'a str,
+    /// The names that this one has to be told from when it is cut.
+    among: Option<&'a BTreeSet<&'a str>>,
     selected: bool,
     rail: bool,
     /// A short note at the right: a shortcut, a time or a state.
@@ -425,7 +444,10 @@ impl Item<'_> {
                     );
                 }
                 let ink = if self.selected { c.ink } else { c.secondary };
-                let galley = truncated(ui, self.text, medium(size::BODY), ink, room);
+                let galley = match self.among {
+                    Some(names) => told_from(ui, self.text, names, ink, room),
+                    None => truncated(ui, self.text, medium(size::BODY), ink, room),
+                };
                 painter.galley(
                     pos2(rect.left() + 35., middle - galley.size().y / 2.),
                     galley,
@@ -605,6 +627,7 @@ impl App {
             icon: Icon::Manual,
             text: t!("Manual"),
             selected: self.shell.book.is_page(),
+            among: None,
             rail,
             note: Some(("F1", c.muted)),
             marked: false,
@@ -628,6 +651,7 @@ impl App {
             icon: Icon::Settings,
             text: t!("Settings"),
             selected: self.page == Page::Settings && !self.shell.book.is_page(),
+            among: None,
             rail,
             note: None,
             marked: false,
@@ -640,6 +664,7 @@ impl App {
             icon: Icon::Tools,
             text: t!("Tools"),
             selected: false,
+            among: None,
             rail,
             note: None,
             marked: false,
@@ -697,6 +722,7 @@ impl App {
             icon: Icon::Search,
             text: t!("Search…" as action),
             selected: false,
+            among: None,
             rail,
             note: Some((&jump, c.muted)),
             marked: false,
@@ -771,6 +797,7 @@ impl App {
                     && (self.page == page
                         || page == Page::Schedule
                             && self.page == (Page::Confirm { schedule: true })),
+                among: None,
                 rail,
                 note: active.then_some((state, c.accent)),
                 marked: active,
@@ -821,6 +848,7 @@ impl App {
         let reading =
             matches!(self.page, Page::Inspect | Page::Compare) && !self.shell.book.is_page();
         let mut opened = None;
+        let names: BTreeSet<&str> = entries.iter().map(|e| model_name(e)).collect();
         for entry in entries {
             let is_open = current.as_ref().is_some_and(|o| o.entry.id == entry.id);
             let pinned = baseline == Some(entry.id.as_str());
@@ -832,6 +860,7 @@ impl App {
                     Icon::Sheet
                 },
                 text: model_name(entry),
+                among: Some(&names),
                 selected: is_open && reading,
                 rail,
                 note: Some((&age, c.muted)),
@@ -1003,6 +1032,40 @@ impl App {
             _ => ctx.data(|d| d.get_temp(contents_id())),
         };
         (self.page, running, self.shell.book.is_page(), contents)
+    }
+
+    /// Enter takes the cursor out of a field. Tab goes on from there, and not
+    /// from the start of the window.
+    pub(super) fn tab_goes_on(&mut self, ctx: &egui::Context) {
+        let from = self.shell.from.take();
+        // A dialog starts at its first control, and not at the one that was
+        // used there the last time. All of them share their first one.
+        let above = (self.shell.dialog, self.shell.closing.is_some());
+        if std::mem::replace(&mut self.shell.above, above) != above {
+            self.shell.left = None;
+        }
+        if let Some(id) = ctx.memory(|m| m.focused()) {
+            if from == Some(id) {
+                // The field of a number asks for the cursor twice in a frame,
+                // and so keeps it in the first one.
+                ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+            }
+            self.shell.left = Some(id);
+            return;
+        }
+        let tab = ctx.input(|i| {
+            let held = i.modifiers.alt || i.modifiers.command || i.modifiers.ctrl;
+            i.key_pressed(Key::Tab) && !held
+        });
+        let left = self.shell.left.filter(|_| tab);
+        let there = left.and_then(|id| ctx.read_response(id));
+        let reached =
+            |r: &egui::Response| r.enabled() && ctx.memory(|m| m.allows_interaction(r.layer_id));
+        if let Some(field) = there.filter(reached) {
+            field.request_focus();
+            self.shell.from = left;
+            ctx.request_repaint();
+        }
     }
 
     /// Who was writing goes on writing once nothing covers the page.
@@ -1235,8 +1298,23 @@ impl App {
             return;
         };
         let mut close = false;
-        egui::Area::new(Id::unique("toast"))
-            .order(egui::Order::Foreground)
+        let toast = Id::unique("toast");
+        // A new message lies in front, also when the manual was opened later
+        // than the message before it. The manual can say the same twice.
+        let told = self.shell.book.told;
+        self.shell.book.told = told.saturating_sub(1);
+        if told > 0 {
+            ctx.request_repaint();
+        }
+        let said = ctx.data(|d| d.get_temp::<String>(toast));
+        let said = said.filter(|_| told == 0);
+        let layer = egui::LayerId::new(egui::Order::Foreground, toast);
+        if said.as_ref() != Some(text) || !ctx.memory(|m| m.areas().visible_last_frame(&layer)) {
+            ctx.move_to_top(layer);
+            ctx.data_mut(|d| d.insert_temp(toast, text.clone()));
+        }
+        egui::Area::new(toast)
+            .order(layer.order)
             .pivot(Align2::RIGHT_BOTTOM)
             .fixed_pos(sheet.max - vec2(16., 16.))
             .show(ctx, |ui| {

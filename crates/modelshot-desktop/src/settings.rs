@@ -54,7 +54,7 @@ pub(super) fn languages(ui: &mut Ui, interface: &mut Interface) {
                 let enabled = ui.is_enabled();
                 egui::WidgetInfo::selected(egui::Role::RadioButton, enabled, on, language.name())
             });
-            if name.clicked() {
+            if ringed(ui, name).clicked() {
                 choose_language(interface, language);
             }
         }

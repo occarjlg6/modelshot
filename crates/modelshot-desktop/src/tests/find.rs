@@ -854,3 +854,27 @@ fn new_benchmark_and_enter_lead_to_its_page() {
     key(&mut app, &ctx, egui::Key::Enter);
     assert!(visible(&mut app, &ctx).contains(library::OPEN_DRAFT));
 }
+
+#[test]
+fn the_verb_finds_the_page_of_schedules_in_every_language() {
+    use modelshot_lang::{Language, speak_here};
+    let w = Workspace::new("find-schedule");
+    let ctx = test_context();
+    let mut app = w.app();
+    for (language, verb, page) in [
+        (Language::English, "plan", "Schedule"),
+        (Language::Spanish, "programar", "Programación"),
+        (Language::French, "planifier", "Planification"),
+        (Language::German, "planen", "Zeitplan"),
+        (Language::Portuguese, "agendar", "Agendamento"),
+        (Language::Italian, "pianificare", "Pianificazione"),
+    ] {
+        speak_here(language);
+        app.navigate(Page::Snapshots);
+        search(&mut app, &ctx, verb);
+        key(&mut app, &ctx, Key::Enter);
+        frame(&mut app, &ctx, vec![]);
+        assert_eq!(app.page, Page::Schedule, "{verb} for {page}");
+    }
+    speak_here(Language::English);
+}

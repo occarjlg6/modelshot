@@ -263,10 +263,8 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                     label.push_str("  ·  ");
                     label.push_str(t!("more differences below"));
                 }
-                if ui
-                    .link(words(label, Weight::Medium, size::SMALL, c.accent))
-                    .clicked()
-                {
+                let link = ui.link(words(label, Weight::Medium, size::SMALL, c.accent));
+                if ringed(ui, link).clicked() {
                     expanded = !expanded;
                     ui.data_mut(|d| d.insert_temp(id, expanded));
                 }

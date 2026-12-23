@@ -843,7 +843,9 @@ fn check_tab(name: &str, wanted: impl Fn(&Screen) -> bool) {
             if tried.contains(&(id, area(id))) {
                 continue;
             }
-            // The page may have to scroll to the control first.
+            // The page may have to scroll to the control first. The manual
+            // takes one frame more, to pass over the links above the view.
+            frame(app, &ctx, vec![]);
             frame(app, &ctx, vec![]);
             let marked = frame(app, &ctx, vec![]);
             let place = format!("{}, stop {}", screen.name, reached.len());
