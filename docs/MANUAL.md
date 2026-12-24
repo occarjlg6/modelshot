@@ -8,7 +8,7 @@ Press F1 or select a question mark in the app to open the section for a control.
 
 Modelshot runs a benchmark against a language model and saves the questions, responses and scores in a snapshot. Rechecking a snapshot shows whether the scores change over time.
 
-A run has two sets of questions. **Replay** questions are identical in every recheck, so each answer is compared with an earlier one. **Fresh** questions are new in each run. Benchmarks with fixed questions have only Replay.
+**Replay** repeats the same questions on each recheck. **Fresh** uses a new sample. Fixed benchmarks have only Replay.
 
 A lower score does not show that the model changed. Sampling, settings and missing answers also move scores. See [Interpreting score changes](#interpreting-score-changes).
 
@@ -23,7 +23,7 @@ Compare two simulated snapshots. The example runs offline, without an account or
 3. Select **Recheck**, then **Change model**. Choose **Some incorrect** and select **Capture snapshot**.
 4. Select **View 2 changed answers** to compare each answer with the earlier one.
 
-Both scores fall from 100.0% to 66.7%. The exact test reads **Inconclusive**, because two lost answers out of six can be chance.
+Both scores fall from 100.0% to 66.7%. All six Replay answers were graded. Two lost full credit and none gained it, so the exact test is **Inconclusive** (p = 0.5).
 
 To test a real model, choose a [provider](#provider) and [review the requests](#review-requests). Cloud runs may be billed.
 
@@ -327,7 +327,7 @@ The number of questions. More questions detect smaller changes, take longer and 
 | **Standard** | 25 and 25 | 95,000 tokens |
 | **Thorough** | 50 and 50 | 240,000 tokens |
 
-**Quick** suits connection tests. It has too few questions for a 95% interval, and all six Replay answers must change in the same direction for the exact test to reach its threshold.
+Use **Quick** to test a connection. With the default six questions per track, neither score has a 95% interval. The exact test reaches its threshold only if all six Replay answers gain full credit or all six lose it.
 
 The questions cover programming, math, reasoning, instruction following and context, and are generated on this computer from a [seed](#seed).
 
@@ -355,7 +355,7 @@ Adds one Replay and one Fresh question of another kind to a built-in benchmark.
 | **Rust submission** | Write a Rust program | Tests in a [container](#code-execution) |
 | **Multi-file repair** | Fix two errors in three files | Automatic rule, without running code |
 
-An answer that stays ungraded makes the snapshot **Partial**. An extra task that is graded removes the Fresh interval, because it is a group of one question.
+An ungraded answer makes the snapshot **Partial**. Each extra task forms a group of one. If that group enters the [Fresh comparison](#fresh-score), no interval is available.
 
 In the terminal: add `--writing`, `--code` or `--repository` to `modelshot snapshot`.
 
@@ -587,13 +587,13 @@ In the terminal: `modelshot prepare --out FILE` and `modelshot import FILE --mod
 
 ### Review requests
 
-Shows the maximum number of requests and output tokens of a run, and an estimate of its input tokens. Nothing has been sent yet.
+Before sending any questions, check the maximum number of requests and output tokens per run and the estimated input token count.
 
 - **Requests**: questions × attempts × (1 + retries), up to [Max requests](#max-requests).
 - **Output tokens**: requests × [output token cap](#output-token-cap).
 - **Input tokens**: an estimate for the full plan with all retries. A request limit does not lower it.
 
-Modelshot does not know prices. To estimate the cost, multiply input and output tokens by the rates of the provider. For a schedule, the requests cover all runs and the tokens cover one.
+For schedules, requests cover all runs but token counts cover one run. Apply the provider's input and output rates separately, then multiply the estimated cost per run by the number of runs.
 
 **Request details and questions** shows the settings that will be sent and the full prompts. **Not set** lists settings left to the provider, whose defaults may change.
 
@@ -617,7 +617,7 @@ Stops the run once the charges reported by OpenRouter reach this amount. The las
 
 > This is not a guaranteed limit. Set a spending limit in your account at the provider.
 
-The run also stops when a charge is missing, which includes every failed request, or when OpenRouter reports that a linked account is billed separately. [Retries](#retries) are turned off.
+If OpenRouter omits the charge or reports separate billing through a linked account, Modelshot stops. A failed request can still incur charges. Setting this threshold disables [retries](#retries).
 
 In a schedule, the amount covers all runs together. A recheck starts with the amount of the run that it repeats, which for a scheduled run is the balance left at that time.
 
@@ -726,7 +726,7 @@ The first run is compared with the baseline and each later run with the one befo
 
 A scheduled run waits for a run that you started. Only one schedule can be active. **Stop schedule** finishes the current request and saves its answer.
 
-The schedule ends early if a run receives no complete answer, if questions were not sent, or if the [spending stop](#stop-after-reported-usd) is reached or cannot be checked. Reaching [Max requests](#max-requests) does not end it.
+A schedule stops early if a run has no complete responses or a response marked **Not sent** or **Discarded**. It also stops if reported charges reach the [spending threshold](#stop-after-reported-usd) or Modelshot cannot verify them. Reaching [Max requests](#max-requests) alone does not stop the schedule.
 
 In the terminal: `modelshot watch` prints the next start. Ctrl+C stops it.
 
@@ -774,19 +774,23 @@ Each question scores points earned divided by points available, averaged over it
 
 A comparison uses only attempts that were graded by the same method in both runs. **Every graded answer:** shows the score of each run alone if it differs.
 
-Changes are in percentage points (**pp**). With six questions, the score goes down by 16.7 pp if one answer loses all its points.
+Changes are in percentage points (**pp**). If one of six equally weighted questions drops from full credit to zero and the others stay unchanged, the score goes down by 16.7 pp.
 
 In the terminal: `modelshot inspect SNAPSHOT` and `modelshot compare BASELINE LATEST`.
 
 ### Fresh score
 
-The average score on questions that are new in each run. It shows whether a change also holds beyond the repeated questions.
+Fresh measures performance on a new sample. On a recheck, the Fresh sample excludes all prompts from the source snapshot. Other runs can share prompts.
 
-Fresh answers have no counterpart in the earlier run. A comparison groups them by category, skill and difficulty, and weights each group by its number of planned questions. A group counts only if both runs have grades in it and all by one method.
+Modelshot averages the graded attempts for each question, then groups questions by category, skill and difficulty. A group counts only if both runs have grades in it and all use the same grading method. Each group mean is weighted by the planned number of questions in that group.
 
-There is no exact test for Fresh. A 95% interval requires at least 12 graded questions in each run, at least two in each group, and no question that is in both runs. **Thorough** meets this without extra tasks, and **Standard** only with a fixed [difficulty](#difficulty). If the scores hardly vary, there is no interval either.
+Fresh has no exact test. For the interval, Modelshot resamples questions independently within each group and run.
 
-In the terminal: `modelshot compare BASELINE LATEST --fresh` also shows the new answers.
+A 95% interval requires at least 12 graded questions per run across the included groups, with at least two per group in each run. Scores must vary enough within groups. Modelshot omits the interval for regraded copies or if any Fresh prompt in the latest run appears anywhere in the baseline.
+
+With complete grades and no extra tasks, **Thorough** meets the sample size requirements. **Standard** needs a fixed [difficulty](#difficulty).
+
+In the terminal: `modelshot compare BASELINE LATEST --fresh` includes the latest Fresh responses.
 
 ### Graded coverage
 
@@ -813,29 +817,28 @@ In the terminal: `modelshot inspect SNAPSHOT` shows the counts, and `--skills` s
 
 ### Interpreting score changes
 
-The exact test asks whether the gains and losses in Replay could be chance. The 95% interval estimates the size of the change.
+The exact test compares gains and losses of full credit on Replay. The exploratory 95% interval estimates the change in mean score, including partial credit.
 
-**Exact test.** McNemar's test counts the answers that moved into or out of full credit. The p-value is the probability of a split at least this uneven, in either direction, if gains and losses were equally likely.
+**Exact test.** McNemar's test counts only pairs that cross the full-credit boundary. A drop from 100% to 75% counts as one loss. A drop from 75% to 50% does not count.
+
+For a fixed number of such pairs, the p-value is the probability of a split at least as uneven as the observed one, in either direction, assuming independent pairs and equally likely gains and losses.
 
 | Verdict | Meaning |
 | --- | --- |
 | **Unlikely if nothing changed** | p is at or below the **5% threshold**. |
-| **Inconclusive** | p is above it. The benchmark may be too small to detect the change. |
-| **Nothing to test** | No answer moved into or out of full credit. |
+| **Inconclusive** | p exceeds 0.05. A small benchmark can miss a real difference. |
+| **Nothing to test** | No pair gained or lost full credit. Partial scores may still have changed. |
 | **No exact test** | Several attempts for each question, no comparable answers, or a regraded copy of the same run. |
 
-The smallest splits that reach the threshold are 6 to 0, 8 to 1 and 10 to 2. Nine lost and none gained give p = 0.0039.
+With no gains, five losses give p = 0.0625 and six give p = 0.03125. Reversing gains and losses gives the same p-value.
 
-**Exploratory 95% interval.** It comes from 4,000 bootstrap resamples of the Replay questions and includes partial credit. If it contains zero, the direction is uncertain. It requires at least 12 comparable questions and some variation between them.
-
-What the result does not show:
+**Exploratory 95% interval.** Modelshot takes 4,000 bootstrap samples of the per-question differences, drawing with replacement. It computes the mean difference for each sample. If the interval includes zero, the direction is uncertain. There is no interval for a regraded copy, fewer than 12 comparable questions or too little variation in the paired differences.
 
 - p is not the probability that nothing changed, and a small p does not prove that the model changed. Settings and routing also affect answers.
-- **Inconclusive** does not mean that nothing changed.
-- The threshold applies to one comparison. With many rechecks, some fall below it by chance.
-- Questions of the same kind can fail together, which makes the evidence look stronger than it is.
+- The 5% threshold applies to one comparison. Repeated tests can increase the chance of at least one false positive.
+- Correlated errors on similar questions can make the evidence look stronger than it is.
 
-In the terminal: `modelshot compare BASELINE LATEST` prints the verdict, the counts and p.
+In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, when available, the counts and p-value.
 
 ### Answer map
 
@@ -919,7 +922,7 @@ How points are assigned. Most answers are graded by a rule, and written answers 
 | **JSON fields** | 1 for the set of keys and 1 for each correct value |
 | **Short answer** | 1 if the final answer matches |
 | **Written answer** | 1 for each criterion that is met |
-| **Rust program** | 1 for running correctly and 1 for each of 30 tests |
+| **Rust program** | 1 for a successful exit with one output line per test, plus 1 for each of the 30 tests passed |
 
 Built-in JSON and policy questions use **JSON fields**, and the others **Exact text**. See [Grading method](#grading-method) for the rules in detail.
 
@@ -973,7 +976,9 @@ modelshot judge FILE --task replay-007 \
 
 > The judge receives the question, the expected answer, the criteria and the response. A cloud judge needs `--allow-remote` and may bill each request.
 
-Text in a response can mislead the judge, so read its reasons under **Why this score**. An unusable verdict leaves the grade unchanged. The cost of the judge is listed apart from the cost of the run.
+A response can mislead the judge. Check its reasoning under **Why this score**. An unusable verdict leaves the grade unchanged.
+
+Judge costs are separate from run costs. The new snapshot includes earlier judgments and their charges. Adding totals across copies counts those charges more than once.
 
 In the terminal: `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL`.
 
@@ -1027,7 +1032,7 @@ Before you report a change, check the coverage, the settings that differ and the
 | **Both snapshots hold the same answers** | One is a regraded or reviewed copy, so there is no test and no interval. |
 | **The AI judge or its settings are not the same** | Different judges can grade the same answer differently. |
 | **Not the same person graded both runs** | Different people can grade the same answer differently. |
-| **Fresh prompts overlap** | Some Fresh questions are in both runs, so Fresh has no interval. |
+| **Fresh prompts overlap** | A Fresh prompt in the latest run already appears in the baseline. Fresh scores are descriptive only. |
 | **Fresh operation counts differ** | The mix of Fresh questions changed. Rely on Replay. |
 | **Replay and fresh scores diverged further** | The gap grew by at least 5 points. This alone does not show that the model had seen the questions. |
 
@@ -1037,7 +1042,7 @@ In the terminal: `modelshot compare BASELINE LATEST --details`. The option `--me
 
 ### Export a report
 
-Saves a snapshot or a comparison as one HTML file that opens offline in any browser.
+Export a snapshot or comparison as a single HTML file. Open it offline in a browser with JavaScript enabled.
 
 | Option | Contents |
 | --- | --- |
@@ -1278,7 +1283,7 @@ Writes and changes questions on this computer. A benchmark holds up to 50.
 3. Check replies with [Test an answer](#test-an-answer).
 4. Select [Save benchmark](#save-a-benchmark).
 
-All questions weigh the same. Use at least 6 questions so that the [exact test](#interpreting-score-changes) can reach its threshold, and at least 12 for a 95% interval.
+The [exact test](#interpreting-score-changes) needs at least six comparable Replay questions to reach its threshold. An interval needs at least 12. Other conditions also apply.
 
 The draft survives a change of page but is not saved until you save it. Questions that are not selected stay out of the saved version.
 
@@ -1304,9 +1309,9 @@ In the terminal: the fields `question`, `answer` and `explanation` of the sheet.
 
 ### Grading method
 
-The rule that grades a question. Each question can have its own, and all questions weigh the same.
+Choose a grading rule for each question. Modelshot divides points earned by points available before averaging question scores.
 
-**Short answer** finds the final answer in the response and compares it. It accepts `The answer is: 42`, `Answer: 42`, `\boxed{42}` and their equivalents in Spanish, French, German, Portuguese and Italian. Without such a mark, the answer has to stand alone on the first or last line, or in a plain sentence such as `The capital of France is Paris.`
+**Short answer** extracts the final answer before comparing it with the reference. It recognizes `The answer is: 42`, `Answer: 42`, `\boxed{42}` and equivalent phrases in Spanish, French, German, Portuguese and Italian. Without a marker, put the answer on its own on the first or last line, or restate the question as in `The capital of France is Paris.`
 
 | Expected | Response | Credit |
 | --- | --- | --- |
@@ -1320,18 +1325,21 @@ The rule that grades a question. Each question can have its own, and all questio
 | `08:30` | `The answer is: 8:30 AM` | Yes |
 | `85 minutes` | `85` | No, unless the question names the unit |
 | `85 minutes` | `1 hour 25 minutes` | Yes, unless the question asks for minutes |
-| `B` | The text of option B | Yes |
+| `B` for `A) Shark B) Dolphin` | `Dolphin` | Yes |
+| `B` for `A) Shark B) Dolphin` | `A) Dolphin` | No, conflicting label |
+| `Yes` for `What does print("Yes") show?` | `yes` | No, case matters here |
+| `1/3` | `0.33` | No, rounded value |
 | `3.10` as a version | `3.1` | No |
 
-Case, a final period, bold and the format of numbers and dates do not matter. If the question asks for a form such as `YYYY-MM-DD`, only that form counts. Write thousands in the expected answer without a separator and decimals with a point.
+Short answers generally ignore case, bold markup and a final period. The question can impose a format such as `YYYY-MM-DD`. In reference answers, omit thousands separators and use a decimal point. In a response, `1,234` can match either `1234` or `1.234`.
 
 **Ask the model to end with “The answer is: …”** adds that instruction, in English, to the question. Clear it if your question already says how to end.
 
-**Exact text** requires every character to match, including case, spaces and line breaks. Tell the model to reply with the answer and nothing else.
+**Exact text** compares every character, including spaces and line breaks. Ask for the exact output without commentary.
 
-**JSON fields** expects one JSON object without a code block or other text. The right set of keys earns one point and each right value another. `135`, `135.0` and `"135"` are different values, and the order of keys does not matter. An object has 1 to 12 fields.
+**JSON fields** requires a single JSON object with no surrounding text or code fence. Define 1 to 12 keys. The exact key set earns one point. Each matching value earns one point even if a key is missing or extra. Key order is irrelevant. `135`, `135.0` and `"135"` are distinct.
 
-**Written answer** is graded later by a [person](#review-an-answer) or an [AI judge](#ai-judge). Write 1 to 12 criteria that can be answered with yes or no, such as `Names the two causes`.
+For **Written answer**, define 1 to 12 yes-or-no criteria such as `Names the two causes`. The response remains ungraded until a [person](#review-an-answer) or an [AI judge](#ai-judge) applies them.
 
 In the terminal: the field `rule` of the sheet, with `short`, `exact`, `json` or `written`.
 
@@ -1552,7 +1560,8 @@ Modelshot collects no usage data. Your data stays on this computer except for th
 
 | Action | What is sent |
 | --- | --- |
-| Cloud run | Questions, system prompt, settings and key, to the provider |
+| Cloud run | Questions, system prompt, settings and API key to the provider |
+| OpenRouter cost lookup | Request ID and API key to OpenRouter if the response omits the charge and includes an ID |
 | Local server | Questions, system prompt and settings. The server may forward them. |
 | **Load models** | A request for the list, with the key of a cloud provider |
 | [AI judge](#ai-judge) | Question, expected answer, criteria and response, to the provider of the judge |
@@ -1586,7 +1595,7 @@ modelshot history
 
 `modelshot COMMAND --help` explains every option of a command. The same text is in the [command reference](https://modelshot.dev/docs/command-line/reference/).
 
-**Names of snapshots.** Where a command takes a `SNAPSHOT`, write a file, the first characters of an ID (at least four), `latest` or `baseline`.
+**Names of snapshots.** For `SNAPSHOT`, use a path, a unique ID prefix of at least four characters, `latest` or `baseline`. A file with the same name in the current directory takes precedence.
 
 **Permission.** Cloud providers require `--allow-remote`. Commands do not ask for confirmation. Use `--dry-run` to see the requests first.
 
@@ -1671,7 +1680,7 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-For scripts, `compare --fail-on-regression` ends with exit code 1 if any Replay question scored lower, if none can be compared or if one snapshot is a regraded copy of the other. A single lost answer is enough, whatever the p-value or `--threshold` say. Without this option, a lower score still ends with 0.
+For snapshots in the current format, `compare --fail-on-regression` exits with code 1 if any Replay question scores lower, no Replay attempts are comparable, both inputs identify the same snapshot or one is a regraded copy of the other. Any drop counts regardless of the p-value or `--threshold`. Without this flag, a successful comparison exits with 0 even if scores fall.
 
 `--threshold` sets the smallest change that matters to you. The default is 0.05, which is 5 percentage points.
 
@@ -1743,7 +1752,7 @@ modelshot benchmark save quiz.json
 modelshot snapshot --model mock:perfect --pack Everyday-questions
 ```
 
-A sheet is a JSON file that you edit in a text editor. Each question needs `question` and `answer`, or `criteria` for a written answer. `rule`, `explanation`, `topic`, `skill`, `level` and `id` are optional.
+Each JSON sheet entry needs `question` and `answer`. For `"rule": "written"`, `criteria` is required and the reference answer is optional. For rotating questions, put `question`, `answer` and any `explanation` inside each entry of `versions`. The fields `topic`, `skill`, `level` and `id` are optional.
 
 `NAME` means the newest version. Write `Quiz@2` for another one.
 

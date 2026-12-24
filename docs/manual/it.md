@@ -1,18 +1,18 @@
 # Guida di Modelshot
 
-Premi F1 o fai clic su un punto interrogativo dell’app per aprire la sezione di un controllo. Le scorciatoie sono indicate con Ctrl. Su macOS usa Command.
+Premi F1 o fai clic su un punto interrogativo dell’app per consultare la guida del controllo corrispondente. Le scorciatoie sono indicate con Ctrl. Su macOS usa Command.
 
 ## Per iniziare
 
 ### Panoramica
 
-Modelshot esegue un benchmark su un modello linguistico e salva domande, risposte e punteggi in uno snapshot. Ripetendo il test vedi se il punteggio cambia nel tempo.
+Modelshot esegue un benchmark su un modello linguistico e salva domande, risposte e punteggi in uno snapshot. Ripeti il test per verificare se il punteggio cambia nel tempo.
 
-Ogni esecuzione ha due gruppi di domande. Le **Ripetute** sono identiche in ogni test e ogni risposta viene confrontata con una precedente. Le **Nuove** cambiano a ogni esecuzione. I benchmark con domande fisse hanno solo domande ripetute.
+Le domande **Ripetute** restano identiche da un test all’altro. Per le **Nuove**, Modelshot seleziona un altro campione a ogni esecuzione. I benchmark fissi includono solo domande ripetute.
 
 Un punteggio più basso non prova che il modello sia cambiato. Contano anche il campionamento, le impostazioni e le risposte mancanti. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes).
 
-Gli snapshot restano su questo computer. Le domande ne escono solo quando usi un modello nel cloud o un server locale che le inoltra. Vedi [Dati inviati ai provider](#data-sent-to-providers).
+Gli snapshot restano su questo computer. Le domande vengono inviate all’esterno solo se usi un modello nel cloud o un server locale che le inoltra. Vedi [Dati inviati ai provider](#data-sent-to-providers).
 
 ### Guida rapida
 
@@ -23,7 +23,7 @@ Confronta due snapshot simulati. L’esempio funziona offline, senza account né
 3. Seleziona **Ripeti il test** e poi **Cambia modello**. Scegli **Alcune errate** e seleziona **Crea snapshot**.
 4. Seleziona **Vedi 2 risposte cambiate** per confrontare ogni risposta con la precedente.
 
-I due punteggi scendono da 100,0% a 66,7%. Il test esatto indica **Non conclusivo**, perché due risposte perse su sei possono essere dovute al caso.
+Entrambi i punteggi scendono dal 100,0% al 66,7%. Tutte e sei le risposte alle domande ripetute sono state valutate. Due hanno perso il punteggio pieno e nessuna lo ha raggiunto per la prima volta. L’esito del test esatto è **Non conclusivo** (p = 0,5).
 
 Per provare un modello reale, scegli un [provider](#provider) e [controlla le richieste](#review-requests). Le esecuzioni nel cloud possono essere a pagamento.
 
@@ -31,7 +31,7 @@ Nel terminale: `modelshot demo`.
 
 ### Tour guidato
 
-Otto passaggi di un confronto simulato. Il tour non invia richieste.
+Il tour illustra un confronto simulato in otto passaggi, senza inviare richieste.
 
 Avvialo dalla pagina di benvenuto, da **Strumenti** o dalla [pagina Impostazioni](#settings-page). Avanza con i tasti freccia ed esci con Esc. Alla fine vengono ripristinati lo snapshot aperto, il modulo e lo [snapshot di riferimento](#baseline).
 
@@ -41,15 +41,15 @@ Nel terminale: `modelshot demo` crea lo stesso esempio.
 
 ### Primi passi
 
-Elenco nella pagina Snapshot: tour, primo snapshot, primo nuovo test e primo benchmark personale.
+La pagina Snapshot elenca quattro attività. Segui il tour, crea uno snapshot, ripeti il test e crea un benchmark.
 
-Scompare quando i quattro passaggi sono completati o quando salvi il sesto snapshot. **Nascondi** lo toglie prima. Per mostrarlo di nuovo, attiva **Primi passi** nella [pagina Impostazioni](#settings-page).
+L’elenco scompare quando completi le quattro attività o quando salvi il sesto snapshot. Per nasconderlo prima, seleziona **Nascondi**. Per mostrarlo di nuovo, attiva **Primi passi** nella [pagina Impostazioni](#settings-page).
 
 Nel terminale: `modelshot snapshot`, `modelshot recheck latest` e `modelshot benchmark new --out quiz.json`.
 
 ### Panoramica dell’interfaccia
 
-La barra laterale apre ogni pagina e mostra gli ultimi snapshot. Un segnalibro indica quello di riferimento.
+Dalla barra laterale puoi aprire tutte le pagine e consultare gli ultimi snapshot. Un segnalibro indica quello di riferimento.
 
 - **Pianificazione** mostra **Attiva** mentre una pianificazione è in attesa e un conteggio come **3/12** durante un’esecuzione.
 - Nelle finestre strette la [barra laterale](#sidebar) si riduce alle icone. Passa il mouse su un’icona per vederne il nome.
@@ -60,7 +60,7 @@ Nel terminale: `modelshot --help` elenca i comandi. L’app e il terminale usano
 
 ### Indietro e avanti
 
-Scorre le ultime 50 pagine, snapshot, schede e sezioni della guida di questa sessione. Moduli e filtri vengono ripristinati.
+La cronologia conserva le ultime 50 voci della sessione tra pagine, snapshot, schede e sezioni della guida. Moduli e filtri vengono ripristinati.
 
 Usa le frecce accanto a Modelshot, Alt+Sinistra e Alt+Destra o i pulsanti laterali del mouse. Su macOS i tasti sono Command+Sinistra e Command+Destra. In un campo di testo questi tasti spostano il cursore.
 
@@ -70,7 +70,7 @@ Tornare indietro non avvia mai un’esecuzione né ripristina un’autorizzazion
 
 Trova pagine, impostazioni, snapshot, modelli, benchmark, sezioni della guida e le risposte dello snapshot aperto. Funziona offline.
 
-Premi Ctrl+K o Ctrl+F, scrivi parte del nome e premi Invio. Selezionare un’impostazione la mostra senza modificarla. Selezionare un’azione la esegue, ma la ricerca non invia mai domande e non autorizza esecuzioni.
+Premi Ctrl+K o Ctrl+F, scrivi parte del nome e premi Invio. Se scegli un’impostazione, la apri senza modificarla. Se scegli un’azione, la esegui. La ricerca non invia mai domande e non autorizza esecuzioni.
 
 Le risposte vengono cercate solo nello snapshot aperto, da due lettere in su e con un massimo di 50 risultati.
 
@@ -78,21 +78,21 @@ Nel terminale: `modelshot find SNAPSHOT WORDS` per le risposte, `modelshot histo
 
 ### Aiuto contestuale
 
-Apre la guida alla sezione di un controllo, senza attivare il controllo.
+Apre la guida alla sezione del controllo selezionato, senza attivarlo.
 
 - Passa il mouse su un punto interrogativo per un riepilogo o fai clic per aprire la sezione.
 - Tieni premuto Ctrl per evidenziare i controlli che hanno una spiegazione, poi fai clic su uno di essi.
 - Premi F1 per il controllo attivo o per la pagina corrente.
 
-La guida si apre accanto alla pagina, o sopra di essa nelle finestre larghe meno di circa 1.160 punti. **Leggi tutta la guida** la mostra come pagina e **Salva come PDF…** la esporta.
+La guida si apre accanto alla pagina, o sopra di essa nelle finestre larghe meno di circa 1.160 punti. Seleziona **Leggi tutta la guida** per aprirla in una pagina dedicata o **Salva come PDF…** per esportarla.
 
 Nel terminale: `modelshot manual WORDS`, oppure `--help` dopo qualsiasi comando.
 
 ### Chiusura di Modelshot
 
-Modelshot chiede conferma se la chiusura interromperebbe un’esecuzione o una pianificazione, o farebbe perdere testo non salvato.
+Modelshot chiede conferma prima di chiudersi se rischi di interrompere un’esecuzione o una pianificazione o di perdere testo non salvato.
 
-Durante un’esecuzione attende la richiesta in corso e ne salva la risposta. **Chiudi ora** termina subito. Le risposte già ricevute si possono [recuperare](#interrupted-damaged-and-duplicate-files) all’avvio successivo.
+Durante un’esecuzione attende la richiesta in corso e ne salva la risposta. **Chiudi ora** chiude subito l’app. Le risposte già ricevute si possono [recuperare](#interrupted-damaged-and-duplicate-files) all’avvio successivo.
 
 > Una richiesta già inviata a un provider nel cloud può comunque essere completata e addebitata.
 
@@ -100,7 +100,7 @@ La chiusura termina la [pianificazione](#schedule) ed elimina dalla memoria le [
 
 Su macOS, Command+Q e la chiusura della sessione terminano l’app senza chiedere conferma. Un benchmark non salvato viene ripristinato all’avvio successivo, mentre le valutazioni delle risposte e i moduli di valutazione e segnalazione del marketplace non lo sono.
 
-Nel terminale: Ctrl+C una volta completa la richiesta in corso e salva le risposte. Due volte termina subito.
+Nel terminale: premi Ctrl+C una volta per completare la richiesta in corso e salvare le risposte. Premilo due volte per uscire subito.
 
 ### Glossario
 
@@ -116,7 +116,7 @@ Termini che in Modelshot hanno un significato specifico.
 | Punteggio pieno | Tutti i punti di una domanda |
 | [Copertura](#graded-coverage) | Quota delle risposte previste che è stata valutata |
 | [Solo di formato](#format-only-answers) | Contenuto giusto nel formato sbagliato, contato come errore |
-| [Test esatto, p](#interpreting-score-changes) | Probabilità di una divisione almeno altrettanto squilibrata se guadagni e perdite fossero equiprobabili |
+| [Test esatto, p](#interpreting-score-changes) | Probabilità di osservare uno squilibrio almeno pari a quello rilevato se guadagni e perdite fossero equiprobabili |
 | [Prova](#attempts-per-task) | Una risposta a una domanda |
 | [Giudice IA](#ai-judge) | Un modello che valuta le risposte a testo libero |
 | [Rivalutazione](#regrade-offline) | Nuova applicazione delle regole automatiche alle risposte salvate |
@@ -153,7 +153,7 @@ Nel terminale: `modelshot inspect FILE`.
 
 Mostra in un grafico l’andamento dei punteggi delle domande ripetute e nuove. Servono almeno due snapshot completi e confrontabili.
 
-Una serie ha lo stesso provider, modello, impostazioni, benchmark, numero di prove e regole di valutazione. Cambiare il timeout o il limite di richieste ne avvia un’altra. Gli snapshot incompleti, recuperati, rivalutati o con valutazioni umane sono esclusi.
+In una stessa serie devono coincidere provider, modello, impostazioni, benchmark, numero di prove e regole di valutazione. Cambiare il timeout o il limite di richieste ne avvia un’altra. Gli snapshot incompleti, recuperati, rivalutati o con valutazioni umane sono esclusi.
 
 I punti seguono l’ordine delle esecuzioni a distanza uniforme, non il tempo trascorso. Seleziona un punto per aprire lo snapshot.
 
@@ -161,7 +161,7 @@ Nel terminale: `modelshot trend`, oppure `modelshot trend SNAPSHOT` per un’alt
 
 ### Snapshot di riferimento
 
-Lo snapshot con cui vengono confrontati gli altri e la scelta predefinita per le nuove pianificazioni. Impostarlo non modifica il file.
+Questo snapshot serve da riferimento per i confronti ed è preselezionato nelle nuove pianificazioni. Impostarlo non modifica il file.
 
 Seleziona il segnalibro in **Snapshot** o sopra uno snapshot aperto. Anche [ripetere il test](#recheck) di uno snapshot lo imposta come riferimento. Una pianificazione attiva mantiene quello con cui è iniziata.
 
@@ -178,7 +178,7 @@ Le etichette accanto al nome del modello indicano l’origine delle risposte e s
 | Etichetta | Significato |
 | --- | --- |
 | **Simulato** | Risposte preparate, non di un modello reale. Non è confrontabile con esecuzioni reali. |
-| **Incompleto** | Almeno una risposta prevista non è valutata. Il punteggio considera le altre e può essere distorto in entrambe le direzioni. |
+| **Incompleto** | Almeno una risposta prevista non è valutata. Il punteggio tiene conto solo delle risposte valutate e può risultare troppo alto o troppo basso. |
 | **Recuperato** | Salvato da un’esecuzione interrotta, con tutte le risposte valutate. |
 
 Per trovare ciò che manca, apri **Risposte** e seleziona **Non valutate**. Modelshot non può ripetere solo quelle domande. Risolvi la causa e crea un nuovo snapshot.
@@ -189,7 +189,7 @@ Nel terminale: le etichette sono `SIMULATED` e `PARTIAL`.
 
 La pagina Snapshot segnala le esecuzioni non concluse, i file che non superano la verifica e le copie dello stesso snapshot.
 
-- **Un’esecuzione è stata interrotta**: le risposte ricevute sono in un file `.pending`. **Recupera offline** le trasforma in uno snapshot senza inviare nulla. La prima richiesta senza risposta potrebbe essere stata addebitata.
+- **Un’esecuzione è stata interrotta**: le risposte ricevute sono in un file `.pending`. **Recupera offline** le salva in uno snapshot senza inviare nulla. La prima richiesta senza risposta può essere stata addebitata.
 - **Snapshot non valido**: il file è danneggiato, è stato modificato, supera 64 MiB o viene da una versione più recente. Resta sul disco ma non nell’elenco. [Apri il file](#a-file-does-not-open) per vedere l’errore esatto.
 - **File duplicati contati una sola volta**: apri la riga per vedere i percorsi.
 
@@ -201,7 +201,7 @@ Nel terminale: `modelshot history` elenca questi file e `modelshot recover FILE`
 
 ### Nuovo snapshot
 
-Esegue un benchmark su un modello e salva il risultato. Per impostazione predefinita usa una simulazione, offline e gratuita.
+Esegue un benchmark su un modello e salva il risultato. Per impostazione predefinita usa una simulazione offline e gratuita.
 
 1. Scegli un [provider](#provider) e un [modello](#model-identifier).
 2. Scegli un [benchmark](#benchmark-size).
@@ -210,7 +210,7 @@ Esegue un benchmark su un modello e salva il risultato. Per impostazione predefi
 
 Per la prima prova di un modello nel cloud, imposta [Max richieste](#max-requests) su 2. L’esecuzione invia al massimo due richieste, che possono essere addebitate, e lo snapshot risulta **Incompleto**.
 
-Per confrontare con un risultato precedente usa invece [Ripeti il test](#recheck). Un nuovo snapshot pone altre domande.
+Per confrontare con un risultato precedente usa invece [Ripeti il test](#recheck). Se crei un nuovo snapshot, le domande cambiano.
 
 Nel terminale: `modelshot snapshot`.
 
@@ -227,7 +227,7 @@ Il servizio o il programma che esegue il modello. Determina dove vengono inviate
 | **Simulazione** | Questo computer | Nessuno. Le risposte sono [preparate](#simulated-responses). |
 | **Importazione manuale** | Ovunque | [Risposte raccolte da te](#manual-import) |
 
-Cambiando provider, il benchmark e le impostazioni delle richieste restano, mentre l’autorizzazione viene revocata. Solo OpenRouter comunica il costo di ogni richiesta.
+Se cambi provider, Modelshot revoca l’autorizzazione ma mantiene il benchmark e le impostazioni delle richieste. Solo OpenRouter comunica il costo di ogni richiesta.
 
 OpenRouter è stato provato con modelli reali. Le connessioni dirette ad Anthropic, OpenAI e Google Gemini sono state provate solo con risposte preparate.
 
@@ -243,7 +243,7 @@ La chiave può venire anche da una variabile d’ambiente: `ANTHROPIC_API_KEY`, 
 
 **Chiave pronta** significa che è presente una chiave. **Chiave accettata** significa che il provider ha restituito l’elenco dei modelli con quella chiave.
 
-> Non inserire chiavi in nessun altro campo. I nomi dei modelli e i prompt di sistema vengono salvati nello snapshot, e non tutte le chiavi possono essere riconosciute.
+> Non inserire chiavi in nessun altro campo. I nomi dei modelli e i prompt di sistema vengono salvati nello snapshot e Modelshot non riconosce tutte le chiavi.
 
 Nel terminale: `modelshot snapshot --key-from ask` chiede la chiave. Senza questa opzione viene usata prima la variabile d’ambiente, poi la chiave salvata.
 
@@ -283,7 +283,7 @@ Nel terminale: `modelshot snapshot --provider ollama --model llama3.2`.
 
 ### Elenco dei modelli
 
-Carica i modelli del provider. Invia la chiave di un provider nel cloud, ma nessuna domanda del benchmark.
+Richiede al provider l’elenco dei modelli. Per i provider nel cloud invia la chiave API. Non invia domande del benchmark.
 
 Seleziona **Carica modelli**, scrivi per filtrare e premi Invio. L’elenco resta in memoria finché la chiave o l’indirizzo non cambiano.
 
@@ -297,7 +297,7 @@ Nel terminale: `modelshot models --provider PROVIDER`, con `--allow-remote` per 
 
 ### Modelli salvati
 
-Modelli conservati per riutilizzare provider, ID e indirizzo del server. Le chiavi API non sono incluse.
+Per ogni modello, Modelshot salva il provider, l’ID e l’indirizzo del server. Le chiavi API sono escluse.
 
 Seleziona **Salva questo modello** sotto l’ID e **Scegli un modello salvato** sopra i provider. **Gestisci…** apre l’elenco per rinominare o eliminare le voci. Gli snapshot esistenti non cambiano.
 
@@ -319,7 +319,7 @@ Nel terminale: `modelshot snapshot --model mock:regressed`.
 
 ### Dimensione del benchmark
 
-Il numero di domande. Con più domande si rilevano variazioni più piccole, ma servono più tempo e forse più denaro.
+Aumentando il numero di domande puoi rilevare variazioni più piccole. Il test richiede più tempo e può costare di più.
 
 | Dimensione | Ripetute e nuove | Input approssimativo |
 | --- | --- | --- |
@@ -327,11 +327,11 @@ Il numero di domande. Con più domande si rilevano variazioni più piccole, ma s
 | **Standard** | 25 e 25 | 95.000 token |
 | **Approfondito** | 50 e 50 | 240.000 token |
 
-**Rapido** serve a verificare la connessione. Ha troppo poche domande per un intervallo al 95%, e il test esatto raggiunge la soglia solo se tutte e sei le risposte ripetute cambiano nella stessa direzione.
+Usa **Rapido** per verificare la connessione. Con le sei domande predefinite per ciascuna serie, nessun punteggio ha un intervallo al 95%. Il test esatto raggiunge la soglia solo se tutte e sei le risposte alle domande ripetute passano da un punteggio inferiore al punteggio pieno o viceversa.
 
 Le domande riguardano programmazione, matematica, ragionamento, rispetto delle istruzioni e contesto, e vengono generate su questo computer a partire da un [seed](#seed).
 
-**I tuoi** usa un benchmark della [tua libreria](#your-library) o di un file. Un nuovo test mantiene la dimensione dell’esecuzione originale.
+Seleziona **I tuoi** per usare un benchmark della [tua libreria](#your-library) o di un file. Un nuovo test mantiene la dimensione dell’esecuzione originale.
 
 Nel terminale: `modelshot snapshot --preset standard`, oppure `--pack NAME` per un benchmark personale.
 
@@ -341,7 +341,7 @@ Limiti delle richieste, parametri di generazione e opzioni delle domande. L’el
 
 [Domande aggiuntive](#extra-tasks) e [Difficoltà](#difficulty) valgono per i benchmark integrati. [Sforzo di ragionamento](#reasoning-effort) vale per OpenAI, OpenRouter e il server locale. I nuovi test e le pianificazioni mantengono le domande, quindi mostrano solo le impostazioni delle richieste.
 
-Un contorno rosso indica un valore non valido. I decimali accettano la virgola o il punto.
+Un contorno rosso indica un valore non valido. Come separatore decimale puoi usare la virgola o il punto.
 
 Nel terminale: `modelshot snapshot --help` elenca tutte le impostazioni.
 
@@ -355,7 +355,7 @@ Aggiunge a un benchmark integrato una domanda ripetuta e una nuova di un altro t
 | **Programma in Rust** | Scrivere un programma in Rust | Test in un [container](#code-execution) |
 | **Patch su più file** | Correggere due errori in tre file | Regola automatica, senza eseguire codice |
 
-Una risposta che resta non valutata rende lo snapshot **Incompleto**. Una domanda aggiuntiva valutata elimina l’intervallo di confidenza delle nuove, perché forma un gruppo di una sola domanda.
+Se manca una valutazione, lo snapshot è contrassegnato come **Incompleto**. Ogni domanda aggiuntiva forma un gruppo a sé. Se il gruppo rientra nel [confronto delle domande nuove](#fresh-score), l’intervallo non è disponibile.
 
 Nel terminale: aggiungi `--writing`, `--code` o `--repository` a `modelshot snapshot`.
 
@@ -363,7 +363,7 @@ Nel terminale: aggiungi `--writing`, `--code` o `--repository` a `modelshot snap
 
 I livelli più alti usano elenchi più grandi, più regole e documenti più lunghi.
 
-**Mista** combina i tre livelli. Se il punteggio è vicino a 0% o a 100%, scegli un altro livello perché le variazioni si vedano. Una sola domanda di livello 3 può richiedere 32.000 token di input. Con il livello 3, **Rapido** arriva a circa 64.000 anziché 14.000.
+**Mista** combina i tre livelli. Se il punteggio è vicino allo 0% o al 100%, scegli un altro livello per rilevare meglio le variazioni. Una sola domanda di livello 3 può richiedere 32.000 token di input. Con il livello 3, **Rapido** arriva a circa 64.000 anziché 14.000.
 
 Valore predefinito: **Mista**. Valori: **Mista**, 1, 2 o 3. Si possono confrontare solo snapshot con la stessa difficoltà.
 
@@ -383,9 +383,9 @@ Nel terminale: `modelshot snapshot --repeats 3`.
 
 Determina le domande generate. Il seed non viene inviato al modello e non rende riproducibili le risposte.
 
-Lascia il campo vuoto per ricavarne uno dall’orologio. Lo stesso seed genera le stesse domande se dimensione, difficoltà, domande aggiuntive e generatore di Modelshot sono gli stessi.
+Lascia il campo vuoto per generare il seed in base all’ora di sistema. Lo stesso seed genera le stesse domande se dimensione, difficoltà, domande aggiuntive e generatore di Modelshot sono gli stessi.
 
-In un nuovo test, **Seed domande nuove** riguarda solo le domande nuove. Se riproponesse domande precedenti, Modelshot ne usa un altro e registra entrambi.
+In un nuovo test, **Seed domande nuove** riguarda solo le domande nuove. Se il seed genera domande già usate, Modelshot ne sceglie un altro e registra entrambi i seed.
 
 Valore predefinito: **Automatico**. Intervallo: numeri interi da 0 a 18446744073709551615.
 
@@ -393,11 +393,11 @@ Nel terminale: `modelshot snapshot --seed 42`.
 
 ### Profili di impostazioni
 
-Un insieme di impostazioni delle richieste con un nome, da riutilizzare con altri modelli.
+Salva le impostazioni delle richieste in un profilo per riutilizzarle con altri modelli.
 
 Un profilo contiene [Max token di output](#output-token-cap), [Max richieste](#max-requests), [Nuovi tentativi](#retries), [Timeout](#timeout), [Temperatura](#temperature), [Top p](#top-p), [Sforzo di ragionamento](#reasoning-effort) e, se lo includi, il [prompt di sistema](#system-prompt). Non contiene il modello, il benchmark, la soglia di spesa né alcuna chiave.
 
-Seleziona **Salva come profilo…** per conservare le impostazioni attuali. Applicare un profilo reimposta quelle che non specifica, tranne il prompt di sistema, e revoca l’autorizzazione.
+Seleziona **Salva come profilo…** per conservare le impostazioni attuali. Quando applichi un profilo, Modelshot revoca l’autorizzazione e ripristina i valori predefiniti per le impostazioni non specificate, tranne il prompt di sistema.
 
 > Se un profilo include istruzioni per il modello, queste vengono inviate con ogni richiesta e salvate in ogni snapshot.
 
@@ -419,7 +419,7 @@ Nel terminale: `modelshot snapshot --endpoint URL`.
 
 La lunghezza massima di una risposta, in token. Una risposta che raggiunge il limite viene troncata e non è valutata.
 
-Alcuni provider contano come output il ragionamento nascosto. Se le risposte sono troncate o vuote, prova 4.096. Un limite più alto aumenta il costo possibile di ogni richiesta.
+Alcuni provider contano come output il ragionamento nascosto. Se le risposte sono troncate o vuote, prova 4.096. Un limite più alto può aumentare il costo di ogni richiesta.
 
 Valore predefinito: 512. Intervallo: da 1 a 32.768.
 
@@ -427,7 +427,7 @@ Nel terminale: `modelshot snapshot --max-output-tokens 2048`.
 
 ### Nuovi tentativi
 
-Ripete una richiesta dopo un errore di connessione, un timeout, un limite del provider o un errore del server. Le risposte sbagliate non vengono mai ripetute.
+Ripete una richiesta dopo un errore di connessione, un timeout, un limite del provider o un errore del server. Una risposta errata non comporta mai un nuovo tentativo.
 
 > Ogni nuovo tentativo può essere addebitato e rientra in [Max richieste](#max-requests).
 
@@ -441,7 +441,7 @@ Nel terminale: `modelshot snapshot --retries 2`.
 
 L’attesa massima per una risposta, in secondi. Una richiesta che la supera resta senza risposta e senza valutazione.
 
-Aumentalo per i modelli di ragionamento lenti o per un modello locale che deve essere caricato. Il provider può comunque completare e addebitare una richiesta scaduta qui.
+Aumentalo per i modelli di ragionamento lenti o per un modello locale che deve essere caricato. Il provider può completare e addebitare una richiesta anche dopo la scadenza del timeout in Modelshot.
 
 Valore predefinito: 90. Intervallo: da 1 a 900.
 
@@ -449,7 +449,7 @@ Nel terminale: `modelshot snapshot --timeout-seconds 180`.
 
 ### Temperatura
 
-Controlla quanto variano le risposte. I valori bassi sono più costanti, ma 0 non garantisce risposte identiche.
+Controlla quanto variano le risposte. Valori bassi riducono la variabilità, ma 0 non garantisce risposte identiche.
 
 Lascia il campo vuoto per usare il valore del provider. Alcuni modelli rifiutano questa impostazione. Mantieni lo stesso valore tra uno snapshot e l’altro, perché può influire sul punteggio.
 
@@ -459,7 +459,7 @@ Nel terminale: `modelshot snapshot --temperature 0`.
 
 ### Top p
 
-Limita il campionamento ai token più probabili le cui probabilità sommate raggiungono questo valore.
+Il modello considera i token in ordine di probabilità decrescente fino a raggiungere la soglia cumulativa e campiona solo tra questi.
 
 Lascia il campo vuoto per usare il valore del provider. Alcuni modelli rifiutano questa impostazione o la sua combinazione con la [temperatura](#temperature).
 
@@ -469,7 +469,7 @@ Nel terminale: `modelshot snapshot --top-p 0.9`.
 
 ### Sforzo di ragionamento
 
-Quanto ragiona un modello di ragionamento prima di rispondere. I livelli più alti richiedono più tempo e possono usare più token a pagamento.
+Regola lo sforzo di ragionamento del modello prima della risposta. I livelli più alti richiedono più tempo e possono usare più token a pagamento.
 
 Viene inviato solo a OpenAI, OpenRouter e al server locale. Un modello può rifiutare un livello o ignorarlo senza avvisare. Se le risposte sono troncate, aumenta il [limite di token di output](#output-token-cap).
 
@@ -497,7 +497,7 @@ Conserva le scelte attuali come valori predefiniti dei nuovi snapshot, nell’ap
 
 Vengono salvati: provider, modello, indirizzo del server, dimensione del benchmark, domande aggiuntive, prove e limite di token di output.
 
-Non vengono salvati: le altre impostazioni, le chiavi API e le autorizzazioni. Per queste impostazioni usa un [profilo](#settings-profiles).
+Modelshot non salva le chiavi API, le autorizzazioni né le altre impostazioni. Per riutilizzare altre impostazioni delle richieste, usa un [profilo](#settings-profiles).
 
 Nel terminale: `modelshot config --provider PROVIDER --model MODEL` salva i valori predefiniti e `modelshot config` li mostra.
 
@@ -526,7 +526,7 @@ Mostra dove vengono inviate le domande. I provider nel cloud le ricevono solo do
 | --- | --- |
 | **Tutto resta su questo computer** | Simulazione. Non viene inviato nulla. |
 | **Raccogli tu le risposte** | Importazione manuale. Modelshot non invia nulla. |
-| **Destinazione: server su questo computer** | Ollama o server locale. Il server può inoltrare le domande a un servizio nel cloud senza che Modelshot lo sappia. |
+| **Destinazione: server su questo computer** | Ollama o server locale. Il server può inoltrare le domande a un servizio nel cloud senza che Modelshot possa rilevarlo. |
 | **Destinazione: Anthropic** o un altro provider | Connessione cifrata al provider. OpenRouter inoltra le domande a un altro server. |
 
 Una richiesta contiene l’ID del modello, una domanda, il prompt di sistema e i parametri di generazione. Le risposte attese, le regole di valutazione e i seed non vengono mai inviati al modello in esame. Un [giudice IA](#ai-judge) riceve invece la risposta attesa e i criteri.
@@ -537,9 +537,9 @@ Nel terminale: la riga che inizia con `Goes to` in `modelshot snapshot --dry-run
 
 ### Esecuzione del codice
 
-Esegue i programmi in Rust scritti dal modello per valutarli. Ognuno gira in un container Docker senza rete né accesso ai tuoi file.
+Esegue i programmi in Rust scritti dal modello per valutarli. Ogni programma viene eseguito in un container Docker senza accesso alla rete né ai tuoi file.
 
-> I container condividono il kernel del sistema e non sono una barriera perfetta. Lascia disattivata questa opzione se non accetti il rischio.
+> I container condividono il kernel del sistema e non garantiscono un isolamento completo. Lascia disattivata questa opzione se non accetti il rischio.
 
 Richiede Docker su questo computer, con container Linux. Modelshot non scarica l’immagine. Su Linux o macOS:
 
@@ -575,9 +575,9 @@ Valuta risposte raccolte altrove, per esempio in un’app di chat.
 }
 ```
 
-> Conserva il file `.private.json` accanto al foglio. Contiene le risposte attese, quindi non darlo al modello.
+> Conserva il file `.private.json` nella stessa cartella del foglio. Contiene le risposte attese, quindi non inviarlo al modello.
 
-Una risposta lasciata a `null` risulta **Mancante** e non è valutata. Una stringa vuota conta come sbagliata. Non modificare gli altri campi né l’ordine. Il limite è di 32 KiB per risposta.
+Se lasci il valore `null`, la risposta risulta **Mancante** e non è valutata. Una stringa vuota conta come sbagliata. Non modificare gli altri campi né l’ordine. Il limite è di 32 KiB per risposta.
 
 Le risposte importate non si possono pianificare. [Ripeti il test](#recheck) prepara un nuovo foglio.
 
@@ -587,13 +587,13 @@ Nel terminale: `modelshot prepare --out FILE` e `modelshot import FILE --model N
 
 ### Verifica delle richieste
 
-Mostra il numero massimo di richieste e di token di output di un’esecuzione e una stima dei token di input. Non è ancora stato inviato nulla.
+Prima di inviare le domande, controlla il numero massimo di richieste e di token di output per esecuzione e la stima dei token di input.
 
 - **Richieste**: domande × prove × (1 + nuovi tentativi), fino a [Max richieste](#max-requests).
 - **Token di output**: richieste × [limite di token di output](#output-token-cap).
 - **Token di input**: stima del piano completo con tutti i nuovi tentativi. Un limite di richieste non la riduce.
 
-Modelshot non conosce i prezzi. Per stimare il costo, moltiplica i token di input e di output per le tariffe del provider. In una pianificazione le richieste riguardano tutte le esecuzioni, i token una sola.
+Nella pianificazione il totale delle richieste copre tutte le esecuzioni, mentre il conteggio dei token si riferisce a una sola. Applica separatamente le tariffe del provider per i token di input e di output e moltiplica il costo stimato di un’esecuzione per il numero di esecuzioni.
 
 **Dettagli della richiesta e domande** mostra le impostazioni che verranno inviate e i prompt completi. **Non impostate** indica le impostazioni lasciate al provider, i cui valori predefiniti possono cambiare.
 
@@ -603,9 +603,9 @@ Nel terminale: aggiungi `--dry-run` a `modelshot snapshot`, `modelshot recheck` 
 
 Il numero massimo di richieste di un’esecuzione, compresi i nuovi tentativi. Non limita il costo.
 
-Le domande oltre il massimo risultano **Limite raggiunto** e lo snapshot **Incompleto**. Le domande ripetute vengono inviate per prime, quindi un massimo basso può escludere tutte le nuove. In una pianificazione vale per ogni esecuzione.
+Le domande oltre il massimo risultano **Limite raggiunto** e lo snapshot **Incompleto**. Le domande ripetute vengono inviate per prime, quindi un limite basso può escludere tutte le nuove. In una pianificazione il limite vale per ogni esecuzione.
 
-I nuovi test e le pianificazioni ereditano il massimo. Rimuovilo dopo una prima prova.
+I nuovi test e le pianificazioni mantengono il limite. Rimuovilo dopo una prima prova.
 
 Valore predefinito: vuoto, il piano completo. Intervallo: numeri interi da 1 in su.
 
@@ -617,9 +617,9 @@ Arresta un’esecuzione quando gli addebiti comunicati da OpenRouter raggiungono
 
 > Non è un limite garantito. Imposta un limite di spesa nel tuo account del provider.
 
-L’esecuzione si arresta anche quando manca un addebito, cosa che accade con qualsiasi richiesta non riuscita, o quando OpenRouter segnala che un account collegato viene fatturato a parte. I [nuovi tentativi](#retries) sono disattivati.
+Modelshot interrompe l’esecuzione se OpenRouter non comunica l’importo o segnala un addebito separato su un account collegato. Anche una richiesta non riuscita può comportare un addebito. Impostando la soglia si disattivano i [nuovi tentativi](#retries).
 
-In una pianificazione l’importo vale per tutte le esecuzioni insieme. Un nuovo test parte dall’importo dell’esecuzione che ripete. Per un’esecuzione pianificata è il residuo di quel momento.
+La soglia si applica all’intera pianificazione. Se ripeti un test, la soglia iniziale è quella dell’esecuzione originale. Per un’esecuzione pianificata si usa l’importo ancora disponibile al suo avvio.
 
 Valore predefinito: vuoto, nessun arresto. Intervallo: più di 0, con al massimo 18 decimali.
 
@@ -627,9 +627,9 @@ Nel terminale: `modelshot snapshot --stop-at 0.50`.
 
 ### Autorizzazione dell’esecuzione
 
-Permette di inviare le domande a un provider nel cloud e di pagarle. Il permesso non viene mai salvato.
+Autorizza l’invio delle domande a un provider nel cloud e l’addebito del costo dell’esecuzione. Il permesso non viene mai salvato.
 
-Inserisci una [chiave API](#api-key) e seleziona la casella. In una pianificazione, una sola autorizzazione vale per tutte le esecuzioni. Cambiare un limite o la chiave, o lasciare la pagina, la revoca.
+Inserisci una [chiave API](#api-key) e seleziona la casella. In una pianificazione, una sola autorizzazione vale per tutte le esecuzioni. Se cambi un limite o la chiave oppure esci dalla pagina, Modelshot revoca l’autorizzazione.
 
 > Modelshot non può garantire quanto costerà un’esecuzione. Imposta un limite di spesa nel tuo account del provider prima di iniziare.
 
@@ -645,7 +645,7 @@ Le richieste vengono inviate una alla volta. Puoi arrestare un’esecuzione e co
 
 **Arresta dopo la richiesta** attende la richiesta in corso, che può essere addebitata, e segna le altre come **Annullata**.
 
-Un’esecuzione termina da sola quando:
+Un’esecuzione termina automaticamente quando:
 
 - tre richieste di seguito non riescono allo stesso modo, compresi i nuovi tentativi
 - il provider rifiuta la chiave o una risposta contiene la chiave
@@ -666,7 +666,7 @@ Esegue di nuovo il benchmark di uno snapshot e confronta i due risultati. Le dom
 2. Per confrontare modelli diversi, seleziona **Cambia modello**. Altrimenti lascia invariati il modello e le impostazioni.
 3. Controlla i limiti ereditati e avvia. Le esecuzioni nel cloud richiedono una nuova autorizzazione.
 
-Lo snapshot ripetuto diventa il [riferimento](#baseline). Il benchmark, la difficoltà, le domande aggiuntive e le prove non cambiano, perché il confronto lo richiede.
+Lo snapshot originale diventa il [riferimento](#baseline). Per consentire il confronto, Modelshot mantiene il benchmark, la difficoltà, le domande aggiuntive e il numero di prove.
 
 Un’esecuzione reale non si può confrontare con una simulazione.
 
@@ -682,7 +682,7 @@ Ripete uno snapshot a intervalli fissi finché Modelshot è aperto. Ogni esecuzi
 
 Una sola autorizzazione vale per tutte le esecuzioni. La chiave resta in memoria fino alla fine della pianificazione.
 
-> Chiudere Modelshot termina la pianificazione. Non può riattivare il computer né impedirne la sospensione.
+> Quando chiudi Modelshot, la pianificazione termina. L’app non può riattivare il computer né impedirne la sospensione.
 
 Risposte simulate e reali non si possono mescolare. Per pianificare un modello reale partendo da un riferimento simulato, seleziona prima **Crea questo snapshot**. Le risposte importate non si possono pianificare.
 
@@ -692,7 +692,7 @@ Nel terminale: `modelshot watch SNAPSHOT --every 6h`.
 
 Il tempo tra l’inizio di due esecuzioni. Le esecuzioni non si sovrappongono mai.
 
-Scegli un valore pronto o scrivi un numero intero con l’unità: `s`, `m`, `h`, `d` o `w` (settimane), per esempio `90m`. Un inizio che cade durante un’altra esecuzione viene saltato. Dopo la sospensione del computer parte una sola esecuzione in ritardo e le altre vengono saltate.
+Scegli un valore predefinito o scrivi un numero intero con l’unità: `s`, `m`, `h`, `d` o `w` (settimane), per esempio `90m`. Se all’ora prevista è ancora in corso l’esecuzione precedente, Modelshot salta quella successiva. Quando il computer si riattiva, Modelshot recupera una sola delle esecuzioni in ritardo.
 
 Valore predefinito: `24h`. Intervallo: da 1 secondo a 365 giorni.
 
@@ -700,7 +700,7 @@ Nel terminale: `modelshot watch SNAPSHOT --every 6h`.
 
 ### Numero di esecuzioni
 
-Quante volte viene eseguita la pianificazione, compresa un’eventuale prima esecuzione immediata.
+Numero totale di esecuzioni pianificate, compresa un’eventuale prima esecuzione immediata.
 
 Sette esecuzioni di **Rapido** inviano fino a 84 richieste senza nuovi tentativi. La pagina di controllo mostra il totale.
 
@@ -712,7 +712,7 @@ Nel terminale: `modelshot watch SNAPSHOT --every 6h --runs 7`.
 
 Avvia subito la prima esecuzione invece di attendere un intervallo.
 
-Le esecuzioni successive mantengono l’orario in cui avvii la pianificazione.
+Gli orari successivi si calcolano a partire dall’avvio della pianificazione.
 
 Valore predefinito: disattivato.
 
@@ -720,13 +720,13 @@ Nel terminale: `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 ### Pianificazione attiva
 
-Mostra il prossimo inizio e l’avanzamento della pianificazione. Il resto dell’app resta utilizzabile.
+Mostra l’avanzamento della pianificazione e l’orario della prossima esecuzione. Puoi continuare a usare l’app.
 
 La prima esecuzione viene confrontata con il riferimento, ognuna delle successive con la precedente. Per confrontarne una con il riferimento, aprila e seleziona **Confronta**.
 
 Un’esecuzione pianificata attende quella avviata da te. Può esserci una sola pianificazione attiva. **Arresta pianificazione** completa la richiesta in corso e ne salva la risposta.
 
-La pianificazione termina prima se un’esecuzione non riceve alcuna risposta completa, se restano domande non inviate o se la [soglia di spesa](#stop-after-reported-usd) viene raggiunta o non si può verificare. Raggiungere [Max richieste](#max-requests) non la termina.
+La pianificazione termina se un’esecuzione non riceve risposte complete o se una risposta ha lo stato **Non inviata** o **Scartata**. Termina anche se la spesa comunicata raggiunge la [soglia impostata](#stop-after-reported-usd) o non è verificabile. Il solo raggiungimento di [Max richieste](#max-requests) non interrompe la pianificazione.
 
 Nel terminale: `modelshot watch` mostra il prossimo inizio. Ctrl+C lo arresta.
 
@@ -748,13 +748,13 @@ Nel terminale: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATEST
 
 Confronta uno snapshot con uno precedente dello stesso benchmark. Il modello e le impostazioni delle richieste possono essere diversi.
 
-Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Ultimo**. Quello scelto qui come riferimento resta impostato. Al termine di un [nuovo test](#recheck) il confronto si apre da solo.
+Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Ultimo**. Quello scelto qui come riferimento resta impostato. Al termine di un [nuovo test](#recheck) il confronto si apre automaticamente.
 
 Se i due snapshot non sono confrontabili, una tabella segna con **Diverso** ciò che non coincide:
 
 | Riga | Che cosa deve coincidere |
 | --- | --- |
-| **Risposte** | Entrambi simulati o entrambi reali |
+| **Risposte** | Tutte simulate o tutte reali |
 | **Benchmark** | Benchmark e versione, dimensione, difficoltà e domande aggiuntive |
 | **Seed domande ripetute** | Il seed delle domande ripetute |
 | **Numero di prove** | Il numero di prove per domanda |
@@ -770,29 +770,33 @@ Nel terminale: `modelshot compare baseline latest`.
 
 Il punteggio medio delle domande identiche in ogni test. È quello da seguire nel tempo.
 
-Il punteggio di una domanda è il totale dei punti ottenuti diviso per quelli possibili, in media tra le prove valutate. Ogni domanda valutata ha lo stesso peso. Quelle non valutate sono escluse, quindi leggi il punteggio insieme alla [copertura](#graded-coverage).
+Per ogni prova valutata, Modelshot divide i punti ottenuti per il massimo possibile. Il punteggio della domanda è la media di questi rapporti. Ogni domanda valutata ha lo stesso peso. Quelle non valutate sono escluse, quindi leggi il punteggio insieme alla [copertura](#graded-coverage).
 
 Un confronto usa solo le prove valutate con lo stesso metodo in entrambe le esecuzioni. **Tutte le risposte valutate:** mostra il punteggio di ogni esecuzione presa da sola, se è diverso.
 
-Le variazioni sono in punti percentuali (**pp**). Con sei domande, una risposta che perde tutti i punti abbassa il punteggio di 16,7 pp.
+Le variazioni si esprimono in punti percentuali (**pp**). Se una domanda su sei di pari peso passa dal punteggio pieno a zero e gli altri punteggi restano invariati, la media scende di 16,7 pp.
 
 Nel terminale: `modelshot inspect SNAPSHOT` e `modelshot compare BASELINE LATEST`.
 
 ### Punteggio delle domande nuove
 
-Il punteggio medio delle domande che cambiano a ogni esecuzione. Mostra se una variazione si presenta anche fuori dalle domande ripetute.
+Misura il rendimento su un altro campione. Quando ripeti il test, Modelshot esclude dal nuovo campione i quesiti dello snapshot di partenza. Altre esecuzioni possono avere quesiti in comune.
 
-Le risposte nuove non hanno un corrispondente nell’esecuzione precedente. Il confronto le raggruppa per categoria, abilità e difficoltà e pesa ogni gruppo in base alle domande previste. Un gruppo conta solo se entrambe le esecuzioni vi hanno risposte valutate, tutte con lo stesso metodo.
+Modelshot calcola la media delle prove valutate per ogni domanda, poi raggruppa le domande per categoria, abilità e difficoltà. Il confronto include solo i gruppi con risposte valutate in entrambe le esecuzioni con un unico metodo. Il peso della media di ciascun gruppo è pari al numero di domande previste per quel gruppo.
 
-Per le domande nuove non c’è un test esatto. Un intervallo al 95% richiede almeno 12 domande valutate per esecuzione, almeno due in ogni gruppo e nessuna domanda presente in entrambe le esecuzioni. **Approfondito** soddisfa queste condizioni senza domande aggiuntive, **Standard** solo con una [difficoltà](#difficulty) fissa. L’intervallo manca anche quando i punteggi non variano quasi per nulla.
+Per le domande nuove non è previsto un test esatto. Modelshot ricampiona le domande separatamente per ogni gruppo e per ogni esecuzione.
 
-Nel terminale: `modelshot compare BASELINE LATEST --fresh` mostra anche le risposte nuove.
+Per l’intervallo al 95% servono, in ogni esecuzione, almeno 12 domande valutate nell’insieme dei gruppi inclusi e almeno due per gruppo. I punteggi devono variare a sufficienza all’interno dei gruppi. Modelshot non calcola l’intervallo per le copie rivalutate o se il testo di una domanda nuova dell’ultima esecuzione compare già nello snapshot di riferimento.
+
+Se tutte le risposte sono valutate e non ci sono domande aggiuntive, il campione di **Approfondito** è sufficiente. Con **Standard** occorre fissare la [difficoltà](#difficulty).
+
+Nel terminale: `modelshot compare BASELINE LATEST --fresh` mostra anche le risposte alle domande nuove dell’ultima esecuzione.
 
 ### Risposte valutate
 
 La quota delle risposte previste che è stata valutata. Le risposte non valutate non contano come sbagliate.
 
-Con **4/6 valutate** e un punteggio di 100,0%, due risultati sono sconosciuti. Il punteggio può essere distorto in entrambe le direzioni.
+Con **4/6 valutate**, il 100,0% riguarda solo quattro risposte. Per le altre due l’esito è ignoto. In generale, una copertura incompleta può far sovrastimare o sottostimare il punteggio.
 
 Le cause più comuni sono [richieste non riuscite](#response-statuses), risposte a testo libero in attesa di una [valutazione umana](#review-an-answer) e programmi che [non sono stati eseguiti](#code-execution).
 
@@ -800,11 +804,11 @@ Nel terminale: `modelshot inspect SNAPSHOT --only ungraded --list`.
 
 ### Errori solo di formato
 
-Conta le risposte con il contenuto giusto nel formato sbagliato. Nel punteggio restano sbagliate.
+Conta le risposte corrette nel contenuto ma in un formato diverso da quello richiesto. Ai fini del punteggio sono errate.
 
-Per **Testo identico** e **Campi JSON**, Modelshot estrae la risposta finale senza guardare quella attesa, per esempio dal testo in grassetto, da un blocco di codice o dall’ultima riga, e poi confronta le due.
+Per **Testo identico** e **Campi JSON**, Modelshot estrae la risposta finale dal testo in grassetto, da un blocco di codice o dall’ultima riga, per esempio. Solo dopo l’estrazione la confronta con la risposta attesa.
 
-- **Solo formato**: la risposta estratta coincide.
+- **Solo formato**: la risposta estratta coincide con quella attesa.
 - **Poco chiara**: non è stato possibile estrarre un’unica risposta finale, come in “42 o 43”.
 
 Se il numero cresce tra due esecuzioni, esamina queste risposte prima di interpretare il calo come una perdita di capacità.
@@ -813,33 +817,32 @@ Nel terminale: `modelshot inspect SNAPSHOT` mostra i conteggi e `--skills` li di
 
 ### Come interpretare le differenze di punteggio
 
-Il test esatto verifica se guadagni e perdite tra le domande ripetute possono essere dovuti al caso. L’intervallo al 95% stima l’entità della variazione.
+Per le domande ripetute, il test esatto confronta quante risposte raggiungono il punteggio pieno e quante lo perdono rispetto alla prima esecuzione. L’intervallo esplorativo al 95% stima la variazione del punteggio medio, inclusi i punti parziali.
 
-**Test esatto.** Il test di McNemar conta le risposte che hanno ottenuto o perso il punteggio pieno. Il valore p è la probabilità di una divisione almeno altrettanto squilibrata, in una direzione o nell’altra, se guadagni e perdite fossero equiprobabili.
+**Test esatto.** Il test di McNemar considera solo le coppie in cui una sola risposta ottiene il punteggio pieno. Un calo dal 100% al 75% conta come una perdita. Un calo dal 75% al 50% non conta.
+
+A parità di numero di queste coppie, il valore p è la probabilità di una ripartizione almeno altrettanto sbilanciata di quella osservata, in una direzione o nell’altra, se le coppie sono indipendenti e guadagni e perdite sono equiprobabili.
 
 | Risultato | Significato |
 | --- | --- |
 | **Improbabile se nulla è cambiato** | p è minore o uguale alla **Soglia del 5%**. |
-| **Non conclusivo** | p è superiore. Il benchmark può essere troppo piccolo per rilevare la variazione. |
-| **Nulla da verificare** | Nessuna risposta ha ottenuto o perso il punteggio pieno. |
+| **Non conclusivo** | Il valore p supera 0,05. Un benchmark piccolo può non rilevare una differenza reale. |
+| **Nulla da verificare** | Nessuna risposta è passata da un punteggio parziale o nullo a quello pieno o viceversa. I punteggi parziali possono essere cambiati. |
 | **Nessun test esatto** | Più prove per domanda, nessuna risposta confrontabile o una copia rivalutata della stessa esecuzione. |
 
-Le divisioni più piccole che raggiungono la soglia sono 6 a 0, 8 a 1 e 10 a 2. Nove perdite e nessun guadagno danno p = 0,0039.
+In assenza di guadagni, con cinque perdite si ottiene p = 0,0625 e con sei p = 0,03125. Invertendo guadagni e perdite il valore p non cambia.
 
-**Intervallo esplorativo al 95%.** Si calcola con 4.000 ricampionamenti bootstrap delle domande ripetute e include i punteggi parziali. Se contiene lo zero, la direzione della variazione è incerta. Richiede almeno 12 domande confrontabili e una certa variazione tra di esse.
-
-Che cosa il risultato non mostra:
+**Intervallo esplorativo al 95%.** Modelshot calcola la differenza di punteggio per ogni domanda. Da queste differenze estrae con reinserimento 4.000 campioni bootstrap e calcola la media di ciascuno. Se l’intervallo comprende lo zero, la direzione della variazione è incerta. L’intervallo non è disponibile per copie rivalutate, con meno di 12 domande confrontabili o se le differenze per domanda variano troppo poco.
 
 - p non è la probabilità che nulla sia cambiato, e un p piccolo non prova che il modello sia cambiato. Anche le impostazioni e l’instradamento influiscono sulle risposte.
-- **Non conclusivo** non significa che nulla sia cambiato.
-- La soglia vale per un solo confronto. Con molti test, alcuni scendono sotto la soglia per caso.
-- Domande dello stesso tipo possono fallire insieme, e questo fa sembrare il risultato più solido di quanto sia.
+- La soglia del 5% vale per un solo confronto. Ripetere il test può aumentare la probabilità di ottenere almeno un falso positivo.
+- Se gli errori su domande simili sono correlati, il risultato può sembrare più solido di quanto sia.
 
-Nel terminale: `modelshot compare BASELINE LATEST` mostra il risultato, i conteggi e p.
+Nel terminale: `modelshot compare BASELINE LATEST` mostra l’esito e, se disponibili, i conteggi e il valore p.
 
 ### Mappa delle risposte
 
-Un simbolo per ogni risposta, in righe per categoria. Seleziona un simbolo per aprire la risposta.
+Ogni simbolo rappresenta una risposta e ogni riga una categoria. Seleziona un simbolo per aprire la risposta.
 
 | Simbolo | Significato |
 | --- | --- |
@@ -861,7 +864,7 @@ Nel terminale: `modelshot inspect SNAPSHOT --list`.
 
 Elenca le risposte di uno snapshot, o quelle ripetute di un confronto, con filtri per risultato.
 
-**Cambiate** mostra le risposte di cui è cambiato il punteggio, la valutazione o il metodo. **Cerca risposte** cerca in ID, categorie e abilità. Per cercare nel testo delle risposte usa la [ricerca](#search).
+Il filtro **Cambiate** mostra le risposte per cui è cambiato il punteggio, la valutazione o il metodo. Con **Cerca risposte** puoi filtrare per ID, categoria e abilità. Per cercare nel testo delle risposte usa la [ricerca](#search).
 
 Spostati con Freccia su e Freccia giù, oppure con K e J. Trascina il divisore per ridimensionare l’elenco.
 
@@ -883,7 +886,7 @@ Nel terminale: `modelshot inspect SNAPSHOT --task ID`, con `--text` per i testi 
 
 ### Stati delle risposte
 
-Che cosa è successo a ogni richiesta. Vengono valutate solo le risposte complete, e le richieste non riuscite non contano come sbagliate.
+Lo stato indica l’esito della richiesta. Solo le risposte complete possono essere valutate. Le richieste non riuscite non contano come risposte errate.
 
 | Stato | Causa |
 | --- | --- |
@@ -894,7 +897,7 @@ Che cosa è successo a ogni richiesta. Vengono valutate solo le risposte complet
 | **Errore di rete** | La connessione non è riuscita. |
 | **Errore del provider** | Il provider ha restituito un errore. |
 | **Rifiuto di rispondere** | Il provider ha segnalato un rifiuto o un filtro. |
-| **Troncata** | È stato raggiunto il [limite di token di output](#output-token-cap) o il contesto del modello. |
+| **Troncata** | È stato raggiunto il [limite di token di output](#output-token-cap) o il limite della finestra di contesto del modello. |
 | **Limite raggiunto** | È stato raggiunto il [massimo di richieste](#max-requests) o la [soglia di spesa](#stop-after-reported-usd). |
 | **Annullata** | Hai arrestato l’esecuzione prima di questa domanda. |
 | **Interrotta** | L’esecuzione è terminata prima che la risposta venisse salvata. |
@@ -911,7 +914,7 @@ Nel terminale: `modelshot inspect SNAPSHOT --only ungraded`.
 
 ### Valutazione delle risposte
 
-Come vengono assegnati i punti. La maggior parte delle risposte è valutata da una regola, quelle a testo libero da una persona o da un giudice IA.
+Modelshot applica regole automatiche alla maggior parte delle risposte. Una persona o un giudice IA valuta quelle a testo libero.
 
 | Regola | Punti |
 | --- | --- |
@@ -919,7 +922,7 @@ Come vengono assegnati i punti. La maggior parte delle risposte è valutata da u
 | **Campi JSON** | 1 per l’insieme delle chiavi e 1 per ogni valore corretto |
 | **Risposta breve** | 1 se la risposta finale coincide |
 | **Testo libero** | 1 per ogni criterio soddisfatto |
-| **Programma in Rust** | 1 se viene eseguito correttamente e 1 per ognuno dei 30 test |
+| **Programma in Rust** | 1 se il programma termina senza errori e produce una riga per test, più 1 per ogni test superato su 30 |
 
 Le domande integrate su JSON e regolamenti usano **Campi JSON**, le altre **Testo identico**. Le regole sono descritte in dettaglio in [Metodo di valutazione](#grading-method).
 
@@ -933,7 +936,7 @@ Valuta una risposta a testo libero o sostituisce una valutazione automatica. La 
 
 1. Seleziona in **Risposte** una risposta **Completa**.
 2. Seleziona **Giudica questa risposta**, oppure **Valuta la risposta** se è già valutata.
-3. Inserisci il tuo nome e, per ogni criterio, **Soddisfatto** o **Non soddisfatto** con una motivazione.
+3. Inserisci il tuo nome e, per ogni criterio, seleziona **Soddisfatto** o **Non soddisfatto** e motiva la scelta.
 4. Seleziona **Salva valutazione**.
 
 Una risposta senza criteri ottiene il punteggio pieno o zero. In un confronto, valuta la stessa domanda in entrambe le esecuzioni, perché le valutazioni ottenute con metodi diversi non vengono confrontate.
@@ -971,9 +974,11 @@ modelshot judge FILE --task replay-007 \
     --provider ollama --model NAME
 ```
 
-> Il giudice riceve la domanda, la risposta attesa, i criteri e la risposta. Se è nel cloud richiede `--allow-remote` e può addebitare ogni richiesta.
+> Il giudice riceve la domanda, la risposta attesa, i criteri e la risposta del modello. Per un giudice nel cloud è necessario `--allow-remote` e il provider può addebitare ogni richiesta.
 
-Il testo di una risposta può influenzare un giudice IA, quindi leggi le motivazioni in **Motivo del punteggio**. Un verdetto inutilizzabile lascia invariata la valutazione. Il costo del giudice è indicato separatamente da quello dell’esecuzione.
+Una risposta può trarre in inganno il giudice IA. Verifica la motivazione in **Motivo del punteggio**. Se il verdetto non è utilizzabile, la valutazione resta invariata.
+
+Il costo del giudice è indicato separatamente da quello dell’esecuzione. Il nuovo snapshot include i verdetti precedenti e i relativi addebiti. Sommando i totali delle copie conteresti più volte gli stessi addebiti.
 
 Nel terminale: `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL`.
 
@@ -991,7 +996,7 @@ Nel terminale: `modelshot inspect SNAPSHOT --skills`.
 
 ### Modello e configurazione
 
-Che cosa è stato chiesto al provider e che cosa ha comunicato.
+Confronta i parametri inviati al provider con i dati restituiti.
 
 **Dati della richiesta** elenca le impostazioni dell’esecuzione. **Non impostate** indica quelle lasciate al provider.
 
@@ -1003,33 +1008,33 @@ Nel terminale: `modelshot inspect SNAPSHOT`.
 
 ### Variazioni per categoria
 
-Confronta ogni categoria dei due snapshot, con la variazione, l’intervallo e il test esatto.
+Confronta ogni categoria dei due snapshot, con la variazione, l’intervallo di confidenza e il test esatto.
 
 Una categoria conta solo le risposte confrontabili, quindi il suo punteggio può differire da quello di ciascuna esecuzione. Un punto vuoto non ha intervallo. Passa il mouse per vederne il motivo.
 
-Usa p per **Ripetute, tutte**. Per una singola categoria usa invece il valore in **Holm**, corretto perché vengono verificate più categorie insieme. Non corregge i test ripetuti nel tempo.
+Usa p per **Ripetute, tutte**. Per una singola categoria usa invece il valore in **Holm**, che tiene conto dei confronti simultanei tra più categorie. La correzione non si applica ai test ripetuti nel tempo.
 
 Nel terminale: `modelshot compare BASELINE LATEST --details`.
 
 ### Limiti di un confronto
 
-Elenca ciò che può falsare un confronto: valutazioni mancanti, impostazioni diverse e domande nuove ripetute.
+Elenca ciò che può falsare un confronto: valutazioni mancanti, impostazioni diverse e domande del gruppo delle nuove presenti in entrambi gli snapshot.
 
 Prima di riferire una variazione, controlla la copertura, le impostazioni diverse e le risposte cambiate. Poi [ripeti il test](#recheck) in un altro momento per vedere se persiste.
 
 | Avviso | Significato |
 | --- | --- |
 | **SIMULATO** | Risposte preparate, non di un modello reale. |
-| **INCOMPLETO** | Risposte valutate nel riferimento ora non lo sono. |
+| **INCOMPLETO** | Alcune risposte valutate nello snapshot di riferimento ora sono prive di valutazione. |
 | **Escluse** | Numero di risposte che non è stato possibile confrontare. |
 | **Ordine invertito** | Il riferimento e lo snapshot più recente sono invertiti. |
 | **La seconda esecuzione non deriva direttamente** | Il più recente non è un nuovo test di questo riferimento. Le domande coincidono comunque. |
 | **I due snapshot contengono le stesse risposte** | Uno è una copia dell’altro con valutazioni umane o rivalutata, quindi non ci sono né test né intervallo. |
 | **Il giudice IA o le sue impostazioni non sono gli stessi** | Giudici diversi possono valutare in modo diverso la stessa risposta. |
 | **Le due esecuzioni non sono state valutate dalla stessa persona** | Persone diverse possono valutare in modo diverso la stessa risposta. |
-| **Alcune domande nuove sono presenti in entrambi gli snapshot** | Alcune domande nuove sono in entrambe le esecuzioni, quindi per le nuove non c’è intervallo. |
+| **Alcune domande nuove sono presenti in entrambi gli snapshot** | Il testo di una domanda nuova dell’ultima esecuzione compare già nello snapshot di riferimento. I punteggi di questo gruppo hanno solo valore descrittivo. |
 | **Il numero di operazioni delle domande nuove è diverso** | La composizione delle domande nuove è cambiata. Basati sulle ripetute. |
-| **I punteggi delle domande ripetute e di quelle nuove si sono allontanati ancora di più** | Il divario è cresciuto di almeno 5 punti. Da solo non mostra che il modello conoscesse già le domande. |
+| **I punteggi delle domande ripetute e di quelle nuove si sono allontanati ancora di più** | Il divario è cresciuto di almeno 5 punti percentuali. Da solo non mostra che il modello conoscesse già le domande. |
 
 **Impostazioni diverse** mostra i valori di entrambe le esecuzioni. **Operazioni delle domande nuove per livello di difficoltà** conta i tipi di domande nuove in ognuna.
 
@@ -1037,7 +1042,7 @@ Nel terminale: `modelshot compare BASELINE LATEST --details`. L’opzione `--met
 
 ### Esporta report
 
-Salva uno snapshot o un confronto in un unico file HTML, che si apre offline in qualsiasi browser.
+Esporta uno snapshot o un confronto in un file HTML. Per consultarlo offline, aprilo in un browser con JavaScript attivo.
 
 | Opzione | Contenuto |
 | --- | --- |
@@ -1054,7 +1059,7 @@ Nel terminale: `modelshot export SNAPSHOT`, con `--redact` per il report aggrega
 
 Crea un PNG del risultato, senza domande né risposte. Nulla viene caricato in rete.
 
-Seleziona **Condividi**, poi **Copia immagine**, **Salva immagine…** o **Copia testo**. L’immagine mostra i punteggi, il numero di domande, l’intervallo, se c’è, e il modello, le impostazioni e l’ora. È sempre in inglese.
+Seleziona **Condividi**, poi **Copia immagine**, **Salva immagine…** o **Copia testo**. L’immagine mostra i punteggi, il numero di domande, il modello, le impostazioni, l’ora e, se disponibile, l’intervallo di confidenza. È sempre in inglese.
 
 - Un risultato simulato riporta la dicitura **SIMULATED, NO REAL MODEL**.
 - Il nome di un benchmark personale è nascosto, a meno che tu non selezioni **Mostra il nome del benchmark**.
@@ -1068,7 +1073,7 @@ Nel terminale: `modelshot share SNAPSHOT`, con `--baseline BASELINE` per un conf
 
 ### Pagina Benchmark
 
-Elenca le dimensioni integrate, la tua libreria e un esempio pubblico.
+Mostra i benchmark integrati nelle varie dimensioni, la tua libreria e un esempio pubblico.
 
 Seleziona un benchmark per vederne le domande. **Nuovo benchmark** apre l’[editor](#new-benchmark), **Importa benchmark…** apre un [file](#import-a-benchmark) e **Esplora il marketplace** elenca i [benchmark condivisi](#marketplace-page).
 
@@ -1078,13 +1083,13 @@ Nel terminale: `modelshot benchmark list`.
 
 I benchmark salvati su questo computer, con una voce per versione.
 
-Seleziona una voce per vederla in anteprima, eseguirla, modificarla o esportarla. Per eliminarne una, elimina il file `.modelshot-pack` da `benchmarks`, nella [cartella dei dati](#data-folder). Gli snapshot mantengono una propria copia delle domande.
+Seleziona un benchmark per vederne l’anteprima, eseguirlo, modificarlo o esportarlo. Per rimuoverlo dalla libreria, elimina il file `.modelshot-pack` da `benchmarks`, nella [cartella dei dati](#data-folder). Gli snapshot mantengono una propria copia delle domande.
 
 Nel terminale: `modelshot benchmark list` e `modelshot benchmark add FILE`.
 
 ### Importa benchmark
 
-Apre un file di benchmark o una tabella di domande. Il file viene prima verificato e nessun codice contenuto viene eseguito.
+Apre un file di benchmark o una tabella di domande. Modelshot verifica il file prima di aprirlo e non esegue il codice che contiene.
 
 | File | Risultato |
 | --- | --- |
@@ -1092,7 +1097,7 @@ Apre un file di benchmark o una tabella di domande. Il file viene prima verifica
 | `.csv`, `.tsv`, `.txt` | [Importa le righe](#import-from-a-spreadsheet) come domande. Limite: 1 MiB. |
 | `.xlsx`, `.ods`, `.numbers` | Non supportati. Salva prima la tabella come CSV. |
 
-Un file con errori viene rifiutato con il motivo. **lo SHA-256 del file di benchmark della community non corrisponde** significa che il file è cambiato dopo il salvataggio. **questo benchmark richiede una versione più recente di Modelshot.** significa che devi aggiornare Modelshot.
+Se rifiuta il file, Modelshot ne indica il motivo. Il messaggio **lo SHA-256 del file di benchmark della community non corrisponde** indica che il file è cambiato dopo il salvataggio. Aggiorna Modelshot se compare il messaggio **questo benchmark richiede una versione più recente di Modelshot.**
 
 Un checksum valido non mostra chi ha scritto le domande, se le risposte sono giuste né se puoi condividerle.
 
@@ -1137,7 +1142,7 @@ Nel terminale: `modelshot benchmark export NAME --out FILE`.
 
 Elenca i benchmark condivisi da altre persone. Consultarli e scaricarli è gratuito e non richiede un account.
 
-Seleziona una riga per i dettagli. **Download** mostra il grafico degli ultimi 30 giorni. La media delle valutazioni richiede almeno cinque valutazioni. Nessuno dei due dati mostra che le risposte siano giuste.
+Seleziona una riga per i dettagli. **Download** mostra il grafico degli ultimi 30 giorni. La media compare dopo almeno cinque valutazioni. Né il numero di download né la media garantiscono che le risposte siano corrette.
 
 > Il server `api.modelshot.dev` riceve il tuo indirizzo di rete e le richieste di elenchi e file. Conta i download al giorno senza registrare chi li ha fatti. Non vengono inviati chiavi API, snapshot né benchmark tuoi.
 
@@ -1179,13 +1184,13 @@ Nel terminale: `modelshot marketplace get NAME`.
 
 ### Accedi al marketplace
 
-Accedi con GitHub per pubblicare e valutare benchmark. Modelshot non vede mai la tua password.
+Accedi con GitHub per pubblicare e valutare benchmark. Modelshot non ha mai accesso alla tua password.
 
 1. Seleziona **Marketplace** › **Accedi** › **Continua con GitHub**.
 2. Seleziona **Copia il codice e apri GitHub** e incolla il codice su `https://github.com/login/device`.
 3. Approva **Modelshot Marketplace** e torna all’app.
 
-> Inserisci solo un codice che hai richiesto tu. Il codice di un’altra persona le dà accesso a tuo nome.
+> Inserisci solo un codice che hai richiesto tu. Se inserisci un codice richiesto da un’altra persona, le consenti di accedere a tuo nome.
 
 Il marketplace riceve il tuo nome GitHub, il numero dell’account e la data di creazione. L’app e il terminale condividono la sessione, che dura 90 giorni. **Disconnetti ovunque** termina tutte le sessioni.
 
@@ -1193,7 +1198,7 @@ Nel terminale: `modelshot marketplace login` e `modelshot marketplace logout`.
 
 ### Account del marketplace
 
-I tuoi benchmark pubblicati, le valutazioni e le segnalazioni con il tuo nome, ognuno con il suo stato.
+Mostra lo stato dei benchmark che hai pubblicato, delle tue valutazioni e delle segnalazioni che hai inviato a tuo nome.
 
 - **Ritira…** impedisce nuovi download di una versione. Le copie già scaricate restano e il numero di versione non si può riutilizzare.
 - **Elimina il tuo account** rimuove definitivamente il tuo nome, le valutazioni e i benchmark pubblicati. I nomi dei benchmark che sono stati pubblici restano riservati. I file su questo computer non cambiano.
@@ -1221,13 +1226,13 @@ Rende pubblico un benchmark, con tutte le domande e le risposte attese. Viene ca
 
 Pubblica solo ciò che hai il diritto di condividere. Gli autori e le condizioni precedenti restano nel file.
 
-Le tue prime versioni attendono l’approvazione di un moderatore. Una versione pubblicata non si può modificare. Per correggerla, pubblica una versione superiore. Limiti: 1 MB per file, 10 MB per account e 10 versioni al giorno.
+Le tue prime versioni attendono l’approvazione di un moderatore. Una versione pubblicata non si può modificare. Per correggerla, pubblica una versione con un numero più alto. Limiti: 1 MB per file, 10 MB per account e 10 versioni al giorno.
 
 Nel terminale: `modelshot marketplace prepare` crea il file e `modelshot marketplace publish` lo carica.
 
 ### Valuta benchmark condivisi
 
-Da una a cinque stelle e un commento facoltativo, pubblici con il tuo nome GitHub.
+Assegna da una a cinque stelle e, se vuoi, aggiungi un commento. La valutazione e il commento sono pubblici e riportano il tuo nome GitHub.
 
 Il tuo account GitHub deve avere almeno 30 giorni e non puoi valutare il tuo lavoro. La valutazione si può modificare o eliminare in seguito. Le nuove valutazioni possono comparire dopo una decina di minuti.
 
@@ -1257,7 +1262,7 @@ Nel terminale: `modelshot marketplace moderate`.
 
 ### Nuovo benchmark
 
-Scrivi le tue domande. La scelta determina come viene valutata la prima, e puoi cambiarla per ogni domanda in seguito.
+Scegli il metodo di valutazione della prima domanda. In seguito puoi modificarlo per ogni domanda.
 
 | Opzione | Per |
 | --- | --- |
@@ -1278,9 +1283,9 @@ Permette di scrivere e modificare domande su questo computer. Un benchmark ne co
 3. Controlla risposte di esempio in [Prova una risposta](#test-an-answer).
 4. Seleziona [Salva benchmark](#save-a-benchmark).
 
-Ogni domanda ha lo stesso peso. Usane almeno 6 perché il [test esatto](#interpreting-score-changes) possa raggiungere la soglia e almeno 12 per un intervallo al 95%.
+Perché il [test esatto](#interpreting-score-changes) possa raggiungere la soglia servono almeno sei domande ripetute confrontabili. Per l’intervallo ne servono almeno 12. Questi minimi da soli non bastano.
 
-La bozza resta quando cambi pagina, ma è conservata solo dopo il salvataggio. Le domande deselezionate non rientrano nella versione salvata.
+Puoi cambiare pagina senza perdere la bozza. Per conservarla, salvala. Le domande deselezionate non rientrano nella versione salvata.
 
 Nel terminale: `modelshot benchmark edit NAME --out quiz.json`, poi `modelshot benchmark save quiz.json`.
 
@@ -1304,9 +1309,9 @@ Nel terminale: i campi `question`, `answer` ed `explanation` del foglio. Vedi [C
 
 ### Metodo di valutazione
 
-La regola che valuta una domanda. Ogni domanda può avere la propria, e tutte hanno lo stesso peso.
+Scegli un metodo di valutazione per ogni domanda. Prima di calcolare la media, Modelshot divide i punti ottenuti in ogni domanda per il massimo previsto.
 
-**Risposta breve** individua la risposta finale e la confronta. Sono accettati `The answer is: 42`, `Answer: 42`, `\boxed{42}` e gli equivalenti in spagnolo, francese, tedesco, portoghese e italiano. Senza un’indicazione simile, la risposta deve essere da sola sulla prima o sull’ultima riga, o in una frase semplice come `The capital of France is Paris.`
+Con **Risposta breve**, Modelshot estrae la risposta finale e la confronta con quella attesa. Riconosce `The answer is: 42`, `Answer: 42`, `\boxed{42}` e formule equivalenti in spagnolo, francese, tedesco, portoghese e italiano. Senza queste indicazioni, scrivi la risposta da sola nella prima o nell’ultima riga oppure riprendi le parole della domanda, come in `The capital of France is Paris.`
 
 | Attesa | Risposta | Vale? |
 | --- | --- | --- |
@@ -1320,18 +1325,21 @@ La regola che valuta una domanda. Ogni domanda può avere la propria, e tutte ha
 | `08:30` | `The answer is: 8:30 AM` | Sì |
 | `85 minutes` | `85` | No, a meno che la domanda non indichi l’unità |
 | `85 minutes` | `1 hour 25 minutes` | Sì, a meno che la domanda non chieda i minuti |
-| `B` | Il testo dell’opzione B | Sì |
+| `B` per `A) Shark B) Dolphin` | `Dolphin` | Sì |
+| `B` per `A) Shark B) Dolphin` | `A) Dolphin` | No, la lettera non corrisponde al testo |
+| `Yes` per `What does print("Yes") show?` | `yes` | No, qui conta la maiuscola |
+| `1/3` | `0.33` | No, valore arrotondato |
 | `3.10` come versione | `3.1` | No |
 
-Maiuscole, punto finale, grassetto e formato di numeri e date non contano. Se la domanda chiede una forma precisa, come `YYYY-MM-DD`, vale solo quella. Nella risposta attesa scrivi le migliaia senza separatore e i decimali con il punto.
+Per le risposte brevi, di norma Modelshot ignora le differenze tra maiuscole e minuscole, il grassetto e il punto finale. La domanda può imporre un formato come `YYYY-MM-DD`. Nella risposta attesa ometti il separatore delle migliaia e usa il punto decimale. Nella risposta del modello, `1,234` può corrispondere sia a `1234` sia a `1.234`.
 
 **Chiedi al modello di finire con “The answer is: …”** aggiunge questa istruzione alla domanda, in inglese. Deselezionala se la domanda indica già come concludere.
 
-**Testo identico** richiede che ogni carattere coincida, compresi maiuscole, spazi e interruzioni di riga. Chiedi al modello di rispondere solo con la risposta.
+Con **Testo identico** devono coincidere tutti i caratteri, compresi spazi e interruzioni di riga. Chiedi al modello di restituire il testo esatto senza commenti.
 
-**Campi JSON** si aspetta un unico oggetto JSON, senza blocco di codice né altro testo. L’insieme corretto delle chiavi vale un punto, e ogni valore corretto un altro. `135`, `135.0` e `"135"` sono valori diversi, mentre l’ordine delle chiavi non conta. Un oggetto ha da 1 a 12 campi.
+Con **Campi JSON**, la risposta deve contenere un solo oggetto JSON, senza testo aggiuntivo né delimitatori di blocco di codice. Definisci da 1 a 12 chiavi. Se le chiavi corrispondono esattamente, in qualsiasi ordine, la risposta ottiene un punto. Ogni valore corretto vale un punto, anche se manca una chiave o ce n’è una in più. `135`, `135.0` e `"135"` sono valori distinti.
 
-Una risposta di tipo **Testo libero** viene valutata in seguito, da una [persona](#review-an-answer) o da un [giudice IA](#ai-judge). Scrivi da 1 a 12 criteri a cui si possa rispondere sì o no, come `Names the two causes`.
+Per **Testo libero**, definisci da 1 a 12 criteri a cui si possa rispondere con un sì o un no, come `Names the two causes`. La risposta rimane senza voto finché una [persona](#review-an-answer) o un [giudice IA](#ai-judge) non applica i criteri.
 
 Nel terminale: il campo `rule` del foglio, con `short`, `exact`, `json` o `written`.
 
@@ -1339,7 +1347,7 @@ Nel terminale: il campo `rule` del foglio, con `short`, `exact`, `json` o `writt
 
 Valuta una risposta di esempio con la regola della domanda. L’esempio non viene inviato né salvato.
 
-Prova risposte giuste in più forme e anche risposte sbagliate ma plausibili. Se una giusta non viene accettata, precisa la domanda o cambia il [metodo di valutazione](#grading-method).
+Prova più formulazioni della risposta corretta e alcune risposte errate ma plausibili. Se una risposta corretta viene rifiutata, precisa la domanda o cambia il [metodo di valutazione](#grading-method).
 
 Non è disponibile per **Testo libero**. Per una domanda con varianti, verifica la **Variante 1**.
 
@@ -1360,7 +1368,7 @@ Nel terminale: i campi `topic`, `skill`, `level` e `id` del foglio.
 
 ### Importa da foglio di calcolo
 
-Aggiunge domande da una tabella con la domanda in una colonna e la risposta nella successiva.
+Importa da una tabella le domande e le relative risposte, disposte in due colonne consecutive.
 
 1. Seleziona **Incolla da foglio di calcolo** e incolla entrambe le colonne, oppure seleziona **Scegli file CSV…**.
 2. Controlla l’anteprima e seleziona **Aggiungi**.
@@ -1382,7 +1390,7 @@ Più varianti di ogni domanda, perché un nuovo test possa porre anche domande n
 
 Attivale in **Altre opzioni** › **Scrivi più varianti di ogni domanda**. L’opzione vale per tutto il benchmark. Una variante si ripete a ogni esecuzione e un’altra cambia e conta come [nuova](#fresh-score), quindi ogni esecuzione invia il doppio delle richieste.
 
-Scrivi da 3 a 128 varianti di pari difficoltà che cambino solo i dati. Con tre, le due nuove si alternano.
+Scrivi da 3 a 128 varianti di pari difficoltà, cambiando solo i dati. Con tre, le due nuove si alternano.
 
 Nel terminale: `modelshot benchmark new --rotating --out quiz.json`.
 
@@ -1400,13 +1408,13 @@ Nel terminale: i campi `version`, `author`, `source`, `license` e `selection` de
 
 Verifica la bozza e la salva nella tua libreria come nuova versione.
 
-Se manca qualcosa, l’editor evidenzia il campo e **Vai al problema** ti ci porta. Le versioni salvate non vengono mai sovrascritte.
+Se manca qualcosa, l’editor evidenzia il campo da compilare. Seleziona **Vai al problema** per raggiungerlo. Le versioni salvate non vengono mai sovrascritte.
 
 - **La virgola può indicare le migliaia o i decimali. Scrivi il numero senza virgola, oppure con un punto per i decimali.** Scrivi `1234` o `1.234` anziché `1,234`.
 - **Non è possibile controllarla come risposta breve.** Usa una sola riga o cambia il [metodo di valutazione](#grading-method).
 - **Un benchmark contiene al massimo 50 domande. Rimuovine alcune.** Dividi le domande tra più benchmark.
 
-La verifica riguarda la forma, non la correttezza delle risposte. Correggile prima di iniziare una serie, perché una nuova versione ne avvia un’altra.
+Modelshot verifica solo il formato delle risposte. Controlla che siano corrette prima di iniziare una serie, perché una nuova versione ne avvia un’altra.
 
 Nel terminale: `modelshot benchmark check FILE` e `modelshot benchmark save FILE`.
 
@@ -1444,7 +1452,7 @@ Se i nomi non tornano, allarga la finestra, riduci la [dimensione del testo](#te
 
 ### Riduci movimento
 
-Disattiva le animazioni. È disattivata per impostazione predefinita e non segue l’impostazione del sistema.
+Attiva questa opzione per disabilitare le animazioni. Per impostazione predefinita le animazioni sono attive, indipendentemente dalle preferenze di sistema.
 
 ### Pagina di avvio
 
@@ -1458,7 +1466,7 @@ Apre la finestra con l’ultima dimensione usata. Se è disattivata, l’app usa
 
 Ripristina in una volta tutte le impostazioni di questa pagina, senza chiedere conferma.
 
-Snapshot, benchmark, chiavi, riferimento, modelli e profili salvati restano, come i valori predefiniti di un’esecuzione.
+Il ripristino non modifica snapshot, benchmark, chiavi, riferimento, modelli e profili salvati né i valori predefiniti delle esecuzioni.
 
 Nel terminale: `modelshot config --reset` ripristina invece i valori predefiniti di un’esecuzione.
 
@@ -1503,7 +1511,7 @@ Nel terminale: `modelshot history --rebuild`.
 
 ### Cartella dei dati
 
-Dove Modelshot conserva snapshot, benchmark e impostazioni. Disinstallare l’app non la elimina.
+Modelshot salva in questa cartella gli snapshot, i benchmark e le impostazioni. La cartella rimane anche dopo la disinstallazione.
 
 | Sistema | Posizione |
 | --- | --- |
@@ -1517,7 +1525,7 @@ Dove Modelshot conserva snapshot, benchmark e impostazioni. Disinstallare l’ap
 | `benchmarks` | La tua libreria |
 | `exports` | Report, immagini e fogli risposte |
 | `examples`, `recovered` | Esempi simulati e file di esecuzioni recuperate |
-| `marketplace` | Elenco conservato e sessione |
+| `marketplace` | Copia locale dell’elenco e dati della sessione |
 | `preferences.json`, `saved.json`, `interface.json` | Valori predefiniti, modelli e profili salvati, impostazioni dell’app |
 | `history.sqlite3` | Indice dell’elenco, che si può ricostruire |
 
@@ -1538,9 +1546,9 @@ Copia la cartella dei dati con Modelshot chiuso. Non esiste un backup automatico
 
 Per passare a un altro computer, installa la stessa versione o una più recente, avviala una volta, chiudila e copia i file nella sua cartella dei dati.
 
-- Non copiare `marketplace`, perché il file di sessione dà accesso al tuo account, né `history.sqlite3`, che viene ricostruito.
+- Non copiare `marketplace`, che contiene il file di sessione con cui si accede al tuo account. Escludi anche `history.sqlite3`, che viene ricostruito.
 - Le chiavi API salvate si trovano nell’archivio delle password del sistema. Inseriscile di nuovo sull’altro computer.
-- Tieni la cartella su un disco locale. Alcune unità di rete non offrono i blocchi dei file necessari a un’esecuzione.
+- Tieni la cartella su un disco locale. Alcune unità di rete non supportano il blocco dei file necessario per eseguire il test.
 
 > I file non sono cifrati. Chi può leggere la copia può leggere le domande e le risposte.
 
@@ -1552,7 +1560,8 @@ Modelshot non raccoglie dati di utilizzo. I tuoi dati restano su questo computer
 
 | Azione | Che cosa viene inviato |
 | --- | --- |
-| Esecuzione nel cloud | Domande, prompt di sistema, impostazioni e chiave, al provider |
+| Esecuzione nel cloud | Il provider riceve domande, prompt di sistema, impostazioni e chiave API. |
+| Verifica del costo su OpenRouter | Se la risposta contiene l’ID della richiesta ma non il costo, Modelshot invia l’ID e la chiave API a OpenRouter. |
 | Server locale | Domande, prompt di sistema e impostazioni. Il server può inoltrarli. |
 | **Carica modelli** | Una richiesta dell’elenco, con la chiave di un provider nel cloud |
 | [Giudice IA](#ai-judge) | Domanda, risposta attesa, criteri e risposta, al provider del giudice |
@@ -1566,7 +1575,7 @@ Segnala le vulnerabilità in privato dalla [pagina sulla sicurezza](https://gith
 
 ### Preferenze danneggiate
 
-Se un file di impostazioni non è leggibile, Modelshot lo conserva e parte con i valori predefiniti. Gli snapshot non cambiano.
+Se un file di impostazioni non è leggibile, Modelshot lo conserva e si avvia con i valori predefiniti. Gli snapshot non cambiano.
 
 Per `preferences.json`, seleziona **Conserva il vecchio file e ripristina le predefinite**. Per `saved.json`, seleziona **Dettagli** › **Conserva il vecchio file e ricomincia**. Il vecchio file viene spostato in una cartella dentro la [cartella dei dati](#data-folder), dove puoi aprirlo con un editor di testo. Un `interface.json` danneggiato viene sostituito senza avviso.
 
@@ -1586,7 +1595,7 @@ modelshot history
 
 `modelshot COMMAND --help` spiega ogni opzione di un comando. Lo stesso testo si trova nel [riferimento dei comandi](https://modelshot.dev/docs/command-line/reference/), in inglese.
 
-**Nomi degli snapshot.** Dove un comando accetta uno `SNAPSHOT`, indica un file, i primi caratteri di un ID (almeno quattro), `latest` o `baseline`.
+**Nomi degli snapshot.** Per `SNAPSHOT`, indica un percorso, un prefisso univoco dell’ID di almeno quattro caratteri, `latest` o `baseline`. Un file con lo stesso nome nella directory corrente ha la precedenza.
 
 **Permesso.** I provider nel cloud richiedono `--allow-remote`. I comandi non chiedono conferma. Usa `--dry-run` per vedere prima le richieste.
 
@@ -1597,7 +1606,7 @@ modelshot history
 | Codice | Significato |
 | --- | --- |
 | 0 | Riuscito. Un’esecuzione riesce se almeno una risposta è completa. |
-| 1 | Il comando o una verifica richiesta non è riuscita. |
+| 1 | Errore nel comando o in una verifica richiesta. |
 | 2 | Argomenti non validi. |
 | 130 | Arrestato con Ctrl+C, o è stato chiuso il programma che leggeva l’output. |
 
@@ -1630,7 +1639,7 @@ modelshot manual output token cap
 
 ### Comandi per creare e ripetere snapshot
 
-Eseguono un benchmark una volta, ripetono uno snapshot o lo ripetono in modo pianificato.
+Eseguono un benchmark, ripetono il test di uno snapshot o pianificano test periodici.
 
 | Comando | Uso |
 | --- | --- |
@@ -1648,11 +1657,11 @@ modelshot watch latest --every 6h --runs 7
 
 > `--allow-remote` permette di inviare le domande a un provider nel cloud, che può addebitarle. Per `watch` vale per tutte le esecuzioni.
 
-`recheck` e `watch` ereditano le impostazioni e i limiti dello snapshot. `--unset NAME` ne rimuove uno. Quando cambi provider, indica anche `--model`. Il prompt di sistema viene scartato, a meno che tu non aggiunga `--keep-system-prompt`.
+`recheck` e `watch` ereditano le impostazioni e i limiti dello snapshot. `--unset NAME` rimuove l’impostazione o il limite indicato. Quando cambi provider, indica anche `--model`. Il prompt di sistema viene scartato, a meno che tu non aggiunga `--keep-system-prompt`.
 
 `watch` richiede `--runs` con un provider nel cloud. Termina dopo l’ultima esecuzione, quando viene raggiunto `--stop-at` o quando un’esecuzione non riesce.
 
-`prepare --baseline SNAPSHOT` ripropone le domande ripetute di uno snapshot. Conserva il file `.private.json` accanto al foglio.
+`prepare --baseline SNAPSHOT` ripropone le domande ripetute di uno snapshot. Conserva il file `.private.json` nella stessa cartella del foglio.
 
 ### Comandi di lettura
 
@@ -1671,18 +1680,18 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-Negli script, `compare --fail-on-regression` esce con il codice 1 se una domanda ripetuta ha un punteggio più basso, se nessuna è confrontabile o se uno snapshot è una copia rivalutata dell’altro. Basta una sola risposta persa, indipendentemente dal valore p e da `--threshold`. Senza questa opzione, anche un punteggio più basso esce con 0.
+Per gli snapshot nel formato attuale, `compare --fail-on-regression` restituisce 1 se cala il punteggio di una domanda ripetuta, se nessuna prova è confrontabile o se uno snapshot viene confrontato con sé stesso o con una copia rivalutata. Basta un calo, a prescindere dal valore p e da `--threshold`. Senza questa opzione, un confronto riuscito restituisce 0 anche se il punteggio scende.
 
 `--threshold` imposta la variazione più piccola che per te è rilevante. Il valore predefinito è 0.05, cioè 5 punti percentuali.
 
 ### Comandi per la valutazione
 
-Valutano di nuovo le risposte salvate, con una regola, una persona o un giudice IA. Il risultato è un nuovo snapshot.
+Rivalutano le risposte salvate tramite regole automatiche, valutazione umana o giudice IA. Il risultato è un nuovo snapshot.
 
 | Comando | Uso |
 | --- | --- |
 | `regrade` | Applica di nuovo le regole automatiche, offline |
-| `review SNAPSHOT` | Elenca le risposte che attendono una persona, ne mostra una o la valuta |
+| `review SNAPSHOT` | Elenca le risposte in attesa di valutazione umana e permette di esaminarle e valutarle |
 | `judge` | Invia una risposta a testo libero a un [giudice IA](#ai-judge) |
 
 ```sh
@@ -1694,7 +1703,7 @@ modelshot review latest --task replay-007 --reviewer "Ana" \
 
 Indica un `--mark` per criterio, nell’ordine. `--verdict FILE` li legge da un file JSON.
 
-> `judge` invia la domanda, la risposta attesa, i criteri e la risposta. Un giudice nel cloud richiede `--allow-remote` e può addebitare la richiesta.
+> `judge` invia la domanda, la risposta attesa, i criteri e la risposta del modello. Per un giudice nel cloud è necessario `--allow-remote` e il provider può addebitare la richiesta.
 
 Se il verdetto del giudice non è utilizzabile, la sua risposta viene salvata, la valutazione non cambia e il codice di uscita è 1.
 
@@ -1717,7 +1726,7 @@ modelshot export latest --baseline baseline --out report.html
 modelshot share latest --baseline baseline --copy
 ```
 
-`trend` richiede almeno tre esecuzioni per descrivere un andamento. Indica la pendenza per esecuzione, il salto più grande e il calo più grande da un massimo precedente, in punti percentuali. Sono descrizioni, non test.
+`trend` richiede almeno tre esecuzioni per descrivere un andamento. Indica la pendenza per esecuzione, il salto più grande e il calo più grande da un massimo precedente, in punti percentuali. Queste statistiche descrittive non costituiscono un test di ipotesi.
 
 ### Comandi per i benchmark
 
@@ -1743,7 +1752,7 @@ modelshot benchmark save quiz.json
 modelshot snapshot --model mock:perfect --pack Everyday-questions
 ```
 
-Un foglio è un file JSON che modifichi con un editor di testo. Ogni domanda richiede `question` e `answer`, o `criteria` per il testo libero. `rule`, `explanation`, `topic`, `skill`, `level` e `id` sono facoltativi.
+Ogni voce del foglio JSON richiede `question` e `answer`. Con `"rule": "written"` indica `criteria` al posto della risposta. Puoi aggiungere una risposta di riferimento. Se la domanda ha più versioni, inserisci `question`, `answer` e l’eventuale `explanation` in ogni elemento di `versions`. I campi `topic`, `skill`, `level` e `id` sono facoltativi.
 
 `NAME` indica la versione più recente. Per un’altra scrivi `Quiz@2`.
 
@@ -1788,7 +1797,7 @@ Gestiscono chiavi, modelli e profili dal terminale.
 
 | Comando | Uso |
 | --- | --- |
-| `key list` | Mostra la chiave che userebbe ogni provider |
+| `key list` | Indica quale chiave userebbe Modelshot per ciascun provider |
 | `key save PROVIDER` | Salva una chiave nell’[archivio delle password](#remember-a-key) |
 | `key check PROVIDER` | Chiede al provider se accetta la chiave |
 | `key unlock` | Sblocca l’archivio delle password |
@@ -1796,7 +1805,7 @@ Gestiscono chiavi, modelli e profili dal terminale.
 | `models --provider PROVIDER` | Elenca i modelli di un provider |
 | `saved model` | `list`, `add`, `edit` e `delete` per i [modelli salvati](#saved-models) |
 | `saved profile` | `list`, `show`, `add`, `edit`, `copy` e `delete` per i [profili di impostazioni](#settings-profiles) |
-| `saved reset` | Mette da parte un `saved.json` danneggiato |
+| `saved reset` | Sposta il file `saved.json` danneggiato |
 
 `--key-from` sceglie la chiave di un’esecuzione: `auto` (la variabile d’ambiente, poi la chiave salvata), `env`, `saved`, `ask` (inserimento nascosto) o `stdin`.
 
@@ -1824,7 +1833,7 @@ Aiutano a pianificare il numero di domande e a verificare i livelli di difficolt
 modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 ```
 
-Con 50 domande, il 30% di risposte che cambiano e 15 punti percentuali tra perdite e guadagni, la potenza è del 40,67%. Uno studio di queste dimensioni non rileverebbe la variazione in più della metà dei casi. Il calcolo presuppone domande indipendenti con una prova ciascuna.
+Con 50 domande, il 30% di risposte che passano al punteggio pieno o lo perdono e uno scarto di 15 punti percentuali tra perdite e guadagni, la potenza statistica è del 40,67%. Uno studio di queste dimensioni non rileverebbe la variazione in più della metà dei casi. Il calcolo presuppone domande indipendenti con una prova ciascuna.
 
 ## Risoluzione dei problemi
 
@@ -1840,7 +1849,7 @@ Avvia l’app da un terminale e leggi l’ultima riga, che indica la causa.
 | --- | --- |
 | **A graphical session is required.** | Avviala in una sessione grafica o usa la [riga di comando](#command-line-basics). |
 | **Missing Linux keyboard libraries.** | Installa i pacchetti indicati sotto. |
-| **MODELSHOT_HOME must be an absolute path** | Imposta un percorso completo o rimuovi la variabile. |
+| **MODELSHOT_HOME must be an absolute path** | Imposta un percorso assoluto o rimuovi la variabile. |
 | **cannot save a file in the folder** | Controlla i permessi e lo spazio libero. |
 | **winit** o **glutin** | Aggiorna il driver grafico. Su Linux installa anche i pacchetti indicati sotto. |
 
@@ -1863,7 +1872,7 @@ Il messaggio sotto il pulsante o nel terminale indica che cosa manca. Non è sta
 | Messaggio | Soluzione |
 | --- | --- |
 | **Il server locale richiede una chiave, ma Modelshot non invia chiavi ai server locali.** | Disattiva la chiave del server locale. |
-| **Impossibile raggiungere OpenAI. Verifica la connessione a Internet e riprova.** | Dietro un proxy, imposta `HTTPS_PROXY`, per esempio su `http://proxy.example:8080`. Gli script proxy non sono supportati. |
+| **Impossibile raggiungere OpenAI. Verifica la connessione a Internet e riprova.** | Se usi un proxy, imposta `HTTPS_PROXY`, per esempio su `http://proxy.example:8080`. Gli script proxy non sono supportati. |
 | **I file su questo disco non possono essere bloccati, quindi due programmi potrebbero modificarne uno nello stesso momento.** | Sposta la [cartella dei dati](#data-folder) su un disco locale. |
 | **I dati contengono una credenziale del provider** | Rimuovi la chiave API dalla domanda, dal nome o dal prompt di sistema. |
 | **Il riferimento e il modello devono essere entrambi reali o entrambi simulati.** | Scegli un altro modello o un altro [riferimento](#baseline). |
@@ -1886,7 +1895,7 @@ Una richiesta non riuscita lascia la domanda senza valutazione. Apri una rispost
 | HTTP 5xx | Errore del provider. Riprova più tardi o leggi il log del server locale. |
 | **Timeout** | Aumenta il [timeout](#timeout). |
 | **Errore di rete** | Controlla la connessione, o che il server locale sia avviato all’[indirizzo del server](#server-address). |
-| **Troncata** | Aumenta il [limite di token di output](#output-token-cap). Se il contesto del modello è pieno, usane uno più grande: fino a 8.000 token per **Rapido** e 35.000 per le altre dimensioni e per il livello 3. |
+| **Troncata** | Aumenta il [limite di token di output](#output-token-cap). Se il contesto è esaurito, scegli un modello con una finestra di contesto più ampia: fino a 8.000 token per **Rapido** e 35.000 per le altre dimensioni e per il livello 3. |
 | **Scartata** | La risposta conteneva la tua chiave. Sostituiscila e controlla il server. |
 
 Un’esecuzione termina dopo tre errori uguali di seguito, e subito se la chiave viene rifiutata. Le risposte ricevute restano. Risolto il problema, [ripeti il test](#recheck) o crea un nuovo snapshot.
@@ -1904,7 +1913,7 @@ Il file non è leggibile o non ha superato la verifica. Modelshot non lo modific
 | **Questo file è di una versione più recente di Modelshot. Aggiorna Modelshot.** | Installa la versione attuale. |
 | **Dati raccolti, casi di esecuzione, configurazione o punteggi incoerenti.** | Le valutazioni non corrispondono alle risposte. Non fidarti dei punteggi. |
 | **Le domande salvate sono diverse da quelle prodotte dal generatore.** | Le domande non corrispondono al seed. Non fidarti dei punteggi. |
-| **Errore di lettura o scrittura dello snapshot** | Il disco o i permessi. Il messaggio indica il motivo. |
+| **Errore di lettura o scrittura dello snapshot** | Controlla il disco e i permessi di accesso. Il messaggio indica la causa. |
 | **I dati contengono una credenziale del provider** | Il file contiene una delle tue chiavi API. Revocala sul sito del provider. |
 
 Per un foglio risposte, tieni il file che termina in `.private.json` nella stessa cartella e con il nome originale. Se una voce non corrisponde, ripristina la domanda e l’ordine originali.
