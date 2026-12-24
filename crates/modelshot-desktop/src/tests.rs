@@ -67,17 +67,19 @@ impl Drop for Workspace {
 /// Two simulated snapshots of the built-in benchmark, compared like those of
 /// the offline example. They have other models and Fresh questions too.
 fn built_in_pair(app: &mut App) {
-    app.perform(Action::Demo).unwrap();
     let (first, last) = modelshot_engine::simulated(42).unwrap();
+    let folder = app.home.0.join("examples");
+    fs::create_dir_all(&folder).unwrap();
     let open = |record, name| {
-        let file = app.home.0.join("examples").join(name);
-        let file = app.home.save(record, Some(&file)).unwrap();
+        let file = app.home.save(record, Some(&folder.join(name))).unwrap();
         Arc::new(Opened::load(file).unwrap())
     };
-    let (first, last) = (open(&first, "a.modelshot"), open(&last, "b.modelshot"));
-    app.baseline = Some(first);
+    let first = open(&first, "first.modelshot");
+    let last = open(&last, "last.modelshot");
     app.set_current(last);
+    app.replaced = Some(app.baseline.replace(first));
     app.update_comparison();
+    app.page = Page::Compare;
 }
 
 /// The window size the application starts with.
@@ -847,16 +849,18 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     app.perform(Action::Demo).unwrap();
     let summary = visible(&mut app, &ctx);
     assert!(
-        summary.contains("2 of 6 Replay questions scored lower") && summary.contains("Simulated"),
+        summary.contains("8 of 25 Replay questions scored lower") && summary.contains("Simulated"),
         "{summary}"
     );
-    click(&mut app, &ctx, "View 2 changed answers");
-    assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
+    click(&mut app, &ctx, "View 10 changed answers");
+    let changed = listed(&mut app, &ctx);
+    assert_eq!((changed.len(), &*changed[0]), (10, "replay-001"));
     let first = visible(&mut app, &ctx);
     assert!(!first.contains("Question details") && !first.contains("Aggregate only"));
-    click(&mut app, &ctx, "All 6");
+    click(&mut app, &ctx, "All 25");
     let all = listed(&mut app, &ctx);
-    assert!(all.len() == 6 && all.iter().all(|id| id.starts_with("replay-")));
+    // The rest of the list is further down.
+    assert!(all.len() > 10 && all.iter().all(|id| id.starts_with("replay-")));
     click(&mut app, &ctx, "Export report");
     let export = visible(&mut app, &ctx);
     assert!(

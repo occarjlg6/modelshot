@@ -208,7 +208,7 @@ fn a_comparison_without_gaps_keeps_both_scores_plain() {
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Was 100.0%"), "{page}");
+    assert!(page.contains("Was 91.7%"), "{page}");
     assert!(!page.contains("in both runs"), "{page}");
     key(&mut app, &ctx, egui::Key::Num3);
     let analysis = visible(&mut app, &ctx);

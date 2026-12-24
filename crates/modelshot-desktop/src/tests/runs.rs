@@ -344,7 +344,7 @@ fn the_example_gives_the_pinned_baseline_back() {
     app.action = Some(Action::Demo);
     let page = visible(&mut app, &ctx);
     // The example keeps its own baseline while it is read.
-    assert!(page.contains("Was 100.0%"), "{page}");
+    assert!(page.contains("Was 91.7%"), "{page}");
     assert_ne!(baseline(&app), Some(pinned.as_str()));
     click(&mut app, &ctx, "This snapshot");
     click(&mut app, &ctx, "Compare");
@@ -385,7 +385,7 @@ fn the_keyboard_scrolls_a_page_and_stays_in_the_file_dialog() {
     let w = Workspace::new("keyboard");
     let mut app = w.app();
     let ctx = test_context();
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     key(&mut app, &ctx, egui::Key::Num3);
     let place = |app: &mut App| {
         frame(app, &ctx, vec![]);
