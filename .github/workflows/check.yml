@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request stops the checks of the push before it.
+# A new push to a pull request stops the checks of the push before it. Drafts
+# have a group of their own. Otherwise the quick checks of a push could stop
+# the complete ones when the pull request is marked as ready seconds later.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft && 'quick' || 'complete' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
