@@ -195,7 +195,7 @@ Part of the [glossary of Modelshot](README.md).
 | checkpoint | fichier de reprise (m) |  |  | The file that lets a stopped run go on. |  |
 | sandbox | bac à sable (m) |  |  | Where the program of an answer runs. |  |
 | subject | élément testé (m) |  |  | What was tested: API, local model, simulation and so on. |  |
-| group (statistics) | ensemble de questions (m) |  |  | 'Groupe' alone is Répétées or Nouvelles. |  |
+| group (statistics) | ensemble de questions (m) |  |  | 'Groupe' alone is Répétées or Nouvelles. In the manual, 'groupe' may also be the statistical group once the text has said how the questions are grouped. |  |
 | running | en cours |  |  | Of a schedule. |  |
 | spreadsheet | tableur / feuille de calcul |  |  | The program is the tableur, the document the feuille de calcul. 'Importer depuis un tableur', 'Coller depuis un tableur'. |  |
 | changes (made by a person) | modifications |  |  | « Enregistrer les modifications ». Changement and a changé are for models, answers and scores. | changements |
