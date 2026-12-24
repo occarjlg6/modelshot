@@ -27,7 +27,7 @@
     "systems": "Linux, macOS et Windows. Aucun compte requis.",
     "soon": "Pour le moment, seul le code source de Modelshot est disponible.",
     "drawing": {
-      "label": "Schéma d’une comparaison : 25 questions, un premier instantané, un second instantané et les 9 réponses moins bien notées.",
+      "label": "Schéma d’une comparaison : 25 questions, un premier instantané, un second instantané et les 10 réponses dont le score a changé, soit 8 en baisse et 2 en hausse.",
       "questions": "25 questions",
       "questionsText": "Identiques les deux fois",
       "first": "Instantané 1",
@@ -35,21 +35,22 @@
       "second": "Instantané 2",
       "secondText": "Mêmes questions",
       "change": "Écarts",
-      "changeText": "9 réponses moins bien notées"
+      "changeText": "8 en baisse, 2 en hausse"
     },
-    "window": "Modelshot compare deux instantanés : 9 questions répétées sur 25 ont perdu des points.",
-    "windowNote": "Données simulées : deux instantanés des 25 mêmes questions.",
+    "window": "Modelshot compare deux instantanés : sur 25 questions répétées, 8 scores ont baissé et 2 ont augmenté.",
+    "windowNote": "Données simulées : 25 questions sur les messages reçus par une boutique en ligne, posées deux fois.",
+    "simulated": "Données simulées.",
     "answers": {
       "heading": "Comparez les réponses côte à côte",
       "text": "Pour chaque question dont le score change, Modelshot affiche le prompt, la réponse attendue, les deux réponses du modèle et la raison de chaque point gagné ou perdu.",
       "link": "Réponses et justification des scores",
-      "picture": "La liste des réponses qui ont changé, avec une question ouverte et ses réponses avant et après."
+      "picture": "La liste des réponses qui ont changé, avec une question ouverte. Une seule valeur diffère entre les deux réponses."
     },
     "sure": {
       "heading": "Interprétez les écarts de score",
       "text": "Un modèle peut répondre différemment avec les mêmes paramètres. Modelshot applique un test exact aux questions répétées et signale un résultat non concluant lorsque le hasard ne peut pas être exclu.",
       "link": "Méthode statistique",
-      "picture": "L’analyse, avec l’écart de score de chaque type de question et son intervalle d’incertitude."
+      "picture": "L’analyse, avec l’écart de score de chaque type de question et l’intervalle d’incertitude du total."
     },
     "review": {
       "heading": "Vérifiez les requêtes avant l’envoi",

@@ -1,13 +1,15 @@
 ---
 // An exploded axonometric drawing of a comparison, as architects draw the
 // floors of a building. It shows the same example as the picture of the
-// application below it: 25 repeated questions of which 9 scored lower.
+// application below it: 25 repeated questions, 8 with a lower and 2 with a
+// higher score.
 import { use } from '../lib/i18n';
 const { code } = Astro.props as { code: string };
 const t = use(code).home.drawing;
 
 const side = 5;
-const lower = new Set([1, 3, 7, 9, 13, 15, 19, 21, 25]);
+const lower = new Set([1, 2, 4, 5, 10, 14, 17, 18]);
+const higher = new Set([3, 7]);
 const unit = 32;
 const [cos, sin] = [Math.cos(Math.PI / 6), 0.5];
 const origin = { x: 178, y: 408 };
@@ -39,16 +41,16 @@ const floors = [
   const z = level * rise;
   const plate = box(-edge, -edge, side + edge, side + edge, z - 7, 7);
   const tiles = cells.map(({ n, x, y }) => {
-    const down = lower.has(n);
-    const height = floor.name === 'change' ? (down ? 18 : 0) : floor.name === 'questions' ? 0 : 5;
-    const kind = floor.name === 'questions' ? 'ask' : down && level > 1 ? 'down' : level === 3 ? 'same' : 'good';
-    return { kind, down, x, y, height, ...box(x + 0.12, y + 0.12, x + 0.88, y + 0.88, z, height) };
+    const turn = lower.has(n) ? 'down' : higher.has(n) ? 'up' : undefined;
+    const height = floor.name === 'change' ? (turn ? 18 : 0) : floor.name === 'questions' ? 0 : 5;
+    const kind = floor.name === 'questions' ? 'ask' : turn && level > 1 ? turn : level === 3 ? 'same' : 'good';
+    return { kind, turn, x, y, height, ...box(x + 0.12, y + 0.12, x + 0.88, y + 0.88, z, height) };
   });
   const corners = [[-edge, side + edge], [side + edge, side + edge], [side + edge, -edge]];
   // The lines between this floor and the one above it.
   const posts = level < 3 ? corners.map(([x, y]) => `M${at(x!, y!, z)}L${at(x!, y!, z + rise - 7)}`).join('') : '';
-  const drops = level < 3
-    ? tiles.filter((c) => c.down).map((c) => `M${at(c.x + 0.5, c.y + 0.5, z + c.height)}L${at(c.x + 0.5, c.y + 0.5, z + rise - 7)}`).join('')
+  const drops = (turn: string) => level < 3
+    ? tiles.filter((c) => c.turn === turn).map((c) => `M${at(c.x + 0.5, c.y + 0.5, z + c.height)}L${at(c.x + 0.5, c.y + 0.5, z + rise - 7)}`).join('')
     : '';
   const [lx, ly] = at(side + edge, -edge, z - 3.5).split(' ').map(Number) as [number, number];
   return { ...floor, level, plate, tiles, posts, drops, leader: { x: lx, y: ly } };
@@ -65,7 +67,7 @@ const floors = [
             <path class="face" d={c.top} />
           </g>
         ))}
-        <path class="post" d={f.posts} /><path class="drop" d={f.drops} />
+        <path class="post" d={f.posts} /><path class="drop" d={f.drops('down')} /><path class="drop rise" d={f.drops('up')} />
         <circle class="dot" cx={f.leader.x} cy={f.leader.y} r="2.5" /><path class="leader" d={`M${f.leader.x} ${f.leader.y}H372`} />
       </g>
     ))}
@@ -91,8 +93,12 @@ const floors = [
   .down .face { fill: light-dark(#e2513c, #ff7a63); stroke: light-dark(#8f1f10, #ffc2b5); }
   .down .left { fill: light-dark(#c6301c, #d9432d); stroke: light-dark(#8f1f10, #ffc2b5); }
   .down .right { fill: light-dark(#a82615, #b83220); stroke: light-dark(#8f1f10, #ffc2b5); }
+  .up .face { fill: light-dark(#0b8a68, #35c79d); stroke: light-dark(#04513c, #b5f3df); }
+  .up .left { fill: light-dark(#087355, #22a27d); stroke: light-dark(#04513c, #b5f3df); }
+  .up .right { fill: light-dark(#065d45, #198566); stroke: light-dark(#04513c, #b5f3df); }
   .post { fill: none; stroke: light-dark(#7fae9b, #3d7565); stroke-dasharray: 1 3; stroke-linecap: round; }
   .drop { fill: none; stroke: light-dark(#c6301c, #ff8a75); stroke-width: 0.9; opacity: 0.55; }
+  .drop.rise { stroke: light-dark(#087355, #35c79d); }
   .dot { fill: var(--ink); }
   .leader { stroke: var(--ink); stroke-width: 0.9; opacity: 0.6; }
 
@@ -104,7 +110,6 @@ const floors = [
   li.first { top: 62.7%; }
   li.second { top: 42.9%; }
   li.change { top: 23.1%; }
-  li.change b { color: var(--bad); }
 
   /* The floors rise from the ground once, when the page opens. */
   @media (prefers-reduced-motion: no-preference) {

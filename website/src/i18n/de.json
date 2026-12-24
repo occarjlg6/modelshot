@@ -27,7 +27,7 @@
     "systems": "Linux, macOS und Windows. Kein Konto erforderlich.",
     "soon": "Modelshot ist derzeit nur als Quellcode verfügbar.",
     "drawing": {
-      "label": "Schema eines Vergleichs: 25 Fragen, ein erster Snapshot, ein zweiter Snapshot und die 9 Antworten mit weniger Punkten.",
+      "label": "Schema eines Vergleichs: 25 Fragen, ein erster Snapshot, ein zweiter Snapshot und die 10 Antworten mit geändertem Score (8 niedriger, 2 höher).",
       "questions": "25 Fragen",
       "questionsText": "Beide Male identisch",
       "first": "Erster Snapshot",
@@ -35,21 +35,22 @@
       "second": "Zweiter Snapshot",
       "secondText": "Dieselben Fragen, später",
       "change": "Änderungen",
-      "changeText": "9 Antworten mit weniger Punkten"
+      "changeText": "8 Scores niedriger, 2 höher"
     },
-    "window": "Modelshot vergleicht zwei Snapshots: 9 von 25 wiederholten Fragen haben weniger Punkte.",
-    "windowNote": "Simulierte Daten: zwei Snapshots mit denselben 25 Fragen.",
+    "window": "Modelshot vergleicht zwei Snapshots: Bei 8 von 25 wiederholten Fragen ist der Score gesunken, bei 2 gestiegen.",
+    "windowNote": "Simulierte Daten: 25 Fragen zum Posteingang eines Onlineshops, zweimal gestellt.",
+    "simulated": "Simulierte Daten.",
     "answers": {
       "heading": "Antworten direkt vergleichen",
       "text": "Zu jeder geänderten Frage sehen Sie den Prompt, die erwartete Antwort, beide Antworten des Modells und den Grund für jeden gewonnenen oder verlorenen Punkt.",
       "link": "Antworten und Belege",
-      "picture": "Die Liste der geänderten Antworten. Eine Frage ist geöffnet und zeigt die Antworten vorher und nachher."
+      "picture": "Die Liste der geänderten Antworten. Eine Frage ist geöffnet, und die beiden Antworten unterscheiden sich in einem Wert."
     },
     "sure": {
       "heading": "Punktänderungen einordnen",
       "text": "Ein Modell kann bei gleichen Einstellungen unterschiedlich antworten. Modelshot wendet einen exakten Test auf die wiederholten Fragen an und kennzeichnet das Ergebnis als nicht eindeutig, wenn sich Zufall nicht ausschließen lässt.",
       "link": "Statistische Methode",
-      "picture": "Die Analyse mit der Punktänderung jeder Fragenart und dem zugehörigen Unsicherheitsbereich."
+      "picture": "Die Analyse mit der Änderung des Scores je Fragenart und dem Unsicherheitsbereich des Gesamtwerts."
     },
     "review": {
       "heading": "Anfragen vor dem Senden prüfen",

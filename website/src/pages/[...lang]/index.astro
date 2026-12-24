@@ -16,10 +16,10 @@ const { code } = Astro.props;
 const t = use(code).home;
 const page = (address: string) => path(code, address);
 const features = [
-  { key: 'answers', shot: 'answers', to: '/docs/results/answers/' },
-  { key: 'sure', shot: 'analysis', to: '/docs/results/certainty/' },
-  { key: 'review', shot: 'review', to: '/docs/run/review/' },
-  { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/' },
+  { key: 'answers', shot: 'answers', to: '/docs/results/answers/', simulated: true },
+  { key: 'sure', shot: 'analysis', to: '/docs/results/certainty/', simulated: true },
+  { key: 'review', shot: 'review', to: '/docs/run/review/', simulated: false },
+  { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/', simulated: false },
 ] as const;
 const { listings } = arrange(copy, false);
 // Benchmarks in the language of the reader first, then the ones in English.
@@ -35,10 +35,10 @@ const local = [
 const terminal = [
   { ask: 'modelshot recheck monday.modelshot --allow-remote --out friday.modelshot' },
   { ask: 'modelshot compare monday.modelshot friday.modelshot --fail-on-regression' },
-  { say: '9 of 25 Replay questions scored lower. The other 16 kept their score.' },
-  { say: 'Answers · 9 scored lower · 16 full credit' },
-  { say: '  Replay 100.0% (25/25 graded) →  64.0% (25/25 graded, 9 unclear) · -36.0 pp …' },
-  { say: '  Fresh  100.0% (25/25 graded) →  64.0% (25/25 graded, 9 unclear) · -36.0 pp …' },
+  { say: '8 of 25 Replay questions scored lower. 2 scored higher and 15 kept their score.' },
+  { say: 'Exact test: Unlikely if nothing changed. …' },
+  { say: 'Answers · 8 scored lower · 2 scored higher · 14 full credit · 1 below full credit' },
+  { say: '  Replay  91.7% (25/25 graded) →  73.4% (25/25 graded) · -18.3 pp …' },
   { bad: 'modelshot: observed a lower replay task score. …' },
 ];
 ---
@@ -75,7 +75,10 @@ const terminal = [
           <p>{t[f.key].text}</p>
           <a class="more" href={page(f.to)}>{guide(code, t[f.key].link)}</a>
         </div>
-        <div class={`frame part ${f.key}`}><Shot code={code} name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
+        <figure>
+          <div class={`frame part ${f.key}`}><Shot code={code} name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
+          {f.simulated && <figcaption class="small muted">{t.simulated}</figcaption>}
+        </figure>
       </div>
     </section>
   ))}
@@ -147,11 +150,12 @@ const terminal = [
 
   .window { margin-top: calc(-1 * clamp(80px, 11vw, 140px)); }
   .frame { border: 1px solid var(--line-strong); border-radius: var(--radius-large); overflow: hidden; background: light-dark(#f1f4f2, #0c1110); box-shadow: 0 28px 60px -28px rgb(0 30 22 / 0.38); }
-  .window figcaption { margin-top: 14px; }
+  figcaption { margin-top: 14px; }
 
   .feature { padding-block: clamp(56px, 7vw, 104px); }
   /* The part of the window that matters, without its sidebar of 270 of 1440 points. */
   .part { aspect-ratio: 1170 / 920; }
+  .part.sure { aspect-ratio: 1170 / 700; }
   .part.review { aspect-ratio: 1170 / 655; }
   .part.own { aspect-ratio: 1170 / 625; }
   .part :global(img) { width: 123%; max-width: none; margin: 0 0 0 -23%; }
@@ -208,7 +212,9 @@ const terminal = [
     .private li, .private li:first-child { border-left: 0; padding: 24px 0; }
     .private li + li { border-top: 1px solid var(--line); }
     /* A whole window is unreadable on a phone, so it shows its main part. */
-    .part, .part.review, .part.own { aspect-ratio: 1 / 1; }
+    .part, .part.sure, .part.review, .part.own { aspect-ratio: 1 / 1; }
+    /* Taller, so that the first response with its marked line is in it. */
+    .part.answers { aspect-ratio: 4 / 5; }
     .part :global(img) { width: 210%; margin-left: -39%; }
     .part.own :global(img) { margin-left: -62%; }
     .window .frame :global(img) { width: 150%; max-width: none; margin-left: -28%; }
