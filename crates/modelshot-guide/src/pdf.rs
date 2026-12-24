@@ -749,7 +749,7 @@ pub fn pdf(manual: &Manual, version: &str) -> Vec<u8> {
     );
 
     let outline = bookmarks(&mut objects, manual, &|name| {
-        places.get(&name.to_owned()).map(&at)
+        places.get(&name.to_owned()).map(at)
     });
     let names: Vec<String> = places
         .iter()

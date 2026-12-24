@@ -856,7 +856,7 @@ pub const ENOUGH: u32 = 5;
 
 impl Community {
     pub fn average(&self) -> Option<f32> {
-        (self.ratings >= ENOUGH).then(|| self.stars as f32 / self.ratings as f32)
+        (self.ratings >= ENOUGH).then_some(self.stars as f32 / self.ratings as f32)
     }
 
     /// The downloads of the last 30 days and the last of these days. A younger

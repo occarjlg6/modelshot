@@ -252,7 +252,7 @@ impl Summary {
 }
 
 pub(super) fn mean(sum: f64, n: usize) -> Option<f64> {
-    (n > 0).then(|| sum / n as f64)
+    (n > 0).then_some(sum / n as f64)
 }
 
 // Both the regular summary and the difficulty profile weight each task
