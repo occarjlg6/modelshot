@@ -27,7 +27,7 @@
     "systems": "Linux, macOS e Windows. Não é necessário ter conta.",
     "soon": "Por enquanto, o Modelshot está disponível apenas como código-fonte.",
     "drawing": {
-      "label": "Diagrama de uma comparação: 25 perguntas, um primeiro snapshot, um segundo snapshot e as 9 respostas que perderam pontos.",
+      "label": "Diagrama de uma comparação: 25 perguntas, um primeiro snapshot, um segundo snapshot e as 10 respostas cuja pontuação mudou (8 perderam pontos e 2 ganharam).",
       "questions": "25 perguntas",
       "questionsText": "Idênticas nas duas vezes",
       "first": "Primeiro snapshot",
@@ -35,21 +35,22 @@
       "second": "Segundo snapshot",
       "secondText": "As mesmas perguntas",
       "change": "Mudanças",
-      "changeText": "9 respostas perderam pontos"
+      "changeText": "8 perderam pontos, 2 ganharam"
     },
-    "window": "O Modelshot comparando dois snapshots: 9 de 25 perguntas repetidas perderam pontos.",
-    "windowNote": "Dados simulados: dois snapshots das mesmas 25 perguntas.",
+    "window": "O Modelshot comparando dois snapshots: 8 de 25 perguntas repetidas perderam pontos e 2 ganharam.",
+    "windowNote": "Dados simulados: 25 perguntas, feitas duas vezes, sobre as mensagens de uma loja online.",
+    "simulated": "Dados simulados.",
     "answers": {
       "heading": "Compare as respostas lado a lado",
       "text": "Cada pergunta com mudança mostra o prompt, a resposta esperada, as duas respostas do modelo e o motivo de cada ponto ganho ou perdido.",
       "link": "Respostas e justificativas",
-      "picture": "A lista de respostas que mudaram, com uma pergunta aberta e suas respostas antes e depois."
+      "picture": "A lista de respostas que mudaram, com uma pergunta aberta. As duas respostas diferem em um valor."
     },
     "sure": {
       "heading": "Interprete as diferenças de pontuação",
       "text": "Um modelo pode responder de formas diferentes com as mesmas configurações. O Modelshot aplica um teste exato às perguntas repetidas e marca o resultado como inconclusivo quando o acaso não pode ser descartado.",
       "link": "Método estatístico",
-      "picture": "A análise, com a diferença de pontuação de cada tipo de pergunta e sua faixa de incerteza."
+      "picture": "A análise, com a diferença de pontuação de cada tipo de pergunta e a faixa de incerteza do total."
     },
     "review": {
       "heading": "Revise as solicitações antes do envio",

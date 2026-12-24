@@ -27,7 +27,7 @@
     "systems": "Linux, macOS and Windows. No account required.",
     "soon": "Modelshot is currently available as source code only.",
     "drawing": {
-      "label": "Diagram of a comparison: 25 questions, a first snapshot, a second snapshot and the 9 answers that scored lower.",
+      "label": "Diagram of a comparison: 25 questions, a first snapshot, a second snapshot and the 10 answers whose scores changed (8 lower, 2 higher).",
       "questions": "25 questions",
       "questionsText": "Identical in both runs",
       "first": "First snapshot",
@@ -35,21 +35,22 @@
       "second": "Second snapshot",
       "secondText": "Same questions, run later",
       "change": "Changes",
-      "changeText": "9 answers scored lower"
+      "changeText": "8 scored lower, 2 higher"
     },
-    "window": "Modelshot comparing two snapshots: 9 of 25 repeated questions scored lower.",
-    "windowNote": "Simulated data: two snapshots of the same 25 questions.",
+    "window": "Modelshot comparing two snapshots: 8 of 25 repeated questions scored lower and 2 scored higher.",
+    "windowNote": "Simulated data: 25 questions about the messages of an online shop, run twice.",
+    "simulated": "Simulated data.",
     "answers": {
       "heading": "Compare answers side by side",
       "text": "Each changed question shows the prompt, the expected answer, both responses and the reason for every point gained or lost.",
       "link": "Answers and scoring evidence",
-      "picture": "The list of changed answers, with one question open and its responses before and after."
+      "picture": "The list of changed answers, with one question open. The two responses differ in one value."
     },
     "sure": {
       "heading": "Interpret score changes",
       "text": "Models can answer differently under identical settings. Modelshot applies an exact test to the repeated questions and marks the result as inconclusive when random variation cannot be ruled out.",
       "link": "Statistical method",
-      "picture": "The analysis, with the score change and uncertainty range of each question type."
+      "picture": "The analysis, with the score change of each question type and the uncertainty range of the total."
     },
     "review": {
       "heading": "Review requests before sending",

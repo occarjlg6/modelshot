@@ -27,7 +27,7 @@
     "systems": "Linux, macOS e Windows. Non serve un account.",
     "soon": "Per ora è disponibile solo il codice sorgente di Modelshot.",
     "drawing": {
-      "label": "Schema di un confronto: 25 domande, un primo snapshot, un secondo snapshot e le 9 risposte che hanno perso punti.",
+      "label": "Schema di un confronto: 25 domande, un primo snapshot, un secondo snapshot e le 10 risposte con un punteggio diverso, 8 in calo e 2 in aumento.",
       "questions": "25 domande",
       "questionsText": "Identiche in entrambi",
       "first": "Primo snapshot",
@@ -35,21 +35,22 @@
       "second": "Secondo snapshot",
       "secondText": "Le stesse domande",
       "change": "Differenze",
-      "changeText": "9 risposte hanno perso punti"
+      "changeText": "8 in calo, 2 in aumento"
     },
-    "window": "Modelshot confronta due snapshot: 9 domande ripetute su 25 hanno perso punti.",
-    "windowNote": "Dati simulati: due snapshot delle stesse 25 domande.",
+    "window": "Modelshot confronta due snapshot: su 25 domande ripetute, 8 hanno perso punti e 2 ne hanno guadagnati.",
+    "windowNote": "Dati simulati: 25 domande sui messaggi ricevuti da un negozio online, poste due volte.",
+    "simulated": "Dati simulati.",
     "answers": {
       "heading": "Confronta le risposte fianco a fianco",
       "text": "Per ogni domanda cambiata vedi il prompt, la risposta attesa, le due risposte del modello e il motivo di ogni punto guadagnato o perso.",
       "link": "Risposte e motivazione del punteggio",
-      "picture": "L’elenco delle risposte cambiate, con una domanda aperta e le sue risposte prima e dopo."
+      "picture": "L’elenco delle risposte cambiate, con una domanda aperta. Le due risposte differiscono per un valore."
     },
     "sure": {
       "heading": "Interpreta le differenze di punteggio",
       "text": "Un modello può rispondere in modo diverso con le stesse impostazioni. Modelshot applica un test esatto alle domande ripetute e segnala un risultato non conclusivo quando non si può escludere il caso.",
       "link": "Metodo statistico",
-      "picture": "L’analisi, con la differenza di punteggio di ogni tipo di domanda e il suo intervallo di incertezza."
+      "picture": "L’analisi, con la differenza di punteggio di ogni tipo di domanda e l’intervallo di incertezza del totale."
     },
     "review": {
       "heading": "Controlla le richieste prima dell’invio",

@@ -27,7 +27,7 @@
     "systems": "Linux, macOS y Windows. Sin necesidad de cuenta.",
     "soon": "Por ahora, solo está disponible el código fuente de Modelshot.",
     "drawing": {
-      "label": "Diagrama de una comparación: 25 preguntas, una primera instantánea, una segunda instantánea y las 9 respuestas que han perdido puntos.",
+      "label": "Diagrama de una comparación: 25 preguntas, una primera instantánea, una segunda instantánea y las 10 respuestas que han cambiado de puntuación (8 bajan y 2 suben).",
       "questions": "25 preguntas",
       "questionsText": "Idénticas en ambas",
       "first": "Instantánea 1",
@@ -35,21 +35,22 @@
       "second": "Instantánea 2",
       "secondText": "Las mismas preguntas",
       "change": "Cambios",
-      "changeText": "9 respuestas perdieron puntos"
+      "changeText": "8 bajan, 2 suben"
     },
-    "window": "Modelshot comparando dos instantáneas: 9 de 25 preguntas repetidas han perdido puntos.",
-    "windowNote": "Datos simulados: dos instantáneas de las mismas 25 preguntas.",
+    "window": "Modelshot comparando dos instantáneas: 8 de 25 preguntas repetidas han bajado de puntuación y 2 han subido.",
+    "windowNote": "Datos simulados: 25 preguntas sobre el correo de una tienda online, hechas dos veces.",
+    "simulated": "Datos simulados.",
     "answers": {
       "heading": "Compara las respuestas en paralelo",
       "text": "Cada pregunta con cambios muestra el prompt, la respuesta esperada, las dos respuestas del modelo y el motivo de cada punto ganado o perdido.",
       "link": "Respuestas y justificación de la puntuación",
-      "picture": "La lista de respuestas que han cambiado, con una pregunta abierta y sus respuestas de antes y después."
+      "picture": "La lista de respuestas que han cambiado, con una pregunta abierta. Las dos respuestas solo se diferencian en un valor."
     },
     "sure": {
       "heading": "Interpreta los cambios de puntuación",
       "text": "Un modelo puede responder de forma distinta con los mismos ajustes. Modelshot aplica una prueba exacta a las preguntas repetidas y marca el resultado como no concluyente si no se puede descartar el azar.",
       "link": "Método estadístico",
-      "picture": "El análisis, con el cambio de puntuación de cada tipo de pregunta y su intervalo de incertidumbre."
+      "picture": "El análisis, con el cambio de puntuación de cada tipo de pregunta y el intervalo de incertidumbre del total."
     },
     "review": {
       "heading": "Revisa las solicitudes antes del envío",
