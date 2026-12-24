@@ -1132,7 +1132,7 @@ modelshot compare [OPTIONS] <BASELINE> <LATEST>
 | `--diff` | Off | Show line by line how the two answers to a question differ. |
 | `--details` | Off | Show everything: the scores of every category, how each run went, the settings that differ and the answers that did not change. |
 | `--fresh` | Off | Show the Fresh answers of the later snapshot too, which have no earlier answer. |
-| `--fail-on-regression` | Off | End with exit code 1 if any Replay question scored lower, if none can be compared, or if both snapshots hold the same answers. |
+| `--fail-on-regression` | Off | End with exit code 1 if any Replay question scored lower, if none can be compared, or if one snapshot is a regraded copy of the other. |
 | `--failures` | Off | Show only Replay answers below full credit, and those that lost their grade. |
 | `--method METHOD` |  | Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person). |
 | `--threshold NUMBER` | `0.05` | The smallest change of the score that matters to you, 0 to 1. |

@@ -202,7 +202,6 @@
       "settings": "Paramètres",
       "data": "Emplacement et sauvegarde des données",
       "runs": "Erreurs d’exécution et de requête",
-      "files": "Erreurs de fichier et de comparaison",
       "commands": "Référence des commandes",
       "clients": "Équivalences entre l’application et la ligne de commande"
     }

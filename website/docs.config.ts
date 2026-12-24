@@ -110,7 +110,6 @@ export const chapters: Chapter[] = [
     group: 'Marketplace',
     pages: [
       { slug: 'find', from: 'Marketplace page', title: 'market' },
-      { slug: 'share', from: 'Share your own benchmark' },
     ],
   },
   {
@@ -159,16 +158,13 @@ export const chapters: Chapter[] = [
     group: 'Command line',
     pages: [
       { slug: 'basics', from: 'Command line basics' },
-      { slug: 'names', from: 'Name a snapshot' },
       { slug: 'setup', from: 'Setup commands' },
       { slug: 'capture', from: 'Capture and repeat commands' },
-      { slug: 'manual-answers', from: 'Manual answer commands' },
       { slug: 'read', from: 'Reading commands' },
       { slug: 'grade', from: 'Grading and review commands' },
       { slug: 'export', from: 'Export and history commands' },
       { slug: 'benchmarks', from: 'Benchmark commands' },
       { slug: 'marketplace', from: 'Marketplace commands' },
-      { slug: 'accounts', from: 'Marketplace account commands' },
       { slug: 'keys-and-models', from: 'Key and model commands' },
       { slug: 'studies', from: 'Study design commands' },
       { slug: 'app-and-terminal', doc: 'PARITY.md', title: 'clients' },
@@ -181,7 +177,7 @@ export const chapters: Chapter[] = [
     pages: [
       { slug: 'app', from: 'The app does not start' },
       { slug: 'runs', from: 'A run does not start', title: 'runs' },
-      { slug: 'files', from: 'A file does not open', title: 'files' },
+      { slug: 'files', from: 'A file does not open' },
     ],
   },
 ];

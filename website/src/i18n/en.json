@@ -202,7 +202,6 @@
       "settings": "Settings",
       "data": "Data location and backup",
       "runs": "Run and request errors",
-      "files": "File and comparison errors",
       "commands": "Command reference",
       "clients": "App and command line equivalents"
     }

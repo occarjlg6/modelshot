@@ -180,7 +180,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Quick` `Standard` `Thorough` | `modelshot snapshot --preset quick`, `standard` or `thorough` |
+| `Quick` `Standard` `Thorough` | `modelshot snapshot --preset quick`, `standard` or `thorough`. `modelshot benchmark show quick` describes a size |
 | `Your own` `NAME` | `modelshot snapshot --pack BENCHMARK` |
 | Write a new benchmark | `modelshot benchmark new --out SHEET` |
 
@@ -321,6 +321,7 @@ control, add its command and a line here.
 | `Capture snapshot` | `modelshot snapshot` |
 | `Start schedule` | `modelshot watch SNAPSHOT --every 6h` |
 | `Back` | Window only: it returns to the form. |
+| `Request details and questions` | `modelshot snapshot --dry-run --show-questions` |
 
 ## [Max requests](MANUAL.md#max-requests)
 
@@ -333,12 +334,6 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot snapshot --stop-at 0.50` |
-
-## [Request details](MANUAL.md#request-details)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Request details and questions` | `modelshot snapshot --dry-run --show-questions` |
 
 ## [Authorize a run](MANUAL.md#authorize-a-run)
 
@@ -415,12 +410,6 @@ control, add its command and a line here.
 | --- | --- |
 | `Answer map` | `modelshot inspect SNAPSHOT --list` |
 
-## [Caveats](MANUAL.md#caveats)
-
-| In the window | In the terminal |
-| --- | --- |
-| `View settings` | `modelshot compare BASELINE LATEST` |
-
 ## [Answers](MANUAL.md#answers)
 
 | In the window | In the terminal |
@@ -439,7 +428,7 @@ control, add its command and a line here.
 | `Next answer` `Previous answer` | `modelshot inspect SNAPSHOT --task ID` |
 | `Width of the answer list` | Window only: the terminal has no columns to drag. |
 
-## [Evidence for one answer](MANUAL.md#evidence-for-one-answer)
+## [Answer details](MANUAL.md#answer-details)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -510,13 +499,8 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| The list | `modelshot compare BASELINE LATEST --details` |
-
-## [Fresh operations](MANUAL.md#fresh-operations)
-
-| In the window | In the terminal |
-| --- | --- |
-| The counts | `modelshot compare BASELINE LATEST --details` |
+| `View settings` | `modelshot compare BASELINE LATEST` |
+| The list and the counts | `modelshot compare BASELINE LATEST --details` |
 
 ## [Export a report](MANUAL.md#export-a-report)
 
@@ -544,12 +528,6 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Benchmarks` | `modelshot benchmark list` |
-
-## [Built-in benchmarks](MANUAL.md#built-in-benchmarks)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Quick` `Standard` `Thorough` | `modelshot benchmark show quick`, `standard` or `thorough` |
 
 ## [Your library](MANUAL.md#your-library)
 
@@ -617,12 +595,6 @@ control, add its command and a line here.
 | `Download` `Copy terminal command` | `modelshot marketplace get NAME` |
 | `Name and verification` | `modelshot marketplace show NAME` |
 
-## [Share your own benchmark](MANUAL.md#share-your-own-benchmark)
-
-| In the window | In the terminal |
-| --- | --- |
-| A file for a list | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace accept FILE --catalog FOLDER` |
-
 ## [Sign in to a marketplace](MANUAL.md#sign-in-to-a-marketplace)
 
 | In the window | In the terminal |
@@ -660,6 +632,7 @@ control, add its command and a line here.
 | `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of HOST of DATE.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
 | `Go to Benchmarks` | `modelshot benchmark new --out SHEET` |
 | `Back` | Window only: it returns to the list. |
+| A file for a list | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace accept FILE --catalog FOLDER` |
 
 ## [Rate a shared benchmark](MANUAL.md#rate-a-shared-benchmark)
 
