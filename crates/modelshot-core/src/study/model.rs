@@ -2,6 +2,9 @@ use super::{Charge, ChargeSource, Error, Usd};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_RESPONSE: usize = 32 * 1024;
+/// The output token cap that nobody chose. It holds the reasoning too, and 512
+/// cut off up to 15% of the answers of models that reason.
+pub const MAX_OUTPUT: u32 = 4096;
 /// The longest name or identifier of a response that a record takes.
 pub const MAX_IDENTITY: usize = 512;
 
@@ -44,11 +47,22 @@ impl Provider {
         matches!(self, Self::Ollama | Self::Compatible)
     }
 
-    /// Whether a request to this provider can carry a reasoning effort.
-    pub fn reasoning_effort(self) -> bool {
-        matches!(self, Self::Openai | Self::Compatible | Self::Openrouter)
+    /// The reasoning efforts that a request to this provider can carry. Which
+    /// of them a model takes is up to the model. Ollama and Anthropic have a
+    /// switch for `none`. The levels of Anthropic are another setting, and
+    /// Gemini has no way to turn reasoning off that works for all its models.
+    pub fn efforts(self) -> &'static [&'static str] {
+        match self {
+            Self::Openai | Self::Compatible | Self::Openrouter => &EFFORTS,
+            Self::Ollama | Self::Anthropic => &EFFORTS[..1],
+            _ => &[],
+        }
     }
 }
+
+/// Every reasoning effort that a record takes. The first one asks for an
+/// answer without reasoning.
+pub const EFFORTS: [&str; 6] = ["none", "minimal", "low", "medium", "high", "xhigh"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -98,7 +112,7 @@ impl Model {
             system_prompt: None,
             temperature: None,
             top_p: None,
-            max_output_tokens: request.then_some(512),
+            max_output_tokens: request.then_some(MAX_OUTPUT),
             reasoning_effort: None,
             tools_enabled: request.then_some(false),
             timeout_seconds: 90,
@@ -181,14 +195,19 @@ impl Model {
             return Err(Error::Settings("tools must be disabled for live models"));
         }
         if let Some(effort) = self.reasoning_effort.as_deref() {
-            if !p.reasoning_effort() && p != Provider::Manual {
+            if p.efforts().is_empty() && p != Provider::Manual {
                 return Err(Error::Settings(
                     "reasoning effort is unsupported by this provider",
                 ));
             }
-            if !matches!(effort, "minimal" | "low" | "medium" | "high" | "xhigh") {
+            if !EFFORTS.contains(&effort) {
                 return Err(Error::Settings(
-                    "reasoning effort must be minimal, low, medium, high or xhigh",
+                    "reasoning effort must be none, minimal, low, medium, high or xhigh",
+                ));
+            }
+            if !p.efforts().contains(&effort) && p != Provider::Manual {
+                return Err(Error::Settings(
+                    "this provider takes no reasoning effort other than none",
                 ));
             }
         }

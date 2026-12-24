@@ -223,7 +223,8 @@ pub struct Target {
     /// Choose only among the likeliest words that add up to this share, 0 to 1
     #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     pub top_p: Option<f64>,
-    /// How much the model should reason: minimal, low, medium, high or xhigh
+    /// How much the model should reason: none, minimal, low, medium, high or xhigh. Ollama and
+    /// Anthropic take only none
     #[arg(long, value_name = "LEVEL")]
     pub reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
@@ -631,7 +632,7 @@ impl Target {
             });
             if !applied.unsupported.is_empty() {
                 notes.push(format!(
-                    "{} takes no {}, so it is left out.",
+                    "{} does not take the {} of this profile, so it is left out.",
                     names::provider(provider),
                     applied.unsupported.join(", ")
                 ));

@@ -210,6 +210,9 @@ pub fn opening(out: &mut impl Write, r: &Record, reading: &Reading) -> Result<()
     let coverage = analysis::summarize(r, reading.method).coverage();
     finding(out, &told::snapshot(view, coverage))?;
     tallies(out, reading)?;
+    if let Some(easy) = told::easy(r, reading.method) {
+        writeln!(out, "{easy}")?;
+    }
     Ok(())
 }
 
@@ -534,10 +537,10 @@ fn track(out: &mut impl Write, d: &Delta, whole: &[Summary; 2], threshold: f64) 
     }
     if let Some(effect) = d.effect {
         write!(out, " · {:+.1} pp", effect * 100.)?;
-        if d.material == Some(true) {
+        if d.material == Some(true) && threshold != DEFAULT_THRESHOLD {
             write!(
                 out,
-                ", which reaches the threshold of {:.1} pp",
+                ", which reaches your threshold of {:.1} pp",
                 threshold * 100.
             )?;
         }
@@ -555,7 +558,9 @@ pub fn notes(out: &mut impl Write, cmp: &Comparison) -> Result<()> {
             "  Note: Some answers are missing or have no grade. Scores and changes use only what both runs have graded, so the gaps may bias them."
         )?;
     }
-    for warning in &cmp.warnings {
+    // The first lines have already told apart the content and the format.
+    let told = |warning: &&String| !warning.contains("with a format violation");
+    for warning in cmp.warnings.iter().filter(told) {
         writeln!(out, "  Note: {warning}")?;
     }
     writeln!(out, "  Note: {CAUTION}")?;
@@ -770,9 +775,14 @@ fn exact(cmp: &Comparison, d: &Delta) -> String {
         Certainty::Tested {
             lost,
             gained,
+            format,
             p,
             clear,
         } => {
+            let form = match format {
+                0 => String::new(),
+                n => format!(" ({n} only for the format)"),
+            };
             let holm = d.adjusted_p.map(|p| format!(" · Holm p={p:.6}"));
             let result = if clear {
                 "full-credit difference at 5%"
@@ -780,7 +790,7 @@ fn exact(cmp: &Comparison, d: &Delta) -> String {
                 "inconclusive"
             };
             format!(
-                "{lost} lost full credit, {gained} gained it · McNemar p={p:.6}{} · {result}",
+                "{lost} lost full credit{form}, {gained} gained it · McNemar p={p:.6}{} · {result}",
                 holm.unwrap_or_default()
             )
         }

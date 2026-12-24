@@ -339,7 +339,7 @@ Im Terminal: `modelshot snapshot --preset standard` oder `--pack NAME` für eine
 
 Anfragelimits, Generierungseinstellungen und Optionen für die Fragen. Die Auswahl hängt von Anbieter und Benchmark ab.
 
-[Zusatzaufgaben](#extra-tasks) und [Schwierigkeit](#difficulty) gelten für mitgelieferte Benchmarks, der [Reasoning-Aufwand](#reasoning-effort) für OpenAI, OpenRouter und den lokalen Server. Erneute Tests und Zeitpläne behalten die Fragen und zeigen daher nur Anfrageeinstellungen.
+[Zusatzaufgaben](#extra-tasks) und [Schwierigkeit](#difficulty) gelten für mitgelieferte Benchmarks, der [Reasoning-Aufwand](#reasoning-effort) für alle Verbindungen außer Google Gemini. Erneute Tests und Zeitpläne behalten die Fragen und zeigen daher nur Anfrageeinstellungen.
 
 Ein roter Rahmen markiert einen ungültigen Wert. Dezimalzahlen können Punkt oder Komma enthalten.
 
@@ -419,11 +419,11 @@ Im Terminal: `modelshot snapshot --endpoint URL`.
 
 Die maximale Länge einer Antwort in Token. Eine Antwort, die das Limit erreicht, wird abgeschnitten und nicht bewertet.
 
-Manche Anbieter zählen auch interne Reasoning-Token zur Ausgabe. Bei leeren oder abgeschnittenen Antworten versuchen Sie es mit 4.096 Token. Ein höheres Limit kann die Kosten pro Anfrage erhöhen.
+Manche Anbieter zählen auch das interne Reasoning zur Ausgabe. Bei einem niedrigen Limit können die Antworten eines Reasoning-Modells abgeschnitten oder leer sein. Ein höheres Limit kann die Kosten pro Anfrage erhöhen. Bei Ollama braucht es auch mehr Speicher, weil die ganze Antwort in den Kontext passen muss.
 
-Standard: 512. Bereich: 1 bis 32.768.
+Standard: 4.096. Bereich: 1 bis 32.768.
 
-Im Terminal: `modelshot snapshot --max-output-tokens 2048`.
+Im Terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Retries
 
@@ -471,11 +471,13 @@ Im Terminal: `modelshot snapshot --top-p 0.9`.
 
 Steuert den Aufwand für das Reasoning vor der Antwort. Höhere Stufen verlängern die Antwortzeit und können die Zahl der abrechenbaren Token erhöhen.
 
-Die Einstellung wird nur an OpenAI, OpenRouter und den lokalen Server gesendet. Ein Modell kann eine Stufe ablehnen oder sie stillschweigend ignorieren. Sind Antworten abgeschnitten, erhöhen Sie [Max. Ausgabe-Token](#output-token-cap).
+**none** fordert eine Antwort ohne Reasoning an. Sie ist schneller und günstiger, und der Score lässt meist mehr Spielraum, um eine Veränderung zu zeigen. Ein Durchlauf ohne Reasoning kann keine Veränderung zeigen, die nur das Reasoning betrifft.
 
-Standard: nicht gesendet. Werte: **minimal**, **low**, **medium**, **high** und **xhigh**.
+OpenAI, OpenRouter und der lokale Server unterstützen alle Stufen. Ollama und Anthropic unterstützen nur **none**, Google Gemini unterstützt keine. Ein Modell kann eine Stufe ablehnen oder sie stillschweigend ignorieren. Sind Antworten abgeschnitten, erhöhen Sie [Max. Ausgabe-Token](#output-token-cap).
 
-Im Terminal: `modelshot snapshot --reasoning-effort low`.
+Standard: nicht gesendet. Werte: **none**, **minimal**, **low**, **medium**, **high** und **xhigh**.
+
+Im Terminal: `modelshot snapshot --reasoning-effort none`.
 
 ### System-Prompt
 
@@ -722,7 +724,7 @@ Im Terminal: `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 Zeigt den nächsten Start und den Fortschritt des Zeitplans. Der Rest der App bleibt verfügbar.
 
-Der erste Durchlauf wird mit der Vergleichsbasis verglichen, jeder weitere mit dem vorherigen. Um einen Durchlauf mit der Vergleichsbasis zu vergleichen, öffnen Sie ihn und wählen Sie **Vergleichen**.
+Jeder Durchlauf wiederholt die Vergleichsbasis und wird mit ihr verglichen, nicht mit dem vorherigen Durchlauf. So summiert sich auch ein langsamer Rückgang.
 
 Geplante Durchläufe warten, bis ein manuell gestarteter Durchlauf endet. Es kann nur ein Zeitplan aktiv sein. Mit **Zeitplan stoppen** wartet Modelshot die laufende Anfrage ab und speichert die Antwort.
 
@@ -811,7 +813,7 @@ Bei **Exakter Text** und **JSON-Felder** ermittelt Modelshot die endgültige Ant
 - **Nur Formatfehler**: Die ermittelte Antwort stimmt überein.
 - **Unklar**: Es ließ sich keine eindeutige endgültige Antwort ermitteln, etwa bei „42 oder 43“.
 
-Steigt die Zahl zwischen zwei Durchläufen, prüfen Sie diese Antworten, bevor Sie den Rückgang als Verlust einer Fähigkeit deuten.
+Steigt die Zahl zwischen zwei Durchläufen, prüfen Sie diese Antworten, bevor Sie den Rückgang als Verlust einer Fähigkeit deuten. Ein Vergleich nennt, bei wie vielen Fragen der Score nur wegen des Formats gesunken ist und wie viele Antworten unabhängig vom Format den richtigen Inhalt haben. Der Score ändert sich dadurch nicht.
 
 Im Terminal: `modelshot inspect SNAPSHOT` zeigt die Anzahl und `--skills` schlüsselt sie nach Fähigkeit auf.
 
@@ -835,8 +837,9 @@ Ohne Gewinne ergeben fünf Verluste p = 0,0625 und sechs Verluste p = 0,03125. V
 **Exploratives 95-%-Intervall.** Für jede Frage berechnet Modelshot die Differenz der beiden Scores. Aus diesen Differenzen zieht es 4.000 Bootstrap-Stichproben mit Zurücklegen und berechnet jeweils den Mittelwert. Enthält das Intervall null, ist die Richtung ungewiss. Bei einer neu bewerteten Kopie, weniger als 12 vergleichbaren Fragen oder zu geringer Streuung der Differenzen pro Frage entfällt das Intervall.
 
 - p ist nicht die Wahrscheinlichkeit, dass sich nichts geändert hat, und ein kleiner p-Wert beweist keine Änderung des Modells. Auch Einstellungen und Routing beeinflussen Antworten.
-- Die Schwelle von 5 % gilt für einen einzelnen Vergleich. Bei mehreren Tests kann die Wahrscheinlichkeit mindestens eines falsch positiven Ergebnisses steigen.
+- Die Schwelle von 5 % gilt für einen einzelnen Vergleich. Bei mehreren Tests kann die Wahrscheinlichkeit mindestens eines falsch positiven Ergebnisses steigen. Das gilt auch für die Durchläufe eines [Zeitplans](#schedule).
 - Zusammenhängende Fehler bei ähnlichen Fragen können die Aussagekraft des Ergebnisses überhöhen.
+- Sind mehr als 85 % der Antworten eines Durchlaufs unabhängig vom Format richtig, weist Modelshot darauf hin. Ein schwächeres Modell könnte denselben Score erreichen, eine Veränderung kann also unbemerkt bleiben. Verwenden Sie eine höhere [Schwierigkeit](#difficulty) oder, wenn das Modell ihn unterstützt, den [Reasoning-Aufwand](#reasoning-effort) **none**.
 
 Im Terminal: `modelshot compare BASELINE LATEST` zeigt das Ergebnis und, sofern verfügbar, die Anzahl der Gewinne und Verluste sowie den p-Wert.
 
@@ -1680,9 +1683,9 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-Bei Snapshots im aktuellen Format endet `compare --fail-on-regression` mit Code 1, wenn der Score einer wiederholten Frage sinkt, kein Versuch vergleichbar ist oder ein Snapshot mit sich selbst oder einer neu bewerteten Kopie verglichen wird. Jeder Rückgang zählt, unabhängig vom p-Wert und von `--threshold`. Ohne diese Option endet ein erfolgreicher Vergleich auch bei einem Rückgang mit Code 0.
+Bei Snapshots im aktuellen Format endet `compare --fail-on-regression` mit Code 1, wenn der [exakte Test](#interpreting-score-changes) einen Rückgang findet: p liegt bei höchstens 0,05, und mehr Antworten haben die volle Punktzahl verloren als neu erreicht. Code 1 gilt auch, wenn der Test nicht möglich ist: bei mehreren Versuchen pro Frage, weniger als sechs vergleichbaren wiederholten Fragen, zweimal demselben Snapshot oder einer neu bewerteten Kopie. Ein niedrigerer Score allein genügt nicht. Ohne diese Option endet ein erfolgreicher Vergleich auch bei einem Rückgang mit Code 0.
 
-`--threshold` legt fest, ab welcher Differenz ein Unterschied für Sie relevant ist. Der Standardwert beträgt 0,05, also 5 Prozentpunkte.
+`--threshold` markiert Änderungen des Scores ab dieser Größe. Auf den exakten Test und den Exit-Code hat die Option keinen Einfluss. Der Standardwert beträgt 0,05, also 5 Prozentpunkte.
 
 ### Befehle zum Bewerten und Beurteilen
 
@@ -1895,7 +1898,7 @@ Fehlgeschlagene Anfragen bleiben unbewertet. Öffnen Sie eine unbewertete Antwor
 | HTTP 5xx | Fehler beim Anbieter. Versuchen Sie es später erneut oder lesen Sie das Protokoll des lokalen Servers. |
 | **Zeitüberschreitung** | Erhöhen Sie das [Zeitlimit](#timeout). |
 | **Übertragungsfehler** | Prüfen Sie die Verbindung. Bei einem lokalen Server prüfen Sie, ob er unter der angegebenen [Serveradresse](#server-address) erreichbar ist. |
-| **Abgeschnitten** | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Ist der Kontext des Modells voll, vergrößern Sie ihn: bis zu 8.000 Token für **Schnell** und 35.000 für die anderen Umfänge und für Stufe 3. |
+| **Abgeschnitten** | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Ist der Kontext des Modells voll, vergrößern Sie ihn: bis zu 12.000 Token für **Schnell** und 40.000 für die anderen Umfänge und für Stufe 3. |
 | **Verworfen** | Die Antwort enthielt Ihren Schlüssel. Ersetzen Sie ihn und überprüfen Sie den Server. |
 
 Der Durchlauf stoppt nach drei gleichen Fehlern in Folge und sofort, wenn der Schlüssel abgelehnt wird. Empfangene Antworten bleiben erhalten. Ist das Problem behoben, führen Sie einen [erneuten Test](#recheck) durch oder erstellen Sie einen neuen Snapshot.

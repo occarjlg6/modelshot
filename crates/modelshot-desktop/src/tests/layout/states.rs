@@ -940,7 +940,7 @@ fn forms_and_plans() -> Vec<Screen> {
                     key: app.connections.key(Provider::Openrouter).unwrap(),
                     model,
                     permissions: Permissions::default(),
-                    previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
+                    base: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
                 });
                 app.page = Page::Confirm { schedule: false };
             },
@@ -1026,7 +1026,7 @@ fn forms_and_plans() -> Vec<Screen> {
                 key: modelshot_engine::SessionKey::new(model.provider, "synthetic-key").ok(),
                 model,
                 permissions: Permissions::default(),
-                previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
+                base: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
             });
             app.page = Page::Schedule;
         }),
@@ -1038,7 +1038,7 @@ fn forms_and_plans() -> Vec<Screen> {
                 key: None,
                 model,
                 permissions: Permissions::default(),
-                previous: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+                base: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
             });
             job(app, true);
             app.page = Page::Schedule;

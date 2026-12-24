@@ -308,7 +308,7 @@ modelshot saved profile edit [OPTIONS] <NAME>
 | --- | --- | --- |
 | `NAME` | Required | The profile to change. |
 | `--name NEW` |  | The new name. |
-| `--unset SETTING` |  | Let a setting go back to its default. Repeat this for several.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: 512 tokens for each answer.<br>`timeout-seconds`: 90 seconds for each answer.<br>`retries`: No request is repeated.<br>`max-requests`: No limit.<br>`system`: The profile brings no system prompt. |
+| `--unset SETTING` |  | Let a setting go back to its default. Repeat this for several.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: 4,096 tokens for each answer.<br>`timeout-seconds`: 90 seconds for each answer.<br>`retries`: No request is repeated.<br>`max-requests`: No limit.<br>`system`: The profile brings no system prompt. |
 
 It also takes these [options for the model](#options-for-the-model): `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--system`, `--system-file`.
 
@@ -974,7 +974,7 @@ It also takes these [options for the model](#options-for-the-model): `--provider
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
-Every run repeats the one before it and is compared with it. The program has to stay open, and Ctrl+C ends the schedule after saving. It ends with exit code 0 when every planned run is complete, 130 when you stop it and 1 when something else ended it.
+Every run repeats the named snapshot and is compared with it, not with the run before. The program has to stay open, and Ctrl+C ends the schedule after saving. It ends with exit code 0 when every planned run is complete, 130 when you stop it and 1 when something else ended it.
 
 Examples:
 
@@ -1058,7 +1058,6 @@ modelshot history [OPTIONS]
 | `--since TIME` |  | Show only what was saved since then: an age such as 7d or 12h, or a UTC date such as 2026-12-01. |
 | `--last NUMBER` |  | Show only the newest ones, this many. |
 | `--json` | Off | Write one JSON array for programs, with the full ID and the path of each snapshot. |
-| `--threshold NUMBER` | `0.05` | Change of the Replay score that a trend reports as abrupt (0–1). |
 
 ### modelshot baseline
 
@@ -1084,7 +1083,6 @@ modelshot trend [OPTIONS] [SNAPSHOT]
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` |  | Follow the runs like this one, up to it: a file, the start of an ID, latest or baseline. The newest complete run if omitted. |
-| `--threshold NUMBER` | `0.05` | Change of a score that counts as abrupt (0–1). |
 | `--json` | Off | Write the runs and the numbers as JSON for programs. |
 
 ### modelshot inspect
@@ -1132,10 +1130,10 @@ modelshot compare [OPTIONS] <BASELINE> <LATEST>
 | `--diff` | Off | Show line by line how the two answers to a question differ. |
 | `--details` | Off | Show everything: the scores of every category, how each run went, the settings that differ and the answers that did not change. |
 | `--fresh` | Off | Show the Fresh answers of the later snapshot too, which have no earlier answer. |
-| `--fail-on-regression` | Off | End with exit code 1 if any Replay question scored lower, if none can be compared, or if one snapshot is a regraded copy of the other. |
+| `--fail-on-regression` | Off | End with exit code 1 if the exact test finds a drop, or if it cannot: with several attempts per question, fewer than 6 comparable Replay questions or a regraded copy. |
 | `--failures` | Off | Show only Replay answers below full credit, and those that lost their grade. |
 | `--method METHOD` |  | Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person). |
-| `--threshold NUMBER` | `0.05` | The smallest change of the score that matters to you, 0 to 1. |
+| `--threshold NUMBER` | `0.05` | The smallest change of the score that matters to you, 0 to 1. Larger ones are marked. |
 
 ### modelshot find
 
@@ -1322,7 +1320,7 @@ These options say which model is asked, with which settings and up to which limi
 | `--system-file FILE` |  | Read the system prompt from a UTF-8 file of up to 16 KiB. |
 | `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
 | `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason: minimal, low, medium, high or xhigh. |
+| `--reasoning-effort LEVEL` |  | How much the model should reason: none, minimal, low, medium, high or xhigh. Ollama and Anthropic take only none. |
 | `--max-output-tokens NUMBER` |  | The most tokens one answer may use, 1 to 32768. |
 | `--timeout-seconds SECONDS` |  | How long to wait for one answer, 1 to 900. |
 | `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
@@ -1352,7 +1350,7 @@ A script can read from the exit code how a command ended. The reason goes to sta
 | Exit code | What it means | For example |
 | --- | --- | --- |
 | `0` | The command did its work. | A snapshot is saved, also when some of its answers are missing. |
-| `1` | The command failed, or a check that you asked for did not pass. | [compare](#modelshot-compare) with `--fail-on-regression` found a lower score, or a run got no answer. |
+| `1` | The command failed, or a check that you asked for did not pass. | [compare](#modelshot-compare) with `--fail-on-regression` found a drop, or a run got no answer. |
 | `2` | The command was not understood, and nothing was done. | An option is misspelled or missing. |
 | `101` | Modelshot stopped by its own mistake. | Please report what you typed and what you saw. |
 | `130` | You stopped a run with Ctrl+C. | The answers that arrived are saved, and the message says how to go on. |

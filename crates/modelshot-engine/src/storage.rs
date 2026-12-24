@@ -5,7 +5,10 @@ use modelshot_core::{
     Snapshot,
     analysis::{Coverage, summarize},
     bench::{Preset, Track},
-    study::{Kind, MAX_DOCUMENT, Model, Provider, Record, digest, now_ms, read_bounded, write_new},
+    study::{
+        Kind, MAX_DOCUMENT, MAX_OUTPUT, Model, Provider, Record, digest, now_ms, read_bounded,
+        write_new,
+    },
 };
 use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
@@ -73,7 +76,7 @@ impl Default for Preferences {
             model: "perfect".into(),
             preset: Preset::Quick,
             repeats: 1,
-            max_output_tokens: 512,
+            max_output_tokens: MAX_OUTPUT,
             desktop_endpoint: None,
             desktop_code: false,
             desktop_writing: false,

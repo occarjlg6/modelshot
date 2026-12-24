@@ -58,7 +58,8 @@ fn paired_statistics_are_per_challenge_even_with_repetitions() {
         assert_eq!(fresh.before, fresh.after);
         assert_eq!(fresh.effect, Some(0.0));
         assert!(fresh.exact_p.is_none());
-        assert!(report.warnings.iter().any(|w| w.contains("diverged")));
+        // The gap between the tracks moves by chance, so it is shown and is no warning.
+        assert!(!report.warnings.iter().any(|w| w.contains("diverged")));
         let summary = summarize(&b, None);
         assert_eq!(summary.operations.status.get(&Status::Timeout), Some(&1));
         assert_eq!(summary.operations.known_usd, None);
@@ -66,20 +67,20 @@ fn paired_statistics_are_per_challenge_even_with_repetitions() {
 }
 
 #[test]
-fn descriptive_trends_distinguish_steps_and_slopes() {
-    let slow = trend(&[0.95, 0.92, 0.89, 0.86], 0.05).unwrap();
-    assert!(slow.gradual && !slow.abrupt);
-    let sudden = trend(&[0.95, 0.96, 0.71, 0.71], 0.05).unwrap();
-    assert!(sudden.abrupt && !sudden.gradual);
+fn descriptive_trends_measure_steps_and_slopes() {
+    let slow = trend(&[0.95, 0.92, 0.89, 0.86]).unwrap();
+    assert!((slow.slope_per_run + 0.03).abs() < 1e-12);
+    let sudden = trend(&[0.95, 0.96, 0.71, 0.71]).unwrap();
+    assert!((sudden.largest_step + 0.25).abs() < 1e-12);
     assert_eq!(sudden.step_to_index, 2);
 }
 
 #[test]
-fn zero_threshold_does_not_flag_constant_history() {
+fn a_constant_history_has_no_step() {
     for value in [0.0, 0.1, 0.33, 1.0] {
-        let signal = trend(&[value; 17], 0.0).unwrap();
+        let signal = trend(&[value; 17]).unwrap();
         assert_eq!(signal.slope_per_run, 0.0);
-        assert!(!signal.gradual && !signal.abrupt);
+        assert_eq!((signal.largest_step, signal.max_drawdown), (0.0, 0.0));
     }
 }
 
@@ -230,8 +231,8 @@ fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
 }
 #[test]
 fn dip_and_recovery_shows_drawdown_despite_a_flat_slope() {
-    let t = trend(&[1., 0.96, 0.92, 0.96, 1.], 0.05).unwrap();
-    assert!(!t.gradual && !t.abrupt && t.drawdown);
+    let t = trend(&[1., 0.96, 0.92, 0.96, 1.]).unwrap();
+    assert!(t.slope_per_run.abs() < 1e-12);
     assert!((t.max_drawdown - 0.08).abs() < 1e-12);
 }
 
@@ -330,6 +331,19 @@ fn format_diagnostic_is_separate_from_scoring() {
             .iter()
             .any(|w| w.contains("Most replay drops are format-only"))
     );
+    // Every point was lost and no answer got worse.
+    assert!(result.paired.iter().all(|pair| pair.format_only));
+    let replay = &result.groups[0];
+    assert_eq!(
+        (replay.newly_failed, replay.failed_by_format),
+        (Some(6), Some(6))
+    );
+    let content = replay.content.unwrap();
+    assert_eq!((content.before, content.after, content.matched), (6, 6, 6));
+    assert!(content.differs);
+    // The other way round nothing was lost.
+    let back = compare(&second, &first, None, 0.05).unwrap();
+    assert!(!back.paired.iter().any(|pair| pair.format_only));
     assert_eq!(result.groups[0].after_coverage.format_only, 6);
     assert_eq!(result.groups[0].after, Some(0.0));
     assert_eq!(summarize(&second, None).coverage().format_only, 12);
@@ -347,6 +361,68 @@ fn format_diagnostic_is_separate_from_scoring() {
             .iter()
             .any(|w| w.contains("Self-comparison"))
     );
+}
+
+/// Twelve answers of a model that is no simulation. The first `wrong` are
+/// wrong and the next `wrapped` are right in the wrong format.
+fn answered(parent: Option<&Record>, wrong: usize, wrapped: usize) -> Record {
+    let plan = match parent {
+        Some(parent) => parent.run().plan.recheck(89).unwrap(),
+        None => Plan::new(Settings::default(), 49, 1).unwrap(),
+    };
+    let answers = plan.tasks.iter().enumerate().map(|(i, t)| {
+        let text = match i {
+            _ if i < wrong => "nothing".into(),
+            _ if i < wrong + wrapped => format!("The answer is: {}", t.reference),
+            _ => t.reference.clone(),
+        };
+        Observation::new(t, 1, Response::answer(text), None).unwrap()
+    });
+    let answers = answers.collect();
+    let model = Model::new(Provider::Openai, "one".into());
+    Record::new(model, plan, parent.map(|p| p.id().into()), answers).unwrap()
+}
+
+#[test]
+fn questions_are_too_easy_by_their_content_and_only_with_enough_real_answers() {
+    // 11 of 12 are 92% and 10 of 12 are 83%.
+    for (wrong, wrapped, easy) in [(0, 0, true), (1, 0, true), (2, 0, false), (1, 9, true)] {
+        let run = answered(None, wrong, wrapped);
+        assert_eq!(too_easy(&run, None), easy, "{wrong} {wrapped}");
+    }
+    let first = answered(None, 0, 0);
+    // A simulation is always perfect.
+    let mut run = first.run().clone();
+    run.model = Model::new(Provider::Mock, "perfect".into());
+    let answers = run.observations.clone();
+    let simulated = Record::new(run.model, run.plan, None, answers).unwrap();
+    assert!(!too_easy(&simulated, None));
+    // Nobody graded these by hand.
+    assert!(!too_easy(&first, Some(Method::Human)));
+    // A second run that falls shows that there was room.
+    for (wrong, told) in [(0, true), (1, true), (4, false)] {
+        let second = answered(Some(&first), wrong, 0);
+        let warnings = compare(&first, &second, None, 0.05).unwrap().warnings;
+        let found = warnings.iter().any(|w| w.starts_with("More than 85%"));
+        assert_eq!(found, told, "{wrong}: {warnings:?}");
+    }
+}
+
+#[test]
+fn a_question_with_a_wrong_answer_did_not_fall_for_its_format_alone() {
+    let first = answered(None, 0, 0);
+    // Replay comes first: two wrong ones and three in the wrong format.
+    let second = answered(Some(&first), 2, 3);
+    let result = compare(&first, &second, None, 0.05).unwrap();
+    let format: Vec<_> = result.paired.iter().map(|pair| pair.format_only).collect();
+    assert_eq!(format, [false, false, true, true, true, false]);
+    let replay = &result.groups[0];
+    assert_eq!(
+        (replay.newly_failed, replay.failed_by_format),
+        (Some(5), Some(3))
+    );
+    let content = replay.content.unwrap();
+    assert_eq!((content.before, content.after), (6, 4));
 }
 
 #[test]

@@ -14,7 +14,7 @@ use eframe::egui::{
     self, Align2, CornerRadius, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use modelshot_core::bench::{Plan, Track};
-use modelshot_engine::{estimate, names, storage::utc};
+use modelshot_engine::{estimate, names, storage::utc, told};
 
 /// Below this width the panel follows the form instead of standing beside it.
 const BESIDE: f32 = 640.;
@@ -459,6 +459,9 @@ impl App {
             let choose = |ui: &mut Ui| baseline_card(ui, b, scheduling);
             if help::about(ui, Topic::Baseline, choose) {
                 self.shell.choosing = true;
+            }
+            if let Some(easy) = base.and_then(|base| told::easy(base, None)) {
+                hint(ui, say(easy).into_owned());
             }
             ui.add_space(space::S);
             // The ordinary recheck keeps the model, so its form stays short.
@@ -950,19 +953,11 @@ impl App {
             fact(
                 ui,
                 t!("Compared with" as run),
-                if done == u32::from(running) {
-                    format!(
-                        "{}, {}",
-                        model_name(&timer.previous.entry),
-                        when(timer.previous.entry.time_ms)
-                    )
-                } else {
-                    // Each run repeats the one before it.
-                    t!(
-                        "The run before, {date}",
-                        date = when(timer.previous.entry.time_ms)
-                    )
-                },
+                format!(
+                    "{}, {}",
+                    model_name(&timer.base.entry),
+                    when(timer.base.entry.time_ms)
+                ),
             );
             if timer.key.is_some() {
                 fact(

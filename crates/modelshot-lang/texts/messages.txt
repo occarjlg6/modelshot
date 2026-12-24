@@ -61,7 +61,7 @@ PARTIAL. {count} previously graded replay attempts are now ungraded. Inspect ava
 Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.
 Excluded {count} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results.
 Fresh groups with mixed grading methods were left out. To count a single method, use modelshot compare with --method.
-Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.
+More than 85% of the answers of both runs are right, whatever their format. A weaker model could score the same, so a change can go unnoticed.
 
 # crates/modelshot-core/src/analysis/mod.rs, fn summarize: saturation, a warning under a row of the table of skills
 Possible floor · all zero
@@ -169,7 +169,8 @@ retries must be between 0 and 3
 the timeout must be between 1 and 900 seconds
 tools must be disabled for live models
 reasoning effort is unsupported by this provider
-reasoning effort must be minimal, low, medium, high or xhigh
+reasoning effort must be none, minimal, low, medium, high or xhigh
+this provider takes no reasoning effort other than none
 endpoint is only available for Ollama or compatible local providers
 the request limit must be at least 1
 the stop-at amount must be greater than zero USD
@@ -713,3 +714,7 @@ The system cannot find the file specified. (os error {code})
 The system cannot find the path specified. (os error {code})
 Access is denied. (os error {code})
 There is not enough space on the disk. (os error {code})
+
+# crates/modelshot-engine/src/told.rs, fn easy
+More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions, or the reasoning effort none if the model takes it.
+More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions.

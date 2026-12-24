@@ -104,7 +104,7 @@ fn retry_uses_budget_and_never_sends_hidden_data() {
     for req in requests {
         assert_eq!(
             req,
-            serde_json::json!({"model":"local","max_tokens":512,"messages":[{"role":"user","content":prompt}]})
+            serde_json::json!({"model":"local","max_tokens":4096,"messages":[{"role":"user","content":prompt}]})
         );
     }
     let obs = &record.run().observations;
@@ -240,7 +240,7 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
 
     // A judge that reasons can use up its tokens before it writes anything.
-    let (url, handle) = server(vec![(200, cut("", 512))]);
+    let (url, handle) = server(vec![(200, cut("", 4096))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
     let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
@@ -438,7 +438,7 @@ fn a_failed_run_names_its_own_reason() {
         modelshot_engine::failure(&record)
     };
     for (reply, words) in [
-        ((200, cut("half an ans", 512)), "output token cap"),
+        ((200, cut("half an ans", 4096)), "output token cap"),
         (
             (200, cut("half an ans", 40)),
             "the context of the model was full. Start the local server with a longer context.",

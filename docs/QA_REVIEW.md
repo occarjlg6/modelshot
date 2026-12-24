@@ -42,7 +42,7 @@ IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines th
 | L5 | Explain linked upstream charges separately from missing charges. | A reported amount can exist while the total remains unknown. |
 | L6 | Reject mock judges early. Accept one complete JSON fence around a valid verdict or Rust fence around a submission. | Preserve original text and historical failed verdicts. Candidate code still requires verified isolation. |
 | L7 | Measure peak-to-trough drawdown and require at least 12 observed task units for bootstrap intervals. | A dip followed by recovery remains visible. Repeats and planned weights cannot inflate the sample count. |
-| L8 | Warn on self-comparison and direct reversed lineage. Add `--fail-on-regression`. | The opt-in gate detects any lower matched task mean or absence of comparable replay data. It makes no significance claim. |
+| L8 | Warn on self-comparison and direct reversed lineage. Add `--fail-on-regression`. | The opt-in gate detected any lower matched task mean or absence of comparable replay data. Since [ADR 071](DECISIONS.md#adr-071--let-only-the-exact-test-raise-an-alarm) the exact test decides. |
 | L9 | Report substituted fresh seeds, enforce common JSON keys across new pack variants and validate endpoint paths during previews. | The stored seed is the one actually used. Prior schema 2 reader behavior is preserved. |
 | L10 | Handle closed stdout and stderr pipes without panic. | Exercised with both pipe readers closed on Unix. |
 | L11 | Create private demo directories and files. | Unix modes are restricted to the owner for both formats. Windows relies on the parent directory's access controls. |

@@ -2,6 +2,18 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Clearer alarms
+
+A pilot with real models showed that Modelshot warned too often about nothing and could miss an exchange of models. [ADR 071](DECISIONS.md#adr-071--let-only-the-exact-test-raise-an-alarm) has the numbers and the decisions.
+
+- The headline of a comparison says how many questions scored lower only for the format. The next line counts the answers with the right content in any format. The strict score is the same as before.
+- `none` is a reasoning effort for OpenAI, OpenRouter, Local server, Ollama and Anthropic. A note says when more than 85% of the answers are right, so that a change can go unnoticed.
+- The exact test is the only alarm, also for `compare --fail-on-regression`. The label "abrupt change" and the option `--threshold` of `history` and `trend` are gone.
+- The default output token cap is 4,096. Saved defaults, profiles and rechecks keep theirs.
+- Every run of a schedule repeats the baseline and is compared with it.
+
+The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this.
+
 ## A typical offline example
 
 **Run offline example**, the tour and `modelshot demo` show 25 questions about the messages of an online shop, the same as the home page of the website. The score falls from 91.7% to 73.4%: 8 answers lower, 2 higher and some with partial credit. Before, two of six answers fell from 100% to 0%. [ADR 070](DECISIONS.md#adr-070--show-a-typical-comparison-in-the-offline-example) explains the choices. The questions are in English in every language of the app, like the built-in ones. `demo --legacy` and files of earlier examples still open and verify.

@@ -727,6 +727,9 @@
   "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.": "Modelshot repère alors la réponse dans un long texte. Inutile si vos questions demandent déjà cette phrase.",
   "Moderation": "Modération",
   "More options": "Plus d’options",
+  "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions, or the reasoning effort none if the model takes it.": "Plus de 85 % des réponses sont justes, quel que soit leur format. Un modèle plus faible pourrait obtenir le même score, et un changement peut donc passer inaperçu. Prenez des questions plus difficiles, ou l’effort de raisonnement none si le modèle l’accepte.",
+  "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions.": "Plus de 85 % des réponses sont justes, quel que soit leur format. Un modèle plus faible pourrait obtenir le même score, et un changement peut donc passer inaperçu. Prenez des questions plus difficiles.",
+  "More than 85% of the answers of both runs are right, whatever their format. A weaker model could score the same, so a change can go unnoticed.": "Plus de 85 % des réponses des deux exécutions sont justes, quel que soit leur format. Un modèle plus faible pourrait obtenir le même score, et un changement peut donc passer inaperçu.",
   "Most downloaded, 30 days": "Plus téléchargés, 30 jours",
   "Most downloaded, all time": "Plus téléchargés, au total",
   "Move between controls": "Passer d’un élément à l’autre",
@@ -1042,7 +1045,6 @@
   "Repeat {model}, {benchmark_and_provider}, {age}": "Retester {model}, {benchmark_and_provider}, {age}",
   "Replay": "Répétées",
   "Replay and Fresh scores": "Scores « Répétées » et « Nouvelles »",
-  "Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.": "L’écart entre le score des questions répétées et celui des questions nouvelles s’est creusé. Examinez l’échantillonnage et la difficulté avant de conclure à une contamination.",
   "Replay interval unavailable: {reason}.": "Intervalle à 95 % indisponible pour les questions répétées : {reason}.",
   "Replay questions repeat. Fresh questions are selected at run time.": "Les questions répétées sont reposées. Les questions nouvelles sont choisies au moment de l’exécution.",
   "Replay seed": "Graine des questions répétées",
@@ -1093,6 +1095,10 @@
   "Reviewer name": "Évaluation faite par",
   "Review|kind": "Évaluation",
   "Right answers in the wrong format: {count}": "Réponses justes au mauvais format : {count}",
+  "Right content, in any format: {before} → {after} of {n} answers.": {
+    "one": "Contenu juste, quel que soit le format : {before} → {after} sur {n} réponse.",
+    "other": "Contenu juste, quel que soit le format : {before} → {after} sur {n} réponses."
+  },
   "Run Rust submissions only with verified Docker limits": "N’exécuter les programmes Rust qu’avec des limites Docker vérifiées",
   "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.": "Lancez un benchmark aujourd’hui et répétez-le plus tard. Comparez les réponses côte à côte et voyez où votre modèle a gagné ou perdu des points.",
   "Run by|marketplace": "Exploitant",
@@ -1424,6 +1430,7 @@
   "The number in \"{field}\" is too long to be compared exactly. Put it in quotes.": "Le nombre dans \"{field}\" est trop long pour être comparé exactement. Mettez-le entre guillemets.",
   "The one comparable question scored higher": "La seule question comparable a un score plus haut",
   "The one comparable question scored lower": "La seule question comparable a un score plus bas",
+  "The one comparable question scored lower, only for the format": "La seule question comparable a un score plus bas, uniquement à cause du format",
   "The only graded answer fell below full credit": "La seule réponse notée n’a pas tous les points",
   "The other {n} kept their score.": {
     "one": "L’autre a gardé son score.",
@@ -1475,7 +1482,6 @@
   "The response gives several answers that differ.": "La réponse donne plusieurs résultats différents.",
   "The response has the requested format and another value.": "La réponse a le format demandé et une autre valeur.",
   "The response must be a single JSON object with the specified keys exactly once.": "La réponse doit être un seul objet JSON, avec les clés indiquées, chacune exactement une fois.",
-  "The run before, {date}": "L’exécution précédente, {date}",
   "The run ended unexpectedly.": "L’exécution s’est arrêtée de façon inattendue.",
   "The run stopped after earlier failures": "L’exécution s’est arrêtée après des échecs précédents",
   "The run stopped before this answer was saved. The request may have been billed.": "L’exécution s’est arrêtée avant l’enregistrement de cette réponse. La requête a peut-être été facturée.",
@@ -2041,7 +2047,7 @@
   "random": "hasard aléatoire seed",
   "reasoning effort": "effort de raisonnement",
   "reasoning effort is unsupported by this provider": "ce fournisseur ne prend pas en charge l’effort de raisonnement",
-  "reasoning effort must be minimal, low, medium, high or xhigh": "l’effort de raisonnement doit être minimal, low, medium, high ou xhigh",
+  "reasoning effort must be none, minimal, low, medium, high or xhigh": "l’effort de raisonnement doit être none, minimal, low, medium, high ou xhigh",
   "reasoning tokens": "tokens de raisonnement",
   "reasoning unknown|tokens": "raisonnement inconnu",
   "reasoning {tokens}|tokens": "raisonnement {tokens}",
@@ -2148,6 +2154,7 @@
   "this model is already saved": "ce modèle est déjà enregistré",
   "this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out": "ce nom est pris par {path}, qui contient les réponses d’une exécution interrompue ou encore en cours. Enregistrez-les avec modelshot recover {file}, puis supprimez ce fichier, ou choisissez un autre nom pour --out",
   "this provider needs a key. Enter or save one, or set {variable} in the environment": "ce fournisseur exige une clé. Saisissez ou enregistrez cette clé, ou définissez {variable} dans l’environnement",
+  "this provider takes no reasoning effort other than none": "ce fournisseur n’accepte aucun effort de raisonnement autre que none",
   "this run is still going on. Wait until it ends, or stop it": "cette exécution est encore en cours. Attendez qu’elle se termine ou arrêtez-la",
   "timeout seconds": "délai d’attente en secondes",
   "tokens in unknown": "tokens d’entrée inconnus",
@@ -2246,6 +2253,7 @@
     "other": "Exécutions démarrées : {done} sur {n}, {one_every_6_hours}"
   },
   "{done} of {steps} done": "Étapes terminées : {done} sur {steps}",
+  "{down} of {total} Replay questions scored lower, {format} only for the format": "{down} questions répétées sur {total} ont un score plus bas, dont {format} uniquement à cause du format",
   "{easy} easy, {medium} medium, {hard} hard": "Faciles : {easy}, moyennes : {medium}, difficiles : {hard}",
   "{effort} reasoning effort": "effort {effort}",
   "{field} should be {expected}.": "{field} devrait valoir {expected}.",
@@ -2388,6 +2396,10 @@
     "one": "{n} nouvellement notée",
     "other": "{n} nouvellement notées"
   },
+  "{n} of those that lost it have the right content.": {
+    "one": "Parmi celles qui ne les ont plus, {n} a le bon contenu.",
+    "other": "Parmi celles qui ne les ont plus, {n} ont le bon contenu."
+  },
   "{n} of {graded} answers fell below full credit": {
     "one": "{n} réponse sur {graded} n’a pas tous les points",
     "other": "{n} réponses sur {graded} n’ont pas tous les points"
@@ -2403,6 +2415,10 @@
   "{n} of {total} Replay questions scored lower": {
     "one": "{n} question répétée sur {total} a un score plus bas",
     "other": "{n} questions répétées sur {total} ont un score plus bas"
+  },
+  "{n} of {total} Replay questions scored lower, only for the format": {
+    "one": "{n} question répétée sur {total} a un score plus bas, uniquement à cause du format",
+    "other": "{n} questions répétées sur {total} ont un score plus bas, uniquement à cause du format"
   },
   "{n} of {total} answers earned full credit": {
     "one": "{n} réponse sur {total} a obtenu tous les points",
@@ -2525,13 +2541,13 @@
   "{provider} did not accept this key. Copy it again or create a new one.": "{provider} n’a pas accepté cette clé. Copiez-la de nouveau ou créez-en une autre.",
   "{provider} did not answer in time. Try again.": "{provider} n’a pas répondu à temps. Réessayez.",
   "{provider} does not let this key list models. You can still type the exact ID.": "{provider} ne permet pas à cette clé d’obtenir la liste des modèles. Vous pouvez tout de même saisir l’ID exact.",
+  "{provider} does not take this reasoning effort, so it is left out.": "{provider} n’accepte pas cet effort de raisonnement : ce paramètre n’est donc pas repris.",
   "{provider} is limiting requests. Wait a moment and try again.": "{provider} limite les requêtes. Réessayez dans un instant.",
   "{provider} needs no key.": "{provider} : aucune clé nécessaire.",
   "{provider} needs no model.": "{provider} : aucun modèle à choisir.",
   "{provider} sends no requests, so a profile changes nothing there. Choose another provider to use it.": "{provider} : aucune requête n’est envoyée, donc un profil n’a aucun effet. Choisissez un autre fournisseur pour utiliser ce profil.",
   "{provider} sends no requests.": "{provider} : aucune requête n’est envoyée.",
   "{provider} sent no readable model list. You can still type the exact ID.": "{provider} n’a pas envoyé de liste de modèles lisible. Vous pouvez tout de même saisir l’ID exact.",
-  "{provider} takes no reasoning effort, so it is left out.": "{provider} n’accepte pas d’effort de raisonnement : ce paramètre n’est donc pas repris.",
   "{provider} takes no reasoning effort.": "{provider} : l’effort de raisonnement n’est pas pris en charge.",
   "{questions}, {attempts} attempts each": "{questions}, {attempts} essais chacune",
   "{reason} It is left out of the score.": "{reason} Elle est exclue du score.",

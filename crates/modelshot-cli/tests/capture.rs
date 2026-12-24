@@ -10,7 +10,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     saved::{Profile, SavedModel},
-    storage::Home,
+    storage::{Document, Home},
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -464,7 +464,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
             saved.keep_model(SavedModel::new(Provider::Anthropic, "cloudy"));
             saved.add_profile(Profile {
                 name: "Long".into(),
-                max_output_tokens: Some(900),
+                max_output_tokens: Some(9000),
                 temperature: Some(0.7),
                 reasoning_effort: Some("high".into()),
                 system_prompt: Some("Take your time.".into()),
@@ -486,7 +486,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
         &told,
         &[
             "Profile \"Long\" sets output tokens, temperature, reasoning effort, system prompt.",
-            "Limits lifted · output tokens 512 → 900.",
+            "Limits lifted · output tokens 4096 → 9000.",
             "System prompt · 15 bytes before every question",
             &server.address,
         ],
@@ -497,7 +497,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
         &[
             r#""model":"small""#,
             r#""temperature":0.1"#,
-            r#""max_tokens":900"#,
+            r#""max_tokens":9000"#,
             r#""reasoning_effort":"high""#,
             "Take your time.",
         ],
@@ -506,7 +506,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
     let told = dir.cli(&[&["snapshot"][..], &cloud, &lab[3..]].concat(), true);
     says(
         &told,
-        &["Anthropic takes no reasoning effort, so it is left out."],
+        &["Anthropic does not take the reasoning effort of this profile, so it is left out."],
     );
 
     // A saved model is as explicit as a judge has to be.
@@ -839,7 +839,7 @@ fn a_dry_run_shows_the_very_questions_and_what_is_still_missing() {
         &told,
         &[
             "Goes to Anthropic, a cloud service that may charge your account.",
-            " input tokens (an estimate) and at most 6,144 output tokens.",
+            " input tokens (an estimate) and at most 49,152 output tokens.",
             "Anthropic bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page",
             "Key · none yet. Save one with modelshot key save anthropic, or set ANTHROPIC_API_KEY",
             "nothing was sent or saved. A real run needs --allow-remote too.",
@@ -1232,7 +1232,7 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
         &told,
         &[
             "7 runs, one every 6h · first ",
-            " input tokens (an estimate) and at most 43,008 output tokens · stops after USD 2 reported by all runs together",
+            " input tokens (an estimate) and at most 344,064 output tokens · stops after USD 2 reported by all runs together",
             "All runs · at most 84 requests · about ",
             "multiply both numbers of all runs by the prices on its page",
             "Each run · about ",
@@ -1305,7 +1305,8 @@ fn a_schedule_compares_each_run_and_fails_when_it_ends_early() {
         &told,
         &[
             "Run 1 of 1 · fresh seed ",
-            "Compared with the snapshot it repeats · replay 100.0% → 66.7% · fresh 100.0% → 66.7% · 2 questions got worse, 0 better",
+            "Compared with the snapshot it repeats · replay 100.0% → 66.7% · fresh 100.0% → 66.7% · 2 questions scored lower, 0 higher",
+            "Exact test: Inconclusive. 2 answers lost full credit, none gained it.",
             "Run limit reached. 1 run complete and saved.",
         ],
     );
@@ -1330,6 +1331,29 @@ fn a_schedule_compares_each_run_and_fails_when_it_ends_early() {
         &told,
         &["the schedule ended after 0 of 2 runs. No answer could be graded."],
     );
+}
+
+/// Each run would look unchanged beside the one before it, however far both are
+/// from the first.
+#[test]
+fn every_run_of_a_schedule_is_compared_with_the_snapshot_it_repeats() {
+    let dir = Workspace::new();
+    dir.cli(&["snapshot"], true);
+    let twice = ["watch", "latest", "--every", "1s", "--runs", "2"];
+    let more = ["--start-now", "--model", "mock:regressed"];
+    let told = dir.cli(&[&twice[..], &more].concat(), true);
+    let compared = "Compared with the snapshot it repeats · replay 100.0% → 66.7% ·";
+    assert_eq!(told.matches(compared).count(), 2, "{told}");
+    let saved = dir.home().history(false).unwrap().entries;
+    let runs: Vec<_> = saved.iter().filter(|e| e.model == "regressed").collect();
+    let first = saved.iter().find(|e| e.model == "perfect").unwrap();
+    assert_eq!(runs.len(), 2);
+    for run in runs {
+        let Document::Study(record) = Document::load(&run.path).unwrap() else {
+            panic!("no study");
+        };
+        assert_eq!(record.run().parent_id.as_deref(), Some(first.id.as_str()));
+    }
 }
 
 #[test]
@@ -1377,7 +1401,7 @@ fn a_judge_is_announced_and_explained_like_a_run() {
             "for compatible / \"j\" · ",
             "up to 1 request\n",
             &format!("a server on this computer, {}.", server.address),
-            "Settings · at most 512 tokens per answer · timeout 90 s · retries 0 · temperature 0 ·",
+            "Settings · at most 4096 tokens per answer · timeout 90 s · retries 0 · temperature 0 ·",
             "System prompt · 8 bytes",
             "Dry run · nothing was sent or saved.",
         ],

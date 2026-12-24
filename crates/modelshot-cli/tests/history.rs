@@ -315,15 +315,10 @@ fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
             ),
             &format!("ID {start} · replay  66.7% ███████░░░  +16.7 pp"),
             "replay · first to last -33.3 pp · change per run -16.67 pp · largest step -50.0 pp · largest fall from an earlier high 50.0 pp",
-            "abrupt change (descriptive only)",
             "fresh  · first to last -33.3 pp",
         ],
     );
     assert!(!shown.contains("later"));
-    assert!(
-        dir.cli(&["trend", start, "--threshold", "0.9"], true)
-            .contains("below threshold")
-    );
     let data: Value = serde_json::from_str(&dir.cli(&["trend", start, "--json"], true)).unwrap();
     assert_eq!(data["runs"].as_array().unwrap().len(), 3);
     assert_eq!(data["runs"][1]["replay"], 0.5);

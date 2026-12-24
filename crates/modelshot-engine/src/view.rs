@@ -8,7 +8,7 @@ use crate::{
     search,
 };
 use modelshot_core::{
-    analysis::{Comparison, Delta, Pair},
+    analysis::{Comparison, Content, Delta, Pair},
     bench::{Rubric, Task, Track},
     study::{Diagnostic, Method, Observation, Record, Run, Status},
 };
@@ -358,6 +358,11 @@ pub struct Moves {
     /// Attempts with two grades that came from different methods, such as a
     /// human review of one of them.
     pub regraded: usize,
+    /// Those of `lower` that lost points only for the format.
+    pub format: usize,
+    /// Answers with the right content, whatever their format, where that is
+    /// not the same as the strict score.
+    pub content: Option<Content>,
 }
 
 impl Moves {
@@ -368,6 +373,8 @@ impl Moves {
             cmp.paired.iter().filter(same).count()
         };
         let judged = |row: &&Row| row.waiting && row.before.is_some();
+        let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
+        let content = cmp.groups.iter().find(whole).and_then(|d| d.content);
         let lost: usize = cmp.paired.iter().map(|p| p.lost_attempts.len()).sum();
         Self {
             regraded_copy: cmp.regraded_copy,
@@ -382,6 +389,8 @@ impl Moves {
                 .iter()
                 .filter(|row| row.sign == Sign::Regraded)
                 .count(),
+            format: cmp.paired.iter().filter(|p| p.format_only).count(),
+            content: content.filter(|c| c.differs && !cmp.regraded_copy),
         }
     }
 }
@@ -402,6 +411,8 @@ pub enum Certainty {
         /// Answers that lost full credit, and that gained it.
         lost: usize,
         gained: usize,
+        /// Those of `lost` with the right content in the wrong format.
+        format: usize,
         /// How often chance alone splits them at least this unevenly.
         p: f64,
         /// Unlikely if nothing changed, also after the other groups count.
@@ -421,12 +432,22 @@ impl Certainty {
             Some(p) => Self::Tested {
                 lost,
                 gained,
+                format: d.failed_by_format.unwrap_or(0),
                 p,
                 clear: d.adjusted_p.unwrap_or(p) <= 0.05,
             },
         }
     }
+
+    /// Whether the exact test found a drop. Nothing else is an alarm: the
+    /// score, its interval and single questions move by chance too.
+    pub fn alarm(self) -> bool {
+        matches!(self, Self::Tested { lost, gained, clear: true, .. } if lost > gained)
+    }
 }
+
+/// The fewest questions with which the exact test can find anything.
+pub const TESTABLE: usize = 6;
 
 #[cfg(test)]
 mod tests {

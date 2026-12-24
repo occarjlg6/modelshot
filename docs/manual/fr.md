@@ -339,7 +339,7 @@ Dans le terminal : `modelshot snapshot --preset standard`, ou `--pack NAME` pou
 
 Limites des requêtes, paramètres de génération et options des questions. La liste dépend du fournisseur et du benchmark.
 
-Les [questions supplémentaires](#extra-tasks) et la [difficulté](#difficulty) concernent les benchmarks intégrés. L’[effort de raisonnement](#reasoning-effort) concerne OpenAI, OpenRouter et le serveur local. Les nouveaux tests et les planifications gardent les questions et n’affichent donc que les paramètres des requêtes.
+Les [questions supplémentaires](#extra-tasks) et la [difficulté](#difficulty) concernent les benchmarks intégrés. L’[effort de raisonnement](#reasoning-effort) concerne toutes les connexions sauf Google Gemini. Les nouveaux tests et les planifications gardent les questions et n’affichent donc que les paramètres des requêtes.
 
 Un contour rouge signale une valeur non valide. Les décimales acceptent le point ou la virgule.
 
@@ -419,11 +419,11 @@ Dans le terminal : `modelshot snapshot --endpoint URL`.
 
 La longueur maximale d’une réponse, en tokens. Une réponse qui atteint la limite est tronquée et n’est pas notée.
 
-Certains fournisseurs incluent les tokens de raisonnement dans le décompte des tokens de sortie. Si les réponses sont tronquées ou vides, essayez 4 096 tokens. Relever la limite peut augmenter le coût par requête.
+Certains fournisseurs comptent le raisonnement interne dans les tokens de sortie. Avec une limite basse, les réponses d’un modèle qui raisonne peuvent être tronquées ou vides. Relever la limite peut augmenter le coût par requête. Avec Ollama, il faut aussi plus de mémoire, car le contexte doit pouvoir contenir toute la réponse.
 
-Par défaut : 512. Plage : de 1 à 32 768.
+Par défaut : 4 096. Plage : de 1 à 32 768.
 
-Dans le terminal : `modelshot snapshot --max-output-tokens 2048`.
+Dans le terminal : `modelshot snapshot --max-output-tokens 8192`.
 
 ### Réessais
 
@@ -471,11 +471,13 @@ Dans le terminal : `modelshot snapshot --top-p 0.9`.
 
 Règle l’effort que le modèle consacre au raisonnement avant de répondre. Un niveau élevé allonge le délai de réponse et peut augmenter le nombre de tokens facturés.
 
-Il n’est envoyé qu’à OpenAI, à OpenRouter et au serveur local. Un modèle peut refuser un niveau ou l’ignorer sans le signaler. Si des réponses sont tronquées, augmentez la [limite de sortie](#output-token-cap).
+**none** demande une réponse sans raisonnement. Elle est plus rapide et moins chère, et le score laisse en général plus de marge pour montrer un changement. Une exécution sans raisonnement ne peut pas montrer un changement qui ne touche que le raisonnement.
 
-Par défaut : non envoyé. Valeurs : **minimal**, **low**, **medium**, **high** et **xhigh**.
+OpenAI, OpenRouter et le serveur local acceptent tous les niveaux. Ollama et Anthropic n’acceptent que **none**, et Google Gemini n’en accepte aucun. Un modèle peut refuser un niveau ou l’ignorer sans le signaler. Si des réponses sont tronquées, augmentez la [limite de sortie](#output-token-cap).
 
-Dans le terminal : `modelshot snapshot --reasoning-effort low`.
+Par défaut : non envoyé. Valeurs : **none**, **minimal**, **low**, **medium**, **high** et **xhigh**.
+
+Dans le terminal : `modelshot snapshot --reasoning-effort none`.
 
 ### Prompt système
 
@@ -722,7 +724,7 @@ Dans le terminal : `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 Suivez la progression de la planification et consultez l’heure de la prochaine exécution. Les autres fonctions restent disponibles.
 
-La première exécution est comparée à la référence, et chaque exécution suivante à la précédente. Pour comparer l’une d’elles à la référence, ouvrez-la et sélectionnez **Comparer**.
+Chaque exécution répète la référence et lui est comparée, et non à l’exécution précédente. Une baisse lente finit ainsi par se voir.
 
 Une exécution planifiée attend la fin de celle que vous avez lancée. Une seule planification peut être active. **Arrêter la planification** termine la requête en cours et enregistre sa réponse.
 
@@ -811,7 +813,7 @@ Pour **Texte exact** et **Champs JSON**, Modelshot extrait la réponse finale, p
 - **Erreur de forme** : la réponse extraite correspond.
 - **Peu claire** : aucune réponse finale unique n’a pu être extraite, comme dans « 42 ou 43 ».
 
-Si ce nombre augmente entre deux exécutions, examinez ces réponses avant de conclure à une perte de capacité.
+Si ce nombre augmente entre deux exécutions, examinez ces réponses avant de conclure à une perte de capacité. Une comparaison indique combien de questions ont un score plus bas uniquement à cause du format, et combien de réponses ont le bon contenu quel que soit le format. Le score ne change pas.
 
 Dans le terminal : `modelshot inspect SNAPSHOT` affiche les totaux et `--skills` les détaille par compétence.
 
@@ -835,8 +837,9 @@ Sans aucun gain, cinq pertes donnent p = 0,0625 et six donnent p = 0,03125. Perm
 **Intervalle exploratoire à 95 %.** Par bootstrap, Modelshot tire avec remise 4 000 échantillons des écarts de score par question et calcule la moyenne de chacun. Si l’intervalle contient zéro, le sens de la variation reste incertain. Il n’y a pas d’intervalle pour une copie renotée, avec moins de 12 questions comparables ou si les écarts par question varient trop peu.
 
 - p n’est pas la probabilité que rien n’ait changé, et une petite valeur de p ne prouve pas que le modèle a changé. Les paramètres et le routage influent aussi sur les réponses.
-- Le seuil de 5 % vaut pour une seule comparaison. Multiplier les tests peut augmenter le risque d’obtenir au moins un faux positif.
+- Le seuil de 5 % vaut pour une seule comparaison. Multiplier les tests peut augmenter le risque d’obtenir au moins un faux positif. Cela vaut aussi pour les exécutions d’une [planification](#schedule).
 - Si les erreurs sur des questions similaires sont corrélées, le test peut surestimer la force des résultats.
+- Si plus de 85 % des réponses d’une exécution sont justes, quel que soit leur format, Modelshot le signale. Un modèle plus faible pourrait obtenir le même score, et un changement peut donc passer inaperçu. Choisissez une [difficulté](#difficulty) plus élevée ou, si le modèle l’accepte, l’[effort de raisonnement](#reasoning-effort) **none**.
 
 Dans le terminal : `modelshot compare BASELINE LATEST` affiche le verdict et, s’ils sont disponibles, les nombres de gains et de pertes et la valeur p.
 
@@ -1680,9 +1683,9 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-Pour les instantanés au format actuel, `compare --fail-on-regression` renvoie 1 si le score d’une question répétée baisse, si aucun essai n’est comparable ou si un instantané est comparé à lui-même ou à une copie renotée. Toute baisse compte, indépendamment de la valeur p et de `--threshold`. Sans cette option, une comparaison réussie renvoie 0 même en cas de baisse.
+Pour les instantanés au format actuel, `compare --fail-on-regression` renvoie 1 si le [test exact](#interpreting-score-changes) détecte une baisse : p est inférieur ou égal à 0,05 et les réponses qui ont perdu tous les points sont plus nombreuses que celles qui les ont obtenus. Le code est aussi 1 si le test est impossible, à cause de plusieurs essais par question, de moins de six questions répétées comparables, d’un instantané comparé à lui-même ou d’une copie renotée. Un score plus bas ne suffit pas. Sans cette option, une comparaison réussie renvoie 0 même en cas de baisse.
 
-`--threshold` définit l’écart minimal à prendre en compte. La valeur par défaut est 0,05, soit 5 points de pourcentage.
+`--threshold` signale les écarts de score qui atteignent cette valeur. L’option n’influe ni sur le test exact ni sur le code de sortie. La valeur par défaut est 0,05, soit 5 points de pourcentage.
 
 ### Commandes de notation et d’évaluation
 
@@ -1895,7 +1898,7 @@ Les requêtes qui échouent ne donnent lieu à aucune note. Ouvrez une réponse 
 | HTTP 5xx | Erreur du fournisseur. Réessayez plus tard ou consultez le journal du serveur local. |
 | **Délai dépassé** | Augmentez le [délai d’attente](#timeout). |
 | **Erreur réseau** | Vérifiez votre connexion ou assurez-vous que le serveur local répond à l’[adresse du serveur](#server-address) indiquée. |
-| **Tronquée** | Augmentez la [limite de sortie](#output-token-cap). Si le contexte du modèle est plein, agrandissez-le : jusqu’à 8 000 tokens pour **Rapide** et 35 000 pour les autres tailles et pour le niveau 3. |
+| **Tronquée** | Augmentez la [limite de sortie](#output-token-cap). Si le contexte du modèle est plein, agrandissez-le : jusqu’à 12 000 tokens pour **Rapide** et 40 000 pour les autres tailles et pour le niveau 3. |
 | **Supprimée** | La réponse contenait votre clé. Remplacez la clé et contrôlez le serveur. |
 
 L’exécution s’arrête après trois échecs identiques de suite, et immédiatement si la clé est refusée. Les réponses reçues sont conservées. Une fois le problème résolu, [retestez](#recheck) l’instantané ou prenez-en un nouveau.

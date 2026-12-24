@@ -6,7 +6,7 @@ use crate::{
 };
 use clap::Args;
 use modelshot_core::{
-    analysis,
+    analysis::{self, Delta},
     bench::{Plan, Track},
     study::{self, Model, Provider, Record, Status, Subject, Usd, now_ms},
 };
@@ -15,7 +15,8 @@ use modelshot_engine::{
     display::{counted, path as shown, typed_option, typed_path},
     estimate, gave_up, keys, lookup, manual, names, pending_name, schedule,
     storage::{Entry, Home, utc},
-    view::{Moves, View},
+    told,
+    view::{Certainty, Moves, View},
 };
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -140,7 +141,7 @@ impl Recheck {
 #[derive(Args)]
 #[command(after_long_help = format!("{REPLAY_AND_FRESH}
 
-Every run repeats the one before it and is compared with it. The program has to stay open, and Ctrl+C ends the schedule after saving. It ends with exit code 0 when every planned run is complete, 130 when you stop it and 1 when something else ended it.
+Every run repeats the named snapshot and is compared with it, not with the run before. The program has to stay open, and Ctrl+C ends the schedule after saving. It ends with exit code 0 when every planned run is complete, 130 when you stop it and 1 when something else ended it.
 
 Examples:
   modelshot watch latest --every 1d --runs 7 --dry-run
@@ -176,13 +177,13 @@ pub struct Watch {
 impl Watch {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
-        let last = study(&self.baseline)?;
-        let from = lasting_name(&home, &self.baseline, &last)?;
+        let base = study(&self.baseline)?;
+        let from = lasting_name(&home, &self.baseline, &base)?;
         let choice = self
             .target
-            .repeat(&home.settings()?, &last, &self.inherited)?;
+            .repeat(&home.settings()?, &base, &self.inherited)?;
         let model = choice.model;
-        if asking::mixed(&last, &model) {
+        if asking::mixed(&base, &model) {
             return Err(unmatched(&model).into());
         }
         match self.runs {
@@ -195,10 +196,13 @@ impl Watch {
         let every = schedule::interval(&self.every)?;
         let now = Instant::now();
         let timer = schedule::Schedule::new(now, every, self.runs, &model, self.start_now)?;
-        partial(out, &home, &last)?;
-        repeats(out, &home, &last, &model)?;
+        partial(out, &home, &base)?;
+        repeats(out, &home, &base, &model)?;
+        if let Some(easy) = told::easy(&base, None) {
+            writeln!(out, "{easy}")?;
+        }
         // Every run has the same size, whatever Fresh questions it draws.
-        let plan = &last.run().plan;
+        let plan = &base.run().plan;
         let fresh = if fixed(plan) {
             ""
         } else {
@@ -218,14 +222,14 @@ impl Watch {
         let key = self.target.key(out, &model)?;
         // A full disk should not show after hours. For a moment a run needs
         // room for its answers twice.
-        home.writable(None, 2 * last.encode()?.len())?;
+        home.writable(None, 2 * base.encode()?.len())?;
         let mut reached = Reached {
             complete: 0,
             from,
             left: model.stop_at_usd,
             unknown: false,
         };
-        self.go(out, timer, model, last, key.as_ref(), &mut reached)
+        self.go(out, timer, model, &base, key.as_ref(), &mut reached)
             .map_err(|e| self.ended(&reached, e))
     }
 
@@ -235,7 +239,7 @@ impl Watch {
         out: &mut impl Write,
         mut timer: schedule::Schedule,
         mut model: Model,
-        mut last: Record,
+        base: &Record,
         key: Option<&SessionKey>,
         reached: &mut Reached,
     ) -> Result<()> {
@@ -246,7 +250,6 @@ impl Watch {
             dry_run: false,
             show_questions: false,
         };
-        let mut name = reached.from.clone();
         stop::listen();
         while let Some(wait) = timer.wait(Instant::now()) {
             let left = timer.remaining().map(|usd| format!(" · USD {usd} left"));
@@ -270,7 +273,7 @@ impl Watch {
                 let left = timer.wait(Instant::now()).unwrap_or_default();
                 stop::sleep(left.min(Duration::from_secs(1)));
             }
-            let plan = last.run().plan.recheck(now_ms()?)?;
+            let plan = base.run().plan.recheck(now_ms()?)?;
             writeln!(
                 out,
                 "\nRun {}{}",
@@ -281,7 +284,7 @@ impl Watch {
             let job = Capture {
                 model: model.clone(),
                 plan,
-                parent_id: Some(last.id().into()),
+                parent_id: Some(base.id().into()),
                 answers: None,
             };
             let saved = send(out, job, &options, self.target.allow_remote, key);
@@ -292,15 +295,8 @@ impl Watch {
             reached.paid(&saved.record);
             let (cut, failure) = (saved.cut(), saved.failure());
             let gave_up = gave_up(&saved.record);
-            let with = match reached.complete {
-                0 => called(&home, &last),
-                _ => "the run before",
-            };
             if !cut && failure.is_none() {
                 reached.complete += 1;
-                if gave_up.is_none() {
-                    reached.from = short(&saved.record).into();
-                }
             }
             saved.show(out, &options)?;
             if cut {
@@ -309,16 +305,15 @@ impl Watch {
             if let Some(why) = failure {
                 return Err(why.into());
             }
-            moved(out, &last, &saved.record, with)?;
+            moved(out, base, &saved.record, called(&home, base))?;
             writeln!(
                 out,
-                "See both with modelshot compare {name} {}",
+                "See both with modelshot compare {} {}",
+                reached.from,
                 short(&saved.record)
             )?;
             let summary = analysis::summarize(&saved.record, None);
             timer.finish(Instant::now(), &summary.operations);
-            last = saved.record;
-            name = short(&last).into();
             match timer.stop_reason() {
                 None if stop::asked() => return Err(self.stopped(reached, None).into()),
                 None | Some(schedule::COMPLETE) => {}
@@ -472,8 +467,7 @@ impl Watch {
 /// How far a schedule came, for the command that goes on with it.
 struct Reached {
     complete: u32,
-    /// What names the last complete snapshot. A partial one would leave gaps in
-    /// every run after it.
+    /// What names the snapshot that every run repeats.
     from: String,
     /// What is left of the spending stop.
     left: Option<Usd>,
@@ -1114,7 +1108,7 @@ fn percent(share: Option<f64>) -> String {
     share.map_or_else(|| "without a grade".into(), |s| format!("{:.1}%", s * 100.))
 }
 
-/// Why no run of a schedule could be compared with the one before it.
+/// Why no run of a schedule could be compared with the snapshot it repeats.
 fn unmatched(model: &Model) -> String {
     if model.provider == Provider::Mock {
         return "this snapshot has real answers, which a simulation cannot repeat. Choose a real model with --provider and --model".into();
@@ -1311,8 +1305,8 @@ fn compare(out: &mut impl Write, old: (&Record, &str), new: (&Record, &str)) -> 
     Ok(())
 }
 
-/// What changed since the run before, in one line. The compare command shows
-/// the rest.
+/// What changed since the snapshot that a schedule repeats, and what the exact
+/// test says of it. The compare command shows the rest.
 fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result<()> {
     let cmp = analysis::compare(old, new, None, DEFAULT_THRESHOLD)?;
     let moves = Moves::count(&cmp, &View::new(Some(old), new));
@@ -1338,8 +1332,12 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result
     }
     write!(
         out,
-        " · {} got worse, {} better",
+        " · {} scored lower{}, {} higher",
         counted(moves.lower, "question"),
+        match moves.format {
+            0 => String::new(),
+            n => format!(" ({n} only for the format)"),
+        },
         moves.higher
     )?;
     if moves.waiting > 0 {
@@ -1351,6 +1349,11 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result
         write!(out, " · {} lost the grade", counted(moves.lost, "answer"))?;
     }
     writeln!(out)?;
+    let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
+    if let Some(replay) = cmp.groups.iter().find(whole) {
+        let told = told::certainty(Certainty::of(&cmp, replay));
+        writeln!(out, "Exact test: {}. {}", told.title, told.detail)?;
+    }
     Ok(())
 }
 
