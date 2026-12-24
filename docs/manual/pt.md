@@ -339,7 +339,7 @@ No terminal: `modelshot snapshot --preset standard`, ou `--pack NAME` para um be
 
 Limites das solicitações, parâmetros de geração e opções das perguntas. A lista depende do provedor e do benchmark.
 
-[Perguntas extras](#extra-tasks) e [Dificuldade](#difficulty) valem para os benchmarks incluídos no aplicativo. [Esforço de raciocínio](#reasoning-effort) vale para OpenAI, OpenRouter e servidor local. Novos testes e agendamentos mantêm as perguntas e, por isso, só mostram as configurações das solicitações.
+[Perguntas extras](#extra-tasks) e [Dificuldade](#difficulty) valem para os benchmarks incluídos no aplicativo. [Esforço de raciocínio](#reasoning-effort) vale para todas as conexões, exceto Google Gemini. Novos testes e agendamentos mantêm as perguntas e, por isso, só mostram as configurações das solicitações.
 
 Um contorno vermelho indica um valor inválido. Use ponto ou vírgula como separador decimal.
 
@@ -419,11 +419,11 @@ No terminal: `modelshot snapshot --endpoint URL`.
 
 O tamanho máximo de uma resposta, em tokens. Uma resposta que atinge o limite é truncada e fica sem nota.
 
-Alguns provedores contam o raciocínio oculto como saída. Se as respostas vierem truncadas ou vazias, tente 4.096. Um limite maior pode aumentar o custo de cada solicitação.
+Alguns provedores contam o raciocínio oculto como saída. Com um limite baixo, as respostas de um modelo que raciocina podem vir truncadas ou vazias. Um limite maior pode aumentar o custo de cada solicitação. Com o Ollama, também exige mais memória, porque a resposta inteira precisa caber no contexto.
 
-Padrão: 512. Intervalo: de 1 a 32.768.
+Padrão: 4.096. Intervalo: de 1 a 32.768.
 
-No terminal: `modelshot snapshot --max-output-tokens 2048`.
+No terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Reenvios
 
@@ -471,11 +471,13 @@ No terminal: `modelshot snapshot --top-p 0.9`.
 
 Define o esforço de raciocínio do modelo antes da resposta. Níveis mais altos demoram mais e podem aumentar o número de tokens cobrados.
 
-É enviado só para OpenAI, OpenRouter e servidor local. Um modelo pode rejeitar um nível ou ignorá-lo sem avisar. Se as respostas vierem truncadas, aumente o [limite de tokens de saída](#output-token-cap).
+**none** pede uma resposta sem raciocínio. Ela é mais rápida e barata, e a pontuação costuma deixar mais margem para mostrar uma mudança. Uma execução sem raciocínio não pode mostrar uma mudança que afete só o raciocínio.
 
-Padrão: não enviado. Valores: **minimal**, **low**, **medium**, **high** e **xhigh**.
+OpenAI, OpenRouter e o servidor local aceitam todos os níveis. Ollama e Anthropic aceitam só **none**, e o Google Gemini não aceita nenhum. Um modelo pode rejeitar um nível ou ignorá-lo sem avisar. Se as respostas vierem truncadas, aumente o [limite de tokens de saída](#output-token-cap).
 
-No terminal: `modelshot snapshot --reasoning-effort low`.
+Padrão: não enviado. Valores: **none**, **minimal**, **low**, **medium**, **high** e **xhigh**.
+
+No terminal: `modelshot snapshot --reasoning-effort none`.
 
 ### Prompt do sistema
 
@@ -722,7 +724,7 @@ No terminal: `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 Mostra o andamento do agendamento e o horário da próxima execução. O restante do aplicativo continua disponível.
 
-A primeira execução é comparada com a referência, e cada uma das seguintes, com a anterior. Para comparar qualquer uma delas com a referência, abra-a e selecione **Comparar**.
+Cada execução repete a referência e é comparada com ela, não com a execução anterior. Assim, uma queda lenta se acumula.
 
 Uma execução agendada aguarda a que você iniciou. Só pode haver um agendamento ativo. **Parar agendamento** conclui a solicitação em andamento e salva a resposta.
 
@@ -811,7 +813,7 @@ Em **Texto exato** e **Campos JSON**, o Modelshot extrai a resposta final de um 
 - **Só formato**: a resposta extraída coincide com a esperada.
 - **Pouco clara**: não foi possível extrair uma única resposta final, como em “42 ou 43”.
 
-Se a contagem aumentar entre duas execuções, examine essas respostas antes de interpretar a queda como perda de capacidade.
+Se a contagem aumentar entre duas execuções, examine essas respostas antes de interpretar a queda como perda de capacidade. Uma comparação informa quantas perguntas tiveram pontuação menor só pelo formato e quantas respostas têm o conteúdo certo em qualquer formato. A pontuação não muda.
 
 No terminal: `modelshot inspect SNAPSHOT` mostra as contagens e `--skills` as detalha por habilidade.
 
@@ -835,8 +837,9 @@ Sem ganhos, cinco perdas resultam em p = 0,0625 e seis em p = 0,03125. Inverter 
 **Intervalo exploratório de 95%.** O Modelshot calcula a diferença de pontuação por pergunta. Com esses valores, gera 4.000 amostras bootstrap com reposição e calcula a média de cada uma. Se o intervalo incluir zero, a direção da mudança é incerta. Não há intervalo para cópias com notas recalculadas, com menos de 12 perguntas comparáveis ou quando as diferenças por pergunta variam muito pouco.
 
 - p não é a probabilidade de que nada tenha mudado, e um p pequeno não prova que o modelo mudou. As configurações e o roteamento também afetam as respostas.
-- O limiar de 5% vale para uma única comparação. Repetir o teste pode aumentar a probabilidade de obter pelo menos um falso positivo.
+- O limiar de 5% vale para uma única comparação. Repetir o teste pode aumentar a probabilidade de obter pelo menos um falso positivo. Isso inclui as execuções de um [agendamento](#schedule).
 - Erros correlacionados em perguntas semelhantes podem fazer o resultado parecer mais convincente do que é.
+- Se mais de 85% das respostas de uma execução estiverem certas, seja qual for o formato, o Modelshot avisa. Um modelo mais fraco poderia ter a mesma pontuação, então uma mudança pode passar despercebida. Use uma [dificuldade](#difficulty) maior ou, se o modelo aceitar, o [esforço de raciocínio](#reasoning-effort) **none**.
 
 No terminal: `modelshot compare BASELINE LATEST` mostra o resultado e, quando disponíveis, as contagens e o valor p.
 
@@ -1680,9 +1683,9 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-Para snapshots no formato atual, `compare --fail-on-regression` retorna 1 se a pontuação de qualquer pergunta repetida cair, se não houver tentativas comparáveis ou se um snapshot for comparado consigo mesmo ou com uma cópia com notas recalculadas. Basta uma queda, independentemente do valor p ou de `--threshold`. Sem essa opção, uma comparação bem-sucedida retorna 0 mesmo que a pontuação caia.
+Para snapshots no formato atual, `compare --fail-on-regression` retorna 1 se o [teste exato](#interpreting-score-changes) detectar uma queda: p é menor ou igual a 0,05 e mais respostas perderam a nota máxima do que a ganharam. Também retorna 1 se o teste não for possível: várias tentativas por pergunta, menos de seis perguntas repetidas comparáveis, o mesmo snapshot duas vezes ou uma cópia com notas recalculadas. Uma pontuação menor não basta. Sem essa opção, uma comparação bem-sucedida retorna 0 mesmo que a pontuação caia.
 
-`--threshold` define a menor mudança que importa para você. O padrão é 0.05, ou seja, 5 pontos percentuais.
+`--threshold` marca as mudanças de pontuação que atingem esse tamanho. Não afeta o teste exato nem o código de saída. O padrão é 0.05, ou seja, 5 pontos percentuais.
 
 ### Comandos de notas e revisão
 
@@ -1895,7 +1898,7 @@ Uma solicitação que falha deixa a pergunta sem nota. Abra uma resposta sem not
 | HTTP 5xx | Erro no provedor. Tente mais tarde ou leia o log do servidor local. |
 | **Tempo esgotado** | Aumente o [tempo limite](#timeout). |
 | **Erro de conexão** | Verifique a conexão, ou se o servidor local está em execução no [endereço do servidor](#server-address). |
-| **Truncada** | Aumente o [limite de tokens de saída](#output-token-cap). Se o contexto se esgotar, escolha um modelo com uma janela de contexto maior: até 8.000 tokens para **Rápido** e 35.000 para os outros tamanhos e para o nível 3. |
+| **Truncada** | Aumente o [limite de tokens de saída](#output-token-cap). Se o contexto se esgotar, escolha um modelo com uma janela de contexto maior: até 12.000 tokens para **Rápido** e 40.000 para os outros tamanhos e para o nível 3. |
 | **Descartada** | A resposta continha sua chave. Substitua a chave e verifique o servidor. |
 
 A execução é encerrada após três falhas iguais seguidas, e imediatamente se a chave for rejeitada. As respostas recebidas são mantidas. Depois de resolver o problema, [teste de novo](#recheck) ou crie um novo snapshot.

@@ -640,6 +640,8 @@ fn sampling(options: &mut Value, model: &Model, top_p: &str) {
     }
 }
 
+/// The only reasoning effort that a record takes for Ollama and Anthropic is
+/// `none`, so there its presence is enough.
 fn request_body(m: &Model, prompt: &str, context: Option<u64>) -> Value {
     let mut messages = vec![];
     if let Some(text) = &m.system_prompt {
@@ -653,6 +655,9 @@ fn request_body(m: &Model, prompt: &str, context: Option<u64>) -> Value {
             // A question that does not fit is refused, and not shortened.
             data["truncate"] = json!(false);
             data["shift"] = json!(false);
+            if m.reasoning_effort.is_some() {
+                data["think"] = json!(false);
+            }
             data["options"] = json!({"num_predict":m.max_output_tokens});
             if let Some(context) = context {
                 data["options"]["num_ctx"] = json!(context);
@@ -665,6 +670,9 @@ fn request_body(m: &Model, prompt: &str, context: Option<u64>) -> Value {
                 data["system"] = json!(system);
             }
             data["max_tokens"] = json!(m.max_output_tokens);
+            if m.reasoning_effort.is_some() {
+                data["thinking"] = json!({"type":"disabled"});
+            }
             sampling(&mut data, m, "top_p");
         }
         Provider::Gemini => {
@@ -1057,6 +1065,13 @@ mod tests {
         (worker.join().unwrap(), answers)
     }
 
+    /// The sizes of the questions below fit an answer of up to 512 tokens.
+    fn short_answers() -> Model {
+        let mut model = Model::new(Provider::Ollama, "local".into());
+        model.max_output_tokens = Some(512);
+        model
+    }
+
     fn all_complete(answers: &[Ended]) -> bool {
         answers
             .iter()
@@ -1068,7 +1083,7 @@ mod tests {
         let (long, longer) = ("1 ".repeat(4000), "1 ".repeat(12000));
         let prompts = ["Say 1.", &long, "Say 1.", &longer, &long];
         let run = |context: Option<u64>| {
-            let mut model = Model::new(Provider::Ollama, "local".into());
+            let mut model = short_answers();
             let (contexts, answers) = ollama(&mut model, Loaded { context, ..FREE }, &prompts);
             assert!(all_complete(&answers));
             contexts
@@ -1087,7 +1102,7 @@ mod tests {
     fn a_question_that_needs_more_than_expected_is_asked_with_more_room() {
         // A token for each letter is far more than what words take.
         let codes = "letters ".repeat(1500);
-        let mut model = Model::new(Provider::Ollama, "local".into());
+        let mut model = short_answers();
         let (contexts, answers) = ollama(&mut model, FREE, &[&codes, "Say 1.", &codes]);
         assert_eq!(contexts, [4096, 8192, 16384, 16384, 16384].map(Some));
         assert!(all_complete(&answers));
@@ -1117,7 +1132,7 @@ mod tests {
         // It is expected to take 2,740 tokens with its answer, and takes 4,020.
         let long = "letters ".repeat(560);
         let room = |loaded: Loaded, requests: Option<u32>| {
-            let mut model = Model::new(Provider::Ollama, "local".into());
+            let mut model = short_answers();
             model.max_requests = requests;
             let (contexts, answers) = ollama(&mut model, loaded, &["Say 1.", &long]);
             (contexts, answers[1].0)
@@ -1156,7 +1171,7 @@ mod tests {
             stays: false,
             ..FREE
         };
-        let mut model = Model::new(Provider::Ollama, "local".into());
+        let mut model = short_answers();
         let (contexts, answers) = ollama(&mut model, unloads, &[&codes, &codes]);
         assert_eq!(contexts, [4096, 8192, 16384, 16384].map(Some));
         assert!(all_complete(&answers));
@@ -1180,7 +1195,7 @@ mod tests {
             ("400 Bad Request", refusal.to_string()),
             ("200 OK", loaded.to_string()),
         ]);
-        let mut model = Model::new(Provider::Ollama, "local".into());
+        let mut model = short_answers();
         model.endpoint = Some(origin);
         let mut session = ClientSession::with_key(&model, false, None).unwrap();
         let looks = std::cell::Cell::new(0);
@@ -1199,7 +1214,7 @@ mod tests {
             memory: 8192,
             ..FREE
         };
-        let mut model = Model::new(Provider::Ollama, "local".into());
+        let mut model = short_answers();
         let (contexts, answers) = ollama(&mut model, little, &prompts);
         let steps = [4096, 12288, 12288, 12288, 12288, 4096].map(Some);
         assert_eq!(contexts[1..], steps[1..]);
@@ -1212,7 +1227,7 @@ mod tests {
 
     #[test]
     fn the_room_for_a_question_counts_its_answer_and_the_system_prompt() {
-        let mut model = Model::new(Provider::Ollama, "local".into());
+        let mut model = short_answers();
         let short = context_for(&model, "Say 1.");
         assert!(short < USUAL_CONTEXT);
         model.max_output_tokens = Some(8192);
@@ -1287,7 +1302,7 @@ mod tests {
             m.temperature = Some(0.25);
             let body = request_body(&m, "USER PROMPT", None);
             let serialized = body.to_string();
-            for s in ["context", "USER PROMPT", "0.25", "512"] {
+            for s in ["context", "USER PROMPT", "0.25", "4096"] {
                 assert!(serialized.contains(s));
             }
             for s in ["reference", "seed", "key", "rubric"] {
@@ -1301,6 +1316,34 @@ mod tests {
                 _ => assert_eq!(body["messages"][1]["content"], "USER PROMPT"),
             }
         }
+    }
+
+    /// Each provider has its own words for an answer without reasoning.
+    #[test]
+    fn reasoning_is_turned_off_in_the_words_of_each_provider() {
+        let body = |model: &Model| {
+            model.validate().unwrap();
+            request_body(model, "1", None)
+        };
+        for (provider, key, value) in [
+            (Provider::Openai, "reasoning_effort", json!("none")),
+            (Provider::Compatible, "reasoning_effort", json!("none")),
+            (Provider::Openrouter, "reasoning", json!({"effort":"none"})),
+            (Provider::Ollama, "think", json!(false)),
+            (Provider::Anthropic, "thinking", json!({"type":"disabled"})),
+        ] {
+            let mut model = Model::new(provider, "m".into());
+            assert_eq!(body(&model).get(key), None, "{provider:?}");
+            model.reasoning_effort = Some("none".into());
+            assert_eq!(body(&model)[key], value, "{provider:?}");
+            // The levels are not sent to a provider that has only the switch.
+            model.reasoning_effort = Some("low".into());
+            let levels = !matches!(provider, Provider::Ollama | Provider::Anthropic);
+            assert_eq!(model.validate().is_ok(), levels, "{provider:?}");
+        }
+        let mut model = Model::new(Provider::Gemini, "m".into());
+        model.reasoning_effort = Some("none".into());
+        assert!(model.validate().is_err());
     }
 
     #[test]

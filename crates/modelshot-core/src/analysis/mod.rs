@@ -9,7 +9,7 @@ use crate::{
     study::{Method, Observation, Provider, Record, Response, Status},
 };
 pub use calibration::{Calibration, CalibrationError, Item as CalibrationItem, Level, Profile};
-pub use compare::{Comparison, Delta, Pair, Regraders, compare, regraded_copy};
+pub use compare::{Comparison, Content, Delta, Pair, Regraders, compare, regraded_copy};
 use serde::{Deserialize, Serialize};
 pub use stats::power;
 use std::collections::{BTreeMap, BTreeSet};
@@ -252,7 +252,7 @@ impl Summary {
 }
 
 pub(super) fn mean(sum: f64, n: usize) -> Option<f64> {
-    (n > 0).then(|| sum / n as f64)
+    (n > 0).then_some(sum / n as f64)
 }
 
 // Both the regular summary and the difficulty profile weight each task
@@ -382,23 +382,38 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     }
 }
 
-/// Descriptive signals over comparable runs, not hypothesis tests.
+/// The share of right answers above which a weaker model can score the same.
+/// In a trial, two models both had 99%, one nine times as expensive as the other.
+const EASY: f64 = 0.85;
+
+/// Whether the questions are too easy for the model. This counts the content
+/// and not the form: a model that explains every answer loses points and still
+/// knows them all. Few answers say nothing about it, and simulated ones never.
+pub fn too_easy(record: &Record, method: Option<Method>) -> bool {
+    let run = record.run();
+    let (mut graded, mut right) = (0, 0);
+    for (task, answer) in run.rows() {
+        let grade = answer.effective(task, method);
+        if let Some(score) = grade.and_then(|grade| grade.fraction()) {
+            graded += 1;
+            right += usize::from(score == 1. || answer.format_only(task, method));
+        }
+    }
+    !run.simulated && graded >= stats::MIN_TASKS && right as f64 > EASY * graded as f64
+}
+
+/// Numbers that describe comparable runs. None of them is an alarm: with ten
+/// runs, a step of five points is usual also when nothing changed.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Trend {
     pub slope_per_run: f64,
     pub largest_step: f64,
     pub step_to_index: usize,
-    pub gradual: bool,
-    pub abrupt: bool,
     pub max_drawdown: f64,
-    pub drawdown: bool,
 }
 
-pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
-    if values.len() < 3
-        || !values.iter().all(|v| (0.0..=1.0).contains(v))
-        || !(0.0..=1.0).contains(&threshold)
-    {
+pub fn trend(values: &[f64]) -> Option<Trend> {
+    if values.len() < 3 || !values.iter().all(|v| (0.0..=1.0).contains(v)) {
         return None;
     }
     let center = (values.len() - 1) as f64 / 2.0;
@@ -416,15 +431,10 @@ pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
             index = i;
         }
     }
-    let slope = xy / xx;
-    let abrupt = step.abs() + 1e-12 >= threshold && step != 0.0;
     Some(Trend {
-        slope_per_run: slope,
+        slope_per_run: xy / xx,
         largest_step: step,
         step_to_index: index,
-        abrupt,
         max_drawdown,
-        drawdown: max_drawdown > 0.0 && max_drawdown + 1e-12 >= threshold,
-        gradual: !abrupt && slope != 0.0 && slope.abs() * (values.len() - 1) as f64 >= threshold,
     })
 }

@@ -725,7 +725,7 @@ impl App {
                 t!("The saved models and profiles cannot be read."),
                 mark!("Model"),
             ),
-            (At::Request, same!("Reasoning effort")) if !provider.reasoning_effort() => gap(
+            (At::Request, same!("Reasoning effort")) if provider.efforts().is_empty() => gap(
                 t!("{provider} takes no reasoning effort.", provider = who),
                 mark!("Model"),
             ),

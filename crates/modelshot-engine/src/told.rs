@@ -10,9 +10,9 @@ use crate::{
     view::{Certainty, Filter, Moves, Note, Sign, View},
 };
 use modelshot_core::{
-    analysis::Coverage,
+    analysis::{Content, Coverage, too_easy},
     bench::{Plan, Rubric},
-    study::{Criterion, Method, Record},
+    study::{Criterion, EFFORTS, Method, Record},
 };
 
 /// A sentence that says it, and what it rests on or leaves out.
@@ -139,14 +139,19 @@ pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
 /// What a comparison shows.
 pub fn comparison(moves: &Moves) -> Finding {
     let n = moves.matched;
+    let form = match moves.format {
+        0 => String::new(),
+        format if format < moves.lower => format!(", {format} only for the format"),
+        _ => ", only for the format".into(),
+    };
     let title = match (moves.lower, moves.higher) {
         _ if n == 0 => "No comparable Replay scores".into(),
         (0, 0) if n == 1 => "The one comparable question kept its score".into(),
         (0, 0) => format!("All {n} comparable questions kept their score"),
         (0, _) if n == 1 => "The one comparable question scored higher".into(),
-        _ if n == 1 => "The one comparable question scored lower".into(),
+        _ if n == 1 => format!("The one comparable question scored lower{form}"),
         (0, up) => format!("{up} of {n} Replay questions scored higher"),
-        (down, _) => format!("{down} of {n} Replay questions scored lower"),
+        (down, _) => format!("{down} of {n} Replay questions scored lower{form}"),
     };
     let out = |n: usize, one: &str, many: &str| match n {
         0 => None,
@@ -179,13 +184,28 @@ pub fn comparison(moves: &Moves) -> Finding {
         true => (REGRADED.into(), Some(format!("{title}."))),
         false => (title, None),
     };
-    let parts: Vec<String> = [moved, rest, waiting, lost, regraded]
+    let content = moves.content.map(content);
+    let parts: Vec<String> = [moved, rest, content, waiting, lost, regraded]
         .into_iter()
         .flatten()
         .collect();
     Finding {
         title,
         detail: parts.join(" "),
+    }
+}
+
+/// How many answers were right, whatever their format.
+fn content(of: Content) -> String {
+    let Content {
+        before,
+        after,
+        matched,
+        ..
+    } = of;
+    match matched {
+        1 => format!("Right content, in any format: {before} → {after} of 1 answer."),
+        n => format!("Right content, in any format: {before} → {after} of {n} answers."),
     }
 }
 
@@ -230,6 +250,7 @@ pub fn certainty(certainty: Certainty) -> Finding {
         Certainty::Tested {
             lost,
             gained,
+            format,
             p,
             clear,
         } => (
@@ -239,8 +260,9 @@ pub fn certainty(certainty: Certainty) -> Finding {
                 "Inconclusive"
             },
             format!(
-                "{} By chance alone, a split at least this uneven appears {} of the time ({}).",
+                "{}{} By chance alone, a split at least this uneven appears {} of the time ({}).",
                 crossed(lost, gained),
+                by_format(format),
                 share(p),
                 p_value(p)
             ),
@@ -268,6 +290,32 @@ pub fn crossed(lost: usize, gained: usize) -> String {
             counted(lost, "answer")
         ),
     }
+}
+
+/// How many of the answers that lost full credit are right in another form.
+fn by_format(format: usize) -> String {
+    match format {
+        0 => String::new(),
+        1 => " 1 of those that lost it has the right content.".into(),
+        n => format!(" {n} of those that lost it have the right content."),
+    }
+}
+
+/// Why a high score is no good news for somebody who looks for changes, and
+/// what leaves more room.
+pub fn easy(record: &Record, method: Option<Method>) -> Option<&'static str> {
+    let model = &record.run().model;
+    let none = EFFORTS[0];
+    let silent = model.reasoning_effort.as_deref() == Some(none);
+    let offered = model.provider.efforts().contains(&none);
+    too_easy(record, method).then_some(match offered && !silent {
+        true => {
+            "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions, or the reasoning effort none if the model takes it."
+        }
+        false => {
+            "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions."
+        }
+    })
 }
 
 /// A probability in words a reader can picture, never rounded to certainty.
@@ -399,6 +447,16 @@ mod tests {
             matched: 6,
             lost: 0,
             regraded: 0,
+            format: 0,
+            content: None,
+        };
+        let content = |before, after, matched| {
+            Some(Content {
+                before,
+                after,
+                matched,
+                differs: true,
+            })
         };
         for (moves, title, detail) in [
             (
@@ -414,6 +472,37 @@ mod tests {
                 },
                 "2 of 6 Replay questions scored lower",
                 "The other 4 kept their score.",
+            ),
+            (
+                Moves {
+                    lower: 3,
+                    same: 3,
+                    format: 2,
+                    content: content(6, 5, 6),
+                    ..none
+                },
+                "3 of 6 Replay questions scored lower, 2 only for the format",
+                "The other 3 kept their score. Right content, in any format: 6 → 5 of 6 answers.",
+            ),
+            (
+                Moves {
+                    lower: 2,
+                    same: 4,
+                    format: 2,
+                    content: content(6, 6, 6),
+                    ..none
+                },
+                "2 of 6 Replay questions scored lower, only for the format",
+                "The other 4 kept their score. Right content, in any format: 6 → 6 of 6 answers.",
+            ),
+            // The strict score stands still, and the content does not.
+            (
+                Moves {
+                    content: content(5, 1, 6),
+                    ..none
+                },
+                "All 6 comparable questions kept their score",
+                "The wording of the answers may still differ. Right content, in any format: 5 → 1 of 6 answers.",
             ),
             (
                 Moves {
@@ -485,20 +574,24 @@ mod tests {
     fn nothing_that_moved_is_never_called_inconclusive() {
         let told = certainty(Certainty::NoMoves);
         assert_eq!(told.title, "Nothing to test");
-        let split = |lost, gained, p, clear| {
+        let split = |lost, gained, format, p, clear| {
             certainty(Certainty::Tested {
                 lost,
                 gained,
+                format,
                 p,
                 clear,
             })
             .detail
         };
         assert_eq!(
-            split(9, 0, 0.0039, true),
+            split(9, 0, 0, 0.0039, true),
             "9 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 0.39% of the time (p = 0.0039)."
         );
-        assert!(split(1, 1, 1., false).contains("appears all of the time"));
+        assert!(split(1, 1, 0, 1., false).contains("appears all of the time"));
+        let text = split(9, 0, 7, 0.0039, true);
+        let form = "none gained it. 7 of those that lost it have the right content. By";
+        assert!(text.contains(form), "{text}");
     }
 
     #[test]

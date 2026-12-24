@@ -34,6 +34,20 @@ pub struct Pair {
     pub matched_attempts: usize,
     /// Attempt numbers with a prior grade but no current grade.
     pub lost_attempts: Vec<u8>,
+    /// The score fell, and every answer that scored lower has the right
+    /// content. Only the form cost the points.
+    pub format_only: bool,
+}
+
+/// Matched Replay answers with the right content, whatever their form. The
+/// strict score can fall without these, and these without the strict score.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Content {
+    pub before: usize,
+    pub after: usize,
+    pub matched: usize,
+    /// Whether the form cost any of these answers its points.
+    pub differs: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -52,6 +66,10 @@ pub struct Delta {
     pub usable: usize,
     pub newly_solved: Option<usize>,
     pub newly_failed: Option<usize>,
+    /// Those of `newly_failed` with the right content in the wrong form.
+    pub failed_by_format: Option<usize>,
+    /// Only for Replay, where the same questions meet.
+    pub content: Option<Content>,
     /// Tests full-credit transitions, not differences in partial points.
     pub exact_p: Option<f64>,
     pub adjusted_p: Option<f64>,
@@ -99,6 +117,8 @@ struct Paired {
     new: Vec<f64>,
     solved: usize,
     failed: usize,
+    failed_by_format: usize,
+    content: Content,
 }
 
 /// Why the grades of a copy are not tested.
@@ -145,6 +165,11 @@ fn paired_result(
         usable,
         newly_solved: binary.then_some(pairs.solved),
         newly_failed: binary.then_some(pairs.failed),
+        failed_by_format: binary.then_some(pairs.failed_by_format),
+        content: Some(Content {
+            matched: pairs.matched,
+            ..pairs.content
+        }),
         exact_p: (binary && !copy).then(|| stats::mcnemar(pairs.failed, pairs.solved)),
         adjusted_p: None,
         material: effect.filter(|_| !copy).map(|v| is_material(v, threshold)),
@@ -214,6 +239,8 @@ fn fresh_result(
         tasks,
         usable,
         newly_failed: None,
+        failed_by_format: None,
+        content: None,
         newly_solved: None,
         exact_p: None,
         adjusted_p: None,
@@ -451,6 +478,9 @@ pub fn compare(
     if overlap && !copy {
         warnings.push("Fresh prompts overlap. Fresh values are descriptive only.".into());
     }
+    if !copy && a.id() != b.id() && super::too_easy(a, method) && super::too_easy(b, method) {
+        warnings.push("More than 85% of the answers of both runs are right, whatever their format. A weaker model could score the same, so a change can go unnoticed.".into());
+    }
     let mut paired = Vec::new();
     let mut by_replay = BTreeMap::<Option<String>, Paired>::new();
     let mut by_fresh = BTreeMap::<Option<String>, Strata>::new();
@@ -472,6 +502,8 @@ pub fn compare(
                 }
                 let (mut old, mut new, mut matches) = (0.0, 0.0, 0);
                 let mut lost_attempts = Vec::new();
+                let (mut drops, mut drops_by_format) = (0, 0);
+                let mut content = Content::default();
                 for (x, y) in aa.iter().zip(bb) {
                     let scores = (score(task, x, method), score(task, y, method));
                     if let (Some((xm, xs)), Some((ym, ys))) = scores
@@ -480,9 +512,13 @@ pub fn compare(
                         old += xs;
                         new += ys;
                         matches += 1;
+                        let form = [x, y].map(|o| o.format_only(task, method));
+                        content.before += usize::from(xs == 1. || form[0]);
+                        content.after += usize::from(ys == 1. || form[1]);
+                        content.differs |= form[0] || form[1];
                         if ys < xs {
-                            scored_drops += 1;
-                            format_drops += usize::from(y.format_only(task, method));
+                            drops += 1;
+                            drops_by_format += usize::from(form[1]);
                         }
                     } else {
                         if matches!(scores, (Some(_), None)) {
@@ -497,18 +533,27 @@ pub fn compare(
                         excluded += 1;
                     }
                 }
+                scored_drops += drops;
+                format_drops += drops_by_format;
                 let before = mean(old, matches);
                 let after = mean(new, matches);
+                let fell = before.zip(after).is_some_and(|(x, y)| y < x - 1e-12);
+                let format_only = fell && drops == drops_by_format;
                 for category in categories {
                     let p = by_replay.entry(category).or_default();
                     p.n += 1;
                     p.counts.include(&counts);
                     p.matched += matches;
+                    p.content.before += content.before;
+                    p.content.after += content.after;
+                    p.content.differs |= content.differs;
                     if let (Some(x), Some(y)) = (before, after) {
                         p.old.push(x);
                         p.new.push(y);
                         p.solved += usize::from(x < 1. && y == 1.);
-                        p.failed += usize::from(x == 1. && y < 1.);
+                        let failed = x == 1. && y < 1.;
+                        p.failed += usize::from(failed);
+                        p.failed_by_format += usize::from(failed && format_only);
                     }
                 }
                 paired.push(Pair {
@@ -517,6 +562,7 @@ pub fn compare(
                     after,
                     matched_attempts: matches,
                     lost_attempts,
+                    format_only,
                 });
             }
             Track::Fresh => {
@@ -624,13 +670,6 @@ pub fn compare(
         .find(|g| g.track == Track::Fresh && g.category.is_none());
     let old_gap = replay.and_then(|r| Some(r.before? - fresh?.before?));
     let new_gap = replay.and_then(|r| Some(r.after? - fresh?.after?));
-    if let (Some(x), Some(y)) = (old_gap, new_gap)
-        && !copy
-        && y.abs() - x.abs() >= threshold
-        && y.abs() > x.abs()
-    {
-        warnings.push("Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.".into());
-    }
     let mut changed = Vec::new();
     let mut configuration_changes = Vec::new();
     for (what, detail) in config(a, b) {

@@ -31,9 +31,9 @@ pub fn instead(model: &Model, provider: Provider, id: &str) -> Moved {
     new.top_p = model.top_p;
     new.timeout_seconds = model.timeout_seconds;
     new.retries = model.retries;
-    if provider.reasoning_effort() {
-        new.reasoning_effort.clone_from(&model.reasoning_effort);
-    }
+    let effort = model.reasoning_effort.as_deref();
+    let taken = |effort: &&str| provider.efforts().contains(effort);
+    new.reasoning_effort = effort.filter(taken).map(str::to_owned);
     if provider == Provider::Openrouter {
         new.stop_at_usd = model.stop_at_usd;
     }
@@ -166,7 +166,7 @@ pub fn settings(m: &Model) -> String {
     }
     match &m.reasoning_effort {
         Some(effort) => set.push(format!("reasoning effort {effort}")),
-        None if m.provider.reasoning_effort() => unset.push("reasoning effort"),
+        None if !m.provider.efforts().is_empty() => unset.push("reasoning effort"),
         None => {}
     }
     set.push("no tools".into());
@@ -229,6 +229,16 @@ mod tests {
         );
         assert!(moved.model.validate().is_ok());
 
+        // Without reasoning is the one effort that both take.
+        old.reasoning_effort = Some("none".into());
+        let moved = instead(&old, Provider::Anthropic, "two");
+        assert_eq!(moved.left_out, ["system prompt", "spending stop"]);
+        assert_eq!(moved.model.reasoning_effort.as_deref(), Some("none"));
+        assert!(moved.model.validate().is_ok());
+        let moved = instead(&old, Provider::Gemini, "two");
+        assert_eq!(moved.model.reasoning_effort, None);
+
+        old.reasoning_effort = Some("high".into());
         old.stop_at_usd = None;
         old.system_prompt = None;
         old.provider = Provider::Openai;
@@ -264,7 +274,7 @@ mod tests {
         model.temperature = Some(0.5);
         assert_eq!(
             settings(&model),
-            "at most 512 tokens per answer · timeout 90 s · retries 0 · temperature 0.5 · no tools · left to the provider: top-p, reasoning effort"
+            "at most 4096 tokens per answer · timeout 90 s · retries 0 · temperature 0.5 · no tools · left to the provider: top-p, reasoning effort"
         );
         model.retries = 3;
         assert!(settings(&model).contains("retries 3"));

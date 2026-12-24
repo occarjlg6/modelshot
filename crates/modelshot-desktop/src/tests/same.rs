@@ -83,7 +83,7 @@ fn another_provider_gets_the_same_settings_in_both_clients() {
         model.timeout_seconds = 30;
         model.retries = 1;
         model.system_prompt = Some("Answer in one line.".into());
-        if from.reasoning_effort() {
+        if from.efforts().contains(&"low") {
             model.reasoning_effort = Some("low".into());
         }
         if from == Provider::Openrouter {

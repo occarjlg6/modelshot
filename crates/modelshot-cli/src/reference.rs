@@ -214,7 +214,7 @@ A script can read from the exit code how a command ended. The reason goes to sta
 | --- | --- | --- |
 | `0` | The command did its work. | A snapshot is saved, also when some of its answers are missing. |
 | `1` | The command failed, or a check that you asked for did not pass. | [compare]\
-(#modelshot-compare) with `--fail-on-regression` found a lower score, or a run got no answer. |
+(#modelshot-compare) with `--fail-on-regression` found a drop, or a run got no answer. |
 | `2` | The command was not understood, and nothing was done. | An option is misspelled or missing. |
 | `101` | Modelshot stopped by its own mistake. | Please report what you typed and what you saw. |
 | `130` | You stopped a run with Ctrl+C. | The answers that arrived are saved, and the message \
@@ -486,7 +486,7 @@ mod tests {
             }
         }
         for told in [
-            "minimal, low, medium, high or xhigh",
+            "none, minimal, low, medium, high or xhigh",
             "`--question` is the same.",
             "`--benchmark` is the same.",
             "| `--out FOLDER` |",

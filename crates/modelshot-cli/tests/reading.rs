@@ -357,7 +357,7 @@ fn a_comparison_is_short_and_names_the_command_for_the_rest() {
     for part in [
         "Note: SIMULATED.",
         "Note: Observed changes cannot establish permanent degradation",
-        "  Replay 100.0% (6/6 graded) →  66.7% (6/6 graded, 2 unclear) · -33.3 pp, which reaches the threshold of 5.0 pp\n",
+        "  Replay 100.0% (6/6 graded) →  66.7% (6/6 graded, 2 unclear) · -33.3 pp\n",
         "  Fresh  100.0% (6/6 graded) →  66.7% (6/6 graded, 2 unclear) · ",
         "Regressed  replay-001 #1  1/1 → 0/1",
     ] {
@@ -719,6 +719,56 @@ fn two_grades_of_the_same_answers_are_no_regression_of_the_model() {
         refused.contains("Regression check is inconclusive."),
         "{refused}"
     );
+}
+
+/// The exact test decides. Without it, or without enough questions for it, the
+/// check does not pass either.
+#[test]
+fn a_check_for_scripts_fails_for_a_drop_and_not_for_a_wavering_answer() {
+    let dir = Workspace::new();
+    let snapshot = |name: &str, more: &[&str]| {
+        let to = ["snapshot", "--model", "mock:perfect", "--seed", "3"];
+        dir.cli(&[&to[..], more, &["--out", name]].concat(), true);
+    };
+    let worse = |from: &str, to: &str| {
+        let again = ["recheck", from, "--model", "mock:regressed", "--out", to];
+        dir.cli(&again, true);
+    };
+    let check = |a: &str, b: &str, passes: bool| {
+        dir.cli(&["compare", a, b, "--fail-on-regression"], passes)
+    };
+    dir.built_in_pair();
+    let (few, worse_few) = ("pair/baseline.modelshot", "pair/latest.modelshot");
+    let told = check(few, worse_few, true);
+    assert!(told.contains("2 of 6 Replay questions scored lower."));
+    let passed = "Regression check passed. The exact test found no drop, but a small one can go unnoticed.\n";
+    assert!(told.ends_with(passed), "{told}");
+
+    let (many, worse_many) = ("many.modelshot", "worse-many.modelshot");
+    snapshot(many, &["--preset", "standard"]);
+    worse(many, worse_many);
+    let told = check(many, worse_many, false);
+    assert!(
+        told.contains("the exact test found a drop. 9 answers lost full credit, none gained it."),
+        "{told}"
+    );
+    // The same change the other way round is a gain.
+    assert!(check(worse_many, many, true).ends_with(passed));
+
+    let (twice, worse_twice) = ("twice.modelshot", "worse-twice.modelshot");
+    snapshot(twice, &["--repeats", "2"]);
+    worse(twice, worse_twice);
+    let told = check(twice, worse_twice, false);
+    assert!(
+        told.contains("and these runs have several. Regression check is inconclusive."),
+        "{told}"
+    );
+
+    let missing = ["recheck", few, "--model", "mock:flaky"];
+    dir.cli(&with(&missing, &["--out", "part.modelshot"]), true);
+    let told = check(few, "part.modelshot", false);
+    let why = "the exact test needs at least 6 comparable Replay questions, and here are ";
+    assert!(told.contains(why), "{told}");
 }
 
 #[test]

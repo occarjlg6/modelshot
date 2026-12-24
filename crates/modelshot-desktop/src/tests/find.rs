@@ -665,7 +665,7 @@ fn a_search_over_a_review_stays_with_the_form_under_review() {
         key: None,
         model,
         permissions: Permissions::default(),
-        previous: app.baseline.clone().unwrap(),
+        base: app.baseline.clone().unwrap(),
     });
     frame(&mut app, &ctx, vec![]);
     go(&mut app, &ctx, "Max requests");

@@ -10,7 +10,10 @@ use modelshot_core::{
     analysis::{Coverage, Delta, Operations},
     bench::Track,
 };
-use modelshot_engine::view::{Certainty, Filter, Moves, Row, View};
+use modelshot_engine::{
+    told,
+    view::{Certainty, Filter, Moves, Row, View},
+};
 
 const SIMULATED: &str =
     mark!("Simulated data illustrates the method only. It does not measure a real model.");
@@ -69,6 +72,7 @@ impl Told for Moves {
 
     fn scored(&self) -> String {
         let n = self.matched;
+        let format = self.format;
         match (self.lower, self.higher) {
             _ if n == 0 => t!("No comparable Replay scores").into(),
             (0, 0) => plural!(
@@ -77,12 +81,27 @@ impl Told for Moves {
                 "All {n} comparable questions kept their score"
             ),
             (0, _) if n == 1 => t!("The one comparable question scored higher").into(),
+            _ if n == 1 && format > 0 => {
+                t!("The one comparable question scored lower, only for the format").into()
+            }
             _ if n == 1 => t!("The one comparable question scored lower").into(),
             (0, up) => plural!(
                 up,
                 "1 of {total} Replay questions scored higher",
                 "{n} of {total} Replay questions scored higher",
                 total = n
+            ),
+            (down, _) if format == down => plural!(
+                down,
+                "1 of {total} Replay questions scored lower, only for the format",
+                "{n} of {total} Replay questions scored lower, only for the format",
+                total = n
+            ),
+            (down, _) if format > 0 => t!(
+                "{down} of {total} Replay questions scored lower, {format} only for the format",
+                down,
+                total = n,
+                format
             ),
             (down, _) => plural!(
                 down,
@@ -125,7 +144,16 @@ impl Told for Moves {
         let outcome = !alone && (!quiet || left == 0 && !self.regraded_copy);
         let outcome = outcome.then(|| self.outcome());
         let scored = self.regraded_copy.then(|| format!("{}.", self.scored()));
-        let parts: Vec<String> = [scored, outcome, waiting, lost, regraded]
+        let content = self.content.map(|of| {
+            plural!(
+                of.matched,
+                "Right content, in any format: {before} → {after} of 1 answer.",
+                "Right content, in any format: {before} → {after} of {n} answers.",
+                before = of.before,
+                after = of.after
+            )
+        });
+        let parts: Vec<String> = [scored, outcome, content, waiting, lost, regraded]
             .into_iter()
             .flatten()
             .collect();
@@ -396,6 +424,9 @@ impl App {
         }
         if row.simulated {
             bullet(ui, &say(SIMULATED));
+        }
+        if let Some(easy) = told::easy(record, None) {
+            bullet(ui, &say(easy));
         }
     }
 }
@@ -718,6 +749,7 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
         Certainty::Tested {
             lost,
             gained,
+            format,
             p,
             clear,
         } => (
@@ -726,7 +758,12 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
             } else {
                 t!("Inconclusive" as result)
             },
-            format!("{} {}", moved(lost, gained), by_chance(p)),
+            format!(
+                "{}{} {}",
+                moved(lost, gained),
+                by_format(format),
+                by_chance(p)
+            ),
         ),
     };
     ui.label(words(verdict, Weight::Semibold, size::TITLE, c.ink));
@@ -776,6 +813,21 @@ fn moved(lost: usize, gained: usize) -> String {
             "1 answer lost full credit, {gained} gained it.",
             "{n} answers lost full credit, {gained} gained it.",
             gained
+        ),
+    }
+}
+
+/// How many of the answers that lost full credit are right in another form.
+fn by_format(format: usize) -> String {
+    match format {
+        0 => String::new(),
+        n => format!(
+            " {}",
+            plural!(
+                n,
+                "1 of those that lost it has the right content.",
+                "{n} of those that lost it have the right content."
+            )
         ),
     }
 }
@@ -952,7 +1004,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
                     same!("Self-comparison"),
                 ]
                 .iter()
-                .any(|known| w.starts_with(known))
+                .any(|known| w.starts_with(known) || w.contains(same!("with a format violation")))
             })
             .map(|w| say(w)),
     );
@@ -1029,7 +1081,7 @@ pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use modelshot_engine::told;
+    use modelshot_core::analysis::Content;
 
     /// The terminal prints the sentences of `told`. The window has its own,
     /// because they are translated and lead to its buttons.
@@ -1052,6 +1104,13 @@ mod tests {
                     lost,
                     waiting,
                     regraded,
+                    format: lower.min(lost),
+                    content: (lost > 0).then_some(Content {
+                        before: lower,
+                        after: higher,
+                        matched: same,
+                        differs: true,
+                    }),
                 };
                 let told = told::comparison(&moves);
                 assert_eq!(moves.headline(), told.title, "{moves:?}");

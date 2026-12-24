@@ -534,21 +534,21 @@ fn a_number_typed_with_a_separator_is_read_whole() {
     click(&mut app, &ctx, "Ollama");
     click(&mut app, &ctx, "Advanced settings");
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
-    click(&mut app, &ctx, "512");
+    click(&mut app, &ctx, "4096");
     // Letter by letter, as a person types.
-    for letter in "4,096".chars() {
+    for letter in "8,192".chars() {
         frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
     }
     key(&mut app, &ctx, egui::Key::Enter);
     frame(&mut app, &ctx, vec![]);
-    assert_eq!(app.editor.max_output, 4096);
+    assert_eq!(app.editor.max_output, 8192);
     // The start of a text that is no number was chosen by nobody.
     for (typed, wanted) in [
-        ("4k", 4096),
-        ("12,5", 4096),
-        ("40,96", 4096),
-        ("2.5", 4096),
-        ("inf", 4096),
+        ("4k", 8192),
+        ("12,5", 8192),
+        ("40,96", 8192),
+        ("2.5", 8192),
+        ("inf", 8192),
         ("700", 700),
     ] {
         let shown = app.editor.max_output.to_string();

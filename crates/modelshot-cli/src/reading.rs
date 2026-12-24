@@ -10,6 +10,7 @@ use crate::{
 use answers::{Field, Reading, SAME};
 use clap::{Args, ValueEnum};
 use modelshot_core::{
+    analysis::{Comparison, Delta},
     bench::Track,
     study::{Method, Record},
 };
@@ -19,7 +20,7 @@ use modelshot_engine::{
     search::{self, Needle, Part},
     storage::Document,
     told,
-    view::{Filter, Row, Sign},
+    view::{Certainty, Filter, Row, Sign, TESTABLE},
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -307,8 +308,8 @@ pub struct Compare {
     /// Show the Fresh answers of the later snapshot too, which have no earlier answer
     #[arg(long, conflicts_with = "skills")]
     fresh: bool,
-    /// End with exit code 1 if any Replay question scored lower, if none can be compared, or if one
-    /// snapshot is a regraded copy of the other
+    /// End with exit code 1 if the exact test finds a drop, or if it cannot: with several attempts
+    /// per question, fewer than 6 comparable Replay questions or a regraded copy
     #[arg(long)]
     fail_on_regression: bool,
     /// Show only Replay answers below full credit, and those that lost their grade
@@ -317,7 +318,7 @@ pub struct Compare {
     /// Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method)]
     method: Option<Method>,
-    /// The smallest change of the score that matters to you, 0 to 1
+    /// The smallest change of the score that matters to you, 0 to 1. Larger ones are marked
     #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
     threshold: f64,
 }
@@ -330,15 +331,11 @@ impl Compare {
                     return Err("v1 demo files have one fixed grading method and no practical threshold. Leave out --method and --threshold.".into());
                 }
                 if !self.pick.usual() || self.diff || self.fresh {
-                    return Err("files of the first version are always compared in full. Only --failures and --fail-on-regression work with them".into());
+                    return Err("files of the first version are always compared in full. Only --failures works with them".into());
                 }
                 legacy::comparison(out, &a, &b, self.failures)?;
-                if self.fail_on_regression
-                    && modelshot_core::compare(&a, &b)?
-                        .iter()
-                        .any(|p| p.change == modelshot_core::Change::Regressed)
-                {
-                    return Err("observed a lower replay score".into());
+                if self.fail_on_regression {
+                    return Err("files of the first version have no exact test. Regression check is inconclusive.".into());
                 }
                 Ok(())
             }
@@ -425,11 +422,39 @@ impl Compare {
         if cmp.paired.iter().all(|p| p.matched_attempts == 0) {
             return Err("no comparable replay answers. Regression check is inconclusive.".into());
         }
-        if reading.moves(&cmp).lower > 0 {
-            return Err("observed a lower replay task score. This check does not establish statistical significance.".into());
-        }
-        Ok(())
+        regression(out, &cmp)
     }
+}
+
+/// The exact test decides. Single questions and the average move by chance
+/// too, so a script that stopped for them would stop nearly every time.
+fn regression(out: &mut impl Write, cmp: &Comparison) -> Result<()> {
+    let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
+    let replay = cmp.groups.iter().find(whole);
+    let replay = replay.ok_or("no Replay questions. Regression check is inconclusive.")?;
+    let certainty = Certainty::of(cmp, replay);
+    if certainty == Certainty::SeveralAttempts {
+        return Err("the exact test needs a single attempt per question, and these runs have several. Regression check is inconclusive.".into());
+    }
+    if replay.usable < TESTABLE {
+        return Err(format!(
+            "the exact test needs at least {TESTABLE} comparable Replay questions, and here are {}. Regression check is inconclusive.",
+            replay.usable
+        )
+        .into());
+    }
+    if certainty.alarm() {
+        return Err(format!(
+            "the exact test found a drop. {}",
+            told::certainty(certainty).detail
+        )
+        .into());
+    }
+    writeln!(
+        out,
+        "\nRegression check passed. The exact test found no drop, but a small one can go unnoticed."
+    )?;
+    Ok(())
 }
 
 #[derive(Args)]

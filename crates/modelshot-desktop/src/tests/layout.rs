@@ -275,7 +275,7 @@ fn usual() -> Vec<Screen> {
                 key: None,
                 model,
                 permissions: Permissions::default(),
-                previous: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+                base: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
             });
             app.page = Page::Schedule;
         }),

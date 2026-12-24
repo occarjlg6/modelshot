@@ -366,7 +366,8 @@ struct Timer {
     key: Option<modelshot_engine::SessionKey>,
     model: Model,
     permissions: Permissions,
-    previous: Arc<Opened>,
+    /// The snapshot that every run repeats and is compared with.
+    base: Arc<Opened>,
 }
 
 struct Job {
@@ -796,15 +797,14 @@ impl App {
             self.connections.answered(provider, refused);
         }
         if scheduled {
-            // Advance the watch's private parent only. A scheduled
-            // capture must not steal focus or change an open review. The last
-            // run of a schedule that was stopped says nothing to the next one.
+            // A scheduled capture must not steal focus or change an open
+            // review. The last run of a schedule that was stopped says nothing
+            // to the next one.
             let timer = self.timer.as_mut();
             if let Some(timer) = timer.filter(|timer| timer.clock.running())
                 && let Some(summary) = &opened.summary
             {
                 timer.clock.finish(Instant::now(), &summary.operations);
-                timer.previous = opened.clone();
                 let runs = timer.clock.count();
                 match timer.clock.stop_reason() {
                     Some(schedule::COMPLETE) => {
@@ -932,13 +932,13 @@ impl App {
         {
             ctx.request_repaint_after(Duration::from_secs(1));
             if timer.clock.start(Instant::now()) {
-                let last = timer.previous.study().ok_or(t!("Select a v2 baseline."))?;
+                let base = timer.base.study().ok_or(t!("Select a v2 baseline."))?;
                 let mut model = timer.model.clone();
                 model.stop_at_usd = timer.clock.remaining();
                 let job = Capture {
                     model,
-                    plan: last.run().plan.recheck(now_ms()?)?,
-                    parent_id: Some(last.id().into()),
+                    plan: base.run().plan.recheck(now_ms()?)?,
+                    parent_id: Some(base.id().into()),
                     answers: None,
                 };
                 let permissions = timer.permissions;
@@ -1417,11 +1417,11 @@ impl App {
                 }
             }
             Action::Arm => {
-                let previous = self
+                let opened = self
                     .baseline
                     .clone()
                     .ok_or(t!("Pin a baseline to schedule."))?;
-                let base = previous.study().ok_or(t!("Select a v2 baseline."))?;
+                let base = opened.study().ok_or(t!("Select a v2 baseline."))?;
                 let model = self.editor.model()?;
                 if model.provider.remote() && !self.editor.consent {
                     return Err(t!("A paid schedule requires your explicit permission.").into());
@@ -1449,7 +1449,7 @@ impl App {
                     key: self.connections.key(model.provider)?,
                     clock,
                     model,
-                    previous,
+                    base: opened,
                     permissions: self.permissions(),
                 });
                 self.editor.clear_permissions();

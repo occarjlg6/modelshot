@@ -173,7 +173,8 @@ impl Profile {
         }
         let defaults = Model::new(provider, model.requested.clone());
         let effort = self.reasoning_effort.as_ref();
-        let refused = effort.is_some() && !provider.reasoning_effort();
+        let taken = |effort: &String| provider.efforts().contains(&effort.as_str());
+        let refused = effort.is_some_and(|effort| !taken(effort));
         Applied {
             model: Model {
                 max_output_tokens: self.max_output_tokens.or(defaults.max_output_tokens),
@@ -256,7 +257,10 @@ impl Profile {
         named(&self.name)?;
         // This local provider takes every setting a profile can hold.
         let any = Model::new(Provider::Compatible, "model".into());
-        self.apply(&any).model.validate()?;
+        let mut model = self.apply(&any).model;
+        // An effort that no provider knows is an error here, not left out.
+        model.reasoning_effort.clone_from(&self.reasoning_effort);
+        model.validate()?;
         Ok(())
     }
 }
@@ -934,7 +938,7 @@ mod tests {
         // Left out, so not sent, and not turned into a number either.
         assert_eq!((after.temperature, after.top_p), (None, None));
         assert_eq!((after.retries, after.timeout_seconds), (0, 90));
-        assert_eq!(after.max_output_tokens, Some(512));
+        assert_eq!(after.max_output_tokens, Some(4096));
         // Neither belongs to this profile.
         assert_eq!(after.system_prompt, model.system_prompt);
         assert_eq!(after.stop_at_usd, model.stop_at_usd);

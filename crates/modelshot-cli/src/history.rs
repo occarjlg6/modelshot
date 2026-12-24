@@ -1,7 +1,7 @@
 //! The snapshots of this computer: the list, the pinned baseline and trends.
 use crate::{
-    common::{self, DEFAULT_THRESHOLD, Result, load},
-    options::{fraction, no_key, some},
+    common::{self, Result, load},
+    options::{no_key, some},
     reading::answers::line,
     render::percent,
 };
@@ -47,9 +47,6 @@ pub struct List {
     /// Write one JSON array for programs, with the full ID and the path of each snapshot
     #[arg(long)]
     json: bool,
-    /// Change of the Replay score that a trend reports as abrupt (0–1)
-    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
-    threshold: f64,
 }
 
 impl List {
@@ -91,7 +88,7 @@ impl List {
         } else if found.is_empty() {
             writeln!(out, "{}", self.nothing(&history))?;
         }
-        trends(out, &found, self.threshold)?;
+        trends(out, &found)?;
         damaged(out, &history, pinned.as_deref())?;
         let all = counted(history.entries.len(), "snapshot");
         let folder = shown(&home.snapshots());
@@ -266,7 +263,7 @@ fn print(out: &mut impl Write, value: &Value) -> Result<()> {
 }
 
 /// One line for every series in the list that is long enough.
-fn trends(out: &mut impl Write, found: &[&Entry], threshold: f64) -> Result<()> {
+fn trends(out: &mut impl Write, found: &[&Entry]) -> Result<()> {
     let mut series = std::collections::BTreeMap::new();
     for entry in found {
         if let (Some(key), Some(score)) = (&entry.series, entry.replay) {
@@ -278,7 +275,7 @@ fn trends(out: &mut impl Write, found: &[&Entry], threshold: f64) -> Result<()> 
         }
     }
     for ((name, _), (scores, last)) in series {
-        if let Some(t) = analysis::trend(&scores, threshold) {
+        if let Some(t) = analysis::trend(&scores) {
             let benchmark = last.benchmark.as_ref();
             writeln!(
                 out,
@@ -295,19 +292,10 @@ fn trends(out: &mut impl Write, found: &[&Entry], threshold: f64) -> Result<()> 
 
 fn movement(t: &analysis::Trend) -> String {
     format!(
-        "change per run {:+.2} pp · largest step {:+.1} pp · largest fall from an earlier high {:.1} pp · {} (descriptive only)",
+        "change per run {:+.2} pp · largest step {:+.1} pp · largest fall from an earlier high {:.1} pp (descriptive only)",
         100. * t.slope_per_run,
         100. * t.largest_step,
-        100. * t.max_drawdown,
-        if t.abrupt {
-            "abrupt change"
-        } else if t.gradual {
-            "gradual change"
-        } else if t.drawdown {
-            "fall from an earlier high"
-        } else {
-            "below threshold"
-        }
+        100. * t.max_drawdown
     )
 }
 
@@ -436,9 +424,6 @@ pub struct Trend {
     /// The newest complete run if omitted
     #[arg(value_name = "SNAPSHOT")]
     snapshot: Option<PathBuf>,
-    /// Change of a score that counts as abrupt (0–1)
-    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
-    threshold: f64,
     /// Write the runs and the numbers as JSON for programs
     #[arg(long)]
     json: bool,
@@ -477,7 +462,7 @@ impl Trend {
         }
         let numbers = TRACKS.map(|(_, score)| {
             let scores: Vec<f64> = runs.iter().filter_map(|e| score(e)).collect();
-            analysis::trend(&scores, self.threshold)
+            analysis::trend(&scores)
         });
         let series = history.entries.iter().filter(|e| e.series == last.series);
         let later: Vec<_> = series.filter(|e| e.time_ms > last.time_ms).collect();

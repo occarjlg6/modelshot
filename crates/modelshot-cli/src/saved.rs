@@ -384,7 +384,8 @@ pub struct Settings {
     /// Choose only among the likeliest words that add up to this share, 0 to 1
     #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     top_p: Option<f64>,
-    /// How much the model should reason: minimal, low, medium, high or xhigh
+    /// How much the model should reason: none, minimal, low, medium, high or xhigh. Ollama and
+    /// Anthropic take only none
     #[arg(long, value_name = "LEVEL")]
     reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
@@ -451,7 +452,7 @@ pub enum Setting {
     TopP,
     /// The provider decides
     ReasoningEffort,
-    /// 512 tokens for each answer
+    /// 4,096 tokens for each answer
     MaxOutputTokens,
     /// 90 seconds for each answer
     TimeoutSeconds,
@@ -782,7 +783,10 @@ fn preview(out: &mut impl Write, profile: &Profile, model: &Model) -> Result<()>
     }
     if !applied.unsupported.is_empty() {
         let names = applied.unsupported.join(", ");
-        writeln!(out, "{name} takes no {names}, so it is left out.")?;
+        writeln!(
+            out,
+            "{name} does not take the {names} of this profile, so it is left out."
+        )?;
     }
     if let Err(why) = sendable(&applied.model) {
         writeln!(

@@ -1,7 +1,10 @@
 //! The list of snapshots, the pinned baseline and what a schedule leaves
 //! behind.
 use super::*;
-use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_core::{
+    bench::{Plan, Preset, Settings, Task},
+    study::{Observation, Response},
+};
 
 fn quick(seed: u64) -> Plan {
     let settings = Settings {
@@ -183,6 +186,63 @@ fn the_end_of_a_schedule_stays_on_its_page() {
 }
 
 #[test]
+fn every_run_of_a_schedule_repeats_the_baseline_and_not_the_run_before() {
+    let w = Workspace::new("schedule-base");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (base, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Schedule);
+    visible(&mut app, &ctx);
+    (app.count, app.start_now) = (2, true);
+    app.every = "1s".into();
+    app.perform(Action::Arm).unwrap();
+    let limit = Instant::now() + Duration::from_secs(60);
+    while app.timer.is_some() {
+        frame(&mut app, &ctx, vec![]);
+        assert!(Instant::now() < limit, "the schedule did not end");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    app.perform(Action::Refresh).unwrap();
+    let runs = app.history.entries.iter().filter(|e| e.id != base.id());
+    let parents: Vec<_> = runs
+        .map(|e| Opened::load(e.path.clone()).unwrap())
+        .map(|run| run.study().unwrap().run().parent_id.clone())
+        .collect();
+    assert_eq!(parents, vec![Some(base.id().to_owned()); 2]);
+}
+
+#[test]
+fn questions_that_are_too_easy_are_named_where_it_matters() {
+    let w = Workspace::new("too-easy");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = quick(7);
+    let right = |t: &Task| Response::answer(t.reference.clone());
+    let answers = plan.tasks.iter();
+    let answers = answers.map(|t| Observation::new(t, 1, right(t), None).unwrap());
+    let answers = answers.collect();
+    let mut model = Model::new(Provider::Openai, "one".into());
+    model.reasoning_effort = Some("low".into());
+    let record = Record::new(model, plan, None, answers).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path.clone())).unwrap();
+    let warning = "More than 85% of the answers are right, whatever their format.";
+    assert!(visible(&mut app, &ctx).contains(warning));
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Schedule);
+    assert!(visible(&mut app, &ctx).contains(warning));
+
+    // A simulation is perfect on purpose.
+    let (_, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    assert!(!visible(&mut app, &ctx).contains(warning));
+}
+
+#[test]
 fn a_schedule_that_ends_on_its_own_page_says_so_once() {
     let w = Workspace::new("schedule-once");
     let mut app = w.app();
@@ -329,7 +389,7 @@ fn the_last_run_of_a_stopped_schedule_leaves_the_next_one_alone() {
     app.tick(&ctx);
     let timer = app.timer.as_ref().expect("the new schedule goes on");
     assert_eq!(
-        (timer.previous.entry.id.as_str(), timer.clock.count()),
+        (timer.base.entry.id.as_str(), timer.clock.count()),
         (base.entry.id.as_str(), 0)
     );
     let (text, failed) = app.status.clone().unwrap();

@@ -426,8 +426,8 @@ impl Editor {
                 mark!("Top p must be a number from 0 to 1"),
                 &mut problem,
             );
-            m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
-                .then(|| self.effort.clone());
+            let taken = self.provider.efforts().contains(&self.effort.as_str());
+            m.reasoning_effort = taken.then(|| self.effort.clone());
             m.endpoint = self.address();
             if limits {
                 m.max_requests = read(
@@ -902,9 +902,10 @@ impl Editor {
                 cell(ui, 140., (t!("Top p"), Topic::TopP), |ui| {
                     setting(ui, &mut self.top_p, t!("Default" as setting), valid);
                 });
-                if self.provider.reasoning_effort() {
+                let efforts = self.provider.efforts();
+                if !efforts.is_empty() {
                     cell(ui, 140., (t!("Reasoning effort"), Topic::Effort), |ui| {
-                        effort(ui, "effort", &mut self.effort);
+                        effort(ui, "effort", &mut self.effort, efforts);
                     });
                 }
             });
@@ -1046,22 +1047,23 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     chosen
 }
 
-/// What the engine accepts as reasoning effort, in the words it records.
-const EFFORTS: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
-
-/// A choice of reasoning effort. Empty text leaves it to the provider.
-pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
-    let shown = match chosen.as_str() {
-        "" => t!("Default" as setting),
-        effort => effort,
+/// A choice among the efforts that a provider takes, in the words that the
+/// engine records. Empty text leaves it to the provider. One that belongs to
+/// another provider is not sent, so it is not shown either.
+pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String, efforts: &[&str]) {
+    let shown = match efforts.contains(&chosen.as_str()) {
+        false => t!("Default" as setting),
+        true => chosen.as_str(),
     }
     .to_owned();
     combo(salt)
         .width(ui.available_width())
+        // Room for every level, so that the list does not scroll.
+        .height(320.)
         .selected_text(shown)
         .show_list(ui, |ui| {
             option(ui, chosen, String::new(), t!("Default" as setting));
-            for effort in EFFORTS {
+            for &effort in efforts {
                 option(ui, chosen, effort.into(), effort);
             }
             help::explains(ui, ui.min_rect(), Topic::Effort);

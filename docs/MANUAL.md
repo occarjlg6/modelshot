@@ -339,7 +339,7 @@ In the terminal: `modelshot snapshot --preset standard`, or `--pack NAME` for yo
 
 Request limits, generation settings and question options. The list depends on the provider and the benchmark.
 
-[Extra tasks](#extra-tasks) and [Difficulty](#difficulty) apply to built-in benchmarks. [Reasoning effort](#reasoning-effort) applies to OpenAI, OpenRouter and Local server. Rechecks and schedules keep the questions, so they show only request settings.
+[Extra tasks](#extra-tasks) and [Difficulty](#difficulty) apply to built-in benchmarks. [Reasoning effort](#reasoning-effort) applies to every connection except Google Gemini. Rechecks and schedules keep the questions, so they show only request settings.
 
 A red outline marks an invalid value. Decimals accept a point or a comma.
 
@@ -419,11 +419,11 @@ In the terminal: `modelshot snapshot --endpoint URL`.
 
 The maximum length of an answer in tokens. An answer that reaches the cap is cut off and not graded.
 
-Some providers count hidden reasoning as output. If answers are truncated or empty, try 4,096. A higher cap raises the possible cost of each request.
+Some providers count hidden reasoning as output, so a low cap can leave the answers of a reasoning model cut off or empty. A higher cap raises the possible cost of each request. With Ollama it also takes more memory, because the context must have room for the whole answer.
 
-Default: 512. Range: 1 to 32,768.
+Default: 4,096. Range: 1 to 32,768.
 
-In the terminal: `modelshot snapshot --max-output-tokens 2048`.
+In the terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Retries
 
@@ -471,11 +471,13 @@ In the terminal: `modelshot snapshot --top-p 0.9`.
 
 How much a reasoning model thinks before it answers. Higher levels take longer and can use more billable tokens.
 
-It is sent only to OpenAI, OpenRouter and Local server. A model can reject a level or ignore it without notice. If answers are truncated, raise the [Output token cap](#output-token-cap).
+**none** asks for an answer without reasoning. It is faster and cheaper, and the scores usually leave more room to show a change. A run without reasoning cannot show a change that affects only the reasoning.
 
-Default: not sent. Values: **minimal**, **low**, **medium**, **high** and **xhigh**.
+OpenAI, OpenRouter and Local server take every level. Ollama and Anthropic take only **none**, and Google Gemini takes no level. A model can reject a level or ignore it without notice. If answers are truncated, raise the [Output token cap](#output-token-cap).
 
-In the terminal: `modelshot snapshot --reasoning-effort low`.
+Default: not sent. Values: **none**, **minimal**, **low**, **medium**, **high** and **xhigh**.
+
+In the terminal: `modelshot snapshot --reasoning-effort none`.
 
 ### System prompt
 
@@ -722,7 +724,7 @@ In the terminal: `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 Shows the next start and the progress of the schedule. The rest of the app stays available.
 
-The first run is compared with the baseline and each later run with the one before it. To compare any run with the baseline, open it and select **Compare**.
+Every run repeats the baseline and is compared with it, not with the run before. A slow decline therefore adds up.
 
 A scheduled run waits for a run that you started. Only one schedule can be active. **Stop schedule** finishes the current request and saves its answer.
 
@@ -811,7 +813,7 @@ For **Exact text** and **JSON fields**, Modelshot extracts the final answer with
 - **Format-only**: the extracted answer matches.
 - **Unclear**: no single final answer could be extracted, as in "42 or 43".
 
-If the count rises between two runs, check those answers before you read the drop as a loss of ability.
+If the count rises between two runs, check those answers before you read the drop as a loss of ability. A comparison says how many questions scored lower only for the format, and how many answers have the right content in any format. The score does not change.
 
 In the terminal: `modelshot inspect SNAPSHOT` shows the counts, and `--skills` shows them by skill.
 
@@ -835,8 +837,9 @@ With no gains, five losses give p = 0.0625 and six give p = 0.03125. Reversing g
 **Exploratory 95% interval.** Modelshot takes 4,000 bootstrap samples of the per-question differences, drawing with replacement. It computes the mean difference for each sample. If the interval includes zero, the direction is uncertain. There is no interval for a regraded copy, fewer than 12 comparable questions or too little variation in the paired differences.
 
 - p is not the probability that nothing changed, and a small p does not prove that the model changed. Settings and routing also affect answers.
-- The 5% threshold applies to one comparison. Repeated tests can increase the chance of at least one false positive.
+- The 5% threshold applies to one comparison. Repeated tests can increase the chance of at least one false positive. This includes the runs of a [schedule](#schedule).
 - Correlated errors on similar questions can make the evidence look stronger than it is.
+- If more than 85% of the answers of a run are right, whatever their format, Modelshot reports that. A weaker model could score the same, so a change can go unnoticed. Use a higher [difficulty](#difficulty) or, if the model takes it, the [reasoning effort](#reasoning-effort) **none**.
 
 In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, when available, the counts and p-value.
 
@@ -1680,9 +1683,9 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-For snapshots in the current format, `compare --fail-on-regression` exits with code 1 if any Replay question scores lower, no Replay attempts are comparable, both inputs identify the same snapshot or one is a regraded copy of the other. Any drop counts regardless of the p-value or `--threshold`. Without this flag, a successful comparison exits with 0 even if scores fall.
+For snapshots in the current format, `compare --fail-on-regression` exits with code 1 if the [exact test](#interpreting-score-changes) finds a drop: p is at or below 0.05 and more answers lost full credit than gained it. It also exits with 1 if the test is not possible, because of several attempts per question, fewer than six comparable Replay questions, the same snapshot twice or a regraded copy. A lower score alone does not count. Without this flag, a successful comparison exits with 0 even if scores fall.
 
-`--threshold` sets the smallest change that matters to you. The default is 0.05, which is 5 percentage points.
+`--threshold` marks score changes of at least this size. It affects neither the exact test nor the exit code. The default is 0.05, which is 5 percentage points.
 
 ### Grading and review commands
 
@@ -1895,7 +1898,7 @@ A failed request leaves its question without a grade. Open an ungraded answer to
 | HTTP 5xx | An error at the provider. Try again later, or read the log of the local server. |
 | **Timeout** | Raise the [Timeout](#timeout). |
 | **Transport error** | Check the connection, or that the local server runs at the [server address](#server-address). |
-| **Truncated** | Raise the [Output token cap](#output-token-cap). If the context of the model is full, use a longer one: up to 8,000 tokens for **Quick** and 35,000 for the other sizes and for level 3. |
+| **Truncated** | Raise the [Output token cap](#output-token-cap). If the context of the model is full, use a longer one: up to 12,000 tokens for **Quick** and 40,000 for the other sizes and for level 3. |
 | **Discarded** | The response contained your key. Replace the key and check the server. |
 
 The run stops after three equal failures in a row and at once if the key is rejected. The answers received are kept. After solving the problem, [recheck](#recheck) or take a new snapshot.

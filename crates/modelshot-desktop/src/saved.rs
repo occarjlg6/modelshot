@@ -7,7 +7,10 @@ use crate::editor::{effort, provider_label, setting, shown};
 use crate::icons::{self, Icon};
 use crate::overlay::Dialog;
 use eframe::egui::{self, Align, Id, Layout, Ui};
-use modelshot_core::bench::Plan;
+use modelshot_core::{
+    bench::Plan,
+    study::{EFFORTS, MAX_OUTPUT},
+};
 use modelshot_engine::names;
 use modelshot_engine::saved::{Applied, Profile, Raised, Saved, SavedModel, raised};
 
@@ -1057,7 +1060,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                     ui.spacing_mut().item_spacing.x = space::M;
                     let ok = number_in(&form.output, 1..=32768);
                     cell(ui, 140., (t!("Output token cap"), Topic::OutputCap), |ui| {
-                        setting(ui, &mut form.output, "512", ok);
+                        setting(ui, &mut form.output, &whole(MAX_OUTPUT as u64), ok);
                     });
                     let ok = number_in(&form.requests, 1..=u32::MAX);
                     cell(ui, 140., (t!("Max requests"), Topic::MaxRequests), |ui| {
@@ -1080,7 +1083,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                         setting(ui, &mut form.top_p, t!("Provider default"), ok);
                     });
                     cell(ui, 140., (t!("Reasoning effort"), Topic::Effort), |ui| {
-                        effort(ui, "profile-effort", &mut form.effort);
+                        effort(ui, "profile-effort", &mut form.effort, &EFFORTS);
                     });
                 });
                 small(
@@ -1185,7 +1188,7 @@ fn left_out(applied: &Applied, provider: Provider) -> Option<String> {
     // Only this setting is refused by a provider that requests are sent to.
     (!applied.unsupported.is_empty()).then(|| {
         t!(
-            "{provider} takes no reasoning effort, so it is left out.",
+            "{provider} does not take this reasoning effort, so it is left out.",
             provider = provider_label(provider)
         )
     })

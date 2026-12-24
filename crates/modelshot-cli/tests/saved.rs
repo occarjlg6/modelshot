@@ -310,7 +310,10 @@ fn a_snapshot_gives_its_model_and_its_settings() {
         &[&["saved", "profile", "show", "hot"], &to[..]].concat(),
         true,
     );
-    assert!(shown.contains("takes no reasoning effort"), "{shown}");
+    assert!(
+        shown.contains("does not take the reasoning effort of this profile"),
+        "{shown}"
+    );
     assert!(shown.contains("between 0 and 1"), "{shown}");
     assert_eq!(server.requests().len(), asked);
 

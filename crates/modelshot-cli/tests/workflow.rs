@@ -808,7 +808,7 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
     }
     assert!(
         dir.cli(&["compare", a, b, "--fail-on-regression"], false)
-            .contains("lower replay task score")
+            .contains("the exact test found a drop")
     );
     assert!(
         dir.cli(&["compare", b, a], true)
@@ -1110,7 +1110,7 @@ fn a_reader_that_leaves_early_changes_neither_the_result_nor_the_exit_code() {
     ];
     let lower = unread(&dir, &check);
     assert_eq!(lower.status.code(), Some(1), "{lower:?}");
-    assert!(String::from_utf8_lossy(&lower.stderr).contains("lower replay task score"));
+    assert!(String::from_utf8_lossy(&lower.stderr).contains("the exact test found a drop"));
 }
 
 #[cfg(unix)]
@@ -1209,7 +1209,7 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
             "between 1 and 32768",
         ),
         (&["watch", "demo/baseline.modelshot", "--every", "5"], "6h"),
-        (&["history", "--threshold", "nan"], "from 0 to 1"),
+        (&["compare", new, new, "--threshold", "nan"], "from 0 to 1"),
         (&["compare", new, new, "--threshold", "-0.1"], "from 0 to 1"),
         (&["compare", old, old, "--method", "human"], "--method"),
         (&["export", old, "--method", "human"], "first snapshot"),
@@ -2271,7 +2271,7 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let list = dir.cli(&["manual"], true);
     assert!(list.contains("Take a snapshot") && list.contains("Output token cap"));
     let section = dir.cli(&["manual", "output", "token", "cap"], true);
-    assert!(section.contains("Output token cap") && section.contains("512"));
+    assert!(section.contains("Output token cap") && section.contains("4,096"));
     assert!(!section.contains("**"), "{section}");
     // Other words are searched for. A search names the sections it found.
     let found = dir.cli(&["manual", "docker", "container"], true);

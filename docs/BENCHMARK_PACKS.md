@@ -90,6 +90,6 @@ Input files are limited to 4 MiB. Unknown fields and executable rubrics fail val
 - Use an independent solver or reviewer. The loader can check structure and duplicates, but cannot verify that a free-form problem has one true answer.
 - Vary constraints and decision rules. Avoid superficial substitutions. Label variants with comparable difficulty and document the calibration population before treating those levels as validated.
 - Keep a version immutable. Increment it for any change to task meaning, prompt, reference or rubric. Start a new series after changing a pack.
-- The replay choice stays fixed. Fresh choices exclude the replay prompt and the previous run's fresh prompts. A small pack will repeat older variants. Inspect overlap warnings and use larger, independently validated pools for substantive work.
+- The replay choice stays fixed. Fresh choices exclude the replay prompt and the fresh prompts of the snapshot that is repeated. A small pack will repeat older variants. Inspect overlap warnings and use larger, independently validated pools for substantive work.
 
 The loader rejects malformed packs before inference. A mock capture proves that a pack is mechanically usable. A profile that returns the key by construction supplies no evidence about the validity of that key.

@@ -278,11 +278,11 @@ fn a_key_typed_as_a_name_is_refused_in_the_dialogs_too() {
     assert!(app.home.saved().unwrap().profiles().is_empty());
     // A number may be written as the app itself writes it.
     fill(&mut app, &ctx, secret, "Long answers");
-    fill(&mut app, &ctx, "512", "4,096");
+    fill(&mut app, &ctx, "4,096", "8,192");
     click(&mut app, &ctx, "Save profile");
     let kept = app.home.saved().unwrap();
     let cap = kept.profile("Long answers").unwrap().max_output_tokens;
-    assert_eq!(cap, Some(4096));
+    assert_eq!(cap, Some(8192));
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn running(key: &str) -> Timer {
         key: Some(modelshot_engine::SessionKey::new(Provider::Openai, key).unwrap()),
         model,
         permissions: Permissions::default(),
-        previous: Arc::new(Opened::load(path).unwrap()),
+        base: Arc::new(Opened::load(path).unwrap()),
     }
 }
 
@@ -580,6 +580,51 @@ fn snapshot_files(app: &App) -> Vec<(PathBuf, Vec<u8>)> {
     found
 }
 
+/// Ollama and Anthropic only have a switch for no reasoning, and Gemini has not
+/// even that.
+#[test]
+fn a_form_offers_the_efforts_that_its_provider_takes() {
+    let w = Workspace::new("efforts");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    app.editor
+        .use_model(&saved(Provider::Openai, "example", None));
+    app.editor.use_profile(Some(&Profile {
+        reasoning_effort: Some("high".into()),
+        ..Default::default()
+    }));
+    for (provider, label, offered) in [
+        (
+            Provider::Openrouter,
+            "high",
+            &["none", "minimal", "xhigh"][..],
+        ),
+        (Provider::Anthropic, "Default", &["none"]),
+        (Provider::Ollama, "Default", &["none"]),
+    ] {
+        app.editor.provider = provider;
+        app.editor.name = "example".into();
+        let mut places = crate::find::PLACES.iter();
+        let place = places.find(|place| place.name == "Reasoning effort");
+        app.go_to(&ctx, place.unwrap());
+        let title = super::place(&mut app, &ctx, "Reasoning effort");
+        press_at(&mut app, &ctx, WINDOW, title + vec2(0., 26.));
+        let shown = visible(&mut app, &ctx);
+        let has = |word: &str| shown.lines().any(|line| line == word);
+        assert!(has(label), "{provider:?}: {shown}");
+        assert!(
+            offered.iter().all(|word| has(word)),
+            "{provider:?}: {shown}"
+        );
+        assert_eq!(has("medium"), offered.len() > 1, "{provider:?}: {shown}");
+        key(&mut app, &ctx, egui::Key::Escape);
+        // The level that this provider does not know is not sent to it.
+        let sent = app.editor.model().unwrap().reasoning_effort;
+        assert_eq!(sent.is_some(), offered.len() > 1, "{provider:?}");
+    }
+}
+
 #[test]
 fn a_profile_goes_with_the_reader_to_another_model() {
     let w = Workspace::new("profile-and-model");
@@ -587,7 +632,7 @@ fn a_profile_goes_with_the_reader_to_another_model() {
     let deep = Profile {
         name: "Deep".into(),
         reasoning_effort: Some("high".into()),
-        max_output_tokens: Some(4096),
+        max_output_tokens: Some(8192),
         ..Default::default()
     };
     let editor = &mut app.editor;
@@ -603,7 +648,7 @@ fn a_profile_goes_with_the_reader_to_another_model() {
         editor.use_model(&saved(provider, "other", None));
         let model = editor.model().unwrap();
         assert_eq!(model.reasoning_effort.as_deref(), effort, "{provider:?}");
-        assert_eq!(model.max_output_tokens, Some(4096));
+        assert_eq!(model.max_output_tokens, Some(8192));
         assert!(editor.follows());
     }
     // Changed by hand, so it no longer follows the profile. A look at the
@@ -647,7 +692,7 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     assert!(visible(&mut app, &ctx).contains("No profiles yet"));
     click(&mut app, &ctx, "New profile");
     fill(&mut app, &ctx, "For example Single request", "Careful");
-    fill(&mut app, &ctx, "512", "2048");
+    fill(&mut app, &ctx, "4,096", "8192");
     fill(&mut app, &ctx, "Full plan", "5");
     fill(&mut app, &ctx, "0", "3");
     fill(&mut app, &ctx, "90", "120");
@@ -659,7 +704,7 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     click(&mut app, &ctx, "Save profile");
     let careful = Profile {
         name: "Careful".into(),
-        max_output_tokens: Some(2048),
+        max_output_tokens: Some(8192),
         max_requests: Some(5),
         retries: Some(3),
         timeout_seconds: Some(120),
@@ -676,9 +721,9 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     for text in [
         "Requested from Anthropic",
         "Raises the number of retries from 0 to 3.",
-        "Raises the output token cap from 512 to 2,048.",
+        "Raises the output token cap from 4,096 to 8,192.",
         "Raises the timeout in seconds from 90 to 120.",
-        "Anthropic takes no reasoning effort, so it is left out.",
+        "Anthropic does not take this reasoning effort, so it is left out.",
         "Partial: asks at most 5 of the 12 planned questions and attempts.",
         "apart from what the provider reported",
     ] {

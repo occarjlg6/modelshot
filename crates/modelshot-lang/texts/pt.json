@@ -727,6 +727,9 @@
   "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.": "Assim, o Modelshot encontra o resultado em uma resposta longa. Desmarque a opção se suas perguntas já pedirem isso.",
   "Moderation": "Moderação",
   "More options": "Mais opções",
+  "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions, or the reasoning effort none if the model takes it.": "Mais de 85% das respostas estão certas, seja qual for o formato. Um modelo mais fraco poderia ter a mesma pontuação, então uma mudança pode passar despercebida. Use perguntas mais difíceis ou o esforço de raciocínio none, se o modelo aceitar.",
+  "More than 85% of the answers are right, whatever their format. A weaker model could score the same, so a change can go unnoticed. Use harder questions.": "Mais de 85% das respostas estão certas, seja qual for o formato. Um modelo mais fraco poderia ter a mesma pontuação, então uma mudança pode passar despercebida. Use perguntas mais difíceis.",
+  "More than 85% of the answers of both runs are right, whatever their format. A weaker model could score the same, so a change can go unnoticed.": "Mais de 85% das respostas das duas execuções estão certas, seja qual for o formato. Um modelo mais fraco poderia ter a mesma pontuação, então uma mudança pode passar despercebida.",
   "Most downloaded, 30 days": "Mais baixados, 30 dias",
   "Most downloaded, all time": "Mais baixados, total",
   "Move between controls": "Passar de um controle a outro",
@@ -1042,7 +1045,6 @@
   "Repeat {model}, {benchmark_and_provider}, {age}": "Repetir {model}, {benchmark_and_provider}, {age}",
   "Replay": "Repetidas",
   "Replay and Fresh scores": "Pontuações “Repetidas” e “Novas”",
-  "Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.": "As pontuações das repetidas e das novas se afastaram mais. Investigue a amostragem e a dificuldade antes de supor uma contaminação.",
   "Replay interval unavailable: {reason}.": "Intervalo das repetidas indisponível: {reason}.",
   "Replay questions repeat. Fresh questions are selected at run time.": "As perguntas repetidas são sempre as mesmas. As novas são selecionadas no momento da execução.",
   "Replay seed": "Seed das repetidas",
@@ -1093,6 +1095,10 @@
   "Reviewer name": "Nome do revisor",
   "Review|kind": "Revisão humana",
   "Right answers in the wrong format: {count}": "Respostas certas no formato errado: {count}",
+  "Right content, in any format: {before} → {after} of {n} answers.": {
+    "one": "Conteúdo certo, em qualquer formato: {before} → {after} de 1 resposta.",
+    "other": "Conteúdo certo, em qualquer formato: {before} → {after} de {n} respostas."
+  },
   "Run Rust submissions only with verified Docker limits": "Executar programas em Rust só com limites do Docker verificados",
   "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.": "Execute um benchmark hoje e repita-o mais tarde. Compare as respostas lado a lado e veja onde seu modelo ganhou ou perdeu pontos.",
   "Run by|marketplace": "Operado por",
@@ -1424,6 +1430,7 @@
   "The number in \"{field}\" is too long to be compared exactly. Put it in quotes.": "O número em \"{field}\" é longo demais para ser comparado com exatidão. Coloque-o entre aspas.",
   "The one comparable question scored higher": "A única pergunta comparável teve pontuação maior",
   "The one comparable question scored lower": "A única pergunta comparável teve pontuação menor",
+  "The one comparable question scored lower, only for the format": "A única pergunta comparável teve pontuação menor, só pelo formato",
   "The only graded answer fell below full credit": "A única resposta com nota ficou abaixo da nota máxima",
   "The other {n} kept their score.": {
     "one": "A outra manteve a pontuação.",
@@ -1475,7 +1482,6 @@
   "The response gives several answers that differ.": "A resposta dá vários resultados diferentes.",
   "The response has the requested format and another value.": "A resposta tem o formato pedido e outro valor.",
   "The response must be a single JSON object with the specified keys exactly once.": "A resposta precisa ser um único objeto JSON com cada chave especificada exatamente uma vez.",
-  "The run before, {date}": "A execução anterior, {date}",
   "The run ended unexpectedly.": "A execução terminou inesperadamente.",
   "The run stopped after earlier failures": "A execução foi encerrada após falhas anteriores",
   "The run stopped before this answer was saved. The request may have been billed.": "A execução foi interrompida antes que esta resposta fosse salva. A solicitação pode ter sido cobrada.",
@@ -2041,7 +2047,7 @@
   "random": "aleatório aleatória semente sorteio",
   "reasoning effort": "esforço de raciocínio",
   "reasoning effort is unsupported by this provider": "este provedor não aceita esforço de raciocínio",
-  "reasoning effort must be minimal, low, medium, high or xhigh": "o esforço de raciocínio precisa ser minimal, low, medium, high ou xhigh",
+  "reasoning effort must be none, minimal, low, medium, high or xhigh": "o esforço de raciocínio precisa ser none, minimal, low, medium, high ou xhigh",
   "reasoning tokens": "tokens de raciocínio",
   "reasoning unknown|tokens": "de raciocínio desconhecidos",
   "reasoning {tokens}|tokens": "de raciocínio {tokens}",
@@ -2148,6 +2154,7 @@
   "this model is already saved": "este modelo já está salvo",
   "this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out": "este nome já está em uso por {path}, que contém as respostas de uma execução que foi interrompida ou que ainda está em andamento. Salve-as com modelshot recover {file} e depois exclua esse arquivo, ou escolha outro nome para --out",
   "this provider needs a key. Enter or save one, or set {variable} in the environment": "este provedor precisa de uma chave. Informe ou salve uma, ou defina {variable} no ambiente",
+  "this provider takes no reasoning effort other than none": "este provedor não aceita outro esforço de raciocínio além de none",
   "this run is still going on. Wait until it ends, or stop it": "esta execução ainda está em andamento. Aguarde o fim dela ou pare-a",
   "timeout seconds": "tempo limite em segundos",
   "tokens in unknown": "tokens de entrada desconhecidos",
@@ -2246,6 +2253,7 @@
     "other": "{done} de {n} execuções iniciadas, {one_every_6_hours}"
   },
   "{done} of {steps} done": "{done} de {steps} concluídos",
+  "{down} of {total} Replay questions scored lower, {format} only for the format": "{down} de {total} perguntas repetidas tiveram pontuação menor, {format} só pelo formato",
   "{easy} easy, {medium} medium, {hard} hard": "Fáceis: {easy}, médias: {medium}, difíceis: {hard}",
   "{effort} reasoning effort": "esforço de raciocínio {effort}",
   "{field} should be {expected}.": "{field} deveria ser {expected}.",
@@ -2388,6 +2396,10 @@
     "one": "1 agora com nota",
     "other": "{n} agora com nota"
   },
+  "{n} of those that lost it have the right content.": {
+    "one": "1 das que a perderam tem o conteúdo certo.",
+    "other": "{n} das que a perderam têm o conteúdo certo."
+  },
   "{n} of {graded} answers fell below full credit": {
     "one": "1 de {graded} respostas ficou abaixo da nota máxima",
     "other": "{n} de {graded} respostas ficaram abaixo da nota máxima"
@@ -2403,6 +2415,10 @@
   "{n} of {total} Replay questions scored lower": {
     "one": "1 de {total} perguntas repetidas teve pontuação menor",
     "other": "{n} de {total} perguntas repetidas tiveram pontuação menor"
+  },
+  "{n} of {total} Replay questions scored lower, only for the format": {
+    "one": "1 de {total} perguntas repetidas teve pontuação menor, só pelo formato",
+    "other": "{n} de {total} perguntas repetidas tiveram pontuação menor, só pelo formato"
   },
   "{n} of {total} answers earned full credit": {
     "one": "1 de {total} respostas recebeu nota máxima",
@@ -2525,13 +2541,13 @@
   "{provider} did not accept this key. Copy it again or create a new one.": "{provider} não aceitou esta chave. Copie-a de novo ou crie outra.",
   "{provider} did not answer in time. Try again.": "{provider} não respondeu a tempo. Tente de novo.",
   "{provider} does not let this key list models. You can still type the exact ID.": "{provider} não permite que esta chave liste modelos. Digite o ID exato.",
+  "{provider} does not take this reasoning effort, so it is left out.": "{provider} não aceita este esforço de raciocínio, por isso essa configuração fica de fora.",
   "{provider} is limiting requests. Wait a moment and try again.": "{provider} está limitando as solicitações. Aguarde um momento e tente de novo.",
   "{provider} needs no key.": "{provider} não precisa de chave.",
   "{provider} needs no model.": "{provider} não precisa de modelo.",
   "{provider} sends no requests, so a profile changes nothing there. Choose another provider to use it.": "{provider} não envia solicitações, por isso um perfil não tem efeito. Para usar o perfil, escolha outro provedor.",
   "{provider} sends no requests.": "{provider} não envia solicitações.",
   "{provider} sent no readable model list. You can still type the exact ID.": "{provider} não enviou uma lista de modelos legível. Digite o ID exato.",
-  "{provider} takes no reasoning effort, so it is left out.": "{provider} não aceita esforço de raciocínio, por isso essa configuração fica de fora.",
   "{provider} takes no reasoning effort.": "{provider} não aceita esforço de raciocínio.",
   "{questions}, {attempts} attempts each": "{questions} · {attempts} tentativas cada",
   "{reason} It is left out of the score.": "{reason} A resposta fica fora da pontuação.",

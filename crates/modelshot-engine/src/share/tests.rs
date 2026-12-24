@@ -108,7 +108,7 @@ fn one_snapshot_says_how_many_answers_were_right_and_how_it_was_measured() {
         card.facts,
         [
             "Modelshot Quick benchmark · 12 questions · 1 attempt each · graded automatically",
-            "Ollama · default temperature · output limit 512 tokens",
+            "Ollama · default temperature · output limit 4,096 tokens",
         ]
     );
     let words = text(&card);
