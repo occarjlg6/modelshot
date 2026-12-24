@@ -307,8 +307,8 @@ pub struct Compare {
     /// Show the Fresh answers of the later snapshot too, which have no earlier answer
     #[arg(long, conflicts_with = "skills")]
     fresh: bool,
-    /// End with exit code 1 if any Replay question scored lower, if none can be compared, or if both
-    /// snapshots hold the same answers
+    /// End with exit code 1 if any Replay question scored lower, if none can be compared, or if one
+    /// snapshot is a regraded copy of the other
     #[arg(long)]
     fail_on_regression: bool,
     /// Show only Replay answers below full credit, and those that lost their grade

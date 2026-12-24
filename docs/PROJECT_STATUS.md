@@ -2,6 +2,16 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Shorter manual under review
+
+The owner found the manual far too long and not written like the manual of a developer tool. It was rewritten in English and in the five translations, and went from about 68,600 to 15,500 English words and from 158 to 148 headings. It starts from the English draft in PR 50.
+
+- Ten sections were merged into the section where a reader looks for them. The addresses of the four that the website showed as pages lead to their new place.
+- The manual names every command. The options are in the [command reference](COMMANDS.md) and in `--help`.
+- A setting that only the window has needs no line about the terminal.
+
+No native speaker has read the translations.
+
 ## Lists that follow the data folder
 
 The owner downloaded a benchmark in a terminal on Windows with the window open. The Benchmarks page still said that there were none, and the file dialog showed "Application Data", a folder that nobody may open. [ADR 063](DECISIONS.md#adr-063--look-at-the-data-folder-instead-of-asking-the-system) explains the decisions.

@@ -307,7 +307,7 @@ fn a_copied_message_finds_the_section_that_quotes_it() {
         let parts = line.split('"').skip(1).step_by(2);
         quoted.extend(parts.filter(|text| text.split_whitespace().count() > 4));
     }
-    assert!(quoted.len() > 50, "{} messages", quoted.len());
+    assert!(quoted.len() > 15, "{} messages", quoted.len());
     let mut missed = Vec::new();
     for message in quoted {
         let hits = manual().search(message);

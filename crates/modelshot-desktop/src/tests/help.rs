@@ -296,11 +296,11 @@ fn links_lead_on_and_back_leads_back() {
         }
         panic!("Tab does not reach {wanted:?}");
     };
-    focus(&mut app, "Max requests");
+    focus(&mut app, "timeout");
     frame(&mut app, &ctx, vec![]);
     let from = app.shell.book.here();
     key(&mut app, &ctx, Key::Enter);
-    assert_eq!(section(&app), "Max requests");
+    assert_eq!(section(&app), "Timeout");
     assert_eq!(app.page, Page::New);
     focus(&mut app, "Back");
     key(&mut app, &ctx, Key::Enter);
@@ -334,11 +334,11 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     click(&mut app, &ctx, "Manual");
     assert!(app.shell.book.is_page());
     let shown = visible(&mut app, &ctx);
-    assert!(shown.contains("Get started") && !shown.contains("Capture snapshot"));
+    assert!(shown.contains("Get started") && !shown.contains("requests at most"));
     assert_eq!(app.page, Page::Confirm { schedule: false });
     key(&mut app, &ctx, Key::Escape);
     let shown = visible(&mut app, &ctx);
-    assert!(shown.contains("Capture snapshot") && !shown.contains("Get started"));
+    assert!(shown.contains("requests at most") && !shown.contains("Get started"));
     // Reading is no reason to forget what was typed and allowed.
     assert!(app.editor.consent && app.connections.entered().count() == 1);
     // Going to a page closes the book, like turning to something else.

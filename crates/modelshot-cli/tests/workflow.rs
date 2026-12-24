@@ -2300,7 +2300,7 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let file = dir.0.join("manual.pdf");
     dir.cli(&["manual", "--out", "manual.pdf"], true);
     let saved = fs::read(&file).unwrap();
-    assert!(saved.starts_with(b"%PDF-1.7") && saved.len() > 200_000);
+    assert!(saved.starts_with(b"%PDF-1.7") && saved.len() > 100_000);
     let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
     assert!(refused.contains("already exists"));
     assert_eq!(fs::read(&file).unwrap(), saved);
@@ -2322,8 +2322,10 @@ fn options(text: &str) -> std::collections::BTreeSet<String> {
     long.map(|w| w.trim_end_matches('-').to_owned()).collect()
 }
 
+/// `docs/COMMANDS.md` explains every option, and a test of its own keeps it
+/// complete. The manual names the ones that somebody needs most.
 #[test]
-fn the_manual_names_every_command_and_option_and_no_others() {
+fn the_manual_names_every_command_and_only_options_that_exist() {
     let dir = Workspace::new();
     let manual = modelshot_guide::SOURCE.replace("\r\n", "\n");
     let from = manual.find("\n## Command line\n").unwrap();
@@ -2362,11 +2364,6 @@ fn the_manual_names_every_command_and_option_and_no_others() {
         }
     }
     let written = options(chapter);
-    let missing: Vec<_> = known.difference(&written).collect();
-    assert!(missing.is_empty(), "not in the manual: {missing:?}");
-    let invented: Vec<_> = written
-        .difference(&known)
-        .filter(|o| !["--locked", "--frozen", "--path"].contains(&o.as_str()))
-        .collect();
+    let invented: Vec<_> = written.difference(&known).collect();
     assert!(invented.is_empty(), "only in the manual: {invented:?}");
 }

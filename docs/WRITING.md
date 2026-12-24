@@ -22,6 +22,14 @@ For every text of Modelshot: desktop app, command line, manual, website, marketp
 
 Quote labels, commands, options, file names and messages exactly as they appear.
 
+## Manual
+
+- One section for one page, setting, command group or problem. Do not add a section that a sentence elsewhere covers.
+- The first paragraph says what the thing does. Leave out what the label already says.
+- Write a setting as `Default: X. Range: Y.`, with the effects that are not obvious before it.
+- Use a table for values that a reader looks up, and numbered steps only for a real order.
+- State a fact once and link to it. List the options of a command in its `--help`, not in the manual.
+
 ## Precision
 
 - A lower score is an observation. Do not write that the model changed or was degraded.

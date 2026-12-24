@@ -203,7 +203,6 @@
       "settings": "Einstellungen",
       "data": "Speicherort und Sicherung der Daten",
       "runs": "Fehler bei Durchläufen und Anfragen",
-      "files": "Fehler bei Dateien und Vergleichen",
       "commands": "Befehlsreferenz",
       "clients": "Entsprechungen in App und Befehlszeile"
     }

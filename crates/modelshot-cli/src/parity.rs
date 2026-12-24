@@ -69,7 +69,8 @@ fn every_control_of_the_application_has_a_command_that_exists() {
 }
 
 /// Who reads about a control in the manual learns there how to do the same in
-/// a terminal, without looking for it in the chapter about commands.
+/// a terminal, without looking for it in the chapter about commands. A section
+/// whose controls only a window needs says nothing about it.
 #[test]
 fn every_section_with_a_control_says_what_to_type() {
     let mut told = Vec::new();
@@ -81,10 +82,18 @@ fn every_section_with_a_control_says_what_to_type() {
             told.push(section.clone());
         }
     }
-    let links = PARITY.lines().filter(|line| line.starts_with("## ["));
-    let places: Vec<_> = links
-        .map(|line| line.split(['#', ')']).nth(3).unwrap_or_default())
-        .collect();
+    let mut places = std::collections::BTreeSet::new();
+    let mut place = "";
+    for line in PARITY.lines() {
+        if line.starts_with("## [") {
+            place = line.split(['#', ')']).nth(3).unwrap_or_default();
+        } else if let Some((_, answer)) = line.split_once(" | ")
+            && !answer.starts_with("Window only: ")
+            && commands(answer).next().is_some()
+        {
+            places.insert(place);
+        }
+    }
     assert!(places.len() > 50, "docs/PARITY.md lost its sections");
     for place in places {
         assert!(told.iter().any(|t| t == place), "{place} says nothing");

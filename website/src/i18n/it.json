@@ -203,7 +203,6 @@
       "settings": "Impostazioni",
       "data": "Posizione e backup dei dati",
       "runs": "Errori di esecuzione e di richiesta",
-      "files": "Errori di file e confronti",
       "commands": "Riferimento dei comandi",
       "clients": "Corrispondenze tra app e riga di comando"
     }
