@@ -6,6 +6,8 @@
 
 **Run offline example**, the tour and `modelshot demo` show 25 questions about the messages of an online shop, the same as the home page of the website. The score falls from 91.7% to 73.4%: 8 answers lower, 2 higher and some with partial credit. Before, two of six answers fell from 100% to 0%. [ADR 070](DECISIONS.md#adr-070--show-a-typical-comparison-in-the-offline-example) explains the choices. The questions are in English in every language of the app, like the built-in ones. `demo --legacy` and files of earlier examples still open and verify.
 
+The tour, the example, its report and its image were tried with clicks and keys in the window on the Windows Server 2025 and macOS 26 machines of GitHub, and the tour, the example and a recheck of it on Linux, without a fault. Snapshots, a benchmark, the baseline and settings saved with preview 2 opened on Windows and macOS with the same scores. Preview 3 and earlier do not open a comparison of this example.
+
 ## Shorter manual
 
 The owner found the manual far too long and not written like the manual of a developer tool. It was rewritten in English and in the five translations, and went from about 68,600 to 15,500 English words and from 158 to 148 headings. It starts from the English draft in PR 50.
@@ -45,7 +47,7 @@ The numbers of before are from three pull requests of 23 December 2026, the othe
 
 The first complete run on `main` failed on macOS and opened [an issue](https://github.com/occarjlg6/modelshot/issues/53). A test could not make its temporary folder, because the system said that a new name was taken. The reason is not known. Such a test now takes another name. The next run passed and closed the issue.
 
-**Not tried yet.** A draft release made by the package workflow. Its script ran only against a stand-in for GitHub.
+**Draft release.** On 24 December 2026 the package workflow created the draft `v0.3.0-preview.4` from `efeda03`, with the owner's approval. It attached the packages of the four targets, and all four passed `scripts/verify_download.py`. The draft is not published.
 
 The owner turned on the branch rule for `main` on 24 December 2026. It requires **Ready to merge** and lets nobody pass without it.
 
