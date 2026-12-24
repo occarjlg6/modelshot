@@ -24,7 +24,7 @@ Modelshot helps a person answer “What changed in the responses I get from this
 
 ## Resolving competing goals
 
-- A fixed demo can show an exact deduction in seconds. Evidence about generalization needs diverse new problems. The default demo uses both replay and fresh tasks and can be rechecked. Version 1 remains a compatibility example.
+- A fixed demo can show an exact deduction in seconds. Evidence about generalization needs diverse new problems. The default demo shows a typical fixed benchmark and can be rechecked. The built-in benchmarks add fresh tasks. Version 1 remains a compatibility example.
 - Private generators and independently auditable history can coexist when snapshots retain the generated data. The runner consumes data, never third-party generator binaries.
 - A public API model ID may identify a moving alias. Preserve the observed identity fields and unknowns. A request to pin a model can succeed only when the provider supports it.
 - Repeating tests of one answer improves diagnosis. It does not create more model responses. Statistical inference uses tasks as the main sampling unit.

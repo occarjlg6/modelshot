@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What the fixtures call their models, benchmarks and snapshots. In the file
 /// each of them is `NAME`.
-const NAMES: [&str; 20] = [
+const NAMES: [&str; 21] = [
     "example-lab/",
     "example-large",
     "Main model",
@@ -18,6 +18,7 @@ const NAMES: [&str; 20] = [
     "All correct",
     "Some incorrect",
     "Some unavailable",
+    "Example model",
     "Regressed",
     "house-rules",
     "House-rules",

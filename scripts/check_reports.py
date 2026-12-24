@@ -146,7 +146,11 @@ def main():
         def run(*args):
             subprocess.run([cli, *args], cwd=work, env=env, stdout=subprocess.DEVNULL, check=True)
 
-        run("demo", "--out", "demo")
+        # The built-in benchmark has Fresh questions, and the offline example has none.
+        (Path(work) / "demo").mkdir()
+        first, again = "demo/baseline.modelshot", "demo/latest.modelshot"
+        run("snapshot", "--model", "mock:perfect", "--seed", "42", "--out", first)
+        run("recheck", first, "--model", "mock:regressed", "--fresh-seed", "43", "--out", again)
         run("export", "demo/latest.modelshot", "--out", "one.html")
         run("export", "demo/latest.modelshot", "--baseline", "demo/baseline.modelshot", "--out", "pair.html")
         run("export", "demo/latest.modelshot", "--redact", "--out", "aggregate.html")

@@ -295,7 +295,7 @@ mod tests {
         assert!(folder(news()));
         std::thread::sleep(3 * EVERY);
         assert!(watch.news().next().is_none());
-        let (run, _) = crate::example(42).unwrap();
+        let (run, _) = crate::simulated(42).unwrap();
         home.save(&run, None).unwrap();
         assert!(folder(news()));
         watch.read();

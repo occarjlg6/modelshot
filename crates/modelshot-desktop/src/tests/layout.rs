@@ -56,7 +56,7 @@ impl Fixture {
             };
             capture.run(Permissions::default(), |_, _, _| {}).unwrap()
         };
-        let (a, b) = modelshot_engine::example(11).unwrap();
+        let (a, b) = modelshot_engine::simulated(11).unwrap();
         let again = a.run().plan.recheck(12).unwrap();
         let settings = Settings {
             preset: Preset::Thorough,

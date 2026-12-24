@@ -18,12 +18,10 @@ Snapshots bleiben auf diesem Computer. Fragen verlassen ihn nur, wenn Sie ein Cl
 
 Vergleichen Sie zwei simulierte Snapshots. Das Beispiel läuft offline, ohne Konto und ohne API-Schlüssel.
 
-1. Wählen Sie **Neuer Snapshot**. Behalten Sie **Simulation**, **Alle richtig** und **Schnell** bei.
-2. Wählen Sie **Snapshot erstellen**.
-3. Wählen Sie **Erneut testen** und dann **Modell ändern**. Stellen Sie **Einige falsch** ein und wählen Sie **Snapshot erstellen**.
-4. Wählen Sie **2 geänderte Antworten ansehen**, um jede Antwort mit der früheren zu vergleichen.
+1. Öffnen Sie **Extras** und wählen Sie **Offline-Beispiel ausführen**.
+2. Wählen Sie **10 geänderte Antworten ansehen**, um jede Antwort mit der früheren zu vergleichen.
 
-Beide Scores sinken von 100,0 % auf 66,7 %. Alle sechs Antworten auf wiederholte Fragen wurden bewertet. Zwei erreichen die volle Punktzahl nicht mehr, keine erreicht sie neu. Das Ergebnis des exakten Tests ist **Nicht eindeutig** (p = 0,5).
+Der Benchmark enthält 25 Fragen zu den Nachrichten eines Onlineshops. Der Score sinkt von 91,7 % auf 73,4 %: Bei 8 Antworten ist er gesunken, bei 2 gestiegen. Acht erreichen die volle Punktzahl nicht mehr, eine erreicht sie neu. Das Ergebnis des exakten Tests ist **Unwahrscheinlich, falls sich nichts geändert hat** (p = 0,039).
 
 Für einen Test mit einem echten Modell wählen Sie einen [Anbieter](#provider) und [prüfen Sie die Anfragen](#review-requests). Bei Cloud-Modellen können Kosten anfallen.
 
@@ -314,6 +312,8 @@ Anhand vorgefertigter Antworten können Sie die Bewertung ohne Modell testen.
 | **Alle richtig** | Jede Antwort erhält die volle Punktzahl | `mock:perfect` |
 | **Einige falsch** | Zwei von sechs Antworten sind falsch | `mock:regressed` |
 | **Einige fehlen** | Zwei von sechs Antworten fehlen, der Snapshot ist daher **Unvollständig** | `mock:flaky` |
+
+Beim erneuten Testen des Offline-Beispiels steht auch **Beispielmodell** zur Wahl. Es wiederholt die vorbereiteten Antworten des Beispiels.
 
 Im Terminal: `modelshot snapshot --model mock:regressed`.
 

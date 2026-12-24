@@ -175,6 +175,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `All correct` `Some incorrect` `Some unavailable` | `modelshot snapshot --model mock:perfect`, `mock:regressed` or `mock:flaky` |
+| Example model | `modelshot recheck FILE` with a snapshot of the offline example. It keeps the model. |
 
 ## [Benchmark size](MANUAL.md#benchmark-size)
 

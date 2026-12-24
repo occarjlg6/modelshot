@@ -427,6 +427,7 @@
   "Exact spending unavailable. This Gemini endpoint reports usage without a per-request charge.": "Genaue Kosten nicht verfügbar. Dieser Gemini-Endpunkt meldet die Nutzung, aber nicht die Kosten pro Anfrage.",
   "Exact test": "Exakter Test",
   "Exact text": "Exakter Text",
+  "Example model": "Beispielmodell",
   "Example of a model’s answer": "Beispielantwort eines Modells",
   "Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.": "1 Paar zu einer wiederholten Frage oder 1 Antwort auf eine neue Frage wurde ausgeschlossen, weil das Gegenstück oder der Score fehlt. Fehlende Daten können Ergebnisse verzerren.",
   "Excluded {count} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results.": "{count} Paare zu wiederholten Fragen und/oder Antworten auf neue Fragen wurden ausgeschlossen, weil das Gegenstück oder der Score fehlt. Fehlende Daten können Ergebnisse verzerren.",
@@ -715,7 +716,7 @@
   "Model name": "Modellname",
   "Model response": "Antwort des Modells",
   "Model to ask": "Zu testendes Modell",
-  "Models can answer differently under identical settings. {inconclusive} means that random variation cannot be ruled out.": "Modelle können bei identischen Einstellungen unterschiedlich antworten. „{inconclusive}“ bedeutet, dass zufällige Schwankungen nicht ausgeschlossen werden können.",
+  "Models can answer differently under identical settings. “{unlikely}” means that random variation alone rarely gives such a result. “{inconclusive}” means that it cannot be ruled out.": "Modelle können bei identischen Einstellungen unterschiedlich antworten. „{unlikely}“ bedeutet, dass zufällige Schwankungen allein selten zu einem solchen Ergebnis führen. „{inconclusive}“ bedeutet, dass sie nicht ausgeschlossen werden können.",
   "Modelshot application versions differ.": "Die Versionen der Modelshot-App unterscheiden sich.",
   "Modelshot cannot undo this.": "Modelshot kann das nicht rückgängig machen.",
   "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher.": "Modelshot kann das nicht rückgängig machen. Der Herausgeber kann den Benchmark nur als neue Version erneut veröffentlichen.",
@@ -2538,7 +2539,7 @@
   "{reason} The evidence is saved in {snapshots}.": "{reason} Die Einzelheiten sind unter „{snapshots}“ gespeichert.",
   "{reason} The run was not saved as a snapshot. Solve the problem and choose {recover_offline} in {snapshots} to save the answers that are kept.": "{reason} Der Durchlauf wurde nicht als Snapshot gespeichert. Beheben Sie das Problem und wählen Sie „{recover_offline}“ unter „{snapshots}“, um die noch vorhandenen Antworten zu speichern.",
   "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} runs rechecks at an interval while Modelshot is open.": "„{recheck}“ wiederholt die Fragen des geöffneten Snapshots und vergleicht die Antworten. „{schedule}“ startet erneute Tests im gewählten Intervall, solange Modelshot geöffnet ist.",
-  "{replay} repeats the same questions. {fresh} generates new questions of the same kind, so a memorized answer does not help.": "{replay} werden unverändert erneut gestellt. {fresh} sind andere Fragen derselben Art, sodass eine auswendig gelernte Antwort nicht hilft.",
+  "{replay} repeats the same questions. This example has only those. Many benchmarks also have {fresh}, with new questions of the same kind, so a memorized answer does not help.": "{replay} werden unverändert erneut gestellt. Dieses Beispiel enthält nur solche. Viele Benchmarks haben auch {fresh}: andere Fragen derselben Art, bei denen eine auswendig gelernte Antwort nicht hilft.",
   "{requests} per run, {n} questions each": {
     "one": "{requests} pro Durchlauf, je 1 Frage",
     "other": "{requests} pro Durchlauf, je {n} Fragen"

@@ -18,12 +18,10 @@ Les instantanés restent sur cet ordinateur. Les questions n’en sortent que si
 
 Comparez deux instantanés simulés. L’exemple fonctionne hors ligne, sans compte ni clé API.
 
-1. Sélectionnez **Nouvel instantané**. Gardez **Simulation**, **Toutes correctes** et **Rapide**.
-2. Sélectionnez **Prendre l’instantané**.
-3. Sélectionnez **Retester**, puis **Changer de modèle**. Choisissez **Certaines incorrectes** et sélectionnez **Prendre l’instantané**.
-4. Sélectionnez **Voir les 2 réponses qui ont changé** pour comparer chaque réponse à la précédente.
+1. Ouvrez **Outils** et sélectionnez **Lancer l’exemple hors ligne**.
+2. Sélectionnez **Voir les 10 réponses qui ont changé** pour comparer chaque réponse à la précédente.
 
-Les deux scores passent de 100,0 % à 66,7 %. Les six réponses aux questions répétées ont été notées. Deux n’obtiennent plus la note maximale et aucune ne l’atteint pour la première fois. Le résultat du test exact est **Non concluant** (p = 0,5).
+Le benchmark comporte 25 questions sur les messages d’une boutique en ligne. Le score passe de 91,7 % à 73,4 % : 8 réponses ont un score plus bas et 2 un score plus haut. Huit n’obtiennent plus la note maximale et une l’atteint pour la première fois. Le résultat du test exact est **Peu probable si rien n’a changé** (p = 0,039).
 
 Pour tester un vrai modèle, choisissez un [fournisseur](#provider) et [vérifiez les requêtes](#review-requests). Les exécutions dans le cloud peuvent être facturées.
 
@@ -314,6 +312,8 @@ Des réponses prédéfinies permettent de tester la notation sans interroger de 
 | **Toutes correctes** | Chaque réponse obtient tous les points | `mock:perfect` |
 | **Certaines incorrectes** | Deux réponses sur six sont fausses | `mock:regressed` |
 | **Certaines manquantes** | Deux réponses sur six manquent. L’instantané est **Partiel** | `mock:flaky` |
+
+Lorsque vous retestez l’exemple hors ligne, **Modèle d’exemple** est aussi proposé. Il redonne les réponses prédéfinies de l’exemple.
 
 Dans le terminal : `modelshot snapshot --model mock:regressed`.
 

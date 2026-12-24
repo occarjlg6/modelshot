@@ -4,7 +4,7 @@ A snapshot describes the responses observed under recorded conditions. A decline
 
 ## Design
 
-The default demo is a controlled version 2 simulation. It uses separate replay and fresh tracks from the first measurement. The legacy `demo --legacy` pair contains two ordering puzzles and a trusted Rust code-reading question. That pair supports exact point differences only.
+The default demo is a controlled version 2 simulation of a fixed benchmark, so it has only the replay track. Its 25 questions and scripted answers show losses, gains and partial credit. The legacy `demo --legacy` pair contains two ordering puzzles and a trusted Rust code-reading question. That pair supports exact point differences only.
 
 - **Replay.** Preserve the prompts, references, criteria, generator and evaluation seeds. Compare exactly matching tasks and attempt numbers. Pairing removes one source of variation, the task itself.
 - **Fresh.** Generate new examples with the same category, skill and design difficulty distribution. Rechecks reject overlap with the preceding run. A longer sequence may repeat older tasks. The fresh score is a comparison between groups, never a list of newly failed individual questions.

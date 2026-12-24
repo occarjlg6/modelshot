@@ -34,6 +34,7 @@ pub fn simulation(name: &str) -> &str {
         "perfect" | "Baseline" => "All correct",
         "regressed" | "Regressed" => "Some incorrect",
         "flaky" => "Some unavailable",
+        "example" => "Example model",
         _ => name,
     }
 }

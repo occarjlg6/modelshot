@@ -227,9 +227,9 @@ pub struct Demo {
     /// Make the example of the first version, with three questions
     #[arg(long)]
     legacy: bool,
-    /// The number that decides the questions
-    #[arg(long, value_parser = count::<u64>, default_value_t = 42, value_name = "NUMBER")]
-    seed: u64,
+    /// The number that decides the questions of --legacy (default: 42)
+    #[arg(long, value_parser = count::<u64>, value_name = "NUMBER", requires = "legacy")]
+    seed: Option<u64>,
     /// New folder for the pair (default: one named by the time, inside modelshot-runs)
     #[arg(long, value_name = "FOLDER")]
     out: Option<PathBuf>,
@@ -237,11 +237,10 @@ pub struct Demo {
 
 impl Demo {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        let seed = self.seed;
         if self.legacy {
-            return legacy::demo_pair(out, seed, self.out);
+            return legacy::demo_pair(out, self.seed.unwrap_or(42), self.out);
         }
-        let (a, b) = modelshot_engine::example(seed)?;
+        let (a, b) = modelshot_engine::example::pair()?;
         let dir = self.out.unwrap_or_else(|| {
             Path::new("modelshot-runs").join(format!(
                 "{}-{}",
@@ -263,7 +262,7 @@ impl Demo {
         let (first, last) = (typed_path(&first), typed_path(&last));
         writeln!(
             out,
-            "Reproduced all {} baseline questions independently with seed {seed}.",
+            "{} questions about the messages of an online shop, answered twice by a made-up model.",
             a.run().plan.tasks.len()
         )?;
         render::demo(out, &a, &b)?;

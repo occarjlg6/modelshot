@@ -54,7 +54,7 @@ fn what_the_terminal_saves_appears_without_a_click() {
     until(&mut app, &|app| app.library.saved().is_empty());
 
     app.page = Page::Snapshots;
-    let (run, _) = modelshot_engine::example(42).unwrap();
+    let (run, _) = modelshot_engine::simulated(42).unwrap();
     terminal.save(&run, None).unwrap();
     until(&mut app, &|app| app.in_history(run.id()));
     assert_eq!(app.status, None);
@@ -66,7 +66,7 @@ fn news_waits_for_the_search_and_for_an_open_list() {
     let mut app = w.app();
     let ctx = test_context();
     let terminal = Home(w.0.clone());
-    let (first, second) = modelshot_engine::example(42).unwrap();
+    let (first, second) = modelshot_engine::simulated(42).unwrap();
 
     // Enter opens the row that is lit, so no other one may take its place.
     app.shell.jump = Some(Default::default());
@@ -126,7 +126,7 @@ fn a_change_of_its_own_is_no_news() {
     let w = Workspace::new("follow-own");
     let mut app = w.app();
     let ctx = test_context();
-    let (run, _) = modelshot_engine::example(42).unwrap();
+    let (run, _) = modelshot_engine::simulated(42).unwrap();
     app.home.save(&run, None).unwrap();
     app.read_history(false).unwrap();
     app.saved_benchmarks();
@@ -136,7 +136,7 @@ fn a_change_of_its_own_is_no_news() {
     app.keep_up(&ctx);
     assert!(app.history.entries.is_empty());
     // A look from before the snapshots were read says nothing about them.
-    let (_, second) = modelshot_engine::example(42).unwrap();
+    let (_, second) = modelshot_engine::simulated(42).unwrap();
     app.follower.tell(&Home(w.0.clone()));
     app.home.save(&second, None).unwrap();
     app.read_history(false).unwrap();
@@ -171,7 +171,7 @@ fn models_saved_in_the_terminal_reach_the_form() {
 fn the_baseline_of_the_terminal_reaches_the_window() {
     let w = Workspace::new("follow-baseline");
     let terminal = Home(w.0.clone());
-    let (a, b) = modelshot_engine::example(42).unwrap();
+    let (a, b) = modelshot_engine::simulated(42).unwrap();
     let path = terminal.save(&a, None).unwrap();
     terminal.save(&b, None).unwrap();
     let mut app = w.app();
@@ -238,7 +238,7 @@ fn the_baseline_of_the_terminal_reaches_the_window() {
 fn a_baseline_that_has_another_name_since_a_moment_is_found() {
     let w = Workspace::new("follow-renamed");
     let terminal = Home(w.0.clone());
-    let (a, b) = modelshot_engine::example(42).unwrap();
+    let (a, b) = modelshot_engine::simulated(42).unwrap();
     let first = terminal.save(&a, None).unwrap();
     let second = terminal.save(&b, None).unwrap();
     terminal.pin(Some(a.id())).unwrap();
@@ -277,7 +277,7 @@ fn a_baseline_that_has_another_name_since_a_moment_is_found() {
 fn news_of_the_baseline_does_not_hide_how_a_run_ended() {
     let w = Workspace::new("follow-message");
     let terminal = Home(w.0.clone());
-    let (a, _) = modelshot_engine::example(42).unwrap();
+    let (a, _) = modelshot_engine::simulated(42).unwrap();
     terminal.save(&a, None).unwrap();
     let mut app = w.app();
     let ctx = test_context();
@@ -305,7 +305,7 @@ fn news_of_the_baseline_does_not_hide_how_a_run_ended() {
 fn a_recheck_leaves_a_baseline_that_was_chosen_while_it_ran() {
     let w = Workspace::new("follow-recheck");
     let terminal = Home(w.0.clone());
-    let (a, b) = modelshot_engine::example(42).unwrap();
+    let (a, b) = modelshot_engine::simulated(42).unwrap();
     let path = terminal.save(&a, None).unwrap();
     terminal.save(&b, None).unwrap();
     let mut app = w.app();
@@ -347,7 +347,7 @@ fn a_choice_in_the_window_keeps_what_the_terminal_did_a_moment_ago() {
     let terminal = Home(w.0.clone());
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(42).unwrap();
+    let (a, b) = modelshot_engine::simulated(42).unwrap();
     let first = terminal.save(&a, None).unwrap();
     let second = terminal.save(&b, None).unwrap();
     // The list of the window does not have them yet.

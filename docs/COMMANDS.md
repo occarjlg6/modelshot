@@ -74,7 +74,7 @@ modelshot demo [OPTIONS]
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--legacy` | Off | Make the example of the first version, with three questions. |
-| `--seed NUMBER` | `42` | The number that decides the questions. |
+| `--seed NUMBER` |  | The number that decides the questions of --legacy (default: 42). |
 | `--out FOLDER` |  | New folder for the pair (default: one named by the time, inside modelshot-runs). |
 
 ### modelshot manual

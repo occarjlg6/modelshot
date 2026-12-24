@@ -389,7 +389,7 @@ fn a_list_names_the_benchmark_of_each_snapshot_and_finds_it() {
     };
     let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
     app.home.save(&record, None).unwrap();
-    let (a, _) = modelshot_engine::example(3).unwrap();
+    let (a, _) = modelshot_engine::simulated(3).unwrap();
     app.home.save(&a, None).unwrap();
     // Read again from the files, and once more from the index beside them.
     for _ in 0..2 {

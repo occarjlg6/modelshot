@@ -18,12 +18,10 @@ Las instantáneas se guardan en este ordenador. Las preguntas solo salen de él 
 
 Compara dos instantáneas simuladas. El ejemplo funciona sin conexión, sin cuenta y sin clave de API.
 
-1. Selecciona **Nueva instantánea** y mantén las opciones **Simulación**, **Todas correctas** y **Rápido**.
-2. Selecciona **Crear instantánea**.
-3. Selecciona **Volver a comprobar** y después **Cambiar modelo**. Elige **Algunas incorrectas** y selecciona **Crear instantánea**.
-4. Selecciona **Ver 2 respuestas con cambios** para comparar cada respuesta con la anterior.
+1. Abre **Herramientas** y selecciona **Ejecutar ejemplo sin conexión**.
+2. Selecciona **Ver 10 respuestas con cambios** para comparar cada respuesta con la anterior.
 
-Ambas puntuaciones bajan del 100,0 % al 66,7 %. Se han calificado las seis respuestas a preguntas repetidas. Dos han perdido la puntuación máxima y ninguna la ha ganado. El resultado de la prueba exacta es **No concluyente** (p = 0,5).
+El benchmark tiene 25 preguntas sobre los mensajes de una tienda online. La puntuación baja del 91,7 % al 73,4 %: 8 respuestas han bajado de puntuación y 2 han subido. Ocho han perdido la puntuación máxima y una la ha ganado. El resultado de la prueba exacta es **Poco probable si nada ha cambiado** (p = 0,039).
 
 Para probar un modelo real, elige un [proveedor](#provider) y [revisa las solicitudes](#review-requests). Las ejecuciones en la nube pueden facturarse.
 
@@ -314,6 +312,8 @@ Usa respuestas preparadas para ver cómo se calculan las puntuaciones sin consul
 | **Todas correctas** | Todas las respuestas obtienen la puntuación máxima | `mock:perfect` |
 | **Algunas incorrectas** | Dos de cada seis respuestas son incorrectas | `mock:regressed` |
 | **Faltan algunas** | Faltan dos de cada seis respuestas y la instantánea queda como **Parcial** | `mock:flaky` |
+
+Al volver a comprobar el ejemplo sin conexión, también aparece **Modelo de ejemplo**, que repite sus respuestas preparadas.
 
 En la terminal: `modelshot snapshot --model mock:regressed`.
 

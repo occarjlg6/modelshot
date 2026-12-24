@@ -70,12 +70,13 @@ impl Step {
             )
             .into(),
             Anchor::Scores => t!(
-                "{replay} repeats the same questions. {fresh} generates new questions of the same kind, so a memorized answer does not help.",
+                "{replay} repeats the same questions. This example has only those. Many benchmarks also have {fresh}, with new questions of the same kind, so a memorized answer does not help.",
                 replay = t!("Replay"),
                 fresh = t!("Fresh")
             ),
             Anchor::Certainty => t!(
-                "Models can answer differently under identical settings. {inconclusive} means that random variation cannot be ruled out.",
+                "Models can answer differently under identical settings. “{unlikely}” means that random variation alone rarely gives such a result. “{inconclusive}” means that it cannot be ruled out.",
+                unlikely = t!("Unlikely if nothing changed"),
                 inconclusive = t!("Inconclusive" as result)
             ),
             Anchor::Answers => t!(

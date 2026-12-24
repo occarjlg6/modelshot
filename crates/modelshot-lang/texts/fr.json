@@ -427,6 +427,7 @@
   "Exact spending unavailable. This Gemini endpoint reports usage without a per-request charge.": "Dépenses exactes indisponibles. Ce point de terminaison Gemini communique la consommation, mais pas le coût de chaque requête.",
   "Exact test": "Test exact",
   "Exact text": "Texte exact",
+  "Example model": "Modèle d’exemple",
   "Example of a model’s answer": "Exemple de réponse d’un modèle",
   "Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.": "Exclusion de 1 paire de questions répétées ou réponse à une question nouvelle, sans correspondance ou sans score. Des données manquantes peuvent fausser les résultats.",
   "Excluded {count} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results.": "Exclusion de {count} paires de questions répétées et/ou réponses à des questions nouvelles, sans correspondance ou sans score. Des données manquantes peuvent fausser les résultats.",
@@ -715,7 +716,7 @@
   "Model name": "Nom du modèle",
   "Model response": "Réponse du modèle",
   "Model to ask": "Modèle à interroger",
-  "Models can answer differently under identical settings. {inconclusive} means that random variation cannot be ruled out.": "Un modèle peut répondre différemment avec des paramètres identiques. « {inconclusive} » signifie qu’une variation aléatoire ne peut pas être exclue.",
+  "Models can answer differently under identical settings. “{unlikely}” means that random variation alone rarely gives such a result. “{inconclusive}” means that it cannot be ruled out.": "Un modèle peut répondre différemment avec des paramètres identiques. « {unlikely} » signifie qu’une variation aléatoire donne rarement à elle seule un tel résultat. « {inconclusive} » signifie qu’elle ne peut pas être exclue.",
   "Modelshot application versions differ.": "Les versions de l’application Modelshot sont différentes.",
   "Modelshot cannot undo this.": "Cette action ne peut pas être annulée dans Modelshot.",
   "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher.": "Cette action ne peut pas être annulée dans Modelshot. Un benchmark masqué ne réapparaît que si la personne qui l’a publié en envoie une nouvelle version.",
@@ -2538,7 +2539,7 @@
   "{reason} The evidence is saved in {snapshots}.": "{reason} Les données sont enregistrées dans {snapshots}.",
   "{reason} The run was not saved as a snapshot. Solve the problem and choose {recover_offline} in {snapshots} to save the answers that are kept.": "{reason} L’exécution n’a pas été enregistrée comme instantané. Résolvez le problème, puis choisissez « {recover_offline} » dans {snapshots} pour enregistrer les réponses conservées.",
   "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} runs rechecks at an interval while Modelshot is open.": "« {recheck} » repose les questions de l’instantané ouvert et compare les réponses. « {schedule} » lance de nouveaux tests à la fréquence choisie tant que Modelshot est ouvert.",
-  "{replay} repeats the same questions. {fresh} generates new questions of the same kind, so a memorized answer does not help.": "« {replay} » : les mêmes questions, posées de nouveau. « {fresh} » : des questions du même type, nouvellement générées, pour lesquelles une réponse mémorisée n’aide pas.",
+  "{replay} repeats the same questions. This example has only those. Many benchmarks also have {fresh}, with new questions of the same kind, so a memorized answer does not help.": "« {replay} » : les mêmes questions, posées de nouveau. Cet exemple n’en contient pas d’autres. De nombreux benchmarks ont aussi « {fresh} » : des questions différentes du même type, pour lesquelles une réponse mémorisée n’aide pas.",
   "{requests} per run, {n} questions each": {
     "one": "{requests} par exécution, {n} question chacune",
     "other": "{requests} par exécution, {n} questions chacune"

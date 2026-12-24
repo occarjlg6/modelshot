@@ -1,0 +1,24 @@
+{
+  "first": {
+    "order-email": "{\n  \"customer\": \"Ana Ruiz\",\n  \"product\": \"blue folders\",\n  \"quantity\": 15,\n  \"delivery\": \"2027-01-08\"\n}",
+    "team": "{\n  \"team\": \"shipping\",\n  \"urgent\": true\n}",
+    "invoice": "{\n  \"number\": 2048,\n  \"net\": 240,\n  \"vat\": 48,\n  \"total\": 288,\n  \"due\": \"2027-01-02\"\n}",
+    "address-change": "{\n  \"order\": 7315,\n  \"street\": \"14 Mill Lane, second floor\",\n  \"postcode\": \"LS14AB\",\n  \"city\": \"Leeds\"\n}",
+    "order-change": "{\n  \"order\": 5120,\n  \"remove\": \"red scarf\",\n  \"add\": \"grey scarf\"\n}",
+    "invoice-check": "Yes",
+    "three-messages": "{\n  \"first\": \"technical\",\n  \"second\": \"billing\",\n  \"third\": \"shipping\"\n}"
+  },
+  "recheck": {
+    "order-email": "{\n  \"customer\": \"Ana Ruiz\",\n  \"product\": \"blue folders\",\n  \"quantity\": 12,\n  \"delivery\": \"2027-01-08\"\n}",
+    "return-window": "Yes",
+    "team": "{\n  \"team\": \"billing\",\n  \"urgent\": false\n}",
+    "working-days": "2026-12-13",
+    "invoice": "{\n  \"number\": 2048,\n  \"net\": 240,\n  \"vat\": 40,\n  \"total\": 280,\n  \"due\": \"2027-01-03\"\n}",
+    "address-change": "{\n  \"order\": 7315,\n  \"street\": \"14 Mill Lane, second floor\",\n  \"postcode\": \"LS1 4AB\",\n  \"city\": \"Leeds\"\n}",
+    "discount": "15.66",
+    "order-change": "{\n  \"order\": 5120,\n  \"remove\": \"scarf\",\n  \"add\": \"grey one\"\n}",
+    "invoice-check": "Yes",
+    "three-messages": "{\n  \"first\": \"billing\",\n  \"second\": \"billing\",\n  \"third\": \"shipping\"\n}",
+    "last-day": "2027-01-05"
+  }
+}

@@ -6,7 +6,7 @@ Every hosted operation uses the user's own provider account. There is no Modelsh
 
 | `--provider` | API or input | Credential | Spending evidence |
 | --- | --- | --- | --- |
-| `mock` | `perfect`, `regressed` or `flaky` | None | Simulated candidate, no inference calls |
+| `mock` | `perfect`, `regressed` or `flaky`. The offline example records `example` | None | Simulated candidate, no inference calls |
 | `manual` | `prepare` and `import` | None | No billing endpoint |
 | `ollama` | `http://127.0.0.1:11434/api/chat` | None | No supported per-request charge |
 | `compatible` | `http://127.0.0.1:8080/v1/chat/completions` | None | No supported per-request charge |

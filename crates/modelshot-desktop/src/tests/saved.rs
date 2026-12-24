@@ -356,7 +356,7 @@ fn a_key_is_never_kept_as_a_model_or_in_a_profile() {
 fn running(key: &str) -> Timer {
     let model = Model::new(Provider::Openai, "example".into());
     let day = Duration::from_secs(86_400);
-    let (record, _) = modelshot_engine::example(6).unwrap();
+    let (record, _) = modelshot_engine::simulated(6).unwrap();
     let w = Workspace::new("running");
     let path = w.app().home.save(&record, None).unwrap();
     Timer {
@@ -507,7 +507,7 @@ fn a_prompt_waits_for_its_provider_and_goes_to_another_only_on_request() {
     assert!(!visible(&mut app, &ctx).contains("does not get it"));
 
     // A recheck starts from its baseline and brings nothing of this along.
-    let (record, _) = modelshot_engine::example(4).unwrap();
+    let (record, _) = modelshot_engine::simulated(4).unwrap();
     app.editor.load_baseline(&record);
     app.editor
         .use_model(&saved(Provider::Openai, "example", None));
@@ -630,7 +630,7 @@ fn a_profile_goes_with_the_reader_to_another_model() {
     assert!(editor.plain() && editor.follows());
     // A recheck starts from the settings of its baseline.
     editor.use_profile(Some(&deep));
-    let (record, _) = modelshot_engine::example(4).unwrap();
+    let (record, _) = modelshot_engine::simulated(4).unwrap();
     editor.load_baseline(&record);
     assert!(editor.profile.is_none() && editor.raised().is_empty());
 }

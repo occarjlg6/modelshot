@@ -5,7 +5,7 @@ The current development build delivers an offline-first evaluation workflow from
 | Milestone | Available in the checkout | Next evidence or extension |
 | --- | --- | --- |
 | M0 · Foundations | Rust workspace, architectural decisions, threat model, methodology, coding guidelines and multi-platform check definitions | Maintain the [native checks](docs/PROJECT_STATUS.md#verification-notes) as the target platforms evolve |
-| M1 · Offline prototype | Seeded schema 2 `demo` with six replay and six fresh tasks, two deliberate replay losses and auditable deductions | Preserve the three-question `demo --legacy` reader |
+| M1 · Offline prototype | Schema 2 `demo` with 25 fixed tasks, scripted losses, gains and partial credit, and auditable deductions | Preserve the three-question `demo --legacy` reader |
 | M2 · Providers | Manual, mock, Ollama, compatible loopback, OpenAI, Gemini, Anthropic and OpenRouter. BYOK, usage, actual charge evidence, retries, foreground scheduling and interruption recovery | Validate hosted responses and billing against approved, sanitized real examples as APIs evolve |
 | M3 · Procedural benchmarks | Versioned generators, private packs, exact replay, fresh groups, duplicate checks, design levels, independent reference tests and offline calibration profiles | Establish empirical difficulty for named populations and evaluate semantic overlap |
 | M4 · Isolated Rust evaluation | Opt-in Linux containers, fixed image, preflight and runtime limits, property checks, seeded cases, reduction probes and diagnostics | Independent security review and repeatable performance experiments before making performance claims |

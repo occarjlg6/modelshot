@@ -40,7 +40,7 @@ fn copied() -> Vec<Picture> {
 }
 
 fn example(app: &mut App) -> [PathBuf; 2] {
-    let (a, b) = modelshot_engine::example(42).unwrap();
+    let (a, b) = modelshot_engine::simulated(42).unwrap();
     [a, b].map(|record| app.home.save(&record, None).unwrap())
 }
 

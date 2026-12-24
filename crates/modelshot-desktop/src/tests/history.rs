@@ -282,7 +282,7 @@ fn a_baseline_that_cannot_serve_says_why() {
 
 /// A schedule for the example, not due yet.
 fn arm(app: &mut App) {
-    let (record, _) = modelshot_engine::example(4).unwrap();
+    let (record, _) = modelshot_engine::simulated(4).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(path)).unwrap();
@@ -307,7 +307,7 @@ fn job(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
 
 /// The snapshot that a stopped run leaves.
 fn end(app: &App, sender: &mpsc::Sender<Event>, seed: u64) {
-    let (record, _) = modelshot_engine::example(seed).unwrap();
+    let (record, _) = modelshot_engine::simulated(seed).unwrap();
     let path = app.home.save(&record, None).unwrap();
     sender.send(Event::Done(Ok(path))).unwrap();
 }

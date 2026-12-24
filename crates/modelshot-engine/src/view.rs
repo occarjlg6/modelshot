@@ -431,7 +431,7 @@ impl Certainty {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::example;
+    use crate::simulated;
     use modelshot_core::{
         analysis,
         bench::{Example, Family, Manifest, Pack, Plan, Settings},
@@ -509,14 +509,14 @@ mod tests {
             assert_eq!(ids(rotating.run(), typed), all, "{typed}");
         }
         // Numbered as modelshot benchmark show quick lists them.
-        let built_in = example(42).unwrap().1;
+        let built_in = simulated(42).unwrap().1;
         assert_eq!(ids(built_in.run(), "7"), ["fresh-001"]);
         assert!(ids(built_in.run(), "13").is_empty());
     }
 
     #[test]
     fn a_grade_of_another_kind_makes_no_answer_better_or_worse() {
-        let first = example(17).unwrap().0;
+        let first = simulated(17).unwrap().0;
         let review = Review {
             reviewer: "Ana".into(),
             recorded_ms: 1,

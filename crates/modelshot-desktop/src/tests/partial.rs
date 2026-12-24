@@ -10,7 +10,7 @@ use modelshot_core::{
 /// The offline example, and a run of the same questions that lost the grade
 /// of two answers in each group.
 fn runs(app: &mut App) -> [PathBuf; 3] {
-    let (a, b) = modelshot_engine::example(13).unwrap();
+    let (a, b) = modelshot_engine::simulated(13).unwrap();
     let plan: Plan = a.run().plan.recheck(14).unwrap();
     let capture = Capture {
         model: Model::new(Provider::Mock, "flaky".into()),
@@ -65,7 +65,7 @@ fn right_answers_in_the_wrong_format_stand_beside_the_strict_score() {
     let w = Workspace::new("wrong-format");
     let mut app = w.app();
     let ctx = test_context();
-    let (first, _) = modelshot_engine::example(13).unwrap();
+    let (first, _) = modelshot_engine::simulated(13).unwrap();
     let plan: Plan = first.run().plan.recheck(14).unwrap();
     let answers = plan.tasks.iter().enumerate().map(|(i, task)| {
         let text = match (task.track, i) {
@@ -208,7 +208,7 @@ fn a_comparison_without_gaps_keeps_both_scores_plain() {
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Was 100.0%"), "{page}");
+    assert!(page.contains("Was 91.7%"), "{page}");
     assert!(!page.contains("in both runs"), "{page}");
     key(&mut app, &ctx, egui::Key::Num3);
     let analysis = visible(&mut app, &ctx);

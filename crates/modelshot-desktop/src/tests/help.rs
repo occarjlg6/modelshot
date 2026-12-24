@@ -569,7 +569,7 @@ fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
     assert_eq!(app.editor.settings.difficulty, None);
     app.shell.book.close();
     // The two snapshots of a comparison are chosen in lists as well.
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     click(&mut app, &ctx, "All correct → Some incorrect");
     let list = find(&mut app, &ctx, WINDOW, "Baseline");
     let below = list.left_bottom() + vec2(60., 22.);
@@ -1022,7 +1022,7 @@ fn tab_enters_the_manual_at_the_section_that_was_asked_for() {
     let w = Workspace::new("manual-tab");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     evidence::open_pair(&mut app, &a, &b);
     let press = |app: &mut App, size: Vec2, code: Key| {
         let events = [true, false].map(|pressed| Input::Key {

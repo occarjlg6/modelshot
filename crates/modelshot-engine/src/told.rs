@@ -382,7 +382,7 @@ pub fn requirements(a: &Record, b: &Record) -> [Requirement; 5] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Capture, Permissions, example, view::tally};
+    use crate::{Capture, Permissions, simulated, view::tally};
     use modelshot_core::{
         analysis::{compare, summarize},
         study::{Mark, Method, Model, Provider, Review, Verdict},
@@ -503,7 +503,7 @@ mod tests {
 
     #[test]
     fn a_grade_of_one_method_counts_only_the_answers_that_have_it() {
-        let (a, b) = example(42).unwrap();
+        let (a, b) = simulated(42).unwrap();
         let by = |method| {
             let view = View::graded(Some(&a), &b, method);
             (view.rows.len(), view.count(Filter::Changed))
@@ -544,7 +544,7 @@ mod tests {
 
     #[test]
     fn a_question_is_found_by_its_words_in_any_order_and_without_accents() {
-        let (_, b) = example(42).unwrap();
+        let (_, b) = simulated(42).unwrap();
         let mut view = View::new(None, &b);
         view.rows[0].title = "¿Qué número sigue?".into();
         view.rows[0].skill = "time_sum".into();
@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn what_keeps_two_snapshots_apart_is_named() {
-        let (a, _) = example(42).unwrap();
+        let (a, _) = simulated(42).unwrap();
         let take = |seed| {
             let plan = modelshot_core::bench::Plan::new(Default::default(), seed, 2).unwrap();
             Capture {

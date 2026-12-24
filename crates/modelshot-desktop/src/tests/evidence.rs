@@ -70,7 +70,7 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
     let w = Workspace::new("title-lists");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     open_pair(&mut app, &a, &b);
     let (first, last) = (a.id().to_owned(), b.id().to_owned());
 
@@ -114,7 +114,7 @@ fn a_list_under_the_title_is_in_front_of_its_panel_every_time() {
     let w = Workspace::new("title-front");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     open_pair(&mut app, &a, &b);
     click(&mut app, &ctx, "All correct → Some incorrect");
     // Both events of a quick click arrive in one frame, which brings the panel
@@ -162,7 +162,7 @@ fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
     let w = Workspace::new("left-search");
     let mut app = w.app();
     let ctx = test_context();
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     app.reading.tab = Tab::Answers;
     app.filter = "zzz".into();
     assert!(visible(&mut app, &ctx).contains("No matching answers"));
@@ -182,7 +182,7 @@ fn a_search_finds_the_names_that_the_list_shows() {
     let mut app = w.app();
     let ctx = test_context();
     let path = {
-        let (record, _) = modelshot_engine::example(17).unwrap();
+        let (record, _) = modelshot_engine::simulated(17).unwrap();
         app.home.save(&record, None).unwrap()
     };
     app.perform(Action::Open(path)).unwrap();
@@ -209,7 +209,7 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
     let w = Workspace::new("graded-another-way");
     let mut app = w.app();
     let ctx = test_context();
-    let (record, _) = modelshot_engine::example(17).unwrap();
+    let (record, _) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path.clone())).unwrap();
@@ -275,7 +275,7 @@ fn pinning_the_open_snapshot_keeps_the_answer_on_screen() {
     let w = Workspace::new("pin-in-place");
     let mut app = w.app();
     let ctx = test_context();
-    let (_, record) = modelshot_engine::example(17).unwrap();
+    let (_, record) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path.clone())).unwrap();
@@ -331,7 +331,7 @@ fn history_is_offered_only_when_there_is_some() {
     let w = Workspace::new("history-offer");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path)).unwrap();
@@ -387,7 +387,7 @@ fn a_review_goes_on_under_the_filter_that_the_list_opened_with() {
     let w = Workspace::new("review-opening");
     let mut app = w.app();
     let ctx = test_context();
-    let (_, record) = modelshot_engine::example(17).unwrap();
+    let (_, record) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.reading.tab = Tab::Answers;
@@ -476,7 +476,7 @@ fn a_filter_that_hides_the_search_says_so() {
     let w = Workspace::new("hidden-match");
     let mut app = w.app();
     let ctx = test_context();
-    let (_, record) = modelshot_engine::example(17).unwrap();
+    let (_, record) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.read(Some(Filter::Below), None);
@@ -498,7 +498,7 @@ fn a_second_click_in_recent_stays_on_the_snapshot() {
     let w = Workspace::new("recent-twice");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     let [first, _] = [&a, &b].map(|r| app.home.save(r, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(first)).unwrap();
@@ -549,7 +549,7 @@ fn enter_on_an_export_button_leaves_the_choice_of_the_name() {
     let w = Workspace::new("export-enter");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(17).unwrap();
+    let (a, _) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     let folder = app.home.exports().unwrap();
@@ -614,7 +614,7 @@ fn the_open_snapshot_returns_as_it_was_left() {
     let w = Workspace::new("recent-view");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     open_pair(&mut app, &a, &b);
     let name = crate::model_name(&app.current.as_ref().unwrap().entry).to_owned();
     for (view, tab) in [(Page::Compare, "Compare"), (Page::Inspect, "This snapshot")] {
@@ -813,7 +813,7 @@ fn without_room_for_the_chart_nothing_covers_the_exact_tests() {
     let w = Workspace::new("german-chart");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     open_pair(&mut app, &a, &b);
     app.reading.tab = Tab::Details;
     speak_here(Language::German);

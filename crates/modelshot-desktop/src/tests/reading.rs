@@ -26,7 +26,7 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
     let w = Workspace::new("map");
     let mut app = w.app();
     let ctx = test_context();
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     let output = frame(&mut app, &ctx, vec![]);
     // With the pointer, on the second solid sign.
     let changed: Vec<Rect> = output
@@ -144,7 +144,7 @@ fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
     let w = Workspace::new("keys");
     let mut app = w.app();
     let ctx = test_context();
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     app.reading
         .open(Some(modelshot_engine::view::Filter::All), None);
     visible(&mut app, &ctx);
@@ -246,7 +246,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     let w = Workspace::new("jump");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(33).unwrap();
+    let (a, _) = modelshot_engine::simulated(33).unwrap();
     app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.editor.provider = Provider::Openai;
@@ -420,7 +420,7 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
     let w = Workspace::new("mismatch");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(8).unwrap();
+    let (a, _) = modelshot_engine::simulated(8).unwrap();
     let settings = Settings {
         preset: Preset::Standard,
         ..Default::default()

@@ -15,7 +15,7 @@ modelshot compare demo/baseline.modelshot partial.modelshot --failures
 modelshot export partial.modelshot --baseline demo/baseline.modelshot --out partial.html
 ```
 
-The seeded example has two scripted losses on six replay tasks. The flaky recheck leaves four of twelve responses ungraded. The eight graded responses all have full credit. In the comparison, look for two newly ungraded replay attempts, a partial coverage warning and no paired score decline. Fresh prompts represent a separate group. In the desktop, pin the baseline, open the second file in **Compare** and expand the response metadata on both sides.
+The example has 25 replay tasks. In its second snapshot 8 scripted answers score lower and 2 higher. The flaky recheck leaves 9 of 25 responses ungraded. The 16 graded responses all have full credit. In the comparison, look for nine newly ungraded replay attempts, a partial coverage warning and no paired score decline. In the desktop, pin the baseline, open the second file in **Compare** and expand the response metadata on both sides.
 
 ## Findings and changes
 
@@ -33,7 +33,7 @@ IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines th
 | M6 | Refuse overwrites up front, identify stale checkpoints, give the recovery command and archive recovered personal checkpoints in the desktop. | Repeating recovery can reuse a verified identical default result. Explicit outputs must be new. |
 | M7 | Exclude the remaining spending limit from comparable settings while preserving it as evidence. | Synthetic reported charges and a changing balance keep the same series and calibration key. |
 | M8 | Build redacted reports from an allowlist of aggregate information. | Tests include constructed OpenRouter charges and a different judge provider. No identity, billing, judge details or private pack names in redacted HTML or JSON. |
-| M9 | Use a recheckable schema 2 demo on both clients. | Repeated seeds reproduce all 12 tasks. Historical files remain readable. Use `demo --legacy` for the older fixture. |
+| M9 | Use a recheckable schema 2 demo on both clients. | Two examples hold the same 25 tasks and answers. Historical files remain readable. Use `demo --legacy` for the older fixture. |
 | M10 | Render settings, status, response identity, usage and latency with shared labels. | Absent values appear as unknown. Exact text is quoted and escaped. Detailed evidence remains available. |
 | L1 | Use an ASCII arrow in desktop comparison headings. | Checked in the Linux desktop. |
 | L2 | Identify invalid fields, sheet entries, paths, missing companions and pack limits. | Input and dry-run tests require actionable error messages. |
@@ -64,7 +64,7 @@ See [verification results and open decisions](PROJECT_STATUS.md), [platform prer
 Use an empty personal folder and a new process with no provider credentials. Keep network access off.
 
 1. At 880 × 600, choose **New snapshot**. Check the three primary inputs and open **Advanced settings** to find seed and repetitions. Return to Snapshots and choose **Take the tour**. Go through its eight steps with the arrow keys, then choose **Tools → Run offline example**.
-2. The comparison should show two lower-scoring Replay questions. Choose **View 2 changed answers** and move between them with the arrow keys, then switch to **All** to see six pairs. Open **Export report** and check the privacy warning before exporting.
+2. The comparison should show eight Replay questions that scored lower and two that scored higher. Choose **View 10 changed answers** and move between them with the arrow keys, then switch to **All** to see 25 pairs. Open **Export report** and check the privacy warning before exporting.
 3. Choose Anthropic. The cursor should be in **API key**, right below, with **Get a key** beside it. Type a made-up key of eight characters or more and a made-up model ID, and leave **Load models** alone, because it would contact Anthropic. **Save this key securely in GNOME Keyring** should be empty (Windows names its own store, a Mac shows no box). Open **Review snapshot**, enter a request cap of one, and look for partial coverage and unavailable exact spending. Use **Back** to cancel. No snapshot or worker should appear.
 4. Capture an offline simulation. Choose **Recheck**, open **Change model** and recheck with **Some unavailable**. Confirm that two previously graded Replay attempts became ungraded and that none of the four matched questions scored lower. Verify that **Schedule** in the sidebar requires a separate review. Leave without starting it.
 5. Under **New snapshot**, choose Anthropic, type a synthetic identifier and choose **Save this model**. Do the same with two more, and give one an alias. Close the application and open it again. Switch between the three and check that the benchmark and the seed stay as they were. No key or permission should come back.

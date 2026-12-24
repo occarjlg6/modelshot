@@ -32,6 +32,7 @@ GUIDES = (
     "examples/BBEH-APACHE-2.0.txt", "examples/SpatialEvalLLM-MIT.txt",
     "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
     "docs/WRITING.md",
+    "examples/shop-inbox.modelshot-pack", "examples/shop-inbox-replies.json",
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
@@ -306,7 +307,7 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
                 if not (guide.parent / picture).is_file():
                     raise SystemExit(f"{guide.name} shows {picture}, which is not in the package")
         run("init")
-        run("demo", "--out", "demo", expected="2 regressed")
+        run("demo", "--out", "demo", expected="8 regressed")
         run("verify", "demo/latest.modelshot")
         run("recheck", "demo/baseline.modelshot", "--model", "mock:flaky",
             "--fresh-seed", "43", "--out", "partial.modelshot", expected="PARTIAL")
