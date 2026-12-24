@@ -12,7 +12,9 @@ A pilot with real models showed that Modelshot warned too often about nothing an
 - The default output token cap is 4,096. Saved defaults, profiles and rechecks keep theirs.
 - Every run of a schedule repeats the baseline and is compared with it.
 
-The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this.
+The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this. The picture of the review on the home page still shows the output tokens with the former cap.
+
+**Local verification.** In the real window on Linux, in Spanish, a comparison with 9 of 13 losses only for the format, a schedule of several runs, each with the baseline as its source, and the choice of `none` for Ollama worked against a synthetic server.
 
 ## A typical offline example
 
