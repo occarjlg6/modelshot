@@ -211,7 +211,7 @@ fn windows_that_read_at_the_same_moment_all_have_the_index() {
     let home = Home(root.clone());
     home.init().unwrap();
     for seed in 0..12 {
-        let (run, _) = modelshot_engine::example(seed).unwrap();
+        let (run, _) = modelshot_engine::simulated(seed).unwrap();
         home.save(&run, None).unwrap();
         let start = std::sync::Barrier::new(4);
         std::thread::scope(|threads| {

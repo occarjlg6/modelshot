@@ -15,7 +15,7 @@ use modelshot_core::{
 /// What the forms call these things, the same in the terminal.
 pub use modelshot_engine::names::{usual_address, version as version_name};
 use modelshot_engine::{
-    ensure_private,
+    ensure_private, example,
     library::Saved,
     names,
     saved::{Applied, Profile, SavedModel},
@@ -653,23 +653,23 @@ impl Editor {
     pub fn offline_model_ui(&mut self, ui: &mut Ui, chosen: bool) {
         if self.provider == Provider::Mock {
             field(ui, (t!("Simulated responses"), Topic::Simulated), |ui| {
-                let mut profile = ["perfect", "regressed", "flaky"]
-                    .into_iter()
-                    .position(|name| name == self.name);
+                // The model of the example answers its own questions, so only
+                // a recheck of the example offers it.
+                let example = self.name == example::MODEL || example::asks(&self.settings);
+                let names = ["perfect", "regressed", "flaky", example::MODEL];
+                let names = &names[..if example { 4 } else { 3 }];
+                let mut profile = names.iter().position(|name| *name == self.name);
                 let before = profile;
-                segmented(
-                    ui,
-                    &mut profile,
-                    &[
-                        (Some(0), profile_label("perfect").into()),
-                        (Some(1), profile_label("regressed").into()),
-                        (Some(2), profile_label("flaky").into()),
-                    ],
-                );
+                let choices: Vec<_> = names
+                    .iter()
+                    .enumerate()
+                    .map(|(i, name)| (Some(i), profile_label(name).into()))
+                    .collect();
+                segmented(ui, &mut profile, &choices);
                 if profile != before
                     && let Some(index) = profile
                 {
-                    self.name = ["perfect", "regressed", "flaky"][index].into();
+                    self.name = names[index].into();
                 }
             });
         } else {

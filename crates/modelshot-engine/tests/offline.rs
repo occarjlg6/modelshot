@@ -582,6 +582,6 @@ fn a_run_given_up_after_some_answers_says_why() {
             assert!(why.contains(words), "{words} in {why}");
         }
     }
-    let (a, _) = modelshot_engine::example(7).unwrap();
+    let (a, _) = modelshot_engine::simulated(7).unwrap();
     assert!(modelshot_engine::gave_up(&a).is_none());
 }

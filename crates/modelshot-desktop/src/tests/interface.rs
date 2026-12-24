@@ -611,7 +611,7 @@ fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
     let w = Workspace::new("size-while-typing");
     let mut app = w.app();
     app.perform(Action::Demo).unwrap();
-    let (a, _) = modelshot_engine::example(3).unwrap();
+    let (a, _) = modelshot_engine::simulated(3).unwrap();
     app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     let ctx = test_context();

@@ -55,7 +55,7 @@ fn ways(app: &App) -> [bool; 2] {
 fn saved(name: &str) -> (Workspace, App, Context, [PathBuf; 2]) {
     let w = Workspace::new(name);
     let mut app = w.app();
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     let files = [&a, &b].map(|record| app.home.save(record, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     let ctx = test_context();

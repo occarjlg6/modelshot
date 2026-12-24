@@ -18,12 +18,10 @@ Snapshots stay on this computer. Questions leave it only when you run a cloud mo
 
 Compare two simulated snapshots. The example runs offline, without an account or an API key.
 
-1. Select **New snapshot**. Keep **Simulation**, **All correct** and **Quick**.
-2. Select **Capture snapshot**.
-3. Select **Recheck**, then **Change model**. Choose **Some incorrect** and select **Capture snapshot**.
-4. Select **View 2 changed answers** to compare each answer with the earlier one.
+1. Open **Tools** and select **Run offline example**.
+2. Select **View 10 changed answers** to compare each answer with the earlier one.
 
-Both scores fall from 100.0% to 66.7%. All six Replay answers were graded. Two lost full credit and none gained it, so the exact test is **Inconclusive** (p = 0.5).
+The benchmark has 25 questions about the messages of an online shop. The score falls from 91.7% to 73.4%: 8 answers scored lower and 2 higher. Eight lost full credit and one gained it, so the exact test is **Unlikely if nothing changed** (p = 0.039).
 
 To test a real model, choose a [provider](#provider) and [review the requests](#review-requests). Cloud runs may be billed.
 
@@ -314,6 +312,8 @@ Scripted answers that show how scoring works without a model.
 | **All correct** | Every answer earns full credit | `mock:perfect` |
 | **Some incorrect** | Two of every six answers are wrong | `mock:regressed` |
 | **Some unavailable** | Two of every six answers are missing, so the snapshot is **Partial** | `mock:flaky` |
+
+A recheck of the offline example also offers **Example model**, which repeats the scripted answers of the example.
 
 In the terminal: `modelshot snapshot --model mock:regressed`.
 

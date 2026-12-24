@@ -2,6 +2,10 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## A typical offline example
+
+**Run offline example**, the tour and `modelshot demo` show 25 questions about the messages of an online shop, the same as the home page of the website. The score falls from 91.7% to 73.4%: 8 answers lower, 2 higher and some with partial credit. Before, two of six answers fell from 100% to 0%. [ADR 070](DECISIONS.md#adr-070--show-a-typical-comparison-in-the-offline-example) explains the choices. The questions are in English in every language of the app, like all questions that Modelshot sends. `demo --legacy` and files of earlier examples still open and verify.
+
 ## Shorter manual under review
 
 The owner found the manual far too long and not written like the manual of a developer tool. It was rewritten in English and in the five translations, and went from about 68,600 to 15,500 English words and from 158 to 148 headings. It starts from the English draft in PR 50.
@@ -247,7 +251,7 @@ Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are 
 
 - The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
 - The desktop and `modelshot marketplace` list, verify and download [benchmarks that people share](MARKETPLACE.md). `catalog/` holds eight original benchmarks with 145 questions and the BBEH subset. On Linux x86-64 the workspace with the marketplace passed 193 tests, strict Clippy, formatting and the offline demo. The list and the description were also inspected in a window of 1160 × 815 with software rendering.
-- `modelshot demo` reproduces a 12-task benchmark, saves two recheckable schema 2 records and explains two simulated replay losses. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
+- `modelshot demo` saves two recheckable schema 2 records of a fixed benchmark with 25 questions and explains the simulated losses and gains. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
 - Schema 2 supports seeded replay and fresh tracks, repetitions, private data packs, Rust reading and repair, math, ordering, constrained JSON, synthetic policy rules, long context, written rubrics and optional sandboxed Rust programs.
 - Provider adapters support mock and manual inputs, Ollama, compatible loopback servers and four hosted APIs using the user's own credentials. Explicit permissions, request caps and optional foreground schedules bound dispatch. Money is recorded only from supported OpenRouter responses. Model revisions remain unknown when a provider omits them.
 - JSON snapshots are authoritative. Preferences and a rebuildable SQLite history index use an OS-specific personal directory. Duplicate copies count once. Synced checkpoints support recovery of interrupted model captures without another API request. Offline inspection survives damaged preferences, and an explicit reset preserves the previous file.

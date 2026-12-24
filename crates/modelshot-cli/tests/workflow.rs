@@ -768,14 +768,9 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
     use modelshot_core::study::Record;
     let dir = Workspace::new();
     for folder in ["one", "two"] {
-        let demo = dir.cli(
-            &["demo", "--seed", "18446744073709551615", "--out", folder],
-            true,
-        );
-        assert!(
-            demo.contains("SIMULATED") && demo.contains("Reproduced all 12 baseline questions")
-        );
-        assert!(demo.contains("2 regressed questions"));
+        let demo = dir.cli(&["demo", "--out", folder], true);
+        assert!(demo.contains("SIMULATED") && demo.contains("25 questions"));
+        assert!(demo.contains("8 regressed questions"));
         assert!(
             demo.contains("Expected:") && demo.contains("Actual:") && demo.contains("Latest lost")
         );
@@ -823,6 +818,8 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
         dir.cli(&["compare", a, a, "--fail-on-regression"], false)
             .contains("Regression check is inconclusive")
     );
+    let seeded = ["demo", "--seed", "7", "--out", "seeded"];
+    assert!(dir.cli(&seeded, false).contains("--legacy"));
     dir.cli(&["demo", "--legacy", "--out", "legacy"], true);
     assert!(
         dir.cli(&["recheck", "legacy/baseline.modelshot"], false)

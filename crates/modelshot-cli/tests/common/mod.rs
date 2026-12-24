@@ -64,6 +64,20 @@ impl Workspace {
         .unwrap()
     }
 
+    /// Two simulated snapshots of the built-in benchmark in the folder `pair`,
+    /// named like those of the offline example. They have Fresh questions too.
+    pub fn built_in_pair(&self) {
+        fs::create_dir(self.0.join("pair")).unwrap();
+        let (a, b) = ("pair/baseline.modelshot", "pair/latest.modelshot");
+        let first = ["snapshot", "--model", "mock:perfect", "--seed", "42"];
+        self.cli(&[&first[..], &["--out", a]].concat(), true);
+        let again = ["recheck", a, "--model", "mock:regressed"];
+        self.cli(
+            &[&again[..], &["--fresh-seed", "43", "--out", b]].concat(),
+            true,
+        );
+    }
+
     /// The same with text on standard input.
     pub fn typed(&self, args: &[&str], input: &str, success: bool) -> String {
         let mut child = self

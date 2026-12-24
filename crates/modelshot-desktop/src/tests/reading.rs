@@ -246,7 +246,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     let w = Workspace::new("jump");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(33).unwrap();
+    let (a, _) = modelshot_engine::simulated(33).unwrap();
     app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.editor.provider = Provider::Openai;
@@ -420,7 +420,7 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
     let w = Workspace::new("mismatch");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(8).unwrap();
+    let (a, _) = modelshot_engine::simulated(8).unwrap();
     let settings = Settings {
         preset: Preset::Standard,
         ..Default::default()

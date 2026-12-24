@@ -18,12 +18,10 @@ Os snapshots ficam neste computador. As perguntas só são enviadas a outros com
 
 Compare dois snapshots simulados. O exemplo funciona offline, sem conta nem chave de API.
 
-1. Selecione **Novo snapshot**. Mantenha **Simulação**, **Todas corretas** e **Rápido**.
-2. Selecione **Criar snapshot**.
-3. Selecione **Testar de novo** e depois **Trocar modelo**. Escolha **Algumas incorretas** e selecione **Criar snapshot**.
-4. Selecione **Ver 2 respostas que mudaram** para comparar cada resposta com a anterior.
+1. Abra **Ferramentas** e selecione **Executar exemplo offline**.
+2. Selecione **Ver 10 respostas que mudaram** para comparar cada resposta com a anterior.
 
-As duas pontuações caem de 100,0% para 66,7%. Todas as seis respostas às perguntas repetidas receberam nota. Duas deixaram de atingir a nota máxima e nenhuma passou a atingi-la. O resultado do teste exato é **Inconclusivo** (p = 0,5).
+O benchmark tem 25 perguntas sobre as mensagens de uma loja online. A pontuação cai de 91,7% para 73,4%: 8 respostas tiveram nota menor e 2, nota maior. Oito deixaram de atingir a nota máxima e uma passou a atingi-la. O resultado do teste exato é **Improvável se nada mudou** (p = 0,039).
 
 Para testar um modelo real, escolha um [provedor](#provider) e [revise as solicitações](#review-requests). As execuções na nuvem podem ser cobradas.
 
@@ -314,6 +312,8 @@ Respostas preparadas que mostram como a pontuação funciona sem usar um modelo.
 | **Todas corretas** | Todas as respostas recebem a nota máxima | `mock:perfect` |
 | **Algumas incorretas** | Duas de cada seis respostas estão erradas | `mock:regressed` |
 | **Algumas ausentes** | Duas de cada seis respostas estão ausentes, e o snapshot fica **Parcial** | `mock:flaky` |
+
+Ao testar de novo o exemplo offline, também aparece **Modelo de exemplo**, que repete as respostas preparadas do exemplo.
 
 No terminal: `modelshot snapshot --model mock:regressed`.
 

@@ -741,7 +741,7 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
     let w = Workspace::new("keyboard-pair");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, b) = modelshot_engine::example(19).unwrap();
+    let (a, b) = modelshot_engine::simulated(19).unwrap();
     for record in [&a, &b] {
         app.home.save(record, None).unwrap();
     }
@@ -786,7 +786,7 @@ fn snapshots_of_the_same_second_are_told_apart_by_their_ids() {
     let w = Workspace::new("same-second");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(19).unwrap();
+    let (a, _) = modelshot_engine::simulated(19).unwrap();
     for record in [&a, &a.regrade().unwrap()] {
         app.home.save(record, None).unwrap();
     }
@@ -816,7 +816,7 @@ fn a_key_that_is_held_presses_a_button_once() {
     let w = Workspace::new("held-key");
     let mut app = w.app();
     let ctx = test_context();
-    let (a, _) = modelshot_engine::example(19).unwrap();
+    let (a, _) = modelshot_engine::simulated(19).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.page = Page::Inspect;

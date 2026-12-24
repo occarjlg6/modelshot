@@ -279,17 +279,21 @@ fn a_difference_is_read_line_by_line() {
 #[test]
 fn every_result_starts_with_what_was_found_and_a_command_that_works() {
     let dir = Workspace::new();
-    let demo = dir.cli(&["demo", "--out", "pair"], true);
+    let demo = dir.cli(&["demo", "--out", "example"], true);
+    for part in [
+        "8 of 25 Replay questions scored lower. 2 scored higher and 15 kept their score.",
+        "Exact test: Unlikely if nothing changed. 8 answers lost full credit, 1 gained it.",
+        "replay 91.7% (25/25 graded) → 73.4% (25/25 graded)",
+    ] {
+        assert!(demo.contains(part), "{part}\n{demo}");
+    }
+    dir.built_in_pair();
     let (a, b) = ("pair/baseline.modelshot", "pair/latest.modelshot");
     let shown = dir.cli(&["compare", a, b], true);
-    for text in [&demo, &shown] {
-        assert!(
-            text.contains("2 of 6 Replay questions scored lower. The other 4 kept their score.")
-        );
-        assert!(
-            text.contains("Exact test: Inconclusive. 2 answers lost full credit, none gained it.")
-        );
-    }
+    assert!(shown.contains("2 of 6 Replay questions scored lower. The other 4 kept their score."));
+    assert!(
+        shown.contains("Exact test: Inconclusive. 2 answers lost full credit, none gained it.")
+    );
     let changed = follow(&dir, &shown, "Read the 2 answers that changed with ");
     assert!(changed.contains("\nAnswer after\n") && changed.contains("2 of 6 answers shown."));
     let fresh = follow(&dir, &shown, "See them with ");
@@ -343,7 +347,7 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
 #[test]
 fn a_comparison_is_short_and_names_the_command_for_the_rest() {
     let dir = Workspace::new();
-    dir.cli(&["demo", "--out", "pair"], true);
+    dir.built_in_pair();
     let pair = [
         "compare",
         "pair/baseline.modelshot",
@@ -546,7 +550,7 @@ fn when_nothing_fits_only_the_option_that_is_to_blame_is_named() {
             "{more:?}: {shown}"
         );
     }
-    dir.cli(&["demo", "--out", "pair"], true);
+    dir.built_in_pair();
     let pair = [
         "compare",
         "pair/baseline.modelshot",
@@ -601,7 +605,7 @@ fn when_nothing_fits_only_the_option_that_is_to_blame_is_named() {
 #[test]
 fn a_file_that_cannot_be_read_says_why_and_what_to_do() {
     let dir = Workspace::new();
-    dir.cli(&["demo", "--out", "pair"], true);
+    dir.built_in_pair();
     let good = fs::read_to_string(dir.0.join("pair/latest.modelshot")).unwrap();
     let changed = good.replace("regressed", "perfect");
     let mut newer: serde_json::Value = serde_json::from_str(&good).unwrap();

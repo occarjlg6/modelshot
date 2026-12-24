@@ -18,14 +18,15 @@ From source, use a recent stable Rust toolchain and run from the repository root
 cargo run --locked -- demo
 ```
 
-**All demo results are simulated.** Modelshot checks that seed 42 generates the same 12 tasks twice. It then saves a baseline and a recheck in a new private folder under `modelshot-runs/`. Both work with the regular CLI and desktop. The six replay tasks use identical prompts. The six fresh tasks use new prompts.
+**All demo results are simulated.** The example has 25 questions about the messages of an online shop, answered twice by a made-up model. Modelshot saves a baseline and a recheck in a new private folder under `modelshot-runs/`. Both work with the regular CLI and desktop. The score falls from 91.7% to 73.4%: 8 answers score lower, 2 higher and 15 the same. Three of them:
 
-| Replay task | Reference and baseline | Second answer | Points |
-| --- | --- | --- | --- |
-| `replay-001` · Rust iterators | `[115, 112, 205, 115]` | `incorrect (simulated)` | 1 → 0 |
-| `replay-003` · ordering constraints | `AFJHS` | `incorrect (simulated)` | 1 → 0 |
+| Replay task | Reference | First answer | Second answer | Points |
+| --- | --- | --- | --- | --- |
+| `replay-002` · Can this order be returned? | `No` | `No` | `Yes` | 1 → 0 of 1 |
+| `replay-001` · Read this order email. | `"quantity": 15` and three more fields | All correct | `"quantity": 12` | 5 → 4 of 5 |
+| `replay-003` · Which team handles this? | `"team": "billing"`, `"urgent": false` | Both fields wrong | All correct | 1 → 3 of 3 |
 
-The other four replay tasks keep full credit. Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
+Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
 
 ## Capture a full benchmark
 
@@ -45,7 +46,7 @@ To check the two files independently using only Python 3.11 or newer, run `pytho
 
 Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application shows the same evidence, here for the offline example:
 
-![A simulated regression with the exact Rust prompt, answers and deducted point](docs/images/comparison.png)
+![A simulated comparison of 25 questions. One answer is open with its question, the expected answer, both responses and the lost point](docs/images/comparison.png)
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
@@ -95,7 +96,7 @@ The following material has its own terms:
 | Material | Copyright | License |
 | --- | --- | --- |
 | BIG-Bench Extra Hard questions in `examples/bbeh-30.modelshot-pack`, `catalog/listings/BBEH-Modelshot-30@1.json` and `catalog/index.json`, also included in both programs | 2025 Google LLC, and 2024 Yutaro Yamada for text of the spatial questions | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [MIT](examples/SpatialEvalLLM-MIT.txt). See [sources and terms](examples/BBEH.md) |
-| All other benchmarks in `catalog/listings`, their entries in `catalog/index.json` and the text of their questions in `catalog/authoring` | 2026 Jose Lopez Garcia, credited as Modelshot | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| All other benchmarks in `catalog/listings`, their entries in `catalog/index.json`, the text of their questions in `catalog/authoring` and the offline example in `examples/shop-inbox.modelshot-pack` and `examples/shop-inbox-replies.json`, also included in both programs | 2026 Jose Lopez Garcia, credited as Modelshot | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Answer rules in `crates/modelshot-core/src/study/bbeh.rs`, also included in both programs | 2025 Google LLC, changed for Modelshot | [Apache License 2.0](examples/BBEH-APACHE-2.0.txt) |
 | Inter typeface in `crates/modelshot-card/assets/fonts`, also included in both programs | 2016 The Inter Project Authors | SIL Open Font License 1.1, in `OFL.txt` beside the font |
 | Font metrics in `crates/modelshot-guide/src/pdf/metrics.rs`, also included in both programs | 1985 to 1997 Adobe Systems Incorporated | Terms in the file |

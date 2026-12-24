@@ -5,7 +5,7 @@ const TALL: Vec2 = vec2(1160., 2400.);
 
 /// The offline example, saved in the history of this workspace.
 fn pair(app: &mut App) -> [PathBuf; 2] {
-    let (a, b) = modelshot_engine::example(17).unwrap();
+    let (a, b) = modelshot_engine::simulated(17).unwrap();
     let saved = [&a, &b].map(|record| app.home.save(record, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     saved

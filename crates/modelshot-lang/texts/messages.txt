@@ -608,6 +608,7 @@ Local OpenAI-compatible
 All correct
 Some incorrect
 Some unavailable
+Example model
 
 # crates/modelshot-engine/src/names.rs, preset
 Quick

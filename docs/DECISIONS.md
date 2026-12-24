@@ -536,3 +536,13 @@ Every push to a pull request started all checks on three systems, also for a tex
 4. **Only `main` stores compiled dependencies.** Pull requests read them. A pull request from a fork can therefore not change what other checks use. A run on `main` starts from nothing, so nothing old is carried along and a fault that the store hides is found the same night. Only the crates of other projects are stored. The crates of Modelshot are compiled every time.
 5. **Packages of a release use no store.** They come from the source and the lockfile alone.
 6. **A pull request does not have to be up to date with `main`.** Otherwise each merge would start the complete checks of every other open pull request again. Two changes that only fail together are found at night.
+
+## ADR 070 — Show a typical comparison in the offline example
+
+The example answered 12 generated puzzles with the scripts `perfect` and `regressed`. Every changed answer fell from 100% to 0% and read `incorrect (simulated)`. The owner found the same on the home page neither typical nor informative. The home page got a benchmark about the messages of an online shop, and the example of the programs now shows the same one.
+
+1. **A fixed benchmark.** 25 questions with short answers and JSON fields score 91.7% and then 73.4%: 8 answers lower, 2 higher, 15 the same, some with partial credit. A person who writes a first benchmark gets such a one. The price is that the example has no Fresh questions. The tour says what they are, and the built-in benchmarks have them.
+2. **Scripted answers, graded like any other.** `examples/shop-inbox-replies.json` holds the answers of the first run and those of every recheck. The rest are the references. The programs grade them when the example is made, so no score is written down.
+3. **A simulated model of its own.** Both snapshots record the model `example`, because a typical comparison asks one model twice. A recheck of the example goes on with it and stays offline. On other benchmarks it would answer everything correctly, so neither the form nor the terminal offers it there. Previews before this change cannot open the two files of a new example. Files of earlier examples still open.
+4. **`perfect`, `regressed` and `flaky` stay as they are.** Guides, tests and files of others rely on their results.
+5. **`--seed` belongs to `demo --legacy`.** A fixed benchmark has no seed, so `demo --seed` without `--legacy` is refused instead of ignored.

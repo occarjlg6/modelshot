@@ -64,6 +64,22 @@ impl Drop for Workspace {
     }
 }
 
+/// Two simulated snapshots of the built-in benchmark, compared like those of
+/// the offline example. They have other models and Fresh questions too.
+fn built_in_pair(app: &mut App) {
+    app.perform(Action::Demo).unwrap();
+    let (first, last) = modelshot_engine::simulated(42).unwrap();
+    let open = |record, name| {
+        let file = app.home.0.join("examples").join(name);
+        let file = app.home.save(record, Some(&file)).unwrap();
+        Arc::new(Opened::load(file).unwrap())
+    };
+    let (first, last) = (open(&first, "a.modelshot"), open(&last, "b.modelshot"));
+    app.baseline = Some(first);
+    app.set_current(last);
+    app.update_comparison();
+}
+
 /// The window size the application starts with.
 const WINDOW: Vec2 = vec2(1160., 815.);
 
@@ -330,7 +346,7 @@ fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
 fn comparison_metadata_controls_are_independent() {
     let workspace = Workspace::new("columns");
     let mut app = workspace.app();
-    app.perform(Action::Demo).unwrap();
+    built_in_pair(&mut app);
     app.reading.open(None, None);
     let ctx = Context::default();
     install(&ctx);
@@ -398,7 +414,7 @@ fn comparison_metadata_controls_are_independent() {
 fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
     let workspace = Workspace::new("pins");
     let mut app = workspace.app();
-    let (a, b) = modelshot_engine::example(19).unwrap();
+    let (a, b) = modelshot_engine::simulated(19).unwrap();
     let first = app.home.save(&a, None).unwrap();
     let second = app.home.save(&b, None).unwrap();
     app.perform(Action::Refresh).unwrap();
@@ -861,7 +877,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
 fn lost_grades_are_separate_from_score_losses() {
     let w = Workspace::new("lost-grades");
     let mut app = w.app();
-    let (a, _) = modelshot_engine::example(13).unwrap();
+    let (a, _) = modelshot_engine::simulated(13).unwrap();
     let run = Capture {
         model: Model::new(Provider::Mock, "flaky".into()),
         plan: a.run().plan.recheck(14).unwrap(),
@@ -906,7 +922,7 @@ fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-draft".into();
     app.editor.system = "saved only in this form".into();
-    let (a, b) = modelshot_engine::example(21).unwrap();
+    let (a, b) = modelshot_engine::simulated(21).unwrap();
     app.perform(Action::Pin(app.home.save(&a, None).unwrap()))
         .unwrap();
     assert_eq!(app.editor.name, "my-draft");
@@ -932,7 +948,7 @@ fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
 fn comparing_without_a_baseline_keeps_recheck_accessible() {
     let w = Workspace::new("compare-without-base");
     let mut app = w.app();
-    let (a, _) = modelshot_engine::example(82).unwrap();
+    let (a, _) = modelshot_engine::simulated(82).unwrap();
     app.perform(Action::Open(app.home.save(&a, None).unwrap()))
         .unwrap();
     let ctx = test_context();
@@ -1168,12 +1184,12 @@ fn comparison_states_reliability_beside_the_observed_change() {
     // and a simulated comparison says so in words.
     for text in [
         "Exact test",
-        "Inconclusive",
+        "Unlikely if nothing changed",
         // A p value counts splits at least as uneven, not this one alone.
-        "2 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 50% of the time (p\u{a0}=\u{a0}0.5000).",
+        "8 answers lost full credit, 1 gained it. By chance alone, a split at least this uneven appears 3.9% of the time (p\u{a0}=\u{a0}0.0391).",
         "Simulated data",
-        "6/6 graded in each run",
-        "−33.3 pp",
+        "25/25 graded in each run",
+        "−18.3 pp",
     ] {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
     }

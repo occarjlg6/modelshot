@@ -12,9 +12,9 @@ Start `modelshot-desktop` and choose **Take the tour**.
 
 In eight steps the tour points at the parts of a simulated comparison and of the form for your own snapshot. It works offline and requires no account or API key. Move with **Next** and **Previous** or the arrow keys, and leave with Escape. The tour is also under **Tools** and **Settings**.
 
-![The second step of the tour. The page is dark except for the two scores of a comparison, and a card beside them explains Replay and Fresh](images/tour.png)
+![The second step of the tour. The page is dark except for the score of a comparison before and after, and a card beside them explains Replay and Fresh](images/tour.png)
 
-To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **View 2 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
+To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **View 10 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
 
 After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
 

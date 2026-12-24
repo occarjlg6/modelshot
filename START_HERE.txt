@@ -35,13 +35,14 @@ TRY THE EXAMPLE
      comparison and the form for a snapshot of your own. Then open
      Tools and choose Run offline example.
 
-  2. Compare opens with two simulated snapshots. The same six Replay
-     questions score 100.0% and 66.7%. All six received answers.
-     Fresh questions are different and have a separate score.
+  2. Compare opens with two simulated snapshots. The same 25 questions
+     about the messages of an online shop score 91.7% and 73.4%.
+     8 answers scored lower, 2 scored higher.
 
-  3. Choose Read 2 changed answers. The questions replay-001 and
-     replay-003 each lost one point. Look for the expected answer,
-     the two responses and the reason for the score.
+  3. Choose View 10 changed answers. In the first one, the model read
+     the wrong quantity in an order email and lost one of five points.
+     Look for the expected answer, the two responses and the reason
+     for the score.
 
   4. Choose Export report, then Export comparison HTML. Save to a new
      filename and open the file in your browser offline. For sharing,

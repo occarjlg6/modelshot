@@ -137,7 +137,11 @@ impl Model {
             ));
         }
         if p == Provider::Mock
-            && !matches!(self.requested.as_str(), "perfect" | "regressed" | "flaky")
+            && !matches!(
+                self.requested.as_str(),
+                // The last one is the model of the offline example.
+                "perfect" | "regressed" | "flaky" | "example"
+            )
         {
             return Err(Error::Settings(
                 "unknown mock model. Use mock:perfect, mock:regressed or mock:flaky",

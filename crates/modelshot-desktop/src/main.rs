@@ -1357,7 +1357,7 @@ impl App {
                 ));
             }
             Action::Demo => {
-                let (first, last) = modelshot_engine::example(42)?;
+                let (first, last) = modelshot_engine::example::pair()?;
                 let dir = self.home.0.join("examples").join(format!(
                     "{}-{}",
                     first.run().created_ms,

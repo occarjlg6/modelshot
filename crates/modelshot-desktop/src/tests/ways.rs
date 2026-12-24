@@ -34,7 +34,7 @@ struct Walk {
 impl Walk {
     fn new(number: u64, w: &Workspace) -> Self {
         let mut app = w.app();
-        let runs = [17, 18].map(|seed| modelshot_engine::example(seed).unwrap());
+        let runs = [17, 18].map(|seed| modelshot_engine::simulated(seed).unwrap());
         let runs = runs.iter().flat_map(|(first, last)| [first, last]);
         let files: Vec<PathBuf> = runs.map(|run| app.home.save(run, None).unwrap()).collect();
         app.perform(Action::Refresh).unwrap();

@@ -6,7 +6,7 @@ use eframe::egui::Key;
 use modelshot_core::bench::{Plan, Settings};
 
 fn saved(app: &mut App, seed: u64) -> (PathBuf, PathBuf) {
-    let (a, b) = modelshot_engine::example(seed).unwrap();
+    let (a, b) = modelshot_engine::simulated(seed).unwrap();
     let paths = (
         app.home.save(&a, None).unwrap(),
         app.home.save(&b, None).unwrap(),

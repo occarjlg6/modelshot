@@ -10,6 +10,7 @@ pub mod clipboard;
 pub mod diff;
 pub mod display;
 pub mod draft;
+pub mod example;
 pub mod interface;
 pub mod keys;
 pub mod library;
@@ -560,6 +561,11 @@ impl Capture {
             .count();
         let mut observations = Vec::with_capacity(n);
         let mut manual = answers.unwrap_or_default().into_iter();
+        let scripted = if model.provider == Provider::Mock && model.requested == example::MODEL {
+            example::replies(parent_id.is_some())?
+        } else {
+            Default::default()
+        };
         for (index, task) in plan.tasks.iter().enumerate() {
             for attempt in 1..=plan.repeats {
                 if let Some(log) = &journal
@@ -586,7 +592,10 @@ impl Capture {
                             ("regressed", 0 | 2) => {
                                 Response::answer("incorrect (simulated)".into())
                             }
-                            _ => Response::answer(task.reference.clone()),
+                            _ => {
+                                let reply = scripted.get(&task.prompt);
+                                Response::answer(reply.unwrap_or(&task.reference).clone())
+                            }
                         };
                         response.returned_model = Some(model.requested.clone());
                         response
@@ -636,8 +645,10 @@ impl Capture {
     }
 }
 
-/// Shared offline onboarding. Save real schema-2 records with mock results.
-pub fn example(seed: u64) -> Result<(Record, Record), Error> {
+/// A simulated pair on the built-in benchmark, with Replay and Fresh questions.
+/// The tests of both clients use it.
+#[doc(hidden)]
+pub fn simulated(seed: u64) -> Result<(Record, Record), Error> {
     let capture = |name: &str, plan, parent_id| {
         Capture {
             model: Model::new(Provider::Mock, name.into()),

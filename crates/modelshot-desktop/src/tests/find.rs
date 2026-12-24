@@ -184,7 +184,7 @@ fn both_shortcuts_open_one_search_and_every_answer_leads_to_its_words() {
 
 /// Two saved runs of one benchmark, the later one open beside the first.
 fn opened_pair(app: &mut App) -> (Record, Record) {
-    let (a, b) = modelshot_engine::example(11).unwrap();
+    let (a, b) = modelshot_engine::simulated(11).unwrap();
     let [first, second] = [&a, &b].map(|record| app.home.save(record, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(first)).unwrap();

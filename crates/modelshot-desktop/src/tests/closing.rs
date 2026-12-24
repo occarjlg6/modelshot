@@ -40,7 +40,7 @@ fn wait(app: &mut App) {
 }
 
 fn arm(app: &mut App) {
-    let (a, _) = modelshot_engine::example(4).unwrap();
+    let (a, _) = modelshot_engine::simulated(4).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(path)).unwrap();
@@ -203,7 +203,7 @@ fn text_that_was_only_pasted_comes_back_too() {
     let w = Workspace::new("quit-paste");
     let ctx = test_context();
     let mut app = w.app();
-    let (a, _) = modelshot_engine::example(4).unwrap();
+    let (a, _) = modelshot_engine::simulated(4).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.home.pin(Some(a.id())).unwrap();
     app.write_benchmark();
@@ -294,7 +294,7 @@ fn an_open_list_does_not_cover_the_question() {
     let mut app = w.app();
     let ctx = test_context();
     write(&mut app, &ctx);
-    let (a, b) = modelshot_engine::example(4).unwrap();
+    let (a, b) = modelshot_engine::simulated(4).unwrap();
     for record in [a, b] {
         app.home.save(&record, None).unwrap();
     }
@@ -565,7 +565,7 @@ fn a_run_by_hand_is_not_stopped_without_a_question() {
     assert!(stays(&mut app, &ctx) && stopped() && app.timer.is_none());
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Then the window closes by itself."), "{page}");
-    let (record, _) = modelshot_engine::example(5).unwrap();
+    let (record, _) = modelshot_engine::simulated(5).unwrap();
     let path = app.home.save(&record, None).unwrap();
     worker.send(Event::Done(Ok(path))).unwrap();
     let commands = step(&mut app, &ctx);
@@ -610,7 +610,7 @@ fn a_yes_during_a_scheduled_run_closes_when_its_answer_is_saved() {
     );
     assert!(!step(&mut app, &ctx).contains(&ViewportCommand::Close));
 
-    let (record, _) = modelshot_engine::example(5).unwrap();
+    let (record, _) = modelshot_engine::simulated(5).unwrap();
     let path = app.home.save(&record, None).unwrap();
     worker.send(Event::Done(Ok(path))).unwrap();
     let commands = step(&mut app, &ctx);
@@ -975,7 +975,7 @@ fn a_review_goes_on_where_it_was_once_the_question_is_answered() {
     let w = Workspace::new("closing-review-cursor");
     let mut app = w.app();
     let ctx = test_context();
-    let (record, _) = modelshot_engine::example(4).unwrap();
+    let (record, _) = modelshot_engine::simulated(4).unwrap();
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.perform(Action::PrepareReview("replay-001".into(), 1))

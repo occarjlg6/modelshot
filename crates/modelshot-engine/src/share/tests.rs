@@ -144,7 +144,7 @@ fn a_missing_answer_makes_the_score_a_range_and_not_a_number() {
 
 #[test]
 fn a_simulation_is_never_shown_as_a_model() {
-    let (a, b) = crate::example(42).unwrap();
+    let (a, b) = crate::simulated(42).unwrap();
     for card in [picture(None, &a, true), picture(Some(&a), &b, true)] {
         let card = card.unwrap();
         assert!(card.simulated);
