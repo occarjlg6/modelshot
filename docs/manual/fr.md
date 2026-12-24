@@ -439,7 +439,7 @@ Dans le terminal : `modelshot snapshot --retries 2`.
 
 ### Délai d’attente
 
-Durée maximale d’attente en secondes. Passé ce délai, la réponse est considérée comme manquante et ne reçoit aucune note.
+Durée maximale d’attente en secondes. Passé ce délai, la requête reste sans réponse et sans note.
 
 Augmentez ce délai si le modèle met du temps à raisonner ou à se charger en local. Même après expiration du délai, le fournisseur peut traiter et facturer la requête.
 
@@ -1426,7 +1426,7 @@ Langue, apparence et démarrage de l’application. Les changements s’applique
 
 Les paramètres d’une exécution se trouvent dans [Nouvel instantané](#new-snapshot). Pour les conserver, utilisez [Définir par défaut](#save-defaults).
 
-Dans le terminal : `modelshot config` affiche les valeurs par défaut d’une exécution. Les paramètres de cette page concernent uniquement l’application.
+Dans le terminal : `modelshot config` affiche ou modifie les valeurs par défaut d’une exécution. Les paramètres de cette page concernent uniquement l’application.
 
 ### Langue
 
@@ -1726,7 +1726,7 @@ modelshot export latest --baseline baseline --out report.html
 modelshot share latest --baseline baseline --copy
 ```
 
-À partir de trois exécutions, `trend` décrit la tendance en points de pourcentage. La commande indique la pente par exécution, le plus grand écart et la plus forte baisse par rapport à un maximum antérieur. Ces mesures sont descriptives et ne constituent pas un test statistique.
+À partir de trois exécutions, `trend` décrit la tendance en points de pourcentage. La commande indique la pente par exécution, le plus grand écart entre deux exécutions consécutives et la plus forte baisse par rapport à un maximum antérieur. Ces mesures sont descriptives et ne constituent pas un test statistique.
 
 ### Commandes de benchmark
 

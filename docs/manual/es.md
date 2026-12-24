@@ -1426,7 +1426,7 @@ Cambia el idioma, el aspecto y el inicio de la aplicación. Los cambios se aplic
 
 Los ajustes de una ejecución están en [Nueva instantánea](#new-snapshot). Para conservarlos, usa [Guardar como predeterminado](#save-defaults).
 
-En la terminal: `modelshot config` muestra los valores predeterminados de las ejecuciones. Los ajustes de esta página solo afectan a la interfaz.
+En la terminal: `modelshot config` muestra o cambia los valores predeterminados de las ejecuciones. Los ajustes de esta página solo afectan a la interfaz.
 
 ### Idioma
 

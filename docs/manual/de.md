@@ -439,7 +439,7 @@ Im Terminal: `modelshot snapshot --retries 2`.
 
 ### Zeitlimit
 
-Gibt die maximale Wartezeit in Sekunden an. Nach Ablauf des Zeitlimits gilt die Antwort als fehlend und bleibt unbewertet.
+Gibt die maximale Wartezeit in Sekunden an. Läuft das Zeitlimit ab, bleibt die Anfrage ohne Antwort und wird nicht bewertet.
 
 Erhöhen Sie das Zeitlimit bei langsamen Reasoning-Modellen oder langen Ladezeiten lokaler Modelle. Auch nach Ablauf des Zeitlimits kann der Anbieter die Anfrage abschließen und in Rechnung stellen.
 
@@ -935,7 +935,7 @@ Im Terminal: `modelshot inspect SNAPSHOT --task ID` zeigt die Punkte nach Regel.
 Bewertet eine Freitextantwort oder ersetzt eine automatische Bewertung. Die Beurteilung wird als neuer Snapshot gespeichert, das Original bleibt unverändert.
 
 1. Wählen Sie unter **Antworten** eine Antwort mit dem Status **Vollständig**.
-2. Wählen Sie bei einer unbewerteten Antwort **Antwort beurteilen**. Bei einer bereits bewerteten Antwort öffnet **Antwort beurteilen** die vorhandene Bewertung.
+2. Wählen Sie **Antwort beurteilen**. Auch bei einer bereits bewerteten Antwort heißt die Schaltfläche **Antwort beurteilen**.
 3. Geben Sie Ihren Namen ein. Wählen Sie für jedes Kriterium **Erfüllt** oder **Nicht erfüllt** und begründen Sie Ihre Entscheidung.
 4. Wählen Sie **Beurteilung speichern**.
 
@@ -1426,7 +1426,7 @@ Sprache, Darstellung und Startverhalten der App. Änderungen gelten sofort und w
 
 Die Einstellungen eines Durchlaufs finden Sie unter [Neuer Snapshot](#new-snapshot). Mit [Als Standard speichern](#save-defaults) bleiben sie erhalten.
 
-Im Terminal: `modelshot config` zeigt die Standardwerte für Durchläufe. Die Einstellungen dieser Seite gelten nur für die App.
+Im Terminal: `modelshot config` zeigt oder ändert die Standardwerte für Durchläufe. Die Einstellungen dieser Seite gelten nur für die App.
 
 ### Sprache
 
