@@ -47,7 +47,7 @@ The first complete run on `main` failed on macOS and opened [an issue](https://g
 
 **Not tried yet.** A draft release made by the package workflow. Its script ran only against a stand-in for GitHub.
 
-**Next step for the owner.** Require **Ready to merge** in a branch rule for `main`. Until then GitHub does not stop a merge.
+The owner turned on the branch rule for `main` on 24 December 2026. It requires **Ready to merge** and lets nobody pass without it.
 
 ## Website
 
