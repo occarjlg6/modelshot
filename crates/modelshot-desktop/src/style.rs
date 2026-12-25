@@ -468,6 +468,11 @@ pub fn pct(score: Option<f64>) -> String {
 
 /// A signed change in percentage points with a typographic minus.
 pub fn points(change: f64) -> String {
+    t!("{points} pp", points = signed(change))
+}
+
+/// The number of these points with its sign.
+pub fn signed(change: f64) -> String {
     let value = change * 100.;
     let amount = decimal(value.abs(), 1);
     let sign = match value {
@@ -475,7 +480,7 @@ pub fn points(change: f64) -> String {
         v if v < 0. => "−",
         _ => "+",
     };
-    t!("{points} pp", points = format!("{sign}{amount}"))
+    format!("{sign}{amount}")
 }
 
 /// How much of a score was measured, in sentence case: "Partial, 5/6 graded".

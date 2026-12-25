@@ -13,6 +13,7 @@ use std::{collections::BTreeMap, sync::LazyLock};
 /// recheck of the example goes on with it.
 pub const MODEL: &str = "example";
 
+const WEEK_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 const PACK: &str = include_str!("../../../examples/shop-inbox.modelshot-pack");
 const REPLIES: &str = include_str!("../../../examples/shop-inbox-replies.json");
 
@@ -57,7 +58,8 @@ pub(crate) fn replies(recheck: bool) -> Result<BTreeMap<String, String>, Error> 
         .collect())
 }
 
-/// The two snapshots of the example.
+/// The two snapshots of the example. The first one is dated a week before the
+/// second, like the runs of somebody who checks a model from time to time.
 pub fn pair() -> Result<(Record, Record), Error> {
     let settings = Settings {
         pack: Some(pack()?),
@@ -73,6 +75,8 @@ pub fn pair() -> Result<(Record, Record), Error> {
         .run(Permissions::default(), |_, _, _| {})
     };
     let first = capture(Plan::new(settings, 0, 1)?, None)?;
+    let before = first.run().created_ms.saturating_sub(WEEK_MS);
+    let first = first.simulated_at(before)?;
     let again = capture(first.run().plan.recheck(0)?, Some(first.id().to_owned()))?;
     Ok((first, again))
 }
@@ -88,6 +92,9 @@ mod tests {
         let (a, b) = pair().unwrap();
         assert!(a.run().simulated && b.run().simulated);
         assert_eq!(a.run().model, b.run().model);
+        assert_eq!(b.run().parent_id.as_deref(), Some(a.id()));
+        let apart = b.run().created_ms - a.run().created_ms;
+        assert!((WEEK_MS..WEEK_MS + 60_000).contains(&apart), "{apart}");
         assert!(asks(&a.run().plan.settings) && !asks(&Settings::default()));
 
         let cmp = analysis::compare(&a, &b, None, 0.05).unwrap();

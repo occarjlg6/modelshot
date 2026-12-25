@@ -33,10 +33,11 @@ Quote labels, commands, options, file names and messages exactly as they appear.
 ## Precision
 
 - A lower score is an observation. Do not write that the model changed or was degraded.
-- The p-value is the probability of a split at least this uneven if gains and losses were equally likely. It is not a confidence. "Inconclusive" does not mean "no change".
+- The p-value is the probability of a split at least this uneven if gains and losses were equally likely. It is not a confidence. **Change detected** means that p is at or below 0.05, so the difference is larger than random variation usually explains. It does not say why the score changed. **No clear change** does not mean "no change".
 - Replay compares the same questions, Fresh compares different ones. The exact test counts only answers that moved into or out of full credit.
 - Missing and ungraded answers are never wrong answers.
 - Keep every condition about money and permission. "May be billed" stays "may".
 - A checksum shows that a file is the published one. It does not identify the publisher.
+- A comparison names both snapshots, **Baseline** and **This snapshot**. Do not call the second one the latest, because a reader can choose an older one.
 - Label simulated data wherever it appears.
 - State tested versions as tested, not as minimum versions.

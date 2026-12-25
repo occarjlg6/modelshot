@@ -56,6 +56,8 @@ trait Told {
     fn headline(&self) -> String;
     /// How the scores of the questions moved.
     fn scored(&self) -> String;
+    /// The same with a word for the questions that both snapshots have.
+    fn repeated(&self) -> String;
     fn sentence(&self) -> String;
     fn outcome(&self) -> String;
 }
@@ -80,34 +82,71 @@ impl Told for Moves {
                 "The one comparable question kept its score",
                 "All {n} comparable questions kept their score"
             ),
-            (0, _) if n == 1 => t!("The one comparable question scored higher").into(),
-            _ if n == 1 && format > 0 => {
-                t!("The one comparable question scored lower, only for the format").into()
+            (0, _) if n == 1 => {
+                t!("The one comparable question scored higher than in the baseline").into()
             }
-            _ if n == 1 => t!("The one comparable question scored lower").into(),
+            _ if n == 1 && format > 0 => t!(
+                "The one comparable question scored lower than in the baseline, only for the format"
+            )
+            .into(),
+            _ if n == 1 => {
+                t!("The one comparable question scored lower than in the baseline").into()
+            }
+            // Fresh questions are new in each snapshot and not counted here.
+            _ if self.fresh => self.repeated(),
             (0, up) => plural!(
                 up,
-                "1 of {total} Replay questions scored higher",
-                "{n} of {total} Replay questions scored higher",
+                "1 of {total} questions scored higher than in the baseline",
+                "{n} of {total} questions scored higher than in the baseline",
                 total = n
             ),
             (down, _) if format == down => plural!(
                 down,
-                "1 of {total} Replay questions scored lower, only for the format",
-                "{n} of {total} Replay questions scored lower, only for the format",
+                "1 of {total} questions scored lower than in the baseline, only for the format",
+                "{n} of {total} questions scored lower than in the baseline, only for the format",
                 total = n
             ),
             (down, _) if format > 0 => t!(
-                "{down} of {total} Replay questions scored lower, {format} only for the format",
+                "{down} of {total} questions scored lower than in the baseline, {format} only for the format",
                 down,
                 total = n,
                 format
             ),
             (down, _) => plural!(
                 down,
-                "1 of {total} Replay questions scored lower",
-                "{n} of {total} Replay questions scored lower",
+                "1 of {total} questions scored lower than in the baseline",
+                "{n} of {total} questions scored lower than in the baseline",
                 total = n
+            ),
+        }
+    }
+
+    fn repeated(&self) -> String {
+        let (total, format) = (self.matched, self.format);
+        match self.lower {
+            0 => plural!(
+                self.higher,
+                "1 of {total} repeated questions scored higher than in the baseline",
+                "{n} of {total} repeated questions scored higher than in the baseline",
+                total
+            ),
+            down if format == down => plural!(
+                down,
+                "1 of {total} repeated questions scored lower than in the baseline, only for the format",
+                "{n} of {total} repeated questions scored lower than in the baseline, only for the format",
+                total
+            ),
+            down if format > 0 => t!(
+                "{down} of {total} repeated questions scored lower than in the baseline, {format} only for the format",
+                down,
+                total,
+                format
+            ),
+            down => plural!(
+                down,
+                "1 of {total} repeated questions scored lower than in the baseline",
+                "{n} of {total} repeated questions scored lower than in the baseline",
+                total
             ),
         }
     }
@@ -219,6 +258,16 @@ impl App {
             n => plural!(n, "View the changed answer", "View {n} changed answers"),
         };
         let read = guide::around(ui, Anchor::Headline, |ui| {
+            if !self.reading.both_named {
+                small(
+                    ui,
+                    t!(
+                        "Comparing two snapshots · Baseline: {baseline}  →  This snapshot: {this}",
+                        baseline = when(a.entry.time_ms),
+                        this = when(b.entry.time_ms)
+                    ),
+                );
+            }
             verdict(ui, &moves.headline(), &moves.sentence(), &next)
         });
         if read {
@@ -754,9 +803,9 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
             clear,
         } => (
             if clear {
-                t!("Unlikely if nothing changed")
+                t!("Change detected")
             } else {
-                t!("Inconclusive" as result)
+                t!("No clear change")
             },
             format!(
                 "{}{} {}",
@@ -772,22 +821,27 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
         chance_scale(ui, p);
     }
     small(ui, reason);
-    small(
-        ui,
-        match d.interval {
-            Some(interval) => t!(
-                "Exploratory 95% interval: {low} to {high}.",
-                low = points(interval.low),
-                high = points(interval.high)
-            ),
-            None => t!(
-                "No 95% interval: {reason}.",
-                reason = say(d
-                    .interval_reason
-                    .unwrap_or(mark!("insufficient information")))
-            ),
-        },
-    );
+    let interval = match d.interval {
+        Some(interval) => t!(
+            "Exploratory 95% interval: {low} to {high} percentage points",
+            low = signed(interval.low),
+            high = signed(interval.high)
+        ),
+        None => t!(
+            "No 95% interval: {reason}",
+            reason = say(d
+                .interval_reason
+                .unwrap_or(mark!("insufficient information")))
+        ),
+    };
+    let figures = match certainty {
+        // Kept on one line.
+        Certainty::Tested { p, .. } => {
+            format!("{} · {interval}", p_value(p).replace(' ', "\u{a0}"))
+        }
+        _ => interval,
+    };
+    small(ui, figures);
 }
 
 /// How many answers crossed full credit, and which way.
@@ -832,33 +886,27 @@ fn by_format(format: usize) -> String {
     }
 }
 
-/// A probability in words a reader can picture, never rounded to certainty.
+/// A probability as a count that a reader can picture, never rounded to
+/// certainty.
 fn by_chance(p: f64) -> String {
-    // Kept on one line.
-    let p_value = p_value(p).replace(' ', "\u{a0}");
-    let places = match p {
-        _ if p >= 0.9995 => {
-            return t!(
-                "By chance alone, a split at least this uneven appears all of the time ({p_value}).",
-                p_value
-            );
-        }
-        _ if p < 0.0001 => {
-            return t!(
-                "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).",
-                share = percent(0.0001, 2),
-                p_value
-            );
-        }
-        _ if p < 0.01 => 2,
-        _ if p < 0.1 => 1,
-        _ => 0,
-    };
-    t!(
-        "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).",
-        share = percent(p, places),
-        p_value
-    )
+    match p {
+        _ if p >= 0.9995 => t!(
+            "If the model performed the same as before, a difference at least this large would appear in every comparison."
+        )
+        .into(),
+        _ if p < 0.001 => t!(
+            "If the model performed the same as before, a difference at least this large would appear in fewer than 1 of 1,000 comparisons."
+        )
+        .into(),
+        _ if p < 0.01 => t!(
+            "If the model performed the same as before, a difference at least this large would appear in fewer than 1 of 100 comparisons."
+        )
+        .into(),
+        _ => t!(
+            "If the model performed the same as before, a difference at least this large would appear in about {count} of 100 comparisons.",
+            count = told::hundredths(p)
+        ),
+    }
 }
 
 pub(super) fn p_value(p: f64) -> String {
@@ -961,13 +1009,24 @@ pub(super) fn spending(op: &Operations, provider: Provider) -> String {
 fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
     let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
-        let how = if view.pair() {
-            t!("Solid signs differ from the baseline. Select one to open the answer.")
-        } else {
-            t!("Select one to open the answer.")
+        let several = view.rows.iter().any(|row| row.attempt > 1);
+        let (title, how) = match view.pair() {
+            true if several => (
+                t!("Changes by question"),
+                t!(
+                    "Each square is one answer. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
+                ),
+            ),
+            true => (
+                t!("Changes by question"),
+                t!(
+                    "Each square is one question. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
+                ),
+            ),
+            false => (t!("Every answer"), t!("Select one to open the answer.")),
         };
         let beside = line(ui, 22., |ui| {
-            heading(ui, t!("Every answer"));
+            heading(ui, title);
             help::sign(ui, Topic::AnswerMap);
             let muted = colors(ui).muted;
             let whole = truncated(ui, how, regular(size::SMALL), muted, f32::INFINITY);
@@ -1097,6 +1156,7 @@ mod tests {
             {
                 let moves = Moves {
                     regraded_copy,
+                    fresh: higher == 2,
                     lower,
                     higher,
                     same,

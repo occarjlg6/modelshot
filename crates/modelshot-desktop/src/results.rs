@@ -36,6 +36,8 @@ pub(super) struct Reading {
     pub reveal: bool,
     /// The panel with both snapshots of a comparison is open.
     pub choosing: bool,
+    /// Whether the header has room for the names and times of both snapshots.
+    pub both_named: bool,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<modelshot_engine::diff::Diff>)>,
     /// What a second look found in the answers on screen, the earlier first.
@@ -270,13 +272,15 @@ impl App {
             let mut report = (self.redact, self.include_history);
             let mut choosing = self.reading.choosing && comparing;
             let mut title = None;
+            let mut both_named = true;
             let (chosen, wanted) = egui::Sides::new().height(42.).shrink_left().show(
                 ui,
-                |ui| self.identity(ui, current, &mut choosing, &mut title),
+                |ui| self.identity(ui, current, &mut choosing, &mut title, &mut both_named),
                 |ui| self.result_actions(ui, current, &mut report, room),
             );
             (self.redact, self.include_history) = report;
             self.reading.choosing = choosing;
+            self.reading.both_named = both_named;
             self.shell.title = title;
             if let Some(action) = chosen.or(wanted) {
                 self.action = Some(action);
@@ -338,6 +342,7 @@ impl App {
         current: &Arc<Opened>,
         choosing: &mut bool,
         title: &mut Option<Id>,
+        both_named: &mut bool,
     ) -> Option<Action> {
         let mut action = None;
         let pair = self
@@ -371,11 +376,25 @@ impl App {
                 } else {
                     format!("{} → {}", model_name(a), model_name(b))
                 };
-                let latest = |time| format!("→  {time}");
-                let times = [
+                let times = vec![
+                    t!(
+                        "Comparing two snapshots · Baseline: {baseline}  →  This snapshot: {this}",
+                        baseline = when(a.time_ms),
+                        this = when(b.time_ms)
+                    ),
+                    t!(
+                        "Baseline: {baseline}  →  This snapshot: {this}",
+                        baseline = when(a.time_ms),
+                        this = when(b.time_ms)
+                    ),
+                    t!(
+                        "Baseline: {baseline}  →  This snapshot: {this}",
+                        baseline = when_short(a.time_ms),
+                        this = when_short(b.time_ms)
+                    ),
                     between(a.time_ms, b.time_ms),
-                    latest(when(b.time_ms)),
-                    latest(when_short(b.time_ms)),
+                    t!("Compared with the baseline").into(),
+                    t!("Two snapshots").into(),
                 ];
                 (name, times)
             }
@@ -384,7 +403,7 @@ impl App {
                 let provider = provider_name(&current.entry.provider);
                 let name = model_name(&current.entry).to_owned();
                 let full = format!("{provider}  ·  {}", when(ms));
-                (name, [full, when(ms), when_short(ms)])
+                (name, vec![full, when(ms), when_short(ms)])
             }
         };
         // Half a time would read as another one, so what stands before it
@@ -394,7 +413,10 @@ impl App {
             let whole = truncated(ui, detail, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
             whole.size().x <= room
         };
-        let detail = details.iter().find(fits).unwrap_or(&details[2]);
+        let place = details.iter().position(|detail| fits(&detail));
+        let detail = place.map_or(details.last(), |place| details.get(place));
+        let detail = detail.map_or("", String::as_str);
+        *both_named = pair.is_none() || place.is_some_and(|place| place < BOTH_NAMED);
         let topic = if pair.is_some() {
             Topic::Compare
         } else {
@@ -446,7 +468,7 @@ impl App {
                 "{}  {}\n{}  {}\n{}",
                 t!("Baseline"),
                 of(&base.entry),
-                t!("Latest" as snapshot),
+                t!("This snapshot"),
                 of(&current.entry),
                 t!("Select other snapshots.")
             ));
@@ -646,7 +668,7 @@ impl App {
         ui.spacing_mut().item_spacing.y = 6.;
         for (i, (role, item)) in [
             (t!("Baseline"), &self.baseline),
-            (t!("Latest" as snapshot), &self.current),
+            (t!("This snapshot"), &self.current),
         ]
         .into_iter()
         .enumerate()
@@ -1011,11 +1033,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     row(
         ui,
         26.,
-        [
-            role(""),
-            role(t!("Baseline")),
-            role(t!("Latest" as snapshot)),
-        ],
+        [role(""), role(t!("Baseline")), role(t!("This snapshot"))],
     );
     for (name, before, after, same) in rows {
         divider(ui);
@@ -1042,6 +1060,8 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     }
 }
 
+/// So many of the lines for a comparison name both snapshots, the longest first.
+const BOTH_NAMED: usize = 3;
 /// Two names in the title of a comparison. Where both do not fit, each of them
 /// gets shorter, so the second one never disappears, and keeps the part in
 /// which it differs from the other.

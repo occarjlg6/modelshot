@@ -409,14 +409,14 @@ pub fn identities(out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
     let (old, new) = (a.run(), b.run());
     writeln!(
         out,
-        "{}Comparison · {} / {:?} → {} / {:?}",
+        "{}Comparing two snapshots · {} / {:?} → {} / {:?}",
         if old.simulated { "SIMULATED · " } else { "" },
         old.model.provider.name(),
         old.model.requested,
         new.model.provider.name(),
         new.model.requested
     )?;
-    for (label, r) in [("From", a), ("To  ", b)] {
+    for (label, r) in [("Baseline     ", a), ("This snapshot", b)] {
         let run = r.run();
         writeln!(
             out,
@@ -785,9 +785,9 @@ fn exact(cmp: &Comparison, d: &Delta) -> String {
             };
             let holm = d.adjusted_p.map(|p| format!(" · Holm p={p:.6}"));
             let result = if clear {
-                "full-credit difference at 5%"
+                "change detected at 5%"
             } else {
-                "inconclusive"
+                "no clear change"
             };
             format!(
                 "{lost} lost full credit{form}, {gained} gained it · McNemar p={p:.6}{} · {result}",

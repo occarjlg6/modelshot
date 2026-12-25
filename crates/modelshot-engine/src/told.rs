@@ -144,14 +144,21 @@ pub fn comparison(moves: &Moves) -> Finding {
         format if format < moves.lower => format!(", {format} only for the format"),
         _ => ", only for the format".into(),
     };
+    // Fresh questions are new in each snapshot, so the title does not count them.
+    let questions = match moves.fresh {
+        true => "repeated questions",
+        false => "questions",
+    };
     let title = match (moves.lower, moves.higher) {
         _ if n == 0 => "No comparable Replay scores".into(),
         (0, 0) if n == 1 => "The one comparable question kept its score".into(),
         (0, 0) => format!("All {n} comparable questions kept their score"),
-        (0, _) if n == 1 => "The one comparable question scored higher".into(),
-        _ if n == 1 => format!("The one comparable question scored lower{form}"),
-        (0, up) => format!("{up} of {n} Replay questions scored higher"),
-        (down, _) => format!("{down} of {n} Replay questions scored lower{form}"),
+        (0, _) if n == 1 => "The one comparable question scored higher than in the baseline".into(),
+        _ if n == 1 => {
+            format!("The one comparable question scored lower than in the baseline{form}")
+        }
+        (0, up) => format!("{up} of {n} {questions} scored higher than in the baseline"),
+        (down, _) => format!("{down} of {n} {questions} scored lower than in the baseline{form}"),
     };
     let out = |n: usize, one: &str, many: &str| match n {
         0 => None,
@@ -255,15 +262,15 @@ pub fn certainty(certainty: Certainty) -> Finding {
             clear,
         } => (
             if clear {
-                "Unlikely if nothing changed"
+                "Change detected"
             } else {
-                "Inconclusive"
+                "No clear change"
             },
             format!(
-                "{}{} By chance alone, a split at least this uneven appears {} of the time ({}).",
+                "{}{} If the model performed the same as before, a difference at least this large would appear in {} ({}).",
                 crossed(lost, gained),
                 by_format(format),
-                share(p),
+                odds(p),
                 p_value(p)
             ),
         ),
@@ -318,19 +325,20 @@ pub fn easy(record: &Record, method: Option<Method>) -> Option<&'static str> {
     })
 }
 
-/// A probability in words a reader can picture, never rounded to certainty.
-fn share(p: f64) -> String {
-    if p >= 0.9995 {
-        "all".into()
-    } else if p < 0.0001 {
-        "less than 0.01%".into()
-    } else if p < 0.01 {
-        format!("{:.2}%", p * 100.)
-    } else if p < 0.1 {
-        format!("{:.1}%", p * 100.)
-    } else {
-        format!("{:.0}%", p * 100.)
+/// A probability as a count that a reader can picture, never rounded to
+/// certainty.
+fn odds(p: f64) -> String {
+    match p {
+        _ if p >= 0.9995 => "every comparison".into(),
+        _ if p < 0.001 => "fewer than 1 of 1,000 comparisons".into(),
+        _ if p < 0.01 => "fewer than 1 of 100 comparisons".into(),
+        _ => format!("about {} of 100 comparisons", hundredths(p)),
     }
+}
+
+/// A probability in whole hundredths, below 100.
+pub fn hundredths(p: f64) -> u8 {
+    (p * 100.).round().min(99.) as u8
 }
 
 fn p_value(p: f64) -> String {
@@ -440,6 +448,7 @@ mod tests {
     fn a_comparison_says_what_moved_and_what_is_left_out() {
         let none = Moves {
             regraded_copy: false,
+            fresh: false,
             waiting: 0,
             lower: 0,
             higher: 0,
@@ -470,7 +479,7 @@ mod tests {
                     same: 4,
                     ..none
                 },
-                "2 of 6 Replay questions scored lower",
+                "2 of 6 questions scored lower than in the baseline",
                 "The other 4 kept their score.",
             ),
             (
@@ -481,7 +490,7 @@ mod tests {
                     content: content(6, 5, 6),
                     ..none
                 },
-                "3 of 6 Replay questions scored lower, 2 only for the format",
+                "3 of 6 questions scored lower than in the baseline, 2 only for the format",
                 "The other 3 kept their score. Right content, in any format: 6 → 5 of 6 answers.",
             ),
             (
@@ -492,7 +501,7 @@ mod tests {
                     content: content(6, 6, 6),
                     ..none
                 },
-                "2 of 6 Replay questions scored lower, only for the format",
+                "2 of 6 questions scored lower than in the baseline, only for the format",
                 "The other 4 kept their score. Right content, in any format: 6 → 6 of 6 answers.",
             ),
             // The strict score stands still, and the content does not.
@@ -511,17 +520,18 @@ mod tests {
                     lost: 1,
                     ..none
                 },
-                "5 of 6 Replay questions scored higher",
+                "5 of 6 questions scored higher than in the baseline",
                 "The other one kept its score. 1 answer lost its grade and is left out.",
             ),
             (
                 Moves {
+                    fresh: true,
                     lower: 1,
                     higher: 5,
                     same: 0,
                     ..none
                 },
-                "1 of 6 Replay questions scored lower",
+                "1 of 6 repeated questions scored lower than in the baseline",
                 "5 scored higher.",
             ),
             (
@@ -532,7 +542,7 @@ mod tests {
                     lost: 1,
                     ..none
                 },
-                "The one comparable question scored lower",
+                "The one comparable question scored lower than in the baseline",
                 "1 answer lost its grade and is left out.",
             ),
             (
@@ -554,7 +564,7 @@ mod tests {
                     ..none
                 },
                 "The same answers, graded again",
-                "2 of 6 Replay questions scored lower. The other 4 kept their score.",
+                "2 of 6 questions scored lower than in the baseline. The other 4 kept their score.",
             ),
             (
                 Moves {
@@ -571,7 +581,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_that_moved_is_never_called_inconclusive() {
+    fn nothing_that_moved_is_never_called_unclear() {
         let told = certainty(Certainty::NoMoves);
         assert_eq!(told.title, "Nothing to test");
         let split = |lost, gained, format, p, clear| {
@@ -586,11 +596,19 @@ mod tests {
         };
         assert_eq!(
             split(9, 0, 0, 0.0039, true),
-            "9 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 0.39% of the time (p = 0.0039)."
+            "9 answers lost full credit, none gained it. If the model performed the same as before, a difference at least this large would appear in fewer than 1 of 100 comparisons (p = 0.0039)."
         );
-        assert!(split(1, 1, 0, 1., false).contains("appears all of the time"));
+        for (p, told) in [
+            (1., "in every comparison (p = 1.0000)"),
+            (0.997, "in about 99 of 100 comparisons (p = 0.9970)"),
+            (0.0391, "in about 4 of 100 comparisons (p = 0.0391)"),
+            (0.0002, "in fewer than 1 of 1,000 comparisons (p = 0.0002)"),
+            (0.00001, "in fewer than 1 of 1,000 comparisons (p < 0.0001)"),
+        ] {
+            assert!(split(1, 1, 0, p, false).contains(told), "{told}");
+        }
         let text = split(9, 0, 7, 0.0039, true);
-        let form = "none gained it. 7 of those that lost it have the right content. By";
+        let form = "none gained it. 7 of those that lost it have the right content. If";
         assert!(text.contains(form), "{text}");
     }
 

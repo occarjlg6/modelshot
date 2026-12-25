@@ -35,8 +35,8 @@ const local = [
 const terminal = [
   { ask: 'modelshot recheck monday.modelshot --allow-remote --out friday.modelshot' },
   { ask: 'modelshot compare monday.modelshot friday.modelshot --fail-on-regression' },
-  { say: '8 of 25 Replay questions scored lower. 2 scored higher and 15 kept their score.' },
-  { say: 'Exact test: Unlikely if nothing changed. …' },
+  { say: '8 of 25 questions scored lower than in the baseline. 2 scored higher and 15 kept their score.' },
+  { say: 'Exact test: Change detected. 8 answers lost full credit, 1 gained it. …' },
   { say: 'Answers · 8 scored lower · 2 scored higher · 14 full credit · 1 below full credit' },
   { say: '  Replay  91.7% (25/25 graded) →  73.4% (25/25 graded) · -18.3 pp …' },
   { bad: 'modelshot: the exact test found a drop. …' },

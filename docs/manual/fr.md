@@ -21,7 +21,7 @@ Comparez deux instantanés simulés. L’exemple fonctionne hors ligne, sans com
 1. Ouvrez **Outils** et sélectionnez **Lancer l’exemple hors ligne**.
 2. Sélectionnez **Voir les 10 réponses qui ont changé** pour comparer chaque réponse à la précédente.
 
-Le benchmark comporte 25 questions sur les messages d’une boutique en ligne. Le score passe de 91,7 % à 73,4 % : 8 réponses ont un score plus bas et 2 un score plus haut. Huit n’obtiennent plus la note maximale et une l’atteint pour la première fois. Le résultat du test exact est **Peu probable si rien n’a changé** (p = 0,039).
+Le benchmark comporte 25 questions sur les messages d’une boutique en ligne. Le score passe de 91,7 % à 73,4 % : 8 réponses ont un score plus bas et 2 un score plus haut. Huit n’obtiennent plus la note maximale et une l’atteint pour la première fois. Le résultat du test exact est **Changement détecté** (p = 0,039).
 
 Pour tester un vrai modèle, choisissez un [fournisseur](#provider) et [vérifiez les requêtes](#review-requests). Les exécutions dans le cloud peuvent être facturées.
 
@@ -750,7 +750,7 @@ Dans le terminal : `modelshot inspect SNAPSHOT` ou `modelshot compare BASELINE 
 
 Compare un instantané à un instantané antérieur du même benchmark. Le modèle et les paramètres des requêtes peuvent différer.
 
-Sélectionnez **Comparer**, puis les instantanés dans les champs **Référence** et **Dernier**. Modelshot épingle la référence choisie. Après un [nouveau test](#recheck), la comparaison s’ouvre automatiquement.
+Sélectionnez **Comparer**, puis les instantanés dans les champs **Référence** et **Cet instantané**. Modelshot épingle la référence choisie. L’heure des deux instantanés figure sous le nom du modèle. Après un [nouveau test](#recheck), la comparaison s’ouvre automatiquement.
 
 Si les deux instantanés ne sont pas comparables, un tableau indique **Différence** en face de ce qui ne concorde pas :
 
@@ -827,8 +827,8 @@ Pour un nombre donné de ces paires, la valeur p est la probabilité d’une ré
 
 | Verdict | Signification |
 | --- | --- |
-| **Peu probable si rien n’a changé** | p est inférieur ou égal au **Seuil de 5 %**. |
-| **Non concluant** | La valeur p dépasse 0,05. Un benchmark trop petit peut ne pas détecter une différence réelle. |
+| **Changement détecté** | p est inférieur ou égal au **Seuil de 5 %**. L’écart dépasse ce qu’une variation aléatoire explique d’ordinaire. |
+| **Pas de changement net** | La valeur p dépasse 0,05. L’écart peut venir d’une variation aléatoire. Cela ne prouve pas que rien n’a changé, car un benchmark trop petit peut ne pas détecter une différence réelle. |
 | **Rien à comparer** | Dans chaque paire, les deux réponses obtiennent la note maximale ou aucune des deux ne l’obtient. Les notes partielles peuvent avoir changé. |
 | **Pas de test exact** | Plusieurs essais par question, aucune réponse comparable, ou une copie renotée de la même exécution. |
 
@@ -846,6 +846,8 @@ Dans le terminal : `modelshot compare BASELINE LATEST` affiche le verdict et, s
 ### Carte des réponses
 
 Chaque ligne correspond à une catégorie et chaque repère à une réponse. Sélectionnez un repère pour afficher la réponse.
+
+Pour un seul instantané, la carte s’appelle **Toutes les réponses**. Dans une comparaison, elle s’appelle **Changements par question** et les flèches indiquent en quoi chaque score de cet instantané diffère de la référence.
 
 | Repère | Signification |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Avec **Réponse courte**, Modelshot extrait la réponse finale et la compare à 
 | `42` | `The answer is: 42. No, wait: 41` | Non, réponse retirée |
 | `1000` | `The answer is: 1,000` | Oui |
 | `0.25` | `The answer is: 1/4` | Oui, même valeur |
+| `85` | `The answer is: $85` | Oui, sauf si la question utilise une autre monnaie |
 | `08:30` | `The answer is: 8:30 AM` | Oui |
 | `85 minutes` | `85` | Non, sauf si la question précise l’unité |
 | `85 minutes` | `1 hour 25 minutes` | Oui, sauf si la question demande des minutes |

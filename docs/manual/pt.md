@@ -21,7 +21,7 @@ Compare dois snapshots simulados. O exemplo funciona offline, sem conta nem chav
 1. Abra **Ferramentas** e selecione **Executar exemplo offline**.
 2. Selecione **Ver 10 respostas que mudaram** para comparar cada resposta com a anterior.
 
-O benchmark tem 25 perguntas sobre as mensagens de uma loja online. A pontuação cai de 91,7% para 73,4%: 8 respostas tiveram nota menor e 2, nota maior. Oito deixaram de atingir a nota máxima e uma passou a atingi-la. O resultado do teste exato é **Improvável se nada mudou** (p = 0,039).
+O benchmark tem 25 perguntas sobre as mensagens de uma loja online. A pontuação cai de 91,7% para 73,4%: 8 respostas tiveram nota menor e 2, nota maior. Oito deixaram de atingir a nota máxima e uma passou a atingi-la. O resultado do teste exato é **Mudança detectada** (p = 0,039).
 
 Para testar um modelo real, escolha um [provedor](#provider) e [revise as solicitações](#review-requests). As execuções na nuvem podem ser cobradas.
 
@@ -750,7 +750,7 @@ No terminal: `modelshot inspect SNAPSHOT` ou `modelshot compare BASELINE LATEST`
 
 Compara um snapshot com um anterior do mesmo benchmark. O modelo e as configurações das solicitações podem ser diferentes.
 
-Selecione **Comparar** e escolha os snapshots em **Referência** e **Mais recente**. A referência escolhida aqui fica fixada. Ao fim de um [novo teste](#recheck), a comparação é exibida automaticamente.
+Selecione **Comparar** e escolha os snapshots em **Referência** e **Este snapshot**. A referência escolhida aqui fica fixada. O horário dos dois aparece abaixo do nome do modelo. Ao fim de um [novo teste](#recheck), a comparação é exibida automaticamente.
 
 Se os dois não puderem ser comparados, uma tabela marca com **Diferente** o que não coincide:
 
@@ -827,8 +827,8 @@ Para um número fixo desses pares, o valor p é a probabilidade de uma distribui
 
 | Resultado | Significado |
 | --- | --- |
-| **Improvável se nada mudou** | p é menor ou igual ao **Limiar de 5%**. |
-| **Inconclusivo** | O valor p é maior que 0,05. Um benchmark pequeno pode deixar de detectar uma diferença real. |
+| **Mudança detectada** | p é menor ou igual ao **Limiar de 5%**. A diferença é maior do que uma variação aleatória costuma explicar. |
+| **Sem mudança clara** | O valor p é maior que 0,05. A diferença pode ser uma variação aleatória. Isso não prova que nada mudou, porque um benchmark pequeno pode deixar de detectar uma diferença real. |
 | **Nada a testar** | Nenhuma resposta passou a receber ou deixou de receber a nota máxima. As notas parciais podem ter mudado. |
 | **Sem teste exato** | Várias tentativas por pergunta, nenhuma resposta comparável ou uma cópia da mesma execução com notas recalculadas. |
 
@@ -846,6 +846,8 @@ No terminal: `modelshot compare BASELINE LATEST` mostra o resultado e, quando di
 ### Mapa de respostas
 
 Cada símbolo representa uma resposta e cada linha, uma categoria. Selecione um símbolo para abrir a resposta.
+
+Com um único snapshot, o mapa se chama **Todas as respostas**. Em uma comparação, ele se chama **Mudanças por pergunta**, e as setas indicam como cada nota deste snapshot difere da referência.
 
 | Símbolo | Significado |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Com **Resposta curta**, o Modelshot extrai a resposta final e a compara com a es
 | `42` | `The answer is: 42. No, wait: 41` | Não, voltou atrás |
 | `1000` | `The answer is: 1,000` | Sim |
 | `0.25` | `The answer is: 1/4` | Sim, mesmo valor |
+| `85` | `The answer is: $85` | Sim, a menos que a pergunta use outra moeda |
 | `08:30` | `The answer is: 8:30 AM` | Sim |
 | `85 minutes` | `85` | Não, a menos que a pergunta informe a unidade |
 | `85 minutes` | `1 hour 25 minutes` | Sim, a menos que a pergunta peça minutos |

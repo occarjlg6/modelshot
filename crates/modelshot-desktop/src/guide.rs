@@ -42,7 +42,7 @@ pub(super) const STEPS: [Step; 8] = [
     },
     Step {
         at: Anchor::Answers,
-        title: mark!("Answer map"),
+        title: mark!("Changes by question"),
     },
     Step {
         at: Anchor::Evidence,
@@ -66,7 +66,7 @@ impl Step {
     fn text(&self) -> String {
         match self.at {
             Anchor::Headline => t!(
-                "A comparison of two simulated snapshots. A snapshot stores each question with the model’s answer and its score."
+                "This example compares two simulated snapshots of the same model: the baseline and a recheck a week later. A snapshot stores each question with the model’s answer and its score."
             )
             .into(),
             Anchor::Scores => t!(
@@ -75,12 +75,12 @@ impl Step {
                 fresh = t!("Fresh")
             ),
             Anchor::Certainty => t!(
-                "Models can answer differently under identical settings. “{unlikely}” means that random variation alone rarely gives such a result. “{inconclusive}” means that it cannot be ruled out.",
-                unlikely = t!("Unlikely if nothing changed"),
-                inconclusive = t!("Inconclusive" as result)
+                "Models can give different answers to the same question, so scores move a little on their own. “{change}” means that the difference is larger than random variation usually explains. “{unclear}” means that it could be random variation. The test does not tell why a score changed. Recheck to confirm.",
+                change = t!("Change detected"),
+                unclear = t!("No clear change")
             ),
             Anchor::Answers => t!(
-                "Solid arrows mark changed scores. Select a sign to open the answer."
+                "Each square is one question. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
             )
             .into(),
             Anchor::Evidence => t!(

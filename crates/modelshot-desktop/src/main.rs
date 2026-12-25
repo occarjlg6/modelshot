@@ -1360,7 +1360,7 @@ impl App {
                 let (first, last) = modelshot_engine::example::pair()?;
                 let dir = self.home.0.join("examples").join(format!(
                     "{}-{}",
-                    first.run().created_ms,
+                    last.run().created_ms,
                     std::process::id()
                 ));
                 modelshot_engine::storage::new_private_directory(&dir)?;

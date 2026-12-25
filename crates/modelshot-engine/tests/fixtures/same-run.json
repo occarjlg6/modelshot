@@ -48,7 +48,7 @@
         "tools_enabled": false,
         "top_p": null
       },
-      "plan": "6d8c834f9b0c8a21c88f4d2bd59e80c7d2698f301244427ef49cbd57a78bd576"
+      "plan": "ad7a841756abcf2c7721fcfb5686fcf5fda59580491bc4e0f3dcd400cd64416c"
     },
     "with a profile": {
       "model": {
@@ -67,7 +67,7 @@
         "tools_enabled": false,
         "top_p": 0.9
       },
-      "plan": "6d8c834f9b0c8a21c88f4d2bd59e80c7d2698f301244427ef49cbd57a78bd576"
+      "plan": "ad7a841756abcf2c7721fcfb5686fcf5fda59580491bc4e0f3dcd400cd64416c"
     },
     "asked again": {
       "model": {
@@ -86,7 +86,7 @@
         "tools_enabled": false,
         "top_p": 0.9
       },
-      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+      "plan": "32a6f365746f8e7ffdff6a471e1a820172697898e7c3833a87369f701598f24f"
     },
     "another model": {
       "model": {
@@ -105,7 +105,7 @@
         "tools_enabled": false,
         "top_p": 0.9
       },
-      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+      "plan": "32a6f365746f8e7ffdff6a471e1a820172697898e7c3833a87369f701598f24f"
     },
     "another model without the profile": {
       "model": {
@@ -124,7 +124,7 @@
         "tools_enabled": false,
         "top_p": null
       },
-      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+      "plan": "32a6f365746f8e7ffdff6a471e1a820172697898e7c3833a87369f701598f24f"
     }
   }
 }

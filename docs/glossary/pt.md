@@ -120,13 +120,14 @@ Part of the [glossary of Modelshot](README.md).
 | 95% interval, confidence interval | intervalo de 95% / intervalo de confiança de 95% (m) |  | intervalos de 95% | First form where the English says 95% interval, second one only where it says confidence interval. "Intervalo exploratório de 95%: de −12,0 a 3,5". The percentage keeps it apart from the time between runs. The word "exploratório" must stay. | intervalo de confiança where the English does not say confidence (on screen confiança reads as trust, which is stronger), margem de erro, 95% de certeza |
 | compare, comparison | comparar / comparação (f) |  | comparações | Comparar com, never comparar a, in the interface. | comparativo, confrontar |
 | comparable | comparável |  | comparáveis | "3 snapshots comparáveis". | compatível, equiparável |
-| inconclusive | inconclusivo |  | inconclusivos | Verdict about the result, so masculine: "Inconclusivo". It does not say that the model stayed the same. | não significativo, sem diferença, indefinido |
-| Unlikely if nothing changed | Improvável se nada mudou |  |  | Verdict. Use the plain past "mudou". The form "tivesse mudado" would suggest that something did change. | Significativo, O modelo mudou, Improvável se nada tivesse mudado, Diferença comprovada |
+| No clear change | Sem mudança clara |  |  | Verdict: the difference may be random variation. It is not proof that nothing changed. | Nenhuma mudança, não significativo, Inconclusivo |
+| Change detected | Mudança detectada |  |  | Verdict: the difference is larger than random variation usually explains. It speaks of the score, never of the model. | Significativo, O modelo mudou, Mudança comprovada |
 | chance, by chance alone | acaso / por puro acaso (m) |  |  | "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes." | chance (means probability or opportunity), sorte, só por acaso (means by any chance) |
 | exact test (McNemar), How sure is this? | teste exato (McNemar) (m) |  | testes exatos | Heading and column "Teste exato", in full "teste exato de McNemar". | teste preciso, prova exata |
 | 5% threshold | limiar de 5% (m) |  | limiares | Label of a line in a chart. In the manual it may be explained as "nível de significância". | limite de 5%, significativo, corte |
 | pp (percentage points) | pp (pontos percentuais) (m) |  |  | Written with a no-break space before the sign: −36,0 pp. In sentences: pontos percentuais. | %, pontos |
 | answer map, every answer | mapa de respostas / todas as respostas (m) |  |  | Name first, title of the section second, in the order: answer map, every answer. One selects a symbol to "abrir a resposta". | mapa da resposta, cada resposta (as a title) |
+| Changes by question | Mudanças por pergunta |  |  | Title of the map in a comparison. For one snapshot: Todas as respostas. |  |
 | skill | habilidade (f) |  | habilidades | "Pontuação por habilidade". | competência, skill, capacidade |
 | category, topic | categoria / assunto (f) |  | categorias | Topic is "assunto", because "tema" is the light or dark appearance. "Qualquer assunto". | tema (for topic), tópico |
 | overview, analysis, details | Visão geral / Análise / Detalhes (f) |  |  | Names of tabs, with a capital only at the start. | Resumo, Panorama |

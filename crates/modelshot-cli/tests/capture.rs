@@ -1306,7 +1306,7 @@ fn a_schedule_compares_each_run_and_fails_when_it_ends_early() {
         &[
             "Run 1 of 1 · fresh seed ",
             "Compared with the snapshot it repeats · replay 100.0% → 66.7% · fresh 100.0% → 66.7% · 2 questions scored lower, 0 higher",
-            "Exact test: Inconclusive. 2 answers lost full credit, none gained it.",
+            "Exact test: No clear change. 2 answers lost full credit, none gained it.",
             "Run limit reached. 1 run complete and saved.",
         ],
     );
@@ -1377,7 +1377,7 @@ fn only_the_pinned_snapshot_is_called_the_baseline() {
     let told = snapshot(&["--seed", "3", "--model", "mock:regressed"]);
     let (_, name) = told.split_once(compare).unwrap();
     let told = dir.cli(&["compare", "baseline", name.trim()], true);
-    says(&told, &["Comparison"]);
+    says(&told, &["Comparing two snapshots · "]);
 }
 
 #[test]
@@ -1550,7 +1550,7 @@ fn an_imported_sheet_is_compared_with_the_snapshot_it_repeats() {
         &told,
         &[
             "The sheet has 0 of 12 answers.",
-            "Comparison · anthropic / \"m\" → manual / \"m\"",
+            "Comparing two snapshots · anthropic / \"m\" → manual / \"m\"",
         ],
     );
     for entry in dir.home().history(false).unwrap().entries {

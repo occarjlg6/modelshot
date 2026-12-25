@@ -849,7 +849,8 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     app.perform(Action::Demo).unwrap();
     let summary = visible(&mut app, &ctx);
     assert!(
-        summary.contains("8 of 25 Replay questions scored lower") && summary.contains("Simulated"),
+        summary.contains("8 of 25 questions scored lower than in the baseline")
+            && summary.contains("Simulated"),
         "{summary}"
     );
     click(&mut app, &ctx, "View 10 changed answers");
@@ -1188,9 +1189,10 @@ fn comparison_states_reliability_beside_the_observed_change() {
     // and a simulated comparison says so in words.
     for text in [
         "Exact test",
-        "Unlikely if nothing changed",
+        "Change detected",
         // A p value counts splits at least as uneven, not this one alone.
-        "8 answers lost full credit, 1 gained it. By chance alone, a split at least this uneven appears 3.9% of the time (p\u{a0}=\u{a0}0.0391).",
+        "8 answers lost full credit, 1 gained it. If the model performed the same as before, a difference at least this large would appear in about 4 of 100 comparisons.",
+        "p\u{a0}=\u{a0}0.0391",
         "Simulated data",
         "25/25 graded in each run",
         "−18.3 pp",

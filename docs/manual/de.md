@@ -21,7 +21,7 @@ Vergleichen Sie zwei simulierte Snapshots. Das Beispiel läuft offline, ohne Kon
 1. Öffnen Sie **Extras** und wählen Sie **Offline-Beispiel ausführen**.
 2. Wählen Sie **10 geänderte Antworten ansehen**, um jede Antwort mit der früheren zu vergleichen.
 
-Der Benchmark enthält 25 Fragen zu den Nachrichten eines Onlineshops. Der Score sinkt von 91,7 % auf 73,4 %: Bei 8 Antworten ist er gesunken, bei 2 gestiegen. Acht erreichen die volle Punktzahl nicht mehr, eine erreicht sie neu. Das Ergebnis des exakten Tests ist **Unwahrscheinlich, falls sich nichts geändert hat** (p = 0,039).
+Der Benchmark enthält 25 Fragen zu den Nachrichten eines Onlineshops. Der Score sinkt von 91,7 % auf 73,4 %: Bei 8 Antworten ist er gesunken, bei 2 gestiegen. Acht erreichen die volle Punktzahl nicht mehr, eine erreicht sie neu. Das Ergebnis des exakten Tests ist **Änderung erkannt** (p = 0,039).
 
 Für einen Test mit einem echten Modell wählen Sie einen [Anbieter](#provider) und [prüfen Sie die Anfragen](#review-requests). Bei Cloud-Modellen können Kosten anfallen.
 
@@ -750,7 +750,7 @@ Im Terminal: `modelshot inspect SNAPSHOT` oder `modelshot compare BASELINE LATES
 
 Vergleicht einen Snapshot mit einem früheren desselben Benchmarks. Modell und Anfrageeinstellungen dürfen abweichen.
 
-Wählen Sie **Vergleichen** und legen Sie unter **Vergleichsbasis** und **Aktuell** die beiden Snapshots fest. Modelshot übernimmt die gewählte Vergleichsbasis für weitere Vergleiche. Nach einem [erneuten Test](#recheck) öffnet sich der Vergleich automatisch.
+Wählen Sie **Vergleichen** und legen Sie unter **Vergleichsbasis** und **Dieser Snapshot** die beiden Snapshots fest. Modelshot übernimmt die gewählte Vergleichsbasis für weitere Vergleiche. Unter dem Modellnamen steht der Zeitpunkt beider Snapshots. Nach einem [erneuten Test](#recheck) öffnet sich der Vergleich automatisch.
 
 Passen die beiden nicht zusammen, markiert eine Tabelle alles, was nicht übereinstimmt, mit **Weicht ab**:
 
@@ -827,8 +827,8 @@ Der Test setzt unabhängige Paare und gleich wahrscheinliche Gewinne und Verlust
 
 | Ergebnis | Bedeutung |
 | --- | --- |
-| **Unwahrscheinlich, falls sich nichts geändert hat** | p liegt auf oder unter der **5-%-Schwelle**. |
-| **Nicht eindeutig** | Der p-Wert liegt über 0,05. Bei einem kleinen Benchmark kann ein tatsächlicher Unterschied unentdeckt bleiben. |
+| **Änderung erkannt** | p liegt auf oder unter der **5-%-Schwelle**. Der Unterschied ist größer, als zufällige Schwankungen üblicherweise erklären. |
+| **Keine eindeutige Änderung** | Der p-Wert liegt über 0,05. Der Unterschied kann eine zufällige Schwankung sein. Das zeigt nicht, dass sich nichts geändert hat, denn bei einem kleinen Benchmark kann ein tatsächlicher Unterschied unentdeckt bleiben. |
 | **Nichts zu testen** | Bei keiner Frage hat sich geändert, ob die volle Punktzahl erreicht wurde. Teilpunkte können sich trotzdem unterscheiden. |
 | **Kein exakter Test** | Mehrere Versuche pro Frage, keine vergleichbaren Antworten oder eine neu bewertete Kopie desselben Durchlaufs. |
 
@@ -846,6 +846,8 @@ Im Terminal: `modelshot compare BASELINE LATEST` zeigt das Ergebnis und, sofern 
 ### Antwortraster
 
 Jede Zeile steht für eine Kategorie, jede Markierung für eine Antwort. Wählen Sie eine Markierung, um die Antwort zu öffnen.
+
+Bei einem einzelnen Snapshot heißt das Raster **Alle Antworten**. In einem Vergleich heißt es **Änderungen je Frage**, und die Pfeile zeigen, wie jeder Score dieses Snapshots von der Vergleichsbasis abweicht.
 
 | Markierung | Bedeutung |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Bei **Kurze Antwort** ermittelt Modelshot zuerst die endgültige Antwort und ver
 | `42` | `The answer is: 42. No, wait: 41` | Nein, zurückgenommen |
 | `1000` | `The answer is: 1,000` | Ja |
 | `0.25` | `The answer is: 1/4` | Ja, gleicher Wert |
+| `85` | `The answer is: $85` | Ja, außer die Frage verwendet eine andere Währung |
 | `08:30` | `The answer is: 8:30 AM` | Ja |
 | `85 minutes` | `85` | Nein, außer die Frage nennt die Einheit |
 | `85 minutes` | `1 hour 25 minutes` | Ja, außer die Frage verlangt Minuten |
