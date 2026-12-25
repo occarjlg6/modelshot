@@ -3,7 +3,7 @@
 modelshot-manual 5f50d3c911d952f2
 get-started 6b6272905fa46246
 overview 188d86f9c88ba661
-quickstart 043ad493c52d1593
+quickstart 751deeeb71d92987
 guided-tour 9eee10cd1d8e080b
 first-steps 05bba28b78d8d2c3
 interface-overview 22121e366bcb1a13
@@ -63,13 +63,13 @@ first-run cf2fb358236e7f45
 active-schedule 8ac0fdc9b4001859
 results be9f6f82b87d4c71
 results-page 037b646048a0bc9d
-compare-two-snapshots 37beebacea462b93
+compare-two-snapshots baba285c19a421c7
 replay-score 0dbb5ff7bfc97bd9
 fresh-score d618988324161141
 graded-coverage 77b9da288df19b25
 format-only-answers ce894e96ac18119f
-interpreting-score-changes 89a230226440d031
-answer-map 50b57e3a128260df
+interpreting-score-changes a9d4d7e6330d4b2e
+answer-map e5fe5785e4727976
 answers 08eca480472c5bf6
 answer-details 4ba3510432987d9e
 response-statuses 7e350c7a9158dd16
@@ -107,7 +107,7 @@ create-a-benchmark ec0f032e656bba41
 new-benchmark 312531e35734cc4b
 benchmark-editor db3d658ac34ae4b9
 question-and-answer 416b32e07fab3b93
-grading-method f923708e2d3115aa
+grading-method 590e008f4013700b
 test-an-answer 122bb5a9ccc71f1d
 topic-level-and-id 443336715a81f608
 import-from-a-spreadsheet 0ad864aa70bda7da

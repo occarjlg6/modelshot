@@ -2,6 +2,20 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Clearer comparisons
+
+A test user did not understand the result of the exact test, and the page did not say clearly that it compares two snapshots. [ADR 072](DECISIONS.md#adr-072--say-what-a-comparison-compares-and-what-its-test-found) has the decisions.
+
+- The exact test reports **Change detected** or **No clear change**, in the app, the terminal, the reports and the manual.
+- A comparison names the baseline and this snapshot with their times. The headline says "than in the baseline", and the map is called **Changes by question**.
+- The snapshots of the offline example are a week apart and stay marked as simulated.
+- `short_v1` gives credit to a right amount with its unit, such as `$85` for 85, also if the question says "amount of" or mentions another unit. A snapshot of an earlier preview can be refused if the grade of such an answer changed.
+- The built-in question about an inventory asks for only the number. New snapshots use generator `modelshot/3`, which earlier previews cannot open.
+
+No native speaker has read the new translations. The pictures of the website still show the former texts.
+
+**Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.
+
 ## Clearer alarms
 
 A pilot with real models showed that Modelshot warned too often about nothing and could miss an exchange of models. [ADR 071](DECISIONS.md#adr-071--let-only-the-exact-test-raise-an-alarm) has the numbers and the decisions.

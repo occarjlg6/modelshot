@@ -244,7 +244,7 @@ impl Demo {
         let dir = self.out.unwrap_or_else(|| {
             Path::new("modelshot-runs").join(format!(
                 "{}-{}",
-                a.run().created_ms,
+                b.run().created_ms,
                 std::process::id()
             ))
         });

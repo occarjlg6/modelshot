@@ -369,6 +369,18 @@ impl Record {
         })
     }
 
+    /// The same simulated run with another time, for an example whose snapshots
+    /// are days apart. A real run keeps the time when it was made.
+    pub fn simulated_at(self, created_ms: u64) -> Result<Self, Error> {
+        if !self.run().simulated {
+            return Err(Error::Inconsistent);
+        }
+        Self::seal(Run {
+            created_ms,
+            ..self.0.run
+        })
+    }
+
     fn seal(run: Run) -> Result<Self, Error> {
         run.validate()?;
         Ok(Self(Envelope {

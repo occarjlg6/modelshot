@@ -77,7 +77,7 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
     click(&mut app, &ctx, "All correct → Some incorrect");
     let panel = visible(&mut app, &ctx);
     assert!(
-        panel.contains("Baseline") && panel.contains("Latest"),
+        panel.contains("Baseline\n") && panel.contains("This snapshot\n"),
         "{panel}"
     );
     // The list opens and the panel stays behind it.
@@ -226,7 +226,11 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
     // The map agrees, because no answer got worse.
     assert!(page.contains("1 graded in another way"), "{page}");
     assert!(!page.contains("1 scored lower"), "{page}");
-    // Nor did the model do anything between the two.
+    // Nor did the model do anything between the two. The last of the caveats
+    // stands at the end of the page.
+    let size = vec2(WINDOW.x, 1100.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, size, vec![])).join("\n");
     for told in [
         "The same answers, graded again",
         "so a test would say nothing about the model.",

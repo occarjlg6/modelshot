@@ -22,7 +22,6 @@
     "other": "Un benchmark admite hasta 50 preguntas. Se añaden las primeras {n}."
   },
   "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later.": "Un benchmark es una lista de preguntas con sus respuestas. Se puede ejecutar con cualquier modelo y repetir más adelante con el mismo.",
-  "A comparison of two simulated snapshots. A snapshot stores each question with the model’s answer and its score.": "Comparación de dos instantáneas simuladas. Una instantánea guarda cada pregunta con la respuesta del modelo y su puntuación.",
   "A file with this name already exists": "Ya existe un archivo con este nombre",
   "A folder with this name already exists": "Ya existe una carpeta con este nombre",
   "A moderator has closed this account. It can no longer publish or rate.": "Un moderador ha cerrado esta cuenta. Ya no puede publicar ni valorar.",
@@ -155,6 +154,7 @@
   "Baseline to latest.": "De la referencia a la última.",
   "Baseline, from another folder": "Referencia, de otra carpeta",
   "Baseline, its file is no longer here": "Referencia, su archivo ya no está aquí",
+  "Baseline: {baseline}  →  This snapshot: {this}": "Referencia: {baseline}  →  Esta instantánea: {this}",
   "Basque": "Euskera",
   "Before": "Antes",
   "Before and after use only what both runs have graded, so they can differ from the score of each snapshot.": "«Antes» y «Después» usan solo lo que está calificado en las dos ejecuciones, así que pueden diferir de la puntuación de cada instantánea.",
@@ -173,9 +173,6 @@
   "Browse the marketplace": "Explorar el marketplace",
   "Budget": "Parada por gasto",
   "Built in|benchmark": "Integrados",
-  "By chance alone, a split at least this uneven appears all of the time ({p_value}).": "Solo por azar, un reparto al menos tan desigual como este aparece todas las veces ({p_value}).",
-  "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).": "Solo por azar, un reparto al menos tan desigual como este aparece menos del {share} de las veces ({p_value}).",
-  "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).": "Solo por azar, un reparto al menos tan desigual como este aparece el {share} de las veces ({p_value}).",
   "Calculated SHA-256": "SHA-256 calculado",
   "Calendar|topic": "Calendario",
   "Cancel": "Cancelar",
@@ -188,11 +185,13 @@
   "Captured|snapshot": "Creada",
   "Catalan": "Catalán",
   "Caveats": "Advertencias",
+  "Change detected": "Cambio detectado",
   "Change it or take some of its questions. This version stays.": "Modifícalo o usa solo algunas de sus preguntas. Esta versión se conserva.",
   "Change model": "Cambiar modelo",
   "Change my rating": "Cambiar mi valoración",
   "Change snapshots, {model}": "Cambiar instantáneas, {model}",
   "Changed|answers": "Con cambios",
+  "Changes by question": "Cambios por pregunta",
   "Changes by task group": "Cambios por tipo de pregunta",
   "Change|key": "Cambiar",
   "Change|score": "Cambio",
@@ -255,8 +254,10 @@
   "Compare with the baseline": "Comparar con la referencia",
   "Compared required field values separately from the top-level keys and wrapper.": "Los valores de los campos exigidos se han comparado por separado de los nombres de primer nivel y del texto que rodea el JSON.",
   "Compared the final answer without the text and the marks around it.": "Se ha comparado la respuesta final sin el texto ni los signos que la rodean.",
+  "Compared with the baseline": "Comparada con la referencia",
   "Compared with|run": "Se compara con",
   "Compare|action": "Comparar",
+  "Comparing two snapshots · Baseline: {baseline}  →  This snapshot: {this}": "Comparación de dos instantáneas · Referencia: {baseline}  →  Esta instantánea: {this}",
   "Comparison report": "Informe de comparación",
   "Comparison result": "Resultado de la comparación",
   "Compilation, execution or line count failed. See recorded diagnostics.": "Ha fallado la compilación, la ejecución o el número de líneas. Consulta el diagnóstico guardado.",
@@ -377,6 +378,8 @@
   "Each snapshot asks the same questions.": "Cada instantánea hace las mismas preguntas.",
   "Each snapshot repeats one version of every question and adds another that changes.": "Cada instantánea repite una variante de cada pregunta y añade otra que cambia.",
   "Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult.": "Cada instantánea repite una variante de cada pregunta y añade otra que cambia. Todas las variantes deberían tener la misma dificultad.",
+  "Each square is one answer. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer.": "Cada cuadrado es una respuesta. Las flechas indican si su puntuación es mayor o menor que en la referencia. Selecciona un cuadrado para abrir la respuesta.",
+  "Each square is one question. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer.": "Cada cuadrado es una pregunta. Las flechas indican si su puntuación es mayor o menor que en la referencia. Selecciona un cuadrado para abrir la respuesta.",
   "Earlier author": "Autor anterior",
   "Easy": "Fáciles",
   "Edit": "Editar",
@@ -436,7 +439,7 @@
   "Expected answer": "Respuesta esperada",
   "Expected {expected}\nActual   {actual}": "Esperado {expected}\nObtenido {actual}",
   "Explanation (optional)": "Explicación (opcional)",
-  "Exploratory 95% interval: {low} to {high}.": "Intervalo exploratorio del 95 %: de {low} a {high}.",
+  "Exploratory 95% interval: {low} to {high} percentage points": "Intervalo exploratorio del 95 %: de {low} a {high} puntos porcentuales",
   "Export benchmark": "Exportar benchmark",
   "Export benchmark…": "Exportar benchmark…",
   "Export comparison HTML…": "Exportar comparación en HTML…",
@@ -548,6 +551,10 @@
   "I wrote these questions or may share them under these terms, and they hold nothing private.": "He escrito estas preguntas o puedo compartirlas con estas condiciones, y no contienen nada privado.",
   "ID": "ID",
   "Icons only": "Solo iconos",
+  "If the model performed the same as before, a difference at least this large would appear in about {count} of 100 comparisons.": "Si el modelo rindiera igual que antes, una diferencia al menos así de grande aparecería en unas {count} de cada 100 comparaciones.",
+  "If the model performed the same as before, a difference at least this large would appear in every comparison.": "Si el modelo rindiera igual que antes, una diferencia al menos así de grande aparecería en todas las comparaciones.",
+  "If the model performed the same as before, a difference at least this large would appear in fewer than 1 of 1,000 comparisons.": "Si el modelo rindiera igual que antes, una diferencia al menos así de grande aparecería en menos de 1 de cada 1000 comparaciones.",
+  "If the model performed the same as before, a difference at least this large would appear in fewer than 1 of 100 comparisons.": "Si el modelo rindiera igual que antes, una diferencia al menos así de grande aparecería en menos de 1 de cada 100 comparaciones.",
   "Image copied. Paste it into your post before you close Modelshot.": "Imagen copiada. Pégala en tu publicación antes de cerrar Modelshot.",
   "Image copied. Paste it into your post.": "Imagen copiada. Pégala en tu publicación.",
   "Import answer sheet": "Importar hoja de respuestas",
@@ -565,7 +572,6 @@
   "Include history": "Incluir historial",
   "Include question {number}": "Incluir pregunta {number}",
   "Incomplete": "Incompleta",
-  "Inconclusive|result": "No concluyente",
   "Increase|action": "Aumentar",
   "Index unavailable. Reading local files directly.": "El índice no está disponible. Se leen directamente los archivos locales.",
   "Input": "Entrada",
@@ -657,7 +663,6 @@
   "Latency": "Latencia",
   "Latency unknown": "Latencia desconocida",
   "Latency {ms} ms": "Latencia {ms} ms",
-  "Latest|snapshot": "Última",
   "Leave the recheck and return to your own new snapshot form.": "Salir de la comprobación y volver a tu formulario de instantánea nueva.",
   "Leave the spending stop out and limit the requests instead.": "Quita la parada por gasto y limita las solicitudes en su lugar.",
   "Left out of the score. A missing answer does not count as wrong.": "No entra en la puntuación. Una respuesta que falta no cuenta como incorrecta.",
@@ -716,7 +721,7 @@
   "Model name": "Nombre del modelo",
   "Model response": "Respuesta del modelo",
   "Model to ask": "Modelo al que preguntar",
-  "Models can answer differently under identical settings. “{unlikely}” means that random variation alone rarely gives such a result. “{inconclusive}” means that it cannot be ruled out.": "Un modelo puede responder de forma distinta con los mismos ajustes. «{unlikely}» significa que una variación aleatoria rara vez basta para dar un resultado así. «{inconclusive}» significa que no se puede descartar.",
+  "Models can give different answers to the same question, so scores move a little on their own. “{change}” means that the difference is larger than random variation usually explains. “{unclear}” means that it could be random variation. The test does not tell why a score changed. Recheck to confirm.": "Un modelo puede responder de forma distinta a la misma pregunta, así que la puntuación varía un poco por sí sola. «{change}» significa que la diferencia es mayor de lo que suele explicar una variación aleatoria. «{unclear}» significa que podría ser una variación aleatoria. La prueba no dice por qué ha cambiado la puntuación. Vuelve a comprobar para confirmarlo.",
   "Modelshot application versions differ.": "Las versiones de la aplicación Modelshot son distintas.",
   "Modelshot cannot undo this.": "Modelshot no puede deshacer esta acción.",
   "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher.": "Modelshot no puede deshacer esta acción. Un benchmark oculto solo vuelve a aparecer con una versión nueva de quien lo publica.",
@@ -760,7 +765,6 @@
   "Next|step": "Siguiente",
   "No 95% interval": "Sin intervalo del 95 %",
   "No 95% interval: {reason}": "Sin intervalo del 95 %: {reason}",
-  "No 95% interval: {reason}.": "Sin intervalo del 95 %: {reason}.",
   "No JSON object with the requested keys was found.": "No se ha encontrado un objeto JSON con los campos pedidos.",
   "No answer could be graded. {detail}": "No se ha podido calificar ninguna respuesta. {detail}",
   "No answer has a score yet": "Ninguna respuesta tiene puntuación todavía",
@@ -768,6 +772,7 @@
   "No answer was recorded.": "No se ha guardado ninguna respuesta.",
   "No benchmark is published at this address.": "No hay ningún benchmark publicado en esta dirección.",
   "No benchmarks of your own yet": "Todavía no tienes benchmarks propios",
+  "No clear change": "Sin cambio claro",
   "No code ran. {detail}": "No se ha ejecutado ningún código. {detail}",
   "No comparable Replay scores": "Sin puntuaciones comparables en las repetidas",
   "No credit. {reason}": "Sin puntos. {reason}",
@@ -1277,8 +1282,6 @@
   "Snapshots, benchmarks and settings stay here, on this computer.": "Las instantáneas, los benchmarks y los ajustes se guardan aquí, en este ordenador.",
   "Software terms with a patent grant": "Condiciones de software con concesión de patentes",
   "Software terms, keep the copyright notice": "Condiciones de software, hay que conservar el aviso de copyright",
-  "Solid arrows mark changed scores. Select a sign to open the answer.": "Las flechas rellenas indican puntuaciones que han cambiado. Selecciona un símbolo para abrir la respuesta.",
-  "Solid signs differ from the baseline. Select one to open the answer.": "Los símbolos rellenos indican diferencias con la referencia. Selecciona uno para abrir la respuesta.",
   "Some incorrect": "Algunas incorrectas",
   "Some planned answers are missing or ungraded.": "Algunas de las respuestas previstas faltan o están sin calificar.",
   "Some unavailable": "Faltan algunas",
@@ -1428,9 +1431,9 @@
   },
   "The newer key is not in use. Tick the box to replace it.": "La clave más reciente no se está usando. Marca la casilla para sustituirla.",
   "The number in \"{field}\" is too long to be compared exactly. Put it in quotes.": "El número de \"{field}\" es demasiado largo para compararlo con exactitud. Ponlo entre comillas.",
-  "The one comparable question scored higher": "La única pregunta comparable ha subido de puntuación",
-  "The one comparable question scored lower": "La única pregunta comparable ha bajado de puntuación",
-  "The one comparable question scored lower, only for the format": "La única pregunta comparable ha bajado de puntuación, solo por el formato",
+  "The one comparable question scored higher than in the baseline": "La única pregunta comparable ha subido de puntuación respecto a la referencia",
+  "The one comparable question scored lower than in the baseline": "La única pregunta comparable ha bajado de puntuación respecto a la referencia",
+  "The one comparable question scored lower than in the baseline, only for the format": "La única pregunta comparable ha bajado de puntuación respecto a la referencia, solo por el formato",
   "The only graded answer fell below full credit": "La única respuesta calificada ha quedado por debajo del máximo",
   "The other {n} kept their score.": {
     "one": "La otra ha mantenido su puntuación.",
@@ -1559,6 +1562,7 @@
     "one": "Al cerrar termina la programación. Queda 1 ejecución.",
     "other": "Al cerrar termina la programación. Quedan {n} ejecuciones."
   },
+  "This example compares two simulated snapshots of the same model: the baseline and a recheck a week later. A snapshot stores each question with the model’s answer and its score.": "Este ejemplo compara dos instantáneas simuladas del mismo modelo: la referencia y una nueva comprobación una semana después. Una instantánea guarda cada pregunta con la respuesta del modelo y su puntuación.",
   "This file cannot be read": "Este archivo no se puede leer",
   "This file could not be verified, so it is left out of the list.": "Este archivo no se ha podido verificar, así que no aparece en la lista.",
   "This file has no checksum of its own. Check the author and the license.": "Este archivo no tiene suma de verificación propia. Comprueba el autor y la licencia.",
@@ -1618,6 +1622,7 @@
   "Turns off transitions.": "Se desactivan las transiciones.",
   "Two columns, the question and its answer. A CSV file works too.": "Dos columnas, la pregunta y su respuesta. También sirve un archivo CSV.",
   "Two hop retrieval": "Búsqueda en dos pasos",
+  "Two snapshots": "Dos instantáneas",
   "Type the name of a model instead of an API key to continue.": "Escribe el nombre de un modelo en lugar de una clave de API para continuar.",
   "Typeface license": "Licencia de la tipografía",
   "USD {amount} reported by OpenRouter for {n} responses": {
@@ -1647,7 +1652,6 @@
   "Unknown finish reason (completion unconfirmed)|answers": "Motivo de finalización desconocido (sin confirmar que estén completas)",
   "Unknown|author": "Desconocido",
   "Unknown|subject": "Desconocido",
-  "Unlikely if nothing changed": "Poco probable si nada ha cambiado",
   "Unlock": "Desbloquear",
   "Unpin. New snapshots stop being compared with this one.": "Dejar de fijar. Las instantáneas nuevas dejan de compararse con esta.",
   "Unpin|folder": "Dejar de fijar",
@@ -1961,7 +1965,6 @@
   "json_fields variants in a family must use the same field names": "las variantes json_fields de una misma pregunta deben usar los mismos nombres de campo",
   "language idioma lengua langue sprache lingua translation english spanish french german portuguese italian español français deutsch português italiano": "idioma lengua language traducción inglés español castellano francés alemán portugués italiano english français deutsch português",
   "latency": "latencia",
-  "latest run": "última ejecución",
   "level": "nivel fácil media difícil",
   "level {level}": "nivel {level}",
   "linked upstream account false": "cuenta vinculada del proveedor: no",
@@ -2156,6 +2159,7 @@
   "this provider needs a key. Enter or save one, or set {variable} in the environment": "este proveedor necesita una clave. Introduce o guarda una, o define {variable} en el entorno",
   "this provider takes no reasoning effort other than none": "este proveedor no admite otro esfuerzo de razonamiento que none",
   "this run is still going on. Wait until it ends, or stop it": "esta ejecución sigue en marcha. Espera a que termine o detenla",
+  "this snapshot": "esta instantánea",
   "timeout seconds": "tiempo de espera en segundos",
   "tokens in unknown": "tokens de entrada desconocidos",
   "tokens in {tokens}": "tokens de entrada {tokens}",
@@ -2253,7 +2257,8 @@
     "other": "{done} de {n} ejecuciones iniciadas, {one_every_6_hours}"
   },
   "{done} of {steps} done": "{done} de {steps} hechos",
-  "{down} of {total} Replay questions scored lower, {format} only for the format": "{down} de {total} preguntas repetidas han bajado de puntuación, {format} solo por el formato",
+  "{down} of {total} questions scored lower than in the baseline, {format} only for the format": "{down} de {total} preguntas han bajado de puntuación respecto a la referencia, {format} solo por el formato",
+  "{down} of {total} repeated questions scored lower than in the baseline, {format} only for the format": "{down} de {total} preguntas repetidas han bajado de puntuación respecto a la referencia, {format} solo por el formato",
   "{easy} easy, {medium} medium, {hard} hard": "Fáciles: {easy}, medias: {medium}, difíciles: {hard}",
   "{effort} reasoning effort": "esfuerzo de razonamiento {effort}",
   "{field} should be {expected}.": "{field} debería ser {expected}.",
@@ -2408,18 +2413,6 @@
     "one": "{n} de {questions} seleccionada",
     "other": "{n} de {questions} seleccionadas"
   },
-  "{n} of {total} Replay questions scored higher": {
-    "one": "1 de {total} preguntas repetidas ha subido de puntuación",
-    "other": "{n} de {total} preguntas repetidas han subido de puntuación"
-  },
-  "{n} of {total} Replay questions scored lower": {
-    "one": "1 de {total} preguntas repetidas ha bajado de puntuación",
-    "other": "{n} de {total} preguntas repetidas han bajado de puntuación"
-  },
-  "{n} of {total} Replay questions scored lower, only for the format": {
-    "one": "1 de {total} preguntas repetidas ha bajado de puntuación, solo por el formato",
-    "other": "{n} de {total} preguntas repetidas han bajado de puntuación, solo por el formato"
-  },
   "{n} of {total} answers earned full credit": {
     "one": "1 de {total} respuestas ha obtenido la puntuación máxima",
     "other": "{n} de {total} respuestas han obtenido la puntuación máxima"
@@ -2427,6 +2420,30 @@
   "{n} of {total} have no grade. Scores exclude missing and ungraded answers.": {
     "one": "1 de {total} no tiene calificación. Las puntuaciones excluyen las respuestas que faltan y las que están sin calificar.",
     "other": "{n} de {total} no tienen calificación. Las puntuaciones excluyen las respuestas que faltan y las que están sin calificar."
+  },
+  "{n} of {total} questions scored higher than in the baseline": {
+    "one": "1 de {total} preguntas ha subido de puntuación respecto a la referencia",
+    "other": "{n} de {total} preguntas han subido de puntuación respecto a la referencia"
+  },
+  "{n} of {total} questions scored lower than in the baseline": {
+    "one": "1 de {total} preguntas ha bajado de puntuación respecto a la referencia",
+    "other": "{n} de {total} preguntas han bajado de puntuación respecto a la referencia"
+  },
+  "{n} of {total} questions scored lower than in the baseline, only for the format": {
+    "one": "1 de {total} preguntas ha bajado de puntuación respecto a la referencia, solo por el formato",
+    "other": "{n} de {total} preguntas han bajado de puntuación respecto a la referencia, solo por el formato"
+  },
+  "{n} of {total} repeated questions scored higher than in the baseline": {
+    "one": "1 de {total} preguntas repetidas ha subido de puntuación respecto a la referencia",
+    "other": "{n} de {total} preguntas repetidas han subido de puntuación respecto a la referencia"
+  },
+  "{n} of {total} repeated questions scored lower than in the baseline": {
+    "one": "1 de {total} preguntas repetidas ha bajado de puntuación respecto a la referencia",
+    "other": "{n} de {total} preguntas repetidas han bajado de puntuación respecto a la referencia"
+  },
+  "{n} of {total} repeated questions scored lower than in the baseline, only for the format": {
+    "one": "1 de {total} preguntas repetidas ha bajado de puntuación respecto a la referencia, solo por el formato",
+    "other": "{n} de {total} preguntas repetidas han bajado de puntuación respecto a la referencia, solo por el formato"
   },
   "{n} pasted questions are not added yet.": {
     "one": "1 pregunta pegada todavía no se ha añadido.",

@@ -281,8 +281,8 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
     let dir = Workspace::new();
     let demo = dir.cli(&["demo", "--out", "example"], true);
     for part in [
-        "8 of 25 Replay questions scored lower. 2 scored higher and 15 kept their score.",
-        "Exact test: Unlikely if nothing changed. 8 answers lost full credit, 1 gained it.",
+        "8 of 25 questions scored lower than in the baseline. 2 scored higher and 15 kept their score.",
+        "Exact test: Change detected. 8 answers lost full credit, 1 gained it. If the model performed the same as before, a difference at least this large would appear in about 4 of 100 comparisons (p = 0.0391).",
         "replay 91.7% (25/25 graded) → 73.4% (25/25 graded)",
     ] {
         assert!(demo.contains(part), "{part}\n{demo}");
@@ -290,9 +290,11 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
     dir.built_in_pair();
     let (a, b) = ("pair/baseline.modelshot", "pair/latest.modelshot");
     let shown = dir.cli(&["compare", a, b], true);
-    assert!(shown.contains("2 of 6 Replay questions scored lower. The other 4 kept their score."));
+    assert!(shown.contains(
+        "2 of 6 repeated questions scored lower than in the baseline. The other 4 kept their score."
+    ));
     assert!(
-        shown.contains("Exact test: Inconclusive. 2 answers lost full credit, none gained it.")
+        shown.contains("Exact test: No clear change. 2 answers lost full credit, none gained it.")
     );
     let changed = follow(&dir, &shown, "Read the 2 answers that changed with ");
     assert!(changed.contains("\nAnswer after\n") && changed.contains("2 of 6 answers shown."));
@@ -305,7 +307,8 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
         "later snapshot",
         "Fresh answers",
         "How sure",
-        "Inconclusive",
+        "No clear change",
+        "Change detected",
     ] {
         assert!(!itself.contains(claim), "{claim}: {itself}");
     }
@@ -367,7 +370,7 @@ fn a_comparison_is_short_and_names_the_command_for_the_rest() {
     assert!(last.ends_with(" --details"), "{short}");
     let all = follow(&dir, &short, "did not change with ");
     for part in [
-        "2 lost full credit, 0 gained it · McNemar p=0.500000 · inconclusive",
+        "2 lost full credit, 0 gained it · McNemar p=0.500000 · no clear change",
         "Earlier snapshot · ",
         "Configuration · ",
         "Fresh operation · ",
@@ -706,7 +709,7 @@ fn two_grades_of_the_same_answers_are_no_regression_of_the_model() {
     let pair = ["compare", "one.modelshot", "two.modelshot"];
     let shown = dir.cli(&pair, true);
     for told in [
-        "The same answers, graded again. 1 of 2 Replay questions scored lower. The other one kept its score.",
+        "The same answers, graded again. 1 of 2 questions scored lower than in the baseline. The other one kept its score.",
         "\nScored lower  replay-001 #1  1/1 → 0/1",
         "Exact test: No exact test. Both snapshots hold the same answers, so a test would say nothing about the model.",
         "A change of the score says nothing about the model.",
@@ -740,7 +743,7 @@ fn a_check_for_scripts_fails_for_a_drop_and_not_for_a_wavering_answer() {
     dir.built_in_pair();
     let (few, worse_few) = ("pair/baseline.modelshot", "pair/latest.modelshot");
     let told = check(few, worse_few, true);
-    assert!(told.contains("2 of 6 Replay questions scored lower."));
+    assert!(told.contains("2 of 6 repeated questions scored lower than in the baseline."));
     let passed = "Regression check passed. The exact test found no drop, but a small one can go unnoticed.\n";
     assert!(told.ends_with(passed), "{told}");
 

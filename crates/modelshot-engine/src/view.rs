@@ -347,6 +347,8 @@ pub fn question_title(task: &Task, own: bool) -> String {
 pub struct Moves {
     /// Both snapshots hold the same answers, so only their grades moved.
     pub regraded_copy: bool,
+    /// The snapshots also have Fresh questions, which nothing here counts.
+    pub fresh: bool,
     /// Answers that a person has to judge first.
     pub waiting: usize,
     pub lower: usize,
@@ -378,6 +380,7 @@ impl Moves {
         let lost: usize = cmp.paired.iter().map(|p| p.lost_attempts.len()).sum();
         Self {
             regraded_copy: cmp.regraded_copy,
+            fresh: cmp.groups.iter().any(|d| d.track == Track::Fresh),
             waiting: view.waiting().count(),
             lower: count(Ordering::Less),
             higher: count(Ordering::Greater),
@@ -415,7 +418,7 @@ pub enum Certainty {
         format: usize,
         /// How often chance alone splits them at least this unevenly.
         p: f64,
-        /// Unlikely if nothing changed, also after the other groups count.
+        /// At or below 5%, also after the other groups count.
         clear: bool,
     },
 }

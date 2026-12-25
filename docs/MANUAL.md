@@ -21,7 +21,7 @@ Compare two simulated snapshots. The example runs offline, without an account or
 1. Open **Tools** and select **Run offline example**.
 2. Select **View 10 changed answers** to compare each answer with the earlier one.
 
-The benchmark has 25 questions about the messages of an online shop. The score falls from 91.7% to 73.4%: 8 answers scored lower and 2 higher. Eight lost full credit and one gained it, so the exact test is **Unlikely if nothing changed** (p = 0.039).
+The benchmark has 25 questions about the messages of an online shop. The score falls from 91.7% to 73.4%: 8 answers scored lower and 2 higher. Eight lost full credit and one gained it, so the exact test reports **Change detected** (p = 0.039).
 
 To test a real model, choose a [provider](#provider) and [review the requests](#review-requests). Cloud runs may be billed.
 
@@ -750,7 +750,7 @@ In the terminal: `modelshot inspect SNAPSHOT` or `modelshot compare BASELINE LAT
 
 Compares a snapshot with an earlier one of the same benchmark. The model and the request settings may differ.
 
-Select **Compare** and choose the snapshots under **Baseline** and **Latest**. Choosing a baseline here pins it. A finished [recheck](#recheck) opens its comparison by itself.
+Select **Compare** and choose the snapshots under **Baseline** and **This snapshot**. Choosing a baseline here pins it. The line below the name of the model gives the time of both. A finished [recheck](#recheck) opens its comparison by itself.
 
 If the two cannot be paired, a table marks what **Differs**:
 
@@ -827,8 +827,8 @@ For a fixed number of such pairs, the p-value is the probability of a split at l
 
 | Verdict | Meaning |
 | --- | --- |
-| **Unlikely if nothing changed** | p is at or below the **5% threshold**. |
-| **Inconclusive** | p exceeds 0.05. A small benchmark can miss a real difference. |
+| **Change detected** | p is at or below the **5% threshold**. The difference is larger than random variation usually explains. |
+| **No clear change** | p exceeds 0.05. The difference could be random variation. This does not show that nothing changed, because a small benchmark can miss a real difference. |
 | **Nothing to test** | No pair gained or lost full credit. Partial scores may still have changed. |
 | **No exact test** | Several attempts for each question, no comparable answers, or a regraded copy of the same run. |
 
@@ -846,6 +846,8 @@ In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, wh
 ### Answer map
 
 One marker for each answer, in rows by category. Select a marker to open the answer.
+
+For one snapshot, the map is called **Every answer**. In a comparison it is called **Changes by question**, and the arrows show how each score of this snapshot differs from the baseline.
 
 | Marker | Meaning |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Choose a grading rule for each question. Modelshot divides points earned by poin
 | `42` | `The answer is: 42. No, wait: 41` | No, withdrawn |
 | `1000` | `The answer is: 1,000` | Yes |
 | `0.25` | `The answer is: 1/4` | Yes, same value |
+| `85` | `The answer is: $85` | Yes, unless the question uses another currency |
 | `08:30` | `The answer is: 8:30 AM` | Yes |
 | `85 minutes` | `85` | No, unless the question names the unit |
 | `85 minutes` | `1 hour 25 minutes` | Yes, unless the question asks for minutes |

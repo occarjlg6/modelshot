@@ -10,7 +10,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 
 - One idea has one word, on every screen and in every text.
 - Sentences about money and permission say exactly the same as the English, neither softer nor stronger. Translate them clause by clause.
-- Statistics stay as careful as the English. “Unlikely if nothing changed” never becomes “significant” or “the model changed”.
+- Statistics stay as careful as the English. “Change detected” never becomes “significant” or “the model changed”.
 - Never translated: Modelshot, names of models and providers, BBEH, SHA-256, Docker, Rust, GitHub, JSON, HTML, CSV, file names, commands, and `The answer is:`, the exact words that are sent to models.
 - Units keep their signs (MB, MiB, ms). Only French writes Ko, Mo, Kio and Mio.
 - Everything that is sent, saved or exported stays in English. Replay and Fresh keep their English names in the files and on the command line.
@@ -104,13 +104,14 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | 95% interval, confidence interval | intervalo del 95 % / intervalo de confianza | intervalle à 95 % / intervalle de confiance | 95-%-Intervall / Konfidenzintervall | intervalo de 95% / intervalo de confiança de 95% | intervallo di confidenza al 95% / intervallo di confidenza |
 | compare, comparison | comparar / comparación | comparer / comparaison | vergleichen / Vergleich | comparar / comparação | confronta / confronto |
 | comparable | comparable | comparable | vergleichbar | comparável | confrontabile |
-| inconclusive | No concluyente | non concluant | Nicht eindeutig | inconclusivo | non conclusivo |
-| Unlikely if nothing changed | Poco probable si nada ha cambiado | peu probable si rien n’a changé | Unwahrscheinlich, falls sich nichts geändert hat | Improvável se nada mudou | Improbabile se nulla è cambiato |
+| No clear change | Sin cambio claro | Pas de changement net | Keine eindeutige Änderung | Sem mudança clara | Nessun cambiamento chiaro |
+| Change detected | Cambio detectado | Changement détecté | Änderung erkannt | Mudança detectada | Cambiamento rilevato |
 | chance, by chance alone | azar / solo por azar | hasard / par le seul fait du hasard | Zufall / allein durch Zufall | acaso / por puro acaso | caso / per solo effetto del caso |
 | exact test (McNemar) | prueba exacta (de McNemar) | test exact / test exact de McNemar | exakter Test (McNemar) | teste exato (McNemar) | test esatto / test esatto di McNemar |
 | 5% threshold | umbral del 5 % | seuil de 5 % | 5-%-Schwelle | limiar de 5% | soglia del 5% |
 | pp (percentage points) | pp (puntos porcentuales) | pp (points de pourcentage) | Prozentpunkte | pp (pontos percentuais) | pp / punti percentuali |
 | answer map, every answer | mapa de respuestas / todas las respuestas | carte des réponses / toutes les réponses | Antwortraster / Alle Antworten | mapa de respostas / todas as respostas | mappa delle risposte / tutte le risposte |
+| Changes by question | Cambios por pregunta | Changements par question | Änderungen je Frage | Mudanças por pergunta | Cambiamenti per domanda |
 | skill | habilidad | compétence | Fähigkeit | habilidade | abilità |
 | category, topic | categoría / tema | catégorie / sujet | Kategorie / Thema | categoria / assunto | categoria / argomento |
 | overview, analysis, details | Resumen / Análisis / Detalles | Synthèse / Analyse / Détails | Übersicht / Analyse / Details | Visão geral / Análise / Detalhes | Panoramica / Analisi / Dettagli |
@@ -211,13 +212,13 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Fixar como referência. Os snapshots seguintes são comparados com este.
 - it: Imposta come riferimento. Gli snapshot successivi vengono confrontati con questo.
 
-**2 of 6 Replay questions scored lower**
+**2 of 6 repeated questions scored lower than in the baseline**
 
-- es: 2 de 6 preguntas repetidas han bajado de puntuación
-- fr: 2 questions répétées sur 6 ont un score plus bas
-- de: Bei 2 von 6 wiederholten Fragen ist der Score gesunken
-- pt: 2 de 6 perguntas repetidas tiveram pontuação menor
-- it: 2 domande ripetute su 6 hanno un punteggio più basso
+- es: 2 de 6 preguntas repetidas han bajado de puntuación respecto a la referencia
+- fr: 2 questions répétées sur 6 ont un score plus bas que dans la référence
+- de: Bei 2 von 6 wiederholten Fragen ist der Score niedriger als in der Vergleichsbasis
+- pt: 2 de 6 perguntas repetidas tiveram pontuação menor que na referência
+- it: 2 domande ripetute su 6 hanno un punteggio più basso rispetto al riferimento
 
 **All 12 answers earned full credit**
 
@@ -243,29 +244,29 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Ver 2 respostas que mudaram
 - it: Vedi 2 risposte cambiate
 
-**Inconclusive**
+**No clear change**
 
-- es: No concluyente
-- fr: Non concluant
-- de: Nicht eindeutig
-- pt: Inconclusivo
-- it: Non conclusivo
+- es: Sin cambio claro
+- fr: Pas de changement net
+- de: Keine eindeutige Änderung
+- pt: Sem mudança clara
+- it: Nessun cambiamento chiaro
 
-**Unlikely if nothing changed**
+**Change detected**
 
-- es: Poco probable si nada ha cambiado
-- fr: Peu probable si rien n’a changé
-- de: Unwahrscheinlich, falls sich nichts geändert hat
-- pt: Improvável se nada mudou
-- it: Improbabile se nulla è cambiato
+- es: Cambio detectado
+- fr: Changement détecté
+- de: Änderung erkannt
+- pt: Mudança detectada
+- it: Cambiamento rilevato
 
-**By chance alone, a split at least this uneven appears 50% of the time (p = 0.50).**
+**If the model performed the same as before, a difference at least this large would appear in about 50 of 100 comparisons.**
 
-- es: Solo por azar, un reparto al menos tan desigual como este aparece el 50 % de las veces (p = 0,50).
-- fr: Par le seul fait du hasard, une répartition au moins aussi inégale apparaît dans 50 % des cas (p = 0,50).
-- de: Allein durch Zufall tritt eine mindestens so ungleiche Aufteilung in 50 % der Fälle auf (p = 0,50).
-- pt: Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes (p = 0,50).
-- it: Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta con questa frequenza: 50% (p = 0,50).
+- es: Si el modelo rindiera igual que antes, una diferencia al menos así de grande aparecería en unas 50 de cada 100 comparaciones.
+- fr: Si le modèle avait les mêmes performances qu’avant, un écart au moins aussi grand apparaîtrait dans environ 50 comparaisons sur 100.
+- de: Bei gleicher Leistung des Modells wie zuvor käme ein mindestens so großer Unterschied in etwa 50 von 100 Vergleichen vor.
+- pt: Se o desempenho do modelo fosse o mesmo de antes, uma diferença pelo menos deste tamanho apareceria em cerca de 50 de cada 100 comparações.
+- it: Se le prestazioni del modello fossero le stesse di prima, una differenza almeno così grande si presenterebbe in circa 50 confronti su 100.
 
 **Replay repeats the same questions. Fresh generates new questions of the same kind, so a memorized answer does not help.**
 
@@ -499,7 +500,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Mesmo snapshot nos dois lados
 - it: Confronto con sé stesso
 
-**Order: Baseline, Latest, Change, Exact test**
+**Order: Baseline, This snapshot, Change, Exact test**
 
 - es: Orden: referencia, última, cambio y prueba exacta
 - fr: Ordre : Référence, Dernier, Écart, Test exact

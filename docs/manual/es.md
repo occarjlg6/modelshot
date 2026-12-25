@@ -21,7 +21,7 @@ Compara dos instantáneas simuladas. El ejemplo funciona sin conexión, sin cuen
 1. Abre **Herramientas** y selecciona **Ejecutar ejemplo sin conexión**.
 2. Selecciona **Ver 10 respuestas con cambios** para comparar cada respuesta con la anterior.
 
-El benchmark tiene 25 preguntas sobre los mensajes de una tienda online. La puntuación baja del 91,7 % al 73,4 %: 8 respuestas han bajado de puntuación y 2 han subido. Ocho han perdido la puntuación máxima y una la ha ganado. El resultado de la prueba exacta es **Poco probable si nada ha cambiado** (p = 0,039).
+El benchmark tiene 25 preguntas sobre los mensajes de una tienda online. La puntuación baja del 91,7 % al 73,4 %: 8 respuestas han bajado de puntuación y 2 han subido. Ocho han perdido la puntuación máxima y una la ha ganado. El resultado de la prueba exacta es **Cambio detectado** (p = 0,039).
 
 Para probar un modelo real, elige un [proveedor](#provider) y [revisa las solicitudes](#review-requests). Las ejecuciones en la nube pueden facturarse.
 
@@ -750,7 +750,7 @@ En la terminal: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATES
 
 Compara una instantánea con otra anterior del mismo benchmark. El modelo y los ajustes de las solicitudes pueden ser distintos.
 
-Selecciona **Comparar** y elige las instantáneas en **Referencia** y **Última**. La referencia que elijas aquí queda fijada. Tras cada [comprobación](#recheck), la comparación se abre automáticamente.
+Selecciona **Comparar** y elige las instantáneas en **Referencia** y **Esta instantánea**. La referencia que elijas aquí queda fijada. Debajo del nombre del modelo aparece la hora de las dos. Tras cada [comprobación](#recheck), la comparación se abre automáticamente.
 
 Si las instantáneas no son comparables, la tabla marca cada discrepancia con **Diferente**.
 
@@ -827,8 +827,8 @@ Para un número dado de esos pares, el valor p es la probabilidad de observar un
 
 | Resultado | Significado |
 | --- | --- |
-| **Poco probable si nada ha cambiado** | p es igual o inferior al **Umbral del 5 %**. |
-| **No concluyente** | p supera 0,05. Un benchmark pequeño puede no detectar una diferencia real. |
+| **Cambio detectado** | p es igual o inferior al **Umbral del 5 %**. La diferencia es mayor de lo que suele explicar una variación aleatoria. |
+| **Sin cambio claro** | p supera 0,05. La diferencia podría ser una variación aleatoria. Esto no demuestra que nada haya cambiado, porque un benchmark pequeño puede no detectar una diferencia real. |
 | **Sin datos para la prueba** | Ningún par ha ganado ni perdido la puntuación máxima. Las puntuaciones parciales pueden haber cambiado. |
 | **Sin prueba exacta** | Hay varios intentos por pregunta, ninguna respuesta comparable o una copia de la misma ejecución con nuevas calificaciones. |
 
@@ -846,6 +846,8 @@ En la terminal: `modelshot compare BASELINE LATEST` muestra el resultado y, si e
 ### Mapa de respuestas
 
 Cada marcador representa una respuesta y cada fila, una categoría. Selecciona un marcador para abrir la respuesta.
+
+Con una sola instantánea, el mapa se llama **Todas las respuestas**. En una comparación se llama **Cambios por pregunta**, y las flechas indican en qué se diferencia cada puntuación de esta instantánea de la referencia.
 
 | Marcador | Significado |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Con **Respuesta corta**, Modelshot extrae la respuesta final y la compara con la
 | `42` | `The answer is: 42. No, wait: 41` | No, se retracta |
 | `1000` | `The answer is: 1,000` | Sí |
 | `0.25` | `The answer is: 1/4` | Sí, mismo valor |
+| `85` | `The answer is: $85` | Sí, salvo que la pregunta use otra moneda |
 | `08:30` | `The answer is: 8:30 AM` | Sí |
 | `85 minutes` | `85` | No, salvo que la pregunta indique la unidad |
 | `85 minutes` | `1 hour 25 minutes` | Sí, salvo que la pregunta pida minutos |

@@ -211,7 +211,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
         let left = head.left() + label + i as f32 * (lane + gap);
         let (name, detail) = match (track, pair) {
             (Track::Replay, _) => (t!("Replay"), ""),
-            (Track::Fresh, true) => (t!("Fresh"), t!("latest run")),
+            (Track::Fresh, true) => (t!("Fresh"), t!("this snapshot")),
             (Track::Fresh, false) => (t!("Fresh"), ""),
         };
         let galley = ui

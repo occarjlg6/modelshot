@@ -21,7 +21,7 @@ Confronta due snapshot simulati. L’esempio funziona offline, senza account né
 1. Apri **Strumenti** e seleziona **Esegui esempio offline**.
 2. Seleziona **Vedi 10 risposte cambiate** per confrontare ogni risposta con la precedente.
 
-Il benchmark contiene 25 domande sui messaggi di un negozio online. Il punteggio scende dal 91,7% al 73,4%: 8 risposte hanno un punteggio più basso e 2 più alto. Otto hanno perso il punteggio pieno e una lo ha raggiunto per la prima volta. L’esito del test esatto è **Improbabile se nulla è cambiato** (p = 0,039).
+Il benchmark contiene 25 domande sui messaggi di un negozio online. Il punteggio scende dal 91,7% al 73,4%: 8 risposte hanno un punteggio più basso e 2 più alto. Otto hanno perso il punteggio pieno e una lo ha raggiunto per la prima volta. L’esito del test esatto è **Cambiamento rilevato** (p = 0,039).
 
 Per provare un modello reale, scegli un [provider](#provider) e [controlla le richieste](#review-requests). Le esecuzioni nel cloud possono essere a pagamento.
 
@@ -750,7 +750,7 @@ Nel terminale: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATEST
 
 Confronta uno snapshot con uno precedente dello stesso benchmark. Il modello e le impostazioni delle richieste possono essere diversi.
 
-Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Ultimo**. Quello scelto qui come riferimento resta impostato. Al termine di un [nuovo test](#recheck) il confronto si apre automaticamente.
+Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Questo snapshot**. Quello scelto qui come riferimento resta impostato. Sotto il nome del modello compare l’ora di entrambi. Al termine di un [nuovo test](#recheck) il confronto si apre automaticamente.
 
 Se i due snapshot non sono confrontabili, una tabella segna con **Diverso** ciò che non coincide:
 
@@ -827,8 +827,8 @@ A parità di numero di queste coppie, il valore p è la probabilità di una ripa
 
 | Risultato | Significato |
 | --- | --- |
-| **Improbabile se nulla è cambiato** | p è minore o uguale alla **Soglia del 5%**. |
-| **Non conclusivo** | Il valore p supera 0,05. Un benchmark piccolo può non rilevare una differenza reale. |
+| **Cambiamento rilevato** | p è minore o uguale alla **Soglia del 5%**. La differenza è più grande di quanto spieghi di solito una variazione casuale. |
+| **Nessun cambiamento chiaro** | Il valore p supera 0,05. La differenza potrebbe essere una variazione casuale. Questo non dimostra che nulla sia cambiato, perché un benchmark piccolo può non rilevare una differenza reale. |
 | **Nulla da verificare** | Nessuna risposta è passata da un punteggio parziale o nullo a quello pieno o viceversa. I punteggi parziali possono essere cambiati. |
 | **Nessun test esatto** | Più prove per domanda, nessuna risposta confrontabile o una copia rivalutata della stessa esecuzione. |
 
@@ -846,6 +846,8 @@ Nel terminale: `modelshot compare BASELINE LATEST` mostra l’esito e, se dispon
 ### Mappa delle risposte
 
 Ogni simbolo rappresenta una risposta e ogni riga una categoria. Seleziona un simbolo per aprire la risposta.
+
+Con un solo snapshot, la mappa si chiama **Tutte le risposte**. In un confronto si chiama **Cambiamenti per domanda** e le frecce indicano come ogni punteggio di questo snapshot differisce dal riferimento.
 
 | Simbolo | Significato |
 | --- | --- |
@@ -1325,6 +1327,7 @@ Con **Risposta breve**, Modelshot estrae la risposta finale e la confronta con q
 | `42` | `The answer is: 42. No, wait: 41` | No, è stata ritirata |
 | `1000` | `The answer is: 1,000` | Sì |
 | `0.25` | `The answer is: 1/4` | Sì, stesso valore |
+| `85` | `The answer is: $85` | Sì, a meno che la domanda usi un’altra valuta |
 | `08:30` | `The answer is: 8:30 AM` | Sì |
 | `85 minutes` | `85` | No, a meno che la domanda non indichi l’unità |
 | `85 minutes` | `1 hour 25 minutes` | Sì, a meno che la domanda non chieda i minuti |
