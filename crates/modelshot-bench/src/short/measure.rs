@@ -67,10 +67,11 @@ const MONEY: [&str; 9] = [
 const TIME: [&str; 6] = ["time", "tiempo", "temps", "zeit", "tempo", "duration"];
 
 /// Starts of the words of a question about a price, without accents.
-const PRICES: [&str; 31] = [
+const PRICES: [&str; 32] = [
     "cost",
     "price",
     "pay",
+    "paie",
     "paid",
     "earn",
     "spend",
@@ -106,6 +107,13 @@ const PRICES: [&str; 31] = [
 const TELLS: [&str; 14] = [
     "give", "use", "state", "da", "dame", "usa", "usar", "usando", "gib", "geben", "dê", "dai",
     "dare", "ache",
+];
+
+/// Those among the next ones that also stand in a story, as in "They need to know
+/// how many gallons fit".
+const NEEDS: [&str; 14] = [
+    "should", "must", "shall", "work", "want", "need", "debe", "quier", "necesit", "doi", "soll",
+    "muss", "deve", "unit",
 ];
 
 /// Starts of more of them.
@@ -177,6 +185,302 @@ const FINDS: [&str; 13] = [
     "calcul", "find", "comput", "determin", "work", "estim", "encuentr", "halla", "trouv",
     "berechn", "bestimm", "encontr", "trova",
 ];
+
+/// Words between "how much" and the verb of a question about a price, as in "How
+/// much will it cost?".
+const PRICED: [&str; 40] = [
+    "does", "do", "did", "will", "would", "is", "are", "was", "were", "should", "must", "can",
+    "could", "has", "have", "it", "he", "she", "they", "in", "le", "les", "se", "va", "a", "debe",
+    "tiene", "que", "deve", "vai", "ha", "il", "elle", "doit", "wird", "muss", "soll", "es", "er",
+    "sie",
+];
+
+/// Words after which another verb or its object follows, as in "How much can she buy
+/// for the same cost?".
+const LINKS: [&str; 71] = [
+    "to",
+    "for",
+    "in",
+    "than",
+    "that",
+    "which",
+    "who",
+    "whose",
+    "with",
+    "without",
+    "by",
+    "on",
+    "at",
+    "from",
+    "if",
+    "when",
+    "while",
+    "before",
+    "after",
+    "until",
+    "because",
+    "since",
+    "so",
+    "where",
+    "por",
+    "para",
+    "con",
+    "sin",
+    "que",
+    "si",
+    "en",
+    "cuando",
+    "antes",
+    "pour",
+    "avec",
+    "sans",
+    "qui",
+    "dans",
+    "quand",
+    "avant",
+    "après",
+    "für",
+    "um",
+    "zu",
+    "als",
+    "mit",
+    "ohne",
+    "wenn",
+    "bevor",
+    "nachdem",
+    "dass",
+    "com",
+    "sem",
+    "em",
+    "quando",
+    "per",
+    "che",
+    "senza",
+    "se",
+    "prima",
+    "dopo",
+    "da",
+    "once",
+    "what",
+    "how",
+    "despite",
+    "regardless",
+    "during",
+    "through",
+    "over",
+    "between",
+];
+
+/// Starts of verbs after which "to" leads to the verb of the question, as in "How
+/// much does he need to pay?".
+const NEEDED: [&str; 7] = ["have", "has", "had", "need", "going", "able", "expect"];
+
+/// Verbs of a question about a price, as in "How much does John pay?".
+const PAYS: [&str; 4] = ["pay", "cost", "spend", "earn"];
+
+/// Their forms after "is" or "has".
+const PAID: [&str; 4] = ["paid", "spent", "earned", "worth"];
+
+/// Starts of verbs that also stand with time, as in "How much does he spend at the
+/// gym?".
+const SPENDS: [&str; 2] = ["spend", "spent"];
+
+/// Names of a price, without accents.
+const COSTS: [&str; 33] = [
+    "price",
+    "prices",
+    "cost",
+    "costs",
+    "profit",
+    "profits",
+    "revenue",
+    "salary",
+    "wage",
+    "wages",
+    "earnings",
+    "expense",
+    "expenses",
+    "spending",
+    "precio",
+    "coste",
+    "costo",
+    "salario",
+    "prix",
+    "cout",
+    "depense",
+    "salaire",
+    "preis",
+    "kosten",
+    "preco",
+    "custo",
+    "prezzo",
+    "guadagno",
+    "ganancia",
+    "beneficio",
+    "lucro",
+    "profitto",
+    "gewinn",
+];
+
+/// Verbs of the other languages, which stand right after "how much". Their adjectives
+/// follow the noun, as in "el paquete más costoso".
+const KOSTET: [&str; 48] = [
+    "cuesta",
+    "cuestan",
+    "costar",
+    "costara",
+    "costaria",
+    "costo",
+    "paga",
+    "pagan",
+    "pagar",
+    "pagara",
+    "pago",
+    "gasta",
+    "gastan",
+    "gastar",
+    "gastara",
+    "gasto",
+    "coute",
+    "coutent",
+    "coutera",
+    "couter",
+    "paie",
+    "paient",
+    "paye",
+    "payer",
+    "paiera",
+    "depense",
+    "depensent",
+    "depenser",
+    "gagne",
+    "gagnent",
+    "gagner",
+    "kostet",
+    "kosten",
+    "bezahlt",
+    "bezahlen",
+    "verdient",
+    "verdienen",
+    "custa",
+    "custam",
+    "custar",
+    "custara",
+    "costa",
+    "costano",
+    "costare",
+    "costera",
+    "pagano",
+    "pagare",
+    "guadagna",
+];
+
+/// Words that they can follow, as in "How much was he paid?".
+const HAS: [&str; 7] = ["is", "are", "was", "were", "has", "have", "had"];
+
+/// Words after a price that are no nouns.
+const AFTER: [&str; 15] = [
+    "across",
+    "each",
+    "every",
+    "now",
+    "then",
+    "altogether",
+    "together",
+    "this",
+    "him",
+    "them",
+    "left",
+    "be",
+    "today",
+    "during",
+    "after",
+];
+
+/// Words between "how much" and the rest of such a question.
+const MORE: [&str; 12] = [
+    "more",
+    "less",
+    "extra",
+    "additional",
+    "total",
+    "más",
+    "menos",
+    "mais",
+    "mehr",
+    "weniger",
+    "più",
+    "meno",
+];
+
+/// Words before the name of a price, as in "What was the original price?".
+const KINDS: [&str; 38] = [
+    "amount",
+    "sum",
+    "new",
+    "original",
+    "final",
+    "average",
+    "combined",
+    "overall",
+    "regular",
+    "normal",
+    "current",
+    "initial",
+    "remaining",
+    "hourly",
+    "daily",
+    "weekly",
+    "monthly",
+    "yearly",
+    "annual",
+    "net",
+    "gross",
+    "actual",
+    "minimum",
+    "maximum",
+    "lowest",
+    "highest",
+    "sale",
+    "selling",
+    "retail",
+    "unit",
+    "ticket",
+    "su",
+    "sus",
+    "son",
+    "seu",
+    "sua",
+    "suo",
+    "sein",
+];
+
+/// Words before the name of what a question asks for, as in "What is the price?".
+const WHAT: [&str; 11] = [
+    "what is",
+    "what was",
+    "what are",
+    "cuál es",
+    "cual es",
+    "cuál era",
+    "quel est",
+    "was ist",
+    "qual é",
+    "qual è",
+    "qual era",
+];
+
+/// Words that begin a condition, as in "If the number of juniors is 40, how much
+/// does the company pay?".
+const IF: [&str; 14] = [
+    "if", "when", "given", "since", "suppose", "assuming", "si", "se", "cuando", "quand", "quando",
+    "wenn", "falls", "lorsque",
+];
+/// Those that mean nothing else inside a sentence, as "se" does in "cuánto se paga".
+const INNER: [&str; 9] = [
+    "if", "when", "given", "assuming", "cuando", "quand", "quando", "wenn", "falls",
+];
+const AND: [&str; 6] = ["and", "y", "et", "und", "e", "ed"];
 
 /// Words before the unit of the answer, as in "in euros" and "to grams".
 const BEFORE: [&str; 13] = [
@@ -664,8 +968,14 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
         let digit = |c: char| c.is_ascii_digit();
-        let size = if digit(c) {
-            let end = rest.char_indices().find(|&(at, c)| {
+        // "$.50"
+        let before = text[..text.len() - rest.len()].chars().next_back();
+        let bare = c == '.'
+            && rest[1..].starts_with(digit)
+            && before.is_none_or(|c| c == ' ' || currency(c.encode_utf8(&mut [0; 4])));
+        let size = if digit(c) || bare {
+            let after = usize::from(bare);
+            let end = rest.char_indices().skip(after).find(|&(at, c)| {
                 !digit(c) && !(".,'".contains(c) && rest[at + 1..].starts_with(digit))
             });
             end.map_or(rest.len(), |(at, _)| at)
@@ -679,7 +989,7 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
         match size {
             0 if c == ' ' => {}
             0 => found.push(Token::Sign(c)),
-            _ if digit(c) => found.push(Token::Number),
+            _ if digit(c) || bare => found.push(Token::Number),
             _ => found.push(Token::Word(part)),
         }
     }
@@ -948,10 +1258,141 @@ fn tells(tokens: &[Token]) -> bool {
     words.any(|word| TELLS.contains(&word) || starts(word, &TELL)) || finds(tokens)
 }
 
+/// Whether a sentence says so to the reader. "They need to know how many gallons
+/// fit" does not.
+fn orders(tokens: &[Token]) -> bool {
+    let mut words = tokens.iter().filter_map(|token| token.word());
+    words.any(|word| TELLS.contains(&word) || starts(word, &TELL) && !starts(word, &NEEDS))
+}
+
+/// The place after "what is" if a text has it here, as in "What is the price?".
+fn what(tokens: &[Token], at: usize) -> Option<usize> {
+    let short = [Token::Word("what"), Token::Sign('\''), Token::Word("s")];
+    let full = WHAT.iter().any(|words| stands(tokens, at, words));
+    full.then_some(at + 2)
+        .or_else(|| tokens[at..].starts_with(&short).then_some(at + 3))
+}
+
 /// Whether it asks for a value, as in "Calculate the price".
 fn finds(tokens: &[Token]) -> bool {
     let mut words = tokens.iter().filter_map(|token| token.word());
     words.any(|word| starts(word, &FINDS))
+}
+
+/// Whether a word about money only describes the next one, as in "paid workers" and
+/// "the price tag".
+fn describes(tokens: &[Token], at: usize) -> bool {
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    let lists: [&[&str]; 7] = [&STOPS, &PRICED, &THESE, &LINKS, &AFTER, &SIZES, &KINDS];
+    let noun = |word: &str| !lists.iter().any(|list| list.contains(&word)) && !EACH.contains(&word);
+    tokens.get(at + 1) == Some(&Token::Sign('-')) || word(at + 1).is_some_and(noun)
+}
+
+/// Whether the word at a place asks for a value, as in "Calculate" and "Work out".
+/// "Work" alone does not.
+fn seeks(tokens: &[Token], at: usize) -> bool {
+    let work = |word: &str| word.starts_with("work") && !stands(tokens, at, "work out");
+    let word = tokens[at].word();
+    word.is_some_and(|word| starts(word, &FINDS) && !work(word))
+}
+
+/// Whether a sentence asks for a price, as in "How much will it cost?" and
+/// "Calculate the total amount of money". "How much rice can she buy for the
+/// money?" does not.
+fn prices(tokens: &[Token]) -> bool {
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    let is = |at: usize, list: &[&str]| word(at).is_some_and(|word| list.contains(&&*plain(word)));
+    let after = |mut at: usize, lists: &[&[&str]]| {
+        while word(at).is_some_and(|word| lists.iter().any(|list| list.contains(&word))) {
+            at += 1;
+        }
+        at
+    };
+    let name = |at: usize| is(at, &MONEY) || is(at, &COSTS) && !describes(tokens, at);
+    let much = |at: usize| {
+        let words = AMOUNTS.iter().chain(&["combien"]);
+        let words = words.filter(|words| stands(tokens, at, words));
+        words.map(|words| words.split(' ').count()).max()
+    };
+    let asked = |at: usize| {
+        let english = stands(tokens, at, "how much");
+        // "How much more does it cost?"
+        let at = after(at + much(at)?, &[&MORE]);
+        let next = after(at, &[&PRICED]);
+        if !english {
+            return Some(is(next, &KOSTET) || name(next));
+        }
+        if next == at {
+            return Some(name(at) || is(at, &["expensive"]) && !describes(tokens, at));
+        }
+        // "How much does the company pay?" has a name before its verb. "How much
+        // does the tank that costs $5 hold?" has another verb.
+        let own = |at: &usize| {
+            let needs = || word(at - 1).is_some_and(|word| starts(word, &NEEDED));
+            let link = |word: &str| LINKS.contains(&word) && !(word == "to" && needs());
+            let word = |word: &str| !link(word) && !sign(word).is_some_and(|sign| currency(&sign));
+            [Token::Sign('\''), Token::Number].contains(&tokens[*at])
+                || tokens[*at].word().is_some_and(word)
+        };
+        // "How much did the man she paid carry?" and "How much was he paid?"
+        let has = (at..next).any(|at| is(at, &HAS));
+        let verb = |at: usize| {
+            let before = word(at - 1).unwrap_or_default();
+            // "each pay day"
+            let named = THESE.contains(&before) || EACH.contains(&before);
+            let verb = is(at, &PAYS) || has && is(at, &PAID);
+            // "How much does he carry and earn?" asks for two things.
+            let verb = verb && before != "and" && !(named && describes(tokens, at));
+            verb || is(at, &COSTS) && !is(at, &PAYS) && name(at)
+        };
+        Some((next..tokens.len()).take_while(own).any(verb))
+    };
+    let found = |at: usize| {
+        // "What is the total cost?"
+        let next = if seeks(tokens, at) {
+            Some(at + 1)
+        } else {
+            what(tokens, at)
+        }?;
+        Some(name(after(next, &[&SMALL, &SIZES, &THESE, &KINDS])))
+    };
+    // "How much does it hold and how much does it cost?" asks for both.
+    let mut amounts = (0..tokens.len()).filter_map(asked).peekable();
+    if amounts.peek().is_some() {
+        return amounts.all(|price| price);
+    }
+    (0..tokens.len()).filter_map(found).any(|price| price)
+}
+
+/// A sentence without its conditions, as in "If the number of juniors is 40, how
+/// much does the company pay?". They count what is given and not what is asked
+/// for. "If he pays in euros" stays, since it names the unit of the price.
+fn unconditional<'a>(tokens: &[Token<'a>]) -> Vec<Token<'a>> {
+    let asks = |clause: &[Token]| {
+        let much = |at: usize| AMOUNTS.iter().any(|words| stands(clause, at, words));
+        (0..clause.len()).any(|at| seeks(clause, at) || much(at) || what(clause, at).is_some())
+    };
+    let begins = |clause: &[Token], list: &[&str]| {
+        let first = clause.iter().find_map(|token| token.word());
+        first.is_some_and(|word| list.contains(&word))
+    };
+    let drops =
+        |clause: &[Token]| !asks(clause) && !named(clause).iter().any(|unit| currency(unit));
+    let mut given = false;
+    let mut kept: Vec<&[Token]> = Vec::new();
+    for clause in tokens.split(|token| *token == Token::Sign(',')) {
+        given = (begins(clause, &IF) || given && begins(clause, &AND)) && drops(clause);
+        if given {
+            continue;
+        }
+        // "How much will it cost if the number of days is 12?"
+        let inner = |at: &usize| begins(&clause[*at..=*at], &INNER) && drops(&clause[*at..]);
+        let end = (1..clause.len())
+            .find(inner)
+            .filter(|at| asks(&clause[..*at]));
+        kept.push(&clause[..end.unwrap_or(clause.len())]);
+    }
+    kept.join(&Token::Sign(','))
 }
 
 /// Whether a sentence only says which unit something has, as "Gold is sold in
@@ -1222,17 +1663,43 @@ impl Measure {
         // The last sentence that asks for something counts.
         let (mut asks, mut mass, mut mentioned) = (None, None, Vec::new());
         let mut last: Option<&[Token]> = None;
+        // Whether that is a price, and what it speaks of besides.
+        let (mut price, mut spends, mut aside) = (false, false, false);
         let mut from = tokens.len();
         for part in tokens.rsplit(end) {
             let to = from;
             from = (to - part.len()).saturating_sub(1);
             if tokens.get(to) == Some(&Token::Sign('?')) || finds(part) {
+                if last.is_none() {
+                    price = prices(&unconditional(part));
+                    spends = part
+                        .iter()
+                        .filter_map(|t| t.word())
+                        .any(|word| starts(word, &SPENDS));
+                }
                 last.get_or_insert(part);
             }
-            let Some(wanted) = wanted(part) else {
+            let own = last.is_some_and(|last| std::ptr::eq(last, part));
+            let Some(mut wanted) = wanted(part) else {
                 continue;
             };
-            if mentions(part, &wanted, &tokens[to..]) {
+            let time = wanted.units.iter().any(|unit| TIMES.contains(&&**unit));
+            if price && own && !(spends && time) {
+                let Some(asked) = self::wanted(&unconditional(part)) else {
+                    aside = true;
+                    continue;
+                };
+                wanted = asked;
+            }
+            // "They need to know how many gallons fit. How much does it cost?"
+            let money = wanted.units.iter().any(|unit| currency(unit));
+            // "How many hours does he work? How much does he spend at the gym?"
+            let time = || wanted.units.iter().any(|unit| TIMES.contains(&&**unit));
+            let other = !wanted.mass && !money && !(spends && time());
+            if price && !own && last.is_some() && other && !orders(part) {
+                aside = true;
+                mentioned.extend(wanted.units);
+            } else if mentions(part, &wanted, &tokens[to..]) {
                 mentioned.extend(wanted.units);
             } else if wanted.mass && wanted.units.is_empty() {
                 mass.get_or_insert((part, wanted.things));
@@ -1263,7 +1730,7 @@ impl Measure {
             .as_ref()
             .is_some_and(|(_, wanted)| !wanted.units.is_empty());
         let open = asks.is_none() && !exact && !text.trim().is_empty();
-        let careful = open && (mass.is_some() || !mentioned.is_empty());
+        let careful = open && (aside || mass.is_some() || !mentioned.is_empty());
         let used = used(&tokens);
         // "How much flour is needed for 6 people?" counts no people.
         let much = |at: usize| AMOUNTS.iter().any(|words| stands(&tokens, at, words));
@@ -1279,6 +1746,7 @@ impl Measure {
             .and_then(|at| tokens[..at].rsplit(end).next())
             .unwrap_or(&tokens);
         let kind = careful.then(|| match (&mass, last) {
+            _ if price => Some(Kind::Money),
             (Some((part, _)), Some(own)) if own != *part => Kind::of(own),
             (Some((_, things)), _) => {
                 Kind::named(|word| things.first().is_some_and(|first| first == word))

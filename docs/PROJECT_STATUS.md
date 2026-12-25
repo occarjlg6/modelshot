@@ -9,7 +9,7 @@ A test user did not understand the result of the exact test, and the page did no
 - The exact test reports **Change detected** or **No clear change**, in the app, the terminal, the reports and the manual.
 - A comparison names the baseline and this snapshot with their times. The headline says "than in the baseline", and the map is called **Changes by question**.
 - The snapshots of the offline example are a week apart and stay marked as simulated.
-- `short_v1` gives credit to a right amount with its unit, such as `$85` for 85, also if the question says "amount of" or mentions another unit. A snapshot of an earlier preview can be refused if the grade of such an answer changed.
+- `short_v1` gives credit to a right amount with its unit, such as `$85` for 85, also if the question says "amount of", mentions another unit or counts something else in a condition. A snapshot of an earlier preview can be refused if the grade of such an answer changed.
 - The built-in question about an inventory asks for only the number. New snapshots use generator `modelshot/3`, which earlier previews cannot open.
 
 No native speaker has read the new translations. The pictures of the website still show the former texts.
