@@ -19817,6 +19817,486 @@
       "reference": "12",
       "right": ["12 hours", "12"],
       "wrong": ["12 minutes"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much can she buy for the same cost?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the most expensive tank hold?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does he need to buy to spend $5?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the tank that costs $5 hold?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much will the paid workers carry?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more does the big tank hold than the one that costs $5?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much do they use before they pay?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the tank hold, given its price?",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. What are his paid hours?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. How much paid leave does he get?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Quiere saber cuántos litros caben. ¿Cuánto puede comprar por el mismo precio?",
+      "reference": "85",
+      "right": ["85 litros", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "Quiere saber cuántos litros caben. ¿Cuánto cabe en el tanque que cuesta 5 €?",
+      "reference": "85",
+      "right": ["85 litros", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "Er will wissen, wie viele Liter passen. Wie viel kann er für den Preis kaufen?",
+      "reference": "85",
+      "right": ["85 Liter", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does John need to pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much will he have to pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did Ana and Ben spend?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the owner of the pool pay each day?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much was he paid?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much will the cost be?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much is it worth?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more expensive is the big pool?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the price per day?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the total cost he pays?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the company pay for the water?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does it cost to fill it?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the tank bought with the prize money hold?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the cheapest tank, which costs $5, hold?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much can the tank worth $5 hold?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the well paid worker carry?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more can she carry after she spends $5?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much will he drink once he has paid?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did he drink the day he paid?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did the man she paid carry?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did the workers John paid carry?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the tank Ana spent $5 on hold?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much water did he pay for?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much of the water did he pay for?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much fits in the tank he paid for?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the pay office use?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the price tag weigh?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the weight of the paid order?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the price tag's weight?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is his salary slip number?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What's the volume of the most expensive tank?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. Calculate the volume that costs $5.",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. Find the most expensive tank's volume.",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. Calculate how much the expensive tank holds.",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much is left after he pays?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much is in the expensive tank?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much would she get and what does it cost?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does it hold and how much does it cost per gallon?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much can they fill, and is the price fair?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much do they use each day to earn $5?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the pool lose per day at that cost?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does a worker who earns $5 carry?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much do they fill when paid?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much would it take to spend the money?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the money box hold?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more does it hold than the most expensive one?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the paid volume?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What are the expensive tanks?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did John pay Mary?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does each worker earn?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did they spend in total?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the company spend on water?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much will John earn this week?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is the cost of filling the pool?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much do the workers earn per day?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did she pay for the tanks?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much is the total cost?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much profit does he make?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much money does he need?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much money will he have left?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. Find the total cost.",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much is John paid?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much was the price?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much would it cost John?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does John's company pay?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does the most expensive tank cost?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much does it cost, in total?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
     }
   ]
 }

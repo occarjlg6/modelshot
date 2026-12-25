@@ -195,6 +195,58 @@ const PRICED: [&str; 41] = [
     "es", "er", "sie",
 ];
 
+/// Words after which another verb or its object follows, as in "How much can she buy
+/// for the same cost?".
+const LINKS: [&str; 65] = [
+    "to", "for", "in", "than", "that", "which", "who", "whose", "with", "without", "by", "on",
+    "at", "from", "if", "when", "while", "before", "after", "until", "because", "since", "so",
+    "where", "por", "para", "con", "sin", "que", "si", "en", "cuando", "antes", "pour", "avec",
+    "sans", "qui", "dans", "quand", "avant", "après", "für", "um", "zu", "als", "mit", "ohne",
+    "wenn", "bevor", "nachdem", "dass", "com", "sem", "em", "quando", "per", "che", "senza", "se",
+    "prima", "dopo", "da", "once", "what", "how",
+];
+
+/// Starts of verbs after which "to" leads to the verb of the question, as in "How
+/// much does he need to pay?".
+const NEEDED: [&str; 7] = ["have", "has", "had", "need", "going", "able", "expect"];
+
+/// Forms of these verbs that cannot follow "does", "did" or "will".
+const FORMS: [&str; 10] = [
+    "paid", "pays", "spent", "spends", "earned", "earns", "costs", "worth", "prices", "wages",
+];
+
+/// Words that they can follow, as in "How much was he paid?".
+const HAS: [&str; 7] = ["is", "are", "was", "were", "has", "have", "had"];
+
+/// Starts of adjectives among the words about money.
+const PAID: [&str; 7] = [
+    "paid",
+    "expensive",
+    "pagad",
+    "bezahlt",
+    "teuer",
+    "teur",
+    "costos",
+];
+
+/// Words after a price that are no nouns.
+const AFTER: [&str; 14] = [
+    "each",
+    "every",
+    "now",
+    "then",
+    "altogether",
+    "together",
+    "this",
+    "him",
+    "them",
+    "left",
+    "be",
+    "today",
+    "during",
+    "after",
+];
+
 /// Words between "how much" and the rest of such a question.
 const MORE: [&str; 11] = [
     "more",
@@ -1076,6 +1128,17 @@ fn finds(tokens: &[Token]) -> bool {
     words.any(|word| starts(word, &FINDS))
 }
 
+/// Whether a word about money only describes the next one, as in "paid workers" and
+/// "the most expensive tank". `any` tells whether each such word can, as in "the
+/// price list", and not only an adjective.
+fn describes(tokens: &[Token], at: usize, any: bool) -> bool {
+    let word = |at: usize| tokens.get(at).and_then(|token| token.word());
+    let adjective = word(at).is_some_and(|word| starts(word, &PAID));
+    let lists: [&[&str]; 7] = [&STOPS, &PRICED, &THESE, &LINKS, &AFTER, &SIZES, &KINDS];
+    let noun = |word: &str| !lists.iter().any(|list| list.contains(&word)) && !EACH.contains(&word);
+    (any || adjective) && word(at + 1).is_some_and(noun)
+}
+
 /// Whether a sentence asks for a price, as in "How much will it cost?" and
 /// "Calculate the total amount of money". "How much rice can she buy for the
 /// money?" does not.
@@ -1097,9 +1160,24 @@ fn prices(tokens: &[Token]) -> bool {
         // "How much more does it cost?"
         let at = after(at + much(at)?, |word| MORE.contains(&word));
         let next = after(at, |word| PRICED.contains(&word));
-        // "How much does the company pay?" has a name before its verb.
-        let verb = next > at && (next..tokens.len()).filter_map(word).any(money);
-        Some(verb || word(next).is_some_and(money))
+        if next == at || word(next).is_some_and(money) {
+            return Some(word(next).is_some_and(money) && !describes(tokens, next, false));
+        }
+        // "How much does the company pay?" has a name before its verb. "How much
+        // does the tank that costs $5 hold?" has another verb.
+        let own = |at: &usize| {
+            let needs = || word(at - 1).is_some_and(|word| starts(word, &NEEDED));
+            let link = |word: &str| LINKS.contains(&word) && !(word == "to" && needs());
+            tokens[*at] == Token::Sign('\'') || word(*at).is_some_and(|word| !link(word))
+        };
+        // "How much did the man she paid carry?" and "How much was he paid?"
+        let has = (at..next).filter_map(word).any(|word| HAS.contains(&word));
+        let verb = |at: usize| {
+            let named = word(at - 1).is_some_and(|word| THESE.contains(&word));
+            let base = has || !word(at).is_some_and(|word| FORMS.contains(&word));
+            base && word(at).is_some_and(money) && !describes(tokens, at, named)
+        };
+        Some((next..tokens.len()).take_while(own).any(verb))
     };
     let found = |at: usize| {
         let find = word(at).is_some_and(|word| starts(word, &FINDS));
@@ -1109,9 +1187,15 @@ fn prices(tokens: &[Token]) -> bool {
             let lists: [&[&str]; 4] = [&SMALL, &SIZES, &THESE, &KINDS];
             lists.iter().any(|list| list.contains(&word))
         });
-        Some(word(next).is_some_and(money))
+        let noun = word(next).is_some_and(|word| !MONEY.contains(&word));
+        Some(word(next).is_some_and(money) && !describes(tokens, next, noun))
     };
-    (0..tokens.len()).any(|at| asked(at).or_else(|| found(at)).unwrap_or(false))
+    // "How much does it hold and how much does it cost?" asks for both.
+    let mut amounts = (0..tokens.len()).filter_map(asked).peekable();
+    if amounts.peek().is_some() {
+        return amounts.all(|price| price);
+    }
+    (0..tokens.len()).filter_map(found).any(|price| price)
 }
 
 /// A sentence without its conditions, as in "If the number of juniors is 40, how
