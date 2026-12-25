@@ -43,6 +43,141 @@ const COUNTS: [&str; 22] = [
 /// The same if a unit follows. "Wie viel kostet es?" counts nothing.
 const AMOUNTS: [&str; 5] = ["wie viel", "wieviel", "how much", "cuánto", "quanto"];
 
+/// Words of the first table that also stand before what nobody counts, as in "the
+/// amount of water".
+const MASS: [&str; 6] = [
+    "amount of",
+    "cantidad de",
+    "combien de",
+    "combien d",
+    "quantité de",
+    "quantidade de",
+];
+
+/// Plurals without their usual ending, which are counted after these words.
+const PLURALS: [&str; 12] = [
+    "people", "children", "men", "women", "fish", "sheep", "mice", "geese", "teeth", "cattle",
+    "gente", "monde",
+];
+
+/// Money and time, whose units a question seldom names.
+const MONEY: [&str; 9] = [
+    "money", "cash", "dinero", "argent", "geld", "dinheiro", "denaro", "soldi", "contanti",
+];
+const TIME: [&str; 6] = ["time", "tiempo", "temps", "zeit", "tempo", "duration"];
+
+/// Starts of the words of a question about a price, without accents.
+const PRICES: [&str; 31] = [
+    "cost",
+    "price",
+    "pay",
+    "paid",
+    "earn",
+    "spend",
+    "spent",
+    "revenue",
+    "profit",
+    "salar",
+    "wage",
+    "cuesta",
+    "cuestan",
+    "precio",
+    "paga",
+    "gasta",
+    "cout",
+    "prix",
+    "depens",
+    "gagn",
+    "kost",
+    "preis",
+    "bezahl",
+    "verdien",
+    "teuer",
+    "expensive",
+    "worth",
+    "custa",
+    "preco",
+    "prezzo",
+    "guadagn",
+];
+
+/// Words of a sentence that tells how to answer, as in "Give the distance in
+/// km", without accents. "Gold is sold in bars" has none.
+const TELLS: [&str; 14] = [
+    "give", "use", "state", "da", "dame", "usa", "usar", "usando", "gib", "geben", "dê", "dai",
+    "dare", "ache",
+];
+
+/// Starts of more of them.
+const TELL: [&str; 60] = [
+    "answer",
+    "respon",
+    "reply",
+    "express",
+    "write",
+    "report",
+    "round",
+    "convert",
+    "provide",
+    "result",
+    "solution",
+    "should",
+    "must",
+    "shall",
+    "unit",
+    "please",
+    "work",
+    "want",
+    "need",
+    "respuesta",
+    "contesta",
+    "expres",
+    "escrib",
+    "redonde",
+    "indic",
+    "convier",
+    "debe",
+    "solucion",
+    "quier",
+    "necesit",
+    "repon",
+    "donne",
+    "exprim",
+    "ecri",
+    "arrond",
+    "indiqu",
+    "utilis",
+    "doi",
+    "antwort",
+    "angabe",
+    "angeb",
+    "schreib",
+    "rund",
+    "nenn",
+    "ergebnis",
+    "verwend",
+    "soll",
+    "muss",
+    "einheit",
+    "umrechn",
+    "rechne",
+    "escrev",
+    "arredond",
+    "deve",
+    "rispo",
+    "esprim",
+    "scriv",
+    "arroton",
+    "risult",
+    "respost",
+];
+
+/// The same for one that asks for a value without a question mark.
+const FINDS: [&str; 13] = [
+    "calcul", "find", "comput", "determin", "work", "estim", "encuentr", "halla", "trouv",
+    "berechn", "bestimm", "encontr", "trova",
+];
+
 /// Words before the unit of the answer, as in "in euros" and "to grams".
 const BEFORE: [&str; 13] = [
     "in", "into", "to", "as", "en", "a", "em", "para", "como", "auf", "zu", "als", "come",
@@ -642,6 +777,57 @@ struct Wanted {
     named: Vec<String>,
     /// The word after this unit, as in "how many Mg atoms".
     next: Option<String>,
+    /// Whether nobody counts it, as in "the amount of water". Then the answer
+    /// has a unit that the question does not name.
+    mass: bool,
+}
+
+/// What the answer to a question is, if its unit is only in the answer.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Money,
+    Time,
+}
+
+impl Kind {
+    /// The kind whose name is in a text.
+    fn named(has: impl Fn(&str) -> bool) -> Option<Self> {
+        let any = |list: &[&str]| list.iter().any(|word| has(word));
+        let time = || any(&TIME).then_some(Self::Time);
+        any(&MONEY).then_some(Self::Money).or_else(time)
+    }
+
+    /// What a sentence asks for, as in "How much money does he need?".
+    fn of(tokens: &[Token]) -> Option<Self> {
+        let mut words = tokens.iter().filter_map(|token| token.word());
+        let price = words.any(|word| starts(word, &PRICES));
+        let named = Self::named(|word| tokens.contains(&Token::Word(word)));
+        named.or(price.then_some(Self::Money))
+    }
+
+    fn fits(self, sign: &str) -> bool {
+        match self {
+            Self::Money => currency(sign),
+            Self::Time => TIMES.contains(&sign),
+        }
+    }
+}
+
+/// Whether a word begins with one of these, without its accents.
+fn starts(word: &str, list: &[&str]) -> bool {
+    let word = plain(word);
+    list.iter().any(|start| word.starts_with(start))
+}
+
+/// Whether the things after "the amount of" are none that somebody counts.
+fn uncounted(things: &[String]) -> bool {
+    let mut names = things.iter().filter(|word| !SIZES.contains(&&***word));
+    let plural = |word: &String| word.ends_with(['s', 'x']) || PLURALS.contains(&&**word);
+    names.next().is_some_and(|first| {
+        let known = MONEY.iter().chain(&TIME).any(|word| word == first);
+        // "the amount of red apples"
+        known || !plural(first) && !names.next().is_some_and(plural)
+    })
 }
 
 /// What a sentence counts from some place on, as in "how many whole apples are
@@ -677,6 +863,7 @@ fn counted(tokens: &[Token], at: usize) -> Wanted {
                     things: Vec::new(),
                     named: words.map(str::to_owned).collect(),
                     next: next.map(str::to_owned),
+                    mass: false,
                 };
             }
             (Token::Word(word), _) if !STOPS.contains(word) && wanted.things.len() < 4 => {
@@ -755,19 +942,55 @@ fn named(tokens: &[Token]) -> Vec<String> {
     found
 }
 
+/// Whether a sentence tells how to answer, as in "Give the distance in km".
+fn tells(tokens: &[Token]) -> bool {
+    let mut words = tokens.iter().filter_map(|token| token.word());
+    words.any(|word| TELLS.contains(&word) || starts(word, &TELL)) || finds(tokens)
+}
+
+/// Whether it asks for a value, as in "Calculate the price".
+fn finds(tokens: &[Token]) -> bool {
+    let mut words = tokens.iter().filter_map(|token| token.word());
+    words.any(|word| starts(word, &FINDS))
+}
+
+/// Whether a sentence only says which unit something has, as "Gold is sold in
+/// bars" does before "How much does it cost?". `after` begins with the sign at
+/// its end.
+fn mentions(tokens: &[Token], wanted: &Wanted, after: &[Token]) -> bool {
+    let question = |token: &Token| *token == Token::Sign('?');
+    // "(km)" and "what percentage" ask for it.
+    let bracket = tokens.contains(&Token::Sign('('));
+    let share = wanted.units.iter().any(|unit| unit == "%");
+    let named = !wanted.units.is_empty() && wanted.named.is_empty();
+    let states = !after.first().is_some_and(question) && !tells(tokens);
+    named && states && !bracket && !share && (after.iter().any(question) || finds(after))
+}
+
 /// What a sentence asks for, if it says so.
 fn wanted(tokens: &[Token]) -> Option<Wanted> {
     let counts = |at: usize| {
         let after = |words: &&&str| stands(tokens, at, words);
         let size = |words: &&str| at + words.split(' ').count();
         let count = COUNTS.iter().find(after);
-        let count = count.map(|words| counted(tokens, size(words)));
+        let count = count.map(|words| {
+            let mut wanted = counted(tokens, size(words));
+            let known = |word: &String| MONEY.contains(&&**word);
+            wanted.mass = MASS.contains(words) && uncounted(&wanted.things)
+                // "Quanti soldi ha?"
+                || wanted.things.first().is_some_and(known);
+            wanted
+        });
         count.or_else(|| {
             let words = AMOUNTS.iter().find(after)?;
             Some(counted(tokens, size(words))).filter(|wanted| !wanted.units.is_empty())
         })
     };
-    let count = (0..tokens.len()).rev().find_map(counts).unwrap_or_default();
+    let mut found = (0..tokens.len()).rev().filter_map(counts);
+    let last = found.next().unwrap_or_default();
+    // "How many days does he need to save the amount of money?" asks for days.
+    let other = last.mass.then(|| found.find(|other| !other.mass));
+    let count = other.flatten().unwrap_or(last);
     if !count.units.is_empty() {
         return Some(count);
     }
@@ -901,6 +1124,12 @@ fn same(one: &str, other: &str) -> bool {
     alike(one, other) || degrees && (one == "°" || other == "°")
 }
 
+/// Whether a unit is another one or its square or cube, as in cm and cm^2.
+fn related(own: &str, other: &str) -> bool {
+    let base = |sign| str::split(sign, '^').next().unwrap_or_default();
+    alike(own, other) || spatial(own) && base(own) == base(other)
+}
+
 /// Whether two words are the same one, also in the plural.
 pub(super) fn like(one: &str, other: &str) -> bool {
     let same = one.chars().zip(other.chars()).take_while(|(a, b)| a == b);
@@ -948,6 +1177,14 @@ pub(super) struct Measure {
     /// Whether it asks for no unit and counts nothing. Then only the answer says
     /// which unit it has.
     open: bool,
+    /// Whether it is open although it names a unit or a thing, as in "Gold is
+    /// sold in bars. How much does it cost?" and "What is the amount of water?".
+    /// Then nothing that it says may contradict the unit of an answer.
+    careful: bool,
+    /// The units that it only mentions.
+    mentioned: Vec<String>,
+    /// What it asks for then.
+    kind: Option<Kind>,
     /// Whether it asks for an angle in degrees.
     angle: bool,
     /// Whether it asks for the output of a program, which has one form only.
@@ -983,9 +1220,27 @@ impl Measure {
         let tokens = tokens(&text);
         let end = |token: &Token| matches!(token, Token::Sign('.' | '?' | '!' | '\n'));
         // The last sentence that asks for something counts.
-        let asks = tokens
-            .rsplit(end)
-            .find_map(|part| Some((part, wanted(part)?)));
+        let (mut asks, mut mass, mut mentioned) = (None, None, Vec::new());
+        let mut last: Option<&[Token]> = None;
+        let mut from = tokens.len();
+        for part in tokens.rsplit(end) {
+            let to = from;
+            from = (to - part.len()).saturating_sub(1);
+            if tokens.get(to) == Some(&Token::Sign('?')) || finds(part) {
+                last.get_or_insert(part);
+            }
+            let Some(wanted) = wanted(part) else {
+                continue;
+            };
+            if mentions(part, &wanted, &tokens[to..]) {
+                mentioned.extend(wanted.units);
+            } else if wanted.mass && wanted.units.is_empty() {
+                mass.get_or_insert((part, wanted.things));
+            } else if mass.is_none() || !wanted.units.is_empty() && tells(part) {
+                asks = Some((part, wanted));
+                break;
+            }
+        }
         let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
         let small = question.to_lowercase();
         let folded = plain(&small);
@@ -994,6 +1249,7 @@ impl Measure {
         let counts = asks
             .as_ref()
             .is_some_and(|(_, wanted)| !wanted.things.is_empty() || !wanted.named.is_empty());
+        let counts = counts || mass.is_some();
         let gives = || {
             let asked = asking(&folded);
             let names =
@@ -1007,20 +1263,42 @@ impl Measure {
             .as_ref()
             .is_some_and(|(_, wanted)| !wanted.units.is_empty());
         let open = asks.is_none() && !exact && !text.trim().is_empty();
+        let careful = open && (mass.is_some() || !mentioned.is_empty());
         let used = used(&tokens);
         // "How much flour is needed for 6 people?" counts no people.
         let much = |at: usize| AMOUNTS.iter().any(|words| stands(&tokens, at, words));
-        let counts = used.iter().all(|unit| unit == "person") && !(0..tokens.len()).any(much);
+        let counts =
+            !careful && used.iter().all(|unit| unit == "person") && !(0..tokens.len()).any(much);
         let numbers = counts.then(|| numbers(&tokens));
         let old = |at: usize| AGES.iter().any(|words| stands(&tokens, at, words));
         let age = (0..tokens.len()).any(old);
+        // The last question, which can have instructions after it.
+        let asked = tokens
+            .iter()
+            .rposition(|token| *token == Token::Sign('?'))
+            .and_then(|at| tokens[..at].rsplit(end).next())
+            .unwrap_or(&tokens);
+        let kind = careful.then(|| match (&mass, last) {
+            (Some((part, _)), Some(own)) if own != *part => Kind::of(own),
+            (Some((_, things)), _) => {
+                Kind::named(|word| things.first().is_some_and(|first| first == word))
+            }
+            (None, own) => Kind::of(own.unwrap_or(asked)),
+        });
+        let kind = kind.flatten();
         let (part, mut wanted) = asks.unwrap_or_else(|| {
             let age = age.then(|| "year".to_owned());
-            let units = age.or_else(|| only(&used)).into_iter().collect();
+            let fits = |sign: &String| kind.is_none_or(|kind| kind.fits(sign));
+            let own = || only(&used).filter(fits);
+            let first = mentioned
+                .first()
+                .filter(|first| fits(first) && mentioned.iter().all(|sign| sign == *first));
+            let units = age.or_else(|| first.cloned()).or_else(own);
             (
                 &tokens,
                 Wanted {
-                    units,
+                    units: units.into_iter().collect(),
+                    things: mass.map(|(_, things)| things).unwrap_or_default(),
                     ..Wanted::default()
                 },
             )
@@ -1052,12 +1330,6 @@ impl Measure {
             units.extend(degrees(&tokens));
             units.drain(..units.len() - 1);
         }
-        // The last question, which can have instructions after it.
-        let asked = tokens
-            .iter()
-            .rposition(|token| *token == Token::Sign('?'))
-            .and_then(|at| tokens[..at].rsplit(end).next())
-            .unwrap_or(&tokens);
         let each = |at: usize| {
             let each = asked[at].word().is_some_and(|word| EACH.contains(&word));
             // "If it loses 2 litres per hour" asks for nothing.
@@ -1093,6 +1365,9 @@ impl Measure {
             rates: rates.collect(),
             used,
             open,
+            careful,
+            mentioned,
+            kind,
             angle: has(&ANGLES) && !has(&HEAT),
             exact,
             unsure: unsure(&text),
@@ -1375,8 +1650,29 @@ impl Measure {
             let mut units = self.used.iter().flat_map(|used| used.split('|'));
             units.any(|used| is(used, part))
         };
+        // "85 km" is wrong after "Distances are in miles".
+        let other = |own: &str, part: &str| {
+            let time = [own, part].iter().all(|sign| TIMES.contains(sign));
+            let money = currency(own) && currency(part);
+            rivals(own, part) || (time || money) && !alike(own, part)
+        };
+        // A careful question that has units and tells no kind keeps to them. Cents count
+        // only if it has them.
+        let agrees = |part: &str| {
+            let units = self.used.iter().chain(&self.mentioned);
+            let units = units.filter_map(|unit| unit.split('/').next());
+            let units: Vec<_> = units.flat_map(|unit| unit.split('|')).collect();
+            let has = || units.iter().any(|own| related(own, part));
+            let kind = match self.kind {
+                Some(kind) => kind.fits(part),
+                None => units.is_empty() || has(),
+            };
+            let cents = ["¢", "penny"].contains(&part) && !units.contains(&part);
+            kind && !cents && !units.iter().any(|own| other(own, part))
+        };
         let fits = |part: &str| match part {
             "%" => false,
+            _ if self.careful && !agrees(part) => false,
             "person" => self.numbers.is_some(),
             // "12 months" is no age of 12.
             _ if self.age => false,
@@ -1399,6 +1695,8 @@ impl Measure {
             let known = words.iter().all(|word| self.known(word));
             (1..NAME).contains(&words.len()) && words.iter().any(counted) && known
         };
-        self.open && (nouns() || sign(unit).is_some_and(|sign| sign.split('|').any(known)))
+        self.open
+            && (!self.careful && nouns()
+                || sign(unit).is_some_and(|sign| sign.split('|').any(known)))
     }
 }

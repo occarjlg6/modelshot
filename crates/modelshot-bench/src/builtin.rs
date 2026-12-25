@@ -1,5 +1,5 @@
 // People may use what this file writes into theirs on any terms. See NOTICE.
-use crate::{Rubric, Settings, Task, Track, code, stream::Stream};
+use crate::{Rubric, Settings, Task, Track, Version, code, stream::Stream};
 use serde_json::json;
 use std::fmt::Write;
 
@@ -7,6 +7,7 @@ pub(crate) fn generate(
     settings: &Settings,
     index: usize,
     rng: &mut Stream,
+    version: Version,
     design: Option<u64>,
 ) -> Task {
     let extra = index.checked_sub(settings.preset.per_track());
@@ -52,7 +53,7 @@ pub(crate) fn generate(
         };
         match index % 6 {
             0 => rust_trace(level, rng, variant(4)),
-            1 => math(level, rng, variant(3)),
+            1 => math(level, rng, version, variant(3)),
             2 => order(level, rng),
             3 => instructions(level, rng, variant(4)),
             4 => registry(level, rng),
@@ -139,9 +140,9 @@ fn order(level: u8, rng: &mut Stream) -> Task {
     )
 }
 
-fn math(level: u8, rng: &mut Stream, variant: Option<usize>) -> Task {
+fn math(level: u8, rng: &mut Stream, version: Version, variant: Option<usize>) -> Task {
     if level == 3 && variant.is_some() {
-        return inventory(rng, variant == Some(1), variant == Some(2));
+        return inventory(rng, version, variant == Some(1), variant == Some(2));
     }
     let len = usize::from(level) * 2 + 5;
     let mut xs: Vec<_> = (0..len).map(|_| rng.below(99) as i32 - 40).collect();
@@ -381,7 +382,7 @@ fn policy(level: u8, rng: &mut Stream, writing: bool) -> Task {
 }
 
 /// Compute the reference forward in time. Tests reconstruct it from the prompt.
-fn inventory(rng: &mut Stream, expire: bool, reorder: bool) -> Task {
+fn inventory(rng: &mut Stream, version: Version, expire: bool, reorder: bool) -> Task {
     let capacity = 40 + rng.below(31) as i32;
     let initial = 10 + rng.below(21) as i32;
     let arrivals: Vec<_> = (0..8).map(|_| rng.below(29) as i32).collect();
@@ -405,11 +406,16 @@ fn inventory(rng: &mut Stream, expire: bool, reorder: bool) -> Task {
     } else {
         "Standard: carry all remaining inventory forward."
     };
+    // Without the second sentence most models show their calculation.
+    let form = match version {
+        Version::One | Version::Two => " as a single decimal integer.",
+        Version::Three => ". Reply with a single decimal integer, without any extra text.",
+    };
     task(
         "math",
         "inventory-flow",
         format!(
-            "A warehouse starts with {initial} units and capacity {capacity}. Days 1 through 8 have arrivals {arrivals:?} and demand {demand:?}. Each day receive arrivals, discard excess above capacity, then satisfy as much demand as possible. Unserved demand is lost. {rule} Report the sum of all lost units of demand over the eight days as a single decimal integer."
+            "A warehouse starts with {initial} units and capacity {capacity}. Days 1 through 8 have arrivals {arrivals:?} and demand {demand:?}. Each day receive arrivals, discard excess above capacity, then satisfy as much demand as possible. Unserved demand is lost. {rule} Report the sum of all lost units of demand over the eight days{form}"
         ),
         lost.to_string(),
         format!("Daily (closing inventory, cumulative unmet demand) pairs: {trace:?}."),

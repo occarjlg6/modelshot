@@ -68,7 +68,7 @@ def read(path):
     require(run["schema_version"] == 2 and run["grader"] == "criteria/1")
     require(run["simulated"] is True and run["model"]["provider"] == "mock")
     plan = run["plan"]
-    require(plan["generator"] in ("modelshot/1", "modelshot/2") and plan["repeats"] == 1)
+    require(plan["generator"] in ("modelshot/1", "modelshot/2", "modelshot/3") and plan["repeats"] == 1)
     require(plan["settings"]["pack"] is None and 0 < len(plan["tasks"]) <= 100)
 
     scores = {"replay": {}, "fresh": {}}

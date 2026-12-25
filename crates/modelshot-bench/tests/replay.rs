@@ -250,10 +250,47 @@ fn generator_v1_plan_has_a_stable_cross_platform_digest() {
 }
 
 #[test]
+fn generator_v2_plan_keeps_its_digest_and_its_wording() {
+    use sha2::{Digest, Sha256};
+    const OLD: &str = "over the eight days as a single decimal integer.";
+    const NEW: &str =
+        "over the eight days. Reply with a single decimal integer, without any extra text.";
+    let settings = Settings {
+        preset: Preset::Thorough,
+        repository: true,
+        code: true,
+        ..Default::default()
+    };
+    let inventory = |plan: &Plan, end: &str| {
+        let tasks = plan.tasks.iter().filter(|t| t.skill == "inventory-flow");
+        assert!(tasks.clone().count() > 0);
+        assert!(tasks.clone().all(|t| t.prompt.ends_with(end)));
+    };
+    let mut plan = Plan::new(settings, 7, 1).unwrap();
+    assert_eq!(plan.generator, "modelshot/3+repository/1");
+    inventory(&plan, NEW);
+    plan.generator = "modelshot/2+repository/1".into();
+    assert!(plan.validate().is_err());
+    for task in &mut plan.tasks {
+        task.prompt = task.prompt.replace(NEW, OLD);
+    }
+    plan.validate().unwrap();
+    // Made by the last commit whose generator was version 2.
+    let hash = Sha256::digest(serde_json::to_vec(&plan).unwrap());
+    assert_eq!(
+        format!("{hash:x}"),
+        "eaf88a3e898884303d145ca3ae5b1121502e127626dc485de680727a4ab83f81"
+    );
+    let next = plan.recheck(100).unwrap();
+    assert_eq!(next.generator, plan.generator);
+    inventory(&next, OLD);
+}
+
+#[test]
 fn mixed_quick_covers_every_level_and_rechecks_preserve_the_design() {
     for seed in 0..15 {
         let plan = Plan::new(Settings::default(), seed, 1).unwrap();
-        assert_eq!(plan.generator, "modelshot/2");
+        assert_eq!(plan.generator, "modelshot/3");
         for track in plan.tasks.as_chunks::<6>().0 {
             for level in 1..=3 {
                 assert_eq!(track.iter().filter(|t| t.difficulty == level).count(), 2);

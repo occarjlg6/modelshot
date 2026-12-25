@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use stream::Stream;
 
-pub const GENERATOR: &str = "modelshot/2";
+pub const GENERATOR: &str = "modelshot/3";
 pub const MAX_PROMPT: usize = 96 * 1024;
 pub const MAX_REPEATS: u8 = 10;
 
@@ -122,8 +122,23 @@ pub struct Settings {
     pub pack: Option<Pack>,
 }
 
+/// A version of the built-in questions. A saved plan is generated again with its
+/// own one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Version {
+    /// Before 0.3.0.
+    One,
+    /// Asks for the lost demand without saying that the reply has only the number.
+    Two,
+    Three,
+}
+
+impl Version {
+    const ALL: [Self; 3] = [Self::Three, Self::Two, Self::One];
+}
+
 impl Settings {
-    fn generator(&self, legacy: bool) -> &'static str {
+    fn generator(&self, version: Version) -> &'static str {
         if let Some(pack) = &self.pack {
             return if pack.manifest.is_some() {
                 "community/1"
@@ -131,12 +146,19 @@ impl Settings {
                 "modelshot/1"
             };
         }
-        match (legacy, self.repository) {
-            (true, false) => "modelshot/1",
-            (true, true) => "modelshot/1+repository/1",
-            (false, true) => "modelshot/2+repository/1",
-            (false, false) => GENERATOR,
+        match (version, self.repository) {
+            (Version::One, false) => "modelshot/1",
+            (Version::One, true) => "modelshot/1+repository/1",
+            (Version::Two, false) => "modelshot/2",
+            (Version::Two, true) => "modelshot/2+repository/1",
+            (Version::Three, false) => GENERATOR,
+            (Version::Three, true) => "modelshot/3+repository/1",
         }
+    }
+
+    fn version(&self, generator: &str) -> Option<Version> {
+        let mut all = Version::ALL.into_iter();
+        all.find(|version| self.generator(*version) == generator)
     }
 }
 
@@ -163,7 +185,7 @@ impl Plan {
         } else {
             Stream::new(seed, "fresh").next()
         };
-        Self::build(settings, seed, fresh, repeats, false)
+        Self::build(settings, seed, fresh, repeats, Version::Three)
     }
 
     fn build(
@@ -171,7 +193,7 @@ impl Plan {
         replay_seed: u64,
         fresh_seed: u64,
         repeats: u8,
-        legacy: bool,
+        version: Version,
     ) -> Result<Self, Error> {
         if !(1..=MAX_REPEATS).contains(&repeats)
             || settings.difficulty.is_some_and(|d| !(1..=3).contains(&d))
@@ -224,7 +246,8 @@ impl Plan {
                         &settings,
                         index,
                         &mut stream,
-                        (!legacy).then_some(replay_seed),
+                        version,
+                        (version > Version::One).then_some(replay_seed),
                     );
                     for _ in 0..32 {
                         if !used.contains(&candidate.prompt) {
@@ -234,7 +257,8 @@ impl Plan {
                             &settings,
                             index,
                             &mut stream,
-                            (!legacy).then_some(replay_seed),
+                            version,
+                            (version > Version::One).then_some(replay_seed),
                         );
                     }
                     candidate
@@ -248,7 +272,7 @@ impl Plan {
             }
         }
         Ok(Self {
-            generator: settings.generator(legacy).into(),
+            generator: settings.generator(version).into(),
             settings,
             replay_seed,
             fresh_seed,
@@ -261,6 +285,7 @@ impl Plan {
     /// Search over deterministic seed candidates and store the accepted seed.
     pub fn recheck(&self, seed: u64) -> Result<Self, Error> {
         self.validate()?;
+        let version = self.version()?;
         if self.settings.pack.as_ref().is_some_and(Pack::fixed) {
             return Ok(self.clone());
         }
@@ -279,7 +304,7 @@ impl Plan {
                 self.replay_seed,
                 fresh,
                 self.repeats,
-                self.generator == self.settings.generator(true),
+                version,
             )?;
             if plan
                 .tasks
@@ -293,17 +318,19 @@ impl Plan {
         Err(Error::Overlap)
     }
 
+    fn version(&self) -> Result<Version, Error> {
+        let version = self.settings.version(&self.generator);
+        version.ok_or(Error::Version)
+    }
+
     pub fn validate(&self) -> Result<(), Error> {
-        let legacy = self.generator == self.settings.generator(true);
-        if !legacy && self.generator != self.settings.generator(false) {
-            return Err(Error::Version);
-        }
+        let version = self.version()?;
         let generated = Self::build(
             self.settings.clone(),
             self.replay_seed,
             self.fresh_seed,
             self.repeats,
-            legacy,
+            version,
         )?;
         if generated.tasks != self.tasks {
             return Err(Error::Mismatch);

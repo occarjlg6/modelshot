@@ -19116,5 +19116,333 @@
       "right": ["139 900", "`139 900`"],
       "wrong": ["139900", "139,900"]
     }
+  ],
+  "a unit that a sentence before the question only mentions": [
+    {
+      "question": "The sides are given in cm and are 4 and 6. What is the area?",
+      "reference": "24",
+      "right": ["24 cm²", "24"],
+      "wrong": ["24 m²"]
+    },
+    {
+      "question": "A train travels in hours what a car does in days. How much does the ticket cost?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": ["85 hours"]
+    },
+    {
+      "question": "Gold is sold in bars. How much does it cost?",
+      "reference": "85",
+      "right": ["85 dollars", "85"],
+      "wrong": ["85 kg"]
+    },
+    {
+      "question": "Gold is sold in bars. How many bars does he buy?",
+      "reference": "85",
+      "right": ["85 bars"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Gold is sold in bars. Find the price of ten.",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "Distances are in miles. How far is it?",
+      "reference": "85",
+      "right": ["85 miles"],
+      "wrong": ["85 km"]
+    },
+    {
+      "question": "Distances are in miles. How far is it?",
+      "reference": "85 miles",
+      "right": ["85"],
+      "wrong": []
+    },
+    {
+      "question": "Prices are in euros. How much does it cost?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Prices are in euros. How much does it cost?",
+      "reference": "85 euros",
+      "right": ["85"],
+      "wrong": []
+    },
+    {
+      "question": "Times are in minutes. How long does it take?",
+      "reference": "85",
+      "right": ["85 minutes"],
+      "wrong": ["85 hours"]
+    },
+    {
+      "question": "Times are in months. How long does it take?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 days"]
+    },
+    {
+      "question": "Weights are in kg. How heavy is it?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 lb", "85 g"]
+    },
+    {
+      "question": "The temperatures are in °C. How warm is it?",
+      "reference": "85",
+      "right": ["85 °C"],
+      "wrong": ["85 °F"]
+    },
+    {
+      "question": "Los precios están en euros. ¿Cuánto cuesta?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 dólares"]
+    },
+    {
+      "question": "El oro se vende en barras de un bar. El aceite se mide en litros. ¿Cuánto cuesta?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "El aceite se mide en litros. ¿Cuánto cuesta?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 litros"]
+    },
+    {
+      "question": "L'huile se vend en litres. Quel est le prix ?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "Öl wird in Litern gemessen. Wie teuer ist es?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "O óleo é medido em litros. Quanto custa?",
+      "reference": "85",
+      "right": ["R$ 85"],
+      "wrong": []
+    },
+    {
+      "question": "L'olio si misura in litri. Quanto costa?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "Data is stored in bytes. How large is it?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 kilobytes"]
+    },
+    {
+      "question": "The answer has to be in km. How far is it?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 m"]
+    },
+    {
+      "question": "Rates are given in euros per hour. What does he earn?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He gives a discount of $5 because of the amount of work done. How much did Jean pay?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": ["85 kg"]
+    }
+  ],
+  "an amount whose unit only the reply names": [
+    {
+      "question": "What is the total amount of money the company pays?",
+      "reference": "85",
+      "right": ["$85", "85 dollars"],
+      "wrong": ["85 km", "85%", "$86", "$85 million", "$85k", "85 hours", "85 cents"]
+    },
+    {
+      "question": "What is the total amount of money the company pays?",
+      "reference": "85 dollars",
+      "right": ["$85"],
+      "wrong": ["€85"]
+    },
+    {
+      "question": "Each pays $5. What is the total amount of money the company pays?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["€85", "85 cents"]
+    },
+    {
+      "question": "Each pays 5 cents. What is the total amount of money the company pays?",
+      "reference": "85",
+      "right": ["85 cents"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "A pen costs 50 cents and a book $4. What is the total amount of money?",
+      "reference": "450",
+      "right": [],
+      "wrong": ["$450"]
+    },
+    {
+      "question": "Answer in cents. What is the total amount of money?",
+      "reference": "450",
+      "right": ["450 cents"],
+      "wrong": ["$450"]
+    },
+    {
+      "question": "What is the total amount of money? Answer in cents.",
+      "reference": "450",
+      "right": [],
+      "wrong": ["$450"]
+    },
+    {
+      "question": "What is the total amount of money in cents?",
+      "reference": "450",
+      "right": [],
+      "wrong": ["$450"]
+    },
+    {
+      "question": "How many km does he drive? What is the amount of money he pays?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": ["85 km"]
+    },
+    {
+      "question": "What is the total amount of time?",
+      "reference": "85",
+      "right": ["85 minutes"],
+      "wrong": ["85 dollars"]
+    },
+    {
+      "question": "What is the total amount of time?",
+      "reference": "85 minutes",
+      "right": ["1 hour 25 minutes"],
+      "wrong": ["85 hours"]
+    },
+    {
+      "question": "A lap takes 5 minutes. What is the total amount of time?",
+      "reference": "85",
+      "right": ["85 minutes"],
+      "wrong": ["85 hours"]
+    },
+    {
+      "question": "Laps are timed in seconds. What is the total amount of time?",
+      "reference": "85",
+      "right": ["85 seconds"],
+      "wrong": ["85 minutes"]
+    },
+    {
+      "question": "What is the amount of time in hours?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 minutes"]
+    },
+    {
+      "question": "¿Cuál es la cantidad total de dinero?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es la cantidad de tiempo que tarda?",
+      "reference": "85",
+      "right": ["85 minutos"],
+      "wrong": []
+    },
+    {
+      "question": "¿Cuál es la cantidad de manzanas que compra?",
+      "reference": "85",
+      "right": ["85 manzanas"],
+      "wrong": ["85 €", "85 kg"]
+    },
+    {
+      "question": "Qual é a quantidade de tempo?",
+      "reference": "85",
+      "right": ["85 minutos"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de temps faut-il ?",
+      "reference": "85",
+      "right": ["85 minutes"],
+      "wrong": []
+    },
+    {
+      "question": "Combien de pommes reste-t-il ?",
+      "reference": "85",
+      "right": [],
+      "wrong": ["85 kg"]
+    },
+    {
+      "question": "Combien d'argent a-t-elle ?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "Quanti soldi ha?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": []
+    },
+    {
+      "question": "Quanto tempo serve?",
+      "reference": "85",
+      "right": ["85 minuti"],
+      "wrong": []
+    },
+    {
+      "question": "What is the amount of red apples left?",
+      "reference": "85",
+      "right": ["85 red apples"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "What is the amount of people?",
+      "reference": "85",
+      "right": ["85 people"],
+      "wrong": ["85 kg"]
+    },
+    {
+      "question": "What is the amount of change he gets?",
+      "reference": "85",
+      "right": ["$85"],
+      "wrong": []
+    },
+    {
+      "question": "What is the amount of water in the 5 bottles?",
+      "reference": "85",
+      "right": ["85 ml"],
+      "wrong": ["85 bottles"]
+    },
+    {
+      "question": "He finds 5 cents. What is the total amount of money he has?",
+      "reference": "85",
+      "right": ["85 cents"],
+      "wrong": []
+    },
+    {
+      "question": "A car costs $12. How many days will it take him to save the remaining amount of money if he saves $2 daily?",
+      "reference": "4",
+      "right": ["4 days"],
+      "wrong": ["$4"]
+    },
+    {
+      "question": "Sarah does 400 pounds of laundry. Calculate the difference in the amount of laundry.",
+      "reference": "100",
+      "right": ["100 pounds"],
+      "wrong": ["100 hours"]
+    }
   ]
 }
