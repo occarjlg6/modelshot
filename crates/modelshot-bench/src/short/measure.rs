@@ -195,6 +195,63 @@ const PRICED: [&str; 41] = [
     "es", "er", "sie",
 ];
 
+/// Words between "how much" and the rest of such a question.
+const MORE: [&str; 11] = [
+    "more",
+    "less",
+    "extra",
+    "additional",
+    "más",
+    "menos",
+    "mais",
+    "mehr",
+    "weniger",
+    "più",
+    "meno",
+];
+
+/// Words before the name of a price, as in "What was the original price?".
+const KINDS: [&str; 38] = [
+    "amount",
+    "sum",
+    "new",
+    "original",
+    "final",
+    "average",
+    "combined",
+    "overall",
+    "regular",
+    "normal",
+    "current",
+    "initial",
+    "remaining",
+    "hourly",
+    "daily",
+    "weekly",
+    "monthly",
+    "yearly",
+    "annual",
+    "net",
+    "gross",
+    "actual",
+    "minimum",
+    "maximum",
+    "lowest",
+    "highest",
+    "sale",
+    "selling",
+    "retail",
+    "unit",
+    "ticket",
+    "su",
+    "sus",
+    "son",
+    "seu",
+    "sua",
+    "suo",
+    "sein",
+];
+
 /// Words before the name of what a question asks for, as in "What is the price?".
 const WHAT: [&str; 11] = [
     "what is",
@@ -708,8 +765,14 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
         let digit = |c: char| c.is_ascii_digit();
-        let size = if digit(c) {
-            let end = rest.char_indices().find(|&(at, c)| {
+        // "$.50"
+        let before = text[..text.len() - rest.len()].chars().next_back();
+        let bare = c == '.'
+            && rest[1..].starts_with(digit)
+            && before.is_none_or(|c| c == ' ' || currency(c.encode_utf8(&mut [0; 4])));
+        let size = if digit(c) || bare {
+            let after = usize::from(bare);
+            let end = rest.char_indices().skip(after).find(|&(at, c)| {
                 !digit(c) && !(".,'".contains(c) && rest[at + 1..].starts_with(digit))
             });
             end.map_or(rest.len(), |(at, _)| at)
@@ -723,7 +786,7 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
         match size {
             0 if c == ' ' => {}
             0 => found.push(Token::Sign(c)),
-            _ if digit(c) => found.push(Token::Number),
+            _ if digit(c) || bare => found.push(Token::Number),
             _ => found.push(Token::Word(part)),
         }
     }
@@ -999,9 +1062,12 @@ fn orders(tokens: &[Token]) -> bool {
     words.any(|word| TELLS.contains(&word) || starts(word, &TELL) && !starts(word, &NEEDS))
 }
 
-/// Whether a place begins with "what is", as in "What is the price?".
-fn what(tokens: &[Token], at: usize) -> bool {
-    WHAT.iter().any(|words| stands(tokens, at, words))
+/// The place after "what is" if a text has it here, as in "What is the price?".
+fn what(tokens: &[Token], at: usize) -> Option<usize> {
+    let short = [Token::Word("what"), Token::Sign('\''), Token::Word("s")];
+    let full = WHAT.iter().any(|words| stands(tokens, at, words));
+    full.then_some(at + 2)
+        .or_else(|| tokens[at..].starts_with(&short).then_some(at + 3))
 }
 
 /// Whether it asks for a value, as in "Calculate the price".
@@ -1028,7 +1094,8 @@ fn prices(tokens: &[Token]) -> bool {
         words.map(|words| words.split(' ').count()).max()
     };
     let asked = |at: usize| {
-        let at = at + much(at)?;
+        // "How much more does it cost?"
+        let at = after(at + much(at)?, |word| MORE.contains(&word));
         let next = after(at, |word| PRICED.contains(&word));
         // "How much does the company pay?" has a name before its verb.
         let verb = next > at && (next..tokens.len()).filter_map(word).any(money);
@@ -1037,13 +1104,10 @@ fn prices(tokens: &[Token]) -> bool {
     let found = |at: usize| {
         let find = word(at).is_some_and(|word| starts(word, &FINDS));
         // "What is the total cost?"
-        let next = if find {
-            Some(at + 1)
-        } else {
-            what(tokens, at).then_some(at + 2)
-        }?;
+        let next = if find { Some(at + 1) } else { what(tokens, at) }?;
         let next = after(next, |word| {
-            SMALL.contains(&word) || SIZES.contains(&word) || ["amount", "sum"].contains(&word)
+            let lists: [&[&str]; 4] = [&SMALL, &SIZES, &THESE, &KINDS];
+            lists.iter().any(|list| list.contains(&word))
         });
         Some(word(next).is_some_and(money))
     };
@@ -1056,7 +1120,7 @@ fn prices(tokens: &[Token]) -> bool {
 fn unconditional<'a>(tokens: &[Token<'a>]) -> Vec<Token<'a>> {
     let asks = |clause: &[Token]| {
         let much = |at: usize| AMOUNTS.iter().any(|words| stands(clause, at, words));
-        finds(clause) || (0..clause.len()).any(|at| much(at) || what(clause, at))
+        finds(clause) || (0..clause.len()).any(|at| much(at) || what(clause, at).is_some())
     };
     let begins = |clause: &[Token], list: &[&str]| {
         let first = clause.iter().find_map(|token| token.word());

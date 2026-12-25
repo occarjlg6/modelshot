@@ -19721,6 +19721,102 @@
       "reference": "85",
       "right": ["85 hours", "85"],
       "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more money did John earn?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more does it cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much less will he pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much more rice does she get for the money?",
+      "reference": "85",
+      "right": ["85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What's the total cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What’s the total cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What is his profit?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What was the original price?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "If the number of juniors is 40, what's the average monthly salary?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 juniors"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. Calculate their combined earnings.",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 kg"]
+    },
+    {
+      "question": "Quiere saber cuántos litros caben. ¿Cuánto más cuesta?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 litros"]
+    },
+    {
+      "question": "Quiere saber cuántos litros caben. ¿Cuál es su precio final?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 litros"]
+    },
+    {
+      "question": "Pens are sold for $.50 each. How much do they cost?",
+      "reference": "12",
+      "right": ["$12", "12"],
+      "wrong": ["€12", "12 pens"]
+    },
+    {
+      "question": "Pens are sold for $.50 each. How much do they cost?",
+      "reference": "$12",
+      "right": ["$12", "12 dollars"],
+      "wrong": ["€12"]
+    },
+    {
+      "question": "A pen costs .50 €. How much do they cost?",
+      "reference": "12",
+      "right": ["12 €", "12"],
+      "wrong": ["$12"]
+    },
+    {
+      "question": "Each dog takes .5 hours. How long does it take?",
+      "reference": "12",
+      "right": ["12 hours", "12"],
+      "wrong": ["12 minutes"]
     }
   ]
 }
