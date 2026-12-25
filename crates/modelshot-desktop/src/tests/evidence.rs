@@ -77,7 +77,7 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
     click(&mut app, &ctx, "All correct → Some incorrect");
     let panel = visible(&mut app, &ctx);
     assert!(
-        panel.contains("Baseline") && panel.contains("Latest"),
+        panel.contains("Baseline\n") && panel.contains("This snapshot\n"),
         "{panel}"
     );
     // The list opens and the panel stays behind it.

@@ -14,6 +14,8 @@ A test user did not understand the result of the exact test, and the page did no
 
 No native speaker has read the new translations. The pictures of the website still show the former texts.
 
+**Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.
+
 ## Clearer alarms
 
 A pilot with real models showed that Modelshot warned too often about nothing and could miss an exchange of models. [ADR 071](DECISIONS.md#adr-071--let-only-the-exact-test-raise-an-alarm) has the numbers and the decisions.
