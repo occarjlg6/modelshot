@@ -19444,5 +19444,283 @@
       "right": ["100 pounds"],
       "wrong": ["100 hours"]
     }
+  ],
+  "a price after a condition or a sentence that counts something else": [
+    {
+      "question": "If the number of juniors is 40, how much does the company pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 hours", "85 kg", "$86", "85%", "85 juniors"]
+    },
+    {
+      "question": "If the number of juniors is 40, how much money does the company pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 hours", "85 kg", "$86", "85%"]
+    },
+    {
+      "question": "If the number of juniors is 40, what is the total amount of money that the company pays?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 hours", "85 kg", "$86", "85%"]
+    },
+    {
+      "question": "If the number of Junior programmers is 2/5 of the total number of employees, and they are each paid $2000 per month, calculate the total amount of money the company pays its juniors in a month.",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 hours", "85 kg", "$86", "85%", "85 €"]
+    },
+    {
+      "question": "When the number of days is 12, how much will it cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 days", "85 kg"]
+    },
+    {
+      "question": "Si el número de empleados es 40, ¿cuánto dinero paga la empresa?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 kg", "85 horas"]
+    },
+    {
+      "question": "Si el número de empleados es 40, ¿cuánto cuesta el viaje?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 kg", "85 empleados"]
+    },
+    {
+      "question": "Si le nombre de salariés est 40, combien paie l'entreprise ?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 kg"]
+    },
+    {
+      "question": "Wenn die Anzahl der Tage 12 ist, wie viel kostet die Reise?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 Tage", "85 kg"]
+    },
+    {
+      "question": "Se o número de dias é 12, quanto custa a viagem?",
+      "reference": "85",
+      "right": ["R$ 85", "85"],
+      "wrong": ["85 dias", "85 kg"]
+    },
+    {
+      "question": "Se il numero di giorni è 12, quanto costa il viaggio?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 giorni", "85 kg"]
+    },
+    {
+      "question": "If the number of juniors is 40, how many hours do they work?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85", "85 days", "85 juniors"]
+    },
+    {
+      "question": "If the price of a ticket is $5, how many tickets can he buy?",
+      "reference": "85",
+      "right": ["85 tickets", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "If he pays $5 for a ticket, what is the number of tickets?",
+      "reference": "85",
+      "right": ["85 tickets", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "If the number of juniors is 40, how much rice do they eat?",
+      "reference": "85",
+      "right": ["85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "How much will it cost in euros, if the number of days is 12?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85", "85 days"]
+    },
+    {
+      "question": "If the number of days is 12, how much will it cost in euros?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85", "85 days"]
+    },
+    {
+      "question": "The car does 10 MPG (miles per gallon). Gas is $3 per gallon. How much does the gas cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 miles", "85 gallons", "85 mpg", "85 €"]
+    },
+    {
+      "question": "The pool holds 90 l (litres). Water is $3 per litre. How much does the water cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 litres", "85 €"]
+    },
+    {
+      "question": "The road is long (km). How long is it?",
+      "reference": "85",
+      "right": ["85 km"],
+      "wrong": ["85 miles", "$85"]
+    },
+    {
+      "question": "Give the price (euros). How much does it cost?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Prices (euros) are per piece. How much does it cost?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. The cost is $0.10 per gallon. How much will it cost to fill the pool?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 €", "85 miles"]
+    },
+    {
+      "question": "He counts the number of gallons. The cost is $0.10 per gallon. How much will it cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons", "85 €"]
+    },
+    {
+      "question": "Ana wants to know how many apples she can carry. An apple costs $2. How much does she pay?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 apples", "85 kg"]
+    },
+    {
+      "question": "How many gallons fit? The cost is $0.10 per gallon. How much will it cost to fill the pool?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "Quiere saber cuántos litros caben. El litro cuesta 2 €. ¿Cuánto cuesta llenar la piscina?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 litros", "$85"]
+    },
+    {
+      "question": "Er will wissen, wie viele Liter passen. Ein Liter kostet 2 €. Wie viel kostet das?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 Liter", "$85"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. The cost is $0.10 per gallon. Give this number.",
+      "reference": "85",
+      "right": ["85 gallons", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "How much rice can she buy for the money? Give the number of kilos.",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Give the answer in cents. How much does it cost?",
+      "reference": "85",
+      "right": ["85 cents"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Ben needs to give the answer in cents. How much does it cost?",
+      "reference": "85",
+      "right": ["85 cents"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Answer with the number of cents. How much does it cost?",
+      "reference": "85",
+      "right": ["85 cents", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "How much does it cost? Give the number of cents.",
+      "reference": "85",
+      "right": ["85 cents", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Work out how many cents it costs. How much does it cost?",
+      "reference": "85",
+      "right": ["85 cents"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "If he pays in euros, how much does it cost?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "How much does it cost if he pays in euros?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "How much will it cost if the number of days is 12?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 days", "85 kg"]
+    },
+    {
+      "question": "How much will it cost in euros if the number of days is 12?",
+      "reference": "85",
+      "right": ["85 €"],
+      "wrong": ["$85", "85 days"]
+    },
+    {
+      "question": "Wie viel kostet die Reise, wenn die Anzahl der Tage 12 ist?",
+      "reference": "85",
+      "right": ["85 €", "85"],
+      "wrong": ["85 Tage"]
+    },
+    {
+      "question": "If the number of days is 12 and he pays $5 per day, what is the total cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 days"]
+    },
+    {
+      "question": "What is the total cost when the number of days is 12?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 days"]
+    },
+    {
+      "question": "Answer with the number of coins. How much does it cost?",
+      "reference": "85",
+      "right": ["85 coins", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Give the number of gallons. How much does the gas cost?",
+      "reference": "85",
+      "right": ["85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "She must know how many days she stays. A day costs $5. What is the total cost?",
+      "reference": "85",
+      "right": ["$85", "85 dollars", "85"],
+      "wrong": ["85 days"]
+    },
+    {
+      "question": "If the number of juniors is 40, how many hours are paid?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    }
   ]
 }
