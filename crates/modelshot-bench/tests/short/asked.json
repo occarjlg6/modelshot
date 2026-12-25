@@ -20297,6 +20297,138 @@
       "reference": "85",
       "right": ["$85"],
       "wrong": []
+    },
+    {
+      "question": "He counts how many hours he works. How much total time did he spend?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. How much does he spend at the gym?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. How much does each pay day last?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. How much will he sleep despite the cost?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "He counts how many hours he works. How much does each paying guest sleep?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "If the number of hours is 40, how much does he spend at the gym?",
+      "reference": "85",
+      "right": ["85 hours", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. What is the maximum payload?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does each costume weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does Payton weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does each price tag weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does the top earner weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does the cost-saving tank weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does the cash machine weigh?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "They need to know how many kilograms fit. How much does he carry regardless of cost?",
+      "reference": "85",
+      "right": ["85 kg", "85"],
+      "wrong": ["$85"]
+    },
+    {
+      "question": "Quiere saber cuántos kilos caben. ¿Cuánto debe pesar el paquete más costoso?",
+      "reference": "85",
+      "right": ["85 kilos", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "Il veut savoir combien de kilos il porte. Combien pèse le paquet le plus coûteux ?",
+      "reference": "85",
+      "right": ["85 kilos", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "Vuole sapere quanti chili porta. Quanto pesa il pacco più costoso?",
+      "reference": "85",
+      "right": ["85 chili", "85"],
+      "wrong": ["85 €"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did 5 slices cost?",
+      "reference": "85",
+      "right": ["$85", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. What was the average cost across all products?",
+      "reference": "85",
+      "right": ["$85", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "They need to know how many gallons of water fit. How much did John and Ana spend in total?",
+      "reference": "85",
+      "right": ["$85", "85"],
+      "wrong": ["85 gallons"]
+    },
+    {
+      "question": "If the number of workers is 40, how much does the company pay?",
+      "reference": "85",
+      "right": ["$85", "85"],
+      "wrong": ["85 workers"]
+    },
+    {
+      "question": "If he worked a number of days, how much does he earn?",
+      "reference": "85",
+      "right": ["$85", "85"],
+      "wrong": ["85 days"]
     }
   ]
 }
