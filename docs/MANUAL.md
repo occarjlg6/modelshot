@@ -1114,7 +1114,7 @@ In the terminal: `modelshot benchmark add FILE`.
 
 They are harder than the built-in questions. A run uses about 32,000 to 36,000 input tokens. The questions do not change, so there is no Fresh score.
 
-- The questions are graded with [Short answer (BBEH v1)](#grading). Add a [System prompt](#system-prompt) such as `End your reply with one line in this form: The answer is: X` and keep it in every run.
+- The questions are graded with [Short answer (BBEH v1)](#grading). Add a [System prompt](#system-prompt) such as `End your reply with one line in this form: The answer is: …` and keep it in every run.
 - Models may have seen these questions in training. The selection is unofficial and small, so its scores are not comparable with published ones.
 
 License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The spatial questions include text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, under the [MIT License](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Keep both notices if you share the questions.

@@ -12,6 +12,8 @@ A test user did not understand the result of the exact test, and the page did no
 - `short_v1` gives credit to a right amount with its unit, such as `$85` for 85, also if the question says "amount of", mentions another unit or counts something else in a condition. A snapshot of an earlier preview can be refused if the grade of such an answer changed.
 - The built-in question about an inventory asks for only the number. New snapshots use generator `modelshot/3`, which earlier previews cannot open.
 
+- The line that asks for the final answer is now `The answer is: …`. The X of the former one could be taken for the X of a question. Finished benchmarks keep their line, and [ADR 073](DECISIONS.md#adr-073--leave-no-letter-in-the-line-that-asks-for-the-final-answer) has the reasons.
+
 No native speaker has read the new translations. The pictures of the website still show the former texts.
 
 **Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.

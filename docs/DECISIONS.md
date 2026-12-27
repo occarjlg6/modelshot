@@ -573,3 +573,13 @@ A test user did not understand the result card. **Unlikely if nothing changed** 
 3. **The map has two titles.** **Every answer** stays for one snapshot. In a comparison it is **Changes by question**, with a sentence about the squares and the arrows.
 4. **The example is a week apart.** Both snapshots of the offline example had the same time. The baseline is now dated seven days earlier. Only a simulated record accepts such a date, and it keeps its mark as simulated.
 5. **`inventory-flow` asks for only the number.** It was the one exact built-in question without that instruction, and 835 of 1,098 replies in a trial had the right number after a calculation, which earns nothing. The score stays strict. Generator `modelshot/3` has the new wording. Plans of the earlier generators keep theirs and still verify.
+
+## ADR 073 — Leave no letter in the line that asks for the final answer
+
+The editor, the spreadsheet import and the terminal end a question with a short answer with one line that asks for the final answer. It used to be `The answer is: X`. Some questions use X themselves, such as `Compute X and Y and report them separated by a comma`. A model then wrote `90, 2`, ended with `The answer is: 90` and got no credit. An audit read 98 rejected replies to public questions. 18 had the right answer, and 7 of those had this cause.
+
+1. **The line ends with an ellipsis.** It is now `End your reply with one line in this form: The answer is: …`, as the editor already showed it. A sentence without a placeholder (`starts with "The answer is:" and then gives your whole final answer`) worked as well for two values, but one model more often shortened it to `The answer: 85`, which BBEH v1 does not accept.
+2. **Finished benchmarks keep their line.** A question with the former line is still recognized, is tried with it and keeps its fingerprint. A new version of the benchmark gets the present line, as it gets the present rule for short answers.
+3. **The grading rule stays the same.** 19,243 saved replies got the same grade with either line in their question.
+
+**How it was checked.** Free models answered nine invented questions with two values, without cost. One of them was asked 24 times with each line: with the former line it gave both values in 11 replies, with each new one in all 24. Three other models made this mistake once with the former line and never with the new ones. This is a small sample, and no paid model was asked. The built-in questions and the benchmarks of the marketplace have their own text and did not change.
