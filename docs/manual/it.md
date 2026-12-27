@@ -1114,7 +1114,7 @@ Nel terminale: `modelshot benchmark add FILE`.
 
 Sono più difficili delle domande integrate. Un’esecuzione usa circa 32.000-36.000 token di input. Le domande non cambiano, quindi non c’è un punteggio delle nuove.
 
-- La valutazione segue la regola [Risposta breve (BBEH v1)](#grading). Aggiungi un [prompt di sistema](#system-prompt) come `End your reply with one line in this form: The answer is: X` e mantienilo in tutte le esecuzioni.
+- La valutazione segue la regola [Risposta breve (BBEH v1)](#grading). Aggiungi un [prompt di sistema](#system-prompt) come `End your reply with one line in this form: The answer is: …` e mantienilo in tutte le esecuzioni.
 - I modelli possono aver visto queste domande durante l’addestramento. La selezione è piccola e non ufficiale, quindi i punteggi non sono confrontabili con quelli pubblicati.
 
 Licenza: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le domande spaziali includono testo di [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, con [licenza MIT](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Conserva entrambi gli avvisi se condividi le domande.

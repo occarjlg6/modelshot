@@ -224,7 +224,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     let field = |name| dir.cli(&[&read[..], &[name]].concat(), true);
     assert_eq!(field("answer"), "Paris");
     assert_eq!(field("explanation"), "It is.");
-    assert!(field("question").ends_with("The answer is: X"));
+    assert!(field("question").ends_with("The answer is: …"));
 
     // More of them, judged by a person, from a program.
     let essays: String = (0..60)

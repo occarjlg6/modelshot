@@ -417,7 +417,7 @@ modelshot benchmark new [OPTIONS]
 | `--example` | Off | Start from three finished questions. |
 | `--rule RULE` | `short` | How replies are checked: short, exact, json or written<br>short reads the final answer of the reply. exact wants the whole reply letter by letter. json wants an object with the same fields and values. written is for a person, who scores each reply afterwards. In a sheet every question has a rule of its own. |
 | `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. It needs --out, because you write the other versions in the sheet. |
-| `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X". |
+| `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: …". |
 | `--out SHEET` |  | Write a sheet to this new .json file instead of saving to your library. |
 | `--dry-run` | Off | Show what would be made and what is missing, and write nothing. |
 | `--next-version` | Off | Take the next free version when your library already has this one. |
@@ -438,7 +438,7 @@ modelshot benchmark edit [OPTIONS] <BENCHMARK>
 | `--out SHEET` |  | Write a sheet to this new .json file instead of saving to your library. |
 | `--only QUESTIONS` |  | Keep only these questions, by number or ID, such as 1-10,15. |
 | `--from ROWS` |  | Add the rows of a CSV or TSV file, or of standard input with -, as further questions. They are checked like the last one. |
-| `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X" to those rows. |
+| `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: …" to those rows. |
 | `--name TEXT` |  | Give the new version another name. |
 | `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. A benchmark with one version of each needs --out, because you write the others in the sheet. |
 | `--fixed` | Off | Keep only the first version of each question, so that every snapshot asks the same. |

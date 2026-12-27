@@ -88,7 +88,7 @@ benchmarks 3b05cc35042af859
 benchmarks-page f196738cb8d2f3ab
 your-library d7f8064c0988d5b2
 import-a-benchmark 02ba775250c23ef8
-public-example 20517baa9333f0e3
+public-example bf250c22de8fd607
 preview-a-benchmark 392c953d52d93254
 export-a-benchmark c589d9db656e7006
 marketplace 648472a76a2f1800

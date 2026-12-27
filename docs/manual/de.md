@@ -1114,7 +1114,7 @@ Im Terminal: `modelshot benchmark add FILE`.
 
 Sie sind schwerer als die mitgelieferten Fragen. Ein Durchlauf verbraucht etwa 32.000 bis 36.000 Eingabe-Token. Die Fragen ändern sich nicht, einen Score für neue Fragen gibt es daher nicht.
 
-- Bewertet wird mit [Kurze Antwort (BBEH v1)](#grading). Ergänzen Sie einen [System-Prompt](#system-prompt) wie `End your reply with one line in this form: The answer is: X` und behalten Sie ihn in jedem Durchlauf bei.
+- Bewertet wird mit [Kurze Antwort (BBEH v1)](#grading). Ergänzen Sie einen [System-Prompt](#system-prompt) wie `End your reply with one line in this form: The answer is: …` und behalten Sie ihn in jedem Durchlauf bei.
 - Modelle haben diese Fragen möglicherweise im Training gesehen. Die Auswahl ist inoffiziell und klein, ihre Scores sind daher nicht mit veröffentlichten vergleichbar.
 
 Lizenz: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die räumlichen Fragen enthalten Text aus [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, unter der [MIT-Lizenz](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Behalten Sie beide Hinweise bei, wenn Sie die Fragen weitergeben.

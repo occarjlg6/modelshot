@@ -9,7 +9,7 @@ use crate::{
     Error,
     draft::{
         CRITERIA, Content, Credits, Draft, Gap, Grading, Kept, Part, Pasted, Place, Problem,
-        Question, Unfit, bbeh_matches, label,
+        Question, Unfit, bbeh_matches, former, label,
     },
     ensure_private,
     library::{self, KINDS, decode, kind},
@@ -436,6 +436,7 @@ impl Asked {
             selected: true,
             trial: String::new(),
             bbeh: false,
+            former: false,
         })
     }
 }
@@ -529,7 +530,7 @@ A benchmark to change with any text editor. Modelshot ignores these lines.
 See what is missing: modelshot benchmark check {file}
 Save it to your library: modelshot benchmark save {file}
 rule says how a reply is checked: short, exact, json or written.
-short reads the final answer of a reply. With ask_to_finish, the model is asked to end with \"The answer is: X\".
+short reads the final answer of a reply. With ask_to_finish, the model is asked to end with \"The answer is: …\".
 exact wants the whole reply letter by letter, and json an object with the same fields.
 written is for a person, who scores each reply against criteria, a list of what a good answer must do.
 Long text can be a list of its lines, like this one. The model never reads the explanation.
@@ -730,10 +731,11 @@ pub fn finished(pack: Pack) -> Draft {
     let version = pack.version.clone();
     let selection = pack.manifest.as_ref().map(|m| m.selection.clone());
     let families = pack.families.iter();
-    let bbeh: Vec<bool> = families.map(|f| f.rubric == Rubric::BbehV1).collect();
+    let old = families.map(|f| (f.rubric == Rubric::BbehV1, former(f)));
+    let old: Vec<(bool, bool)> = old.collect();
     let mut draft = Draft::edit(pack);
-    for (question, bbeh) in draft.content.questions.iter_mut().zip(bbeh) {
-        question.bbeh = bbeh;
+    for (question, old) in draft.content.questions.iter_mut().zip(old) {
+        (question.bbeh, question.former) = old;
     }
     draft.content.version = version;
     if let Some(selection) = selection {
@@ -862,7 +864,7 @@ pub fn remarks(draft: &Draft) -> Vec<String> {
             format!("{silent} questions with a short answer do")
         };
         found.push(format!(
-            "{who} not ask the model to end with “The answer is: X”, so a right reply that explains itself can get no credit. In a sheet, ask_to_finish adds that line."
+            "{who} not ask the model to end with “The answer is: …”, so a right reply that explains itself can get no credit. In a sheet, ask_to_finish adds that line."
         ));
     }
     found
@@ -991,6 +993,33 @@ mod tests {
             }
             // A sheet is never replaced.
             assert!(matches!(write(&draft, seed, &path), Err(Error::Exists(_))));
+        }
+    }
+
+    #[test]
+    fn a_benchmark_keeps_its_former_last_line_and_a_new_version_gets_the_present_one() {
+        let former = "End your reply with one line in this form: The answer is: X";
+        for rule in [Rubric::BbehV1, Rubric::ShortV1] {
+            let mut old = library::example().unwrap();
+            for family in &mut old.families {
+                family.rubric = rule.clone();
+                family.variants[0].prompt += &format!("\n\n{former}");
+            }
+            // This one asks for no form at all.
+            let plain = "Compute X and Y.";
+            old.families[1].variants[0].prompt = plain.into();
+            let prompts = |pack: Pack| -> Vec<String> {
+                let families = pack.families.into_iter();
+                families.map(|mut f| f.variants.remove(0).prompt).collect()
+            };
+            let kept = finished(old.clone());
+            assert_eq!(prompts(kept.pack().unwrap()), prompts(old.clone()));
+            let asked = &kept.content.questions[0];
+            assert!(asked.finish && !asked.versions[0].prompt.contains("End your reply"));
+            assert!(!kept.content.questions[1].finish);
+            let now = prompts(Draft::edit(old.clone()).pack().unwrap());
+            let new = |prompt: String| prompt.replace(former, crate::draft::FINISH);
+            assert_eq!(now, prompts(old).into_iter().map(new).collect::<Vec<_>>());
         }
     }
 

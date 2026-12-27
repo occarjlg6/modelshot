@@ -30,7 +30,12 @@ pub const CRITERIA: usize = 12;
 
 /// The last line of a question whose answer is read from the reply. The
 /// grader looks for these words and for others that say the same.
-pub const FINISH: &str = "End your reply with one line in this form: The answer is: X";
+///
+/// It has no letter in place of the answer. After "Compute X and Y", models took
+/// the X of the former line for that value and left out the other one.
+pub const FINISH: &str = "End your reply with one line in this form: The answer is: …";
+/// The line of benchmarks from before, which stay as they are.
+const FORMER: &str = "End your reply with one line in this form: The answer is: X";
 pub const NO_REASON: &str = "The author gave no explanation.";
 pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
 
@@ -69,6 +74,10 @@ pub struct Question {
     /// Graded by BBEH v1, the first rule for short answers. Only a finished
     /// benchmark has it. A new version of it gets the present rule.
     pub(crate) bbeh: bool,
+    /// Ends with the line from before `FINISH`. Only a finished benchmark has it.
+    /// A new version of it gets the present line.
+    #[serde(skip)]
+    pub(crate) former: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -482,6 +491,7 @@ impl Question {
             selected: true,
             trial: String::new(),
             bbeh: false,
+            former: false,
         }
     }
 
@@ -523,7 +533,8 @@ impl Question {
         };
         Example {
             prompt: if self.asks_to_finish() {
-                format!("{}\n\n{FINISH}", version.prompt)
+                let line = if self.former { FORMER } else { FINISH };
+                format!("{}\n\n{line}", version.prompt)
             } else {
                 version.prompt.clone()
             },
@@ -992,6 +1003,13 @@ impl Draft {
     }
 }
 
+/// Whether every version of a question ends with the line from before `FINISH`.
+pub(crate) fn former(family: &Family) -> bool {
+    let read = matches!(family.rubric, Rubric::BbehV1 | Rubric::ShortV1);
+    let ending = format!("\n\n{FORMER}");
+    read && family.variants.iter().all(|v| v.prompt.ends_with(&ending))
+}
+
 /// A question of a finished benchmark, the way it is written here.
 fn known(key: usize, id: String, family: Family) -> Question {
     let (grading, criteria) = match family.rubric {
@@ -1001,12 +1019,15 @@ fn known(key: usize, id: String, family: Family) -> Question {
         // A benchmark file with a program to run is refused when it is read.
         Rubric::Exact | Rubric::Rust { .. } => (Grading::Exact, None),
     };
-    let ending = format!("\n\n{FINISH}");
     let mut versions = family.variants;
     let read = grading == Grading::Final;
-    let finish = !read || versions.iter().all(|v| v.prompt.ends_with(&ending));
+    let ending = [FINISH, FORMER].map(|line| format!("\n\n{line}"));
+    let ending = ending
+        .iter()
+        .find(|end| read && versions.iter().all(|v| v.prompt.ends_with(*end)));
+    let finish = !read || ending.is_some();
     for version in &mut versions {
-        if read && finish {
+        if let Some(ending) = ending {
             version.prompt.truncate(version.prompt.len() - ending.len());
         }
         if version.rationale == NO_REASON {
@@ -1029,6 +1050,7 @@ fn known(key: usize, id: String, family: Family) -> Question {
         selected: true,
         trial: String::new(),
         bbeh: false,
+        former: false,
     }
 }
 

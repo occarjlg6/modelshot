@@ -67,7 +67,7 @@ pub struct New {
     /// --out, because you write the other versions in the sheet
     #[arg(long)]
     rotating: bool,
-    /// Do not add the line that asks the model to end with "The answer is: X"
+    /// Do not add the line that asks the model to end with "The answer is: …"
     #[arg(long)]
     no_finish: bool,
     /// Write a sheet to this new .json file instead of saving to your library
@@ -540,7 +540,7 @@ pub struct Edit {
     /// checked like the last one
     #[arg(long, value_name = "ROWS")]
     from: Option<PathBuf>,
-    /// Do not add the line that asks the model to end with "The answer is: X" to those rows
+    /// Do not add the line that asks the model to end with "The answer is: …" to those rows
     #[arg(long, requires = "from")]
     no_finish: bool,
     /// Give the new version another name
