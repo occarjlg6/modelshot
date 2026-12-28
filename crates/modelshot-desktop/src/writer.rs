@@ -1149,7 +1149,7 @@ fn question_row(
                     |ui| {
                         let number = number.to_string();
                         ui.label(words(number, Weight::Medium, size::BODY, c.muted));
-                        ui.label(words(name, Weight::Medium, size::BODY, ink));
+                        yielding(ui, words(name, Weight::Medium, size::BODY, ink), 0.);
                     },
                     |ui| {
                         // The next question moves under the pointer, so the

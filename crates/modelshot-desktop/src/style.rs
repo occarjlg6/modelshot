@@ -207,7 +207,7 @@ pub const RESULTS_WIDTH: f32 = 1800.;
 /// From this width on, notes stand beside what they are about.
 pub const WITH_NOTES: f32 = 1240.;
 
-pub const SIDEBAR_WIDTH: f32 = 224.;
+pub const SIDEBAR_WIDTH: f32 = 240.;
 pub const RAIL_WIDTH: f32 = 60.;
 /// Below this window width the sidebar becomes an icon rail.
 pub const RAIL_BELOW: f32 = 940.;

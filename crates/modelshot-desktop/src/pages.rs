@@ -164,9 +164,23 @@ impl App {
                 } else {
                     ui.skip_ahead_auto_ids(1);
                 }
-                compare = Push::new(Look::Secondary, t!("Compare" as action))
-                    .icon(Icon::Compare)
-                    .show(ui)
+                // A long title needs the room of the word.
+                let title = truncated(
+                    ui,
+                    t!("All checks"),
+                    semibold(size::TITLE),
+                    colors(ui).ink,
+                    f32::INFINITY,
+                );
+                let name = t!("Compare" as action);
+                let push = if ui.available_width() < title.size().x + 390. {
+                    icon_button(ui, Icon::Compare, name)
+                } else {
+                    Push::new(Look::Secondary, name)
+                        .icon(Icon::Compare)
+                        .show(ui)
+                };
+                compare = push
                     .about(ui, Topic::Compare)
                     .on_hover_text(t!("Choose two saved checks and compare them."))
                     .clicked();
@@ -247,7 +261,7 @@ impl App {
             // Its file can have another name since it was opened.
             let saved = self.history.entries.iter().find(|e| e.id == base.id);
             let name = if saved.is_some() {
-                t!("Before")
+                t!("Later checks are compared with this one")
             } else if base.path.starts_with(self.home.snapshots()) {
                 t!("Later checks are compared with this one, whose file is no longer here")
             } else {

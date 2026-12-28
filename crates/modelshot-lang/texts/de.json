@@ -726,6 +726,7 @@
   "Latency": "Latenz",
   "Latency unknown": "Latenz unbekannt",
   "Latency {ms} ms": "Latenz {ms} ms",
+  "Later checks are compared with this one": "Spätere werden mit diesem verglichen",
   "Later checks are compared with this one until you close Modelshot. It is PARTIAL, and missing answers may bias comparisons. Only a check of your own is remembered after a restart.": "Spätere Tests werden mit diesem verglichen, bis Sie Modelshot schließen. Er ist UNVOLLSTÄNDIG, und fehlende Antworten können Vergleiche verzerren. Nach einem Neustart gilt das nur für einen eigenen Test weiter.",
   "Later checks are compared with this one until you close Modelshot. Only a check of your own is remembered after a restart.": "Spätere Tests werden mit diesem verglichen, bis Sie Modelshot schließen. Nach einem Neustart gilt das nur für einen eigenen Test weiter.",
   "Later checks are compared with this one, from another folder": "Spätere Tests werden mit diesem verglichen, aus einem anderen Ordner",
