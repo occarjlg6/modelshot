@@ -14,7 +14,7 @@ A test user did not understand the result of the exact test, and the page did no
 
 - The line that asks for the final answer is now `The answer is: …`. The X of the former one could be taken for the X of a question. Finished benchmarks keep their line, and [ADR 073](DECISIONS.md#adr-073--leave-no-letter-in-the-line-that-asks-for-the-final-answer) has the reasons.
 
-No native speaker has read the new translations. The pictures of the website still show the former texts.
+No native speaker has read the new translations. The pictures of the website show these texts and are not online yet: the website has not been deployed since.
 
 **Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.
 
@@ -28,7 +28,7 @@ A pilot with real models showed that Modelshot warned too often about nothing an
 - The default output token cap is 4,096. Saved defaults, profiles and rechecks keep theirs.
 - Every run of a schedule repeats the baseline and is compared with it.
 
-The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this. The picture of the review on the home page still shows the output tokens with the former cap.
+The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this.
 
 **Local verification.** In the real window on Linux, in Spanish, a comparison with 9 of 13 losses only for the format, a schedule of several runs, each with the baseline as its source, and the choice of `none` for Ollama worked against a synthetic server.
 
