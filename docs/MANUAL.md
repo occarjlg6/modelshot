@@ -40,7 +40,7 @@ In the terminal: `modelshot demo` creates the same example.
 
 ### First steps
 
-A list on the **All checks** page: tour, first check, first repetition and first question set of your own.
+A list on the page with all checks: tour, first check, first repetition and first question set of your own.
 
 It disappears when all four are done or when you save a sixth check. **Hide** removes it earlier. To show it again, turn on **First steps** in [Settings page](#settings-page).
 
@@ -68,7 +68,7 @@ In the terminal: `modelshot --help` lists the commands. The app and the terminal
 
 ### Interface overview
 
-The bar at the top has the name of the app, which leads to [Your models](#your-models), the arrows to go [back and forward](#back-and-forward), and the [menu](#menu).
+The bar at the top has the name of the app, which leads to your models, the arrows to go back and forward, and the menu.
 
 What is needed less often stays closed until you ask for it:
 
@@ -184,9 +184,9 @@ In the terminal: `modelshot trend`, or `modelshot trend SNAPSHOT` for another se
 
 ### Earlier check
 
-The check that new ones are compared with, called **Before** in a result. It is also the one that a new schedule repeats.
+The check that new ones are compared with. It is also the one that a new schedule repeats.
 
-Modelshot chooses it by itself: [Check again](#check-again) compares with the check that it repeats. To choose another one, select the bookmark in **All checks** or above an open check. Choosing does not change the file, and an active schedule keeps the check that it started with.
+A result calls it **Before**. Modelshot chooses it by itself: [Check again](#check-again) compares with the check that it repeats. To choose another one, select the bookmark in **All checks** or above an open check. Choosing does not change the file, and an active schedule keeps the check that it started with.
 
 - A partial check can bias every comparison. Prefer a complete one.
 - A file outside the data folder stays chosen only until you close Modelshot.
@@ -210,7 +210,7 @@ In the terminal: the same tags read `SIMULATED` and `PARTIAL`.
 
 ### Interrupted, damaged and duplicate files
 
-The **All checks** page reports checks that did not finish, files that fail verification and copies of the same check.
+The page with all checks reports checks that did not finish, files that fail verification and copies of the same check.
 
 - **A check was interrupted**: the answers received are in a `.pending` file. **Recover offline** turns them into a check and sends nothing. The first unanswered request may have been billed.
 - **Damaged file**: the file is damaged, was edited, exceeds 64 MiB or was written by a newer version. It stays on disk but not in the list. [Open it](#a-file-does-not-open) for the exact error.
@@ -240,7 +240,7 @@ In the terminal: `modelshot snapshot`.
 
 ### Your questions
 
-The questions that Modelshot asks and the answer that counts as right for each one. Every check asks the same ones.
+Write your own questions and the answer that counts as right for each one. Every check asks the same ones.
 
 Type a question and its answer in each row, or copy two columns of a spreadsheet and paste them in the first field. **Use 25 example questions** fills the list with questions to try. A question set holds up to 50.
 
@@ -373,7 +373,7 @@ Use **Quick** to test a connection. With the default six questions per track, ne
 
 The questions cover programming, math, reasoning, instruction following and context, and are generated on this computer from a [seed](#seed).
 
-**Your own** uses a question set from [your library](#your-library) or a file. A repeated check keeps the size of the first one.
+Choose the size under **More options** in the second step of a [new check](#new-check). A repeated check keeps the size of the first one.
 
 In the terminal: `modelshot snapshot --preset standard`, or `--pack NAME` for your own question set.
 
@@ -631,7 +631,7 @@ In the terminal: `modelshot prepare --out FILE` and `modelshot import FILE --mod
 
 ### Review requests
 
-What a check can send at most: requests, output tokens and an estimate of the input tokens. It stands under **More options** in the last step, and in **Review schedule**.
+What a check can send at most: requests, output tokens and an estimate of the input tokens. The last step of a check has it among its options, and a schedule shows it before it starts.
 
 - **Requests**: questions × attempts × (1 + retries), up to [Max requests](#max-requests).
 - **Output tokens**: requests × [output token cap](#output-token-cap).
@@ -718,9 +718,9 @@ In the terminal: `modelshot recheck SNAPSHOT`.
 
 ### Schedule
 
-Repeats a check at a fixed interval while Modelshot is open. To start from a result, open **More** and select **Check every day**.
+Repeats a check at a fixed interval while Modelshot is open. It repeats the earlier check that you choose.
 
-1. Under **Check to repeat**, choose the earlier check.
+1. In a result, open **More** and select **Check every day**. Or open the page and choose a check under **Check to repeat**.
 2. Set the [interval](#interval), the [number of checks](#number-of-checks) and the [first check](#first-check).
 3. Select **Review schedule**, check the limits and select **Start schedule**.
 
@@ -796,7 +796,7 @@ In the terminal: `modelshot compare BASELINE LATEST`, or `modelshot inspect SNAP
 
 ### Statistics and details
 
-The tabs behind the [result](#result). **More** opens them, and so do the keys 1 to 4.
+The tabs behind the result. The button More opens them, and so do the keys 1 to 4.
 
 - **Statistics** (key 2): scores, answer map and caveats.
 - **Answers** (key 3): each question with its response and grade.
@@ -1327,7 +1327,7 @@ In the terminal: `modelshot marketplace moderate`.
 
 ### New question set
 
-Starts the editor for questions with other kinds of answers. For short answers, the [second step](#your-questions) of a check is enough.
+Starts the editor for questions with other kinds of answers. For short answers, the second step of a check is enough.
 
 The choice sets how the first question is graded, and each one can be changed later.
 
@@ -1372,7 +1372,7 @@ The model sees only the question and the [system prompt](#system-prompt). Includ
 
 Limits: 96 KiB for a question, 8 KiB for an answer and 4 KiB for an explanation.
 
-In the terminal: the fields `question`, `answer` and `explanation` of the sheet. See [Question set commands](#benchmark-commands).
+In the terminal: the fields `question`, `answer` and `explanation` of the sheet. See [Benchmark commands](#benchmark-commands).
 
 ### Grading method
 
@@ -1514,15 +1514,15 @@ Light mode, dark mode or the theme of the system. On Linux, the last option alwa
 
 ### Navigation
 
-Shows the pages in a menu at the top or in a sidebar that is always in view. The default is **Menu**.
+Shows the pages in a menu at the top or in a sidebar that is always in view. The default is the menu.
 
 The sidebar also lists the latest checks and has the menu **Tools**.
 
 ### Sidebar
 
-If [Navigation](#navigation) is set to **Sidebar**: shows names beside the icons if there is room, or icons only. Ctrl+B switches between both, and turns the sidebar on if the menu is in use.
+Shows names beside the icons if there is room, or icons only. Ctrl+B switches between both, and turns the sidebar on if the menu is in use.
 
-If the names do not come back, widen the window, reduce the [Text size](#text-size) or close the manual.
+The sidebar is there if [Navigation](#navigation) is set to **Sidebar**. If the names do not come back, widen the window, reduce the [Text size](#text-size) or close the manual.
 
 ### Reduce motion
 
@@ -1530,7 +1530,7 @@ Turns off animations. It is off by default and does not follow the setting of th
 
 ### Startup page
 
-The page that opens when Modelshot starts. By default it is [Your models](#your-models).
+The page that opens when Modelshot starts. By default it is the one with your models.
 
 ### Restore window size
 
@@ -1546,7 +1546,7 @@ In the terminal: `modelshot config --reset` resets the defaults of a check inste
 
 ### Tools menu
 
-A menu of the [sidebar](#navigation) that opens files, starts the tour and the offline example, rebuilds the index and shows the version and the license.
+A menu of the sidebar that opens files, starts the tour and the offline example, rebuilds the index and shows the version and the license.
 
 Without the sidebar, [Menu](#menu), [All checks](#all-checks) and [Settings page](#settings-page) have the same actions.
 

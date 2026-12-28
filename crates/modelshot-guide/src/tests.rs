@@ -241,9 +241,9 @@ fn a_question_finds_its_section() {
     let asked = [
         ("where do I put my api key?", "API key"),
         ("is my data private", "Private information"),
-        ("how do I stop a run", "Run progress"),
+        ("how do I stop a check", "Check progress"),
         ("what is a replay", "Replay score"),
-        ("snapshot I/O failed", "A file does not open"),
+        ("could not be read or written", "A file does not open"),
         ("docker container", "Code execution"),
         ("import excel", "Import from a spreadsheet"),
         ("dark mode", "Theme"),
@@ -251,9 +251,9 @@ fn a_question_finds_its_section() {
         ("make letters bigger", "Text size"),
         ("rate limit 429", "Requests fail"),
         ("which model name do I type", "Model identifier"),
-        ("delete a snapshot", "Snapshots page"),
+        ("delete a check", "All checks"),
         ("backup", "Back up or move your data"),
-        ("write my own questions", "New benchmark"),
+        ("write my own questions", "Your questions"),
         ("claude", "Provider"),
         ("p-value", "Interpreting score changes"),
         ("exit code", "Command line basics"),
@@ -276,7 +276,7 @@ fn a_question_finds_its_section() {
 fn the_name_of_an_option_in_a_question_comes_first() {
     for (question, wanted) in [
         ("set API key", "API key"),
-        ("how do I use New snapshot", "New snapshot"),
+        ("how do I use New check", "New check"),
         ("set text size", "Text size"),
         ("system prompt setting", "System prompt"),
         ("open Export a report", "Export a report"),
