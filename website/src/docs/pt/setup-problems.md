@@ -136,4 +136,4 @@ As mensagens são explicadas em [O aplicativo não inicia](#the-app-does-not-sta
 
 ## Relatar um problema
 
-[Abra uma issue]({repo}/issues/new?template=bug_report.yml) com o sistema operacional, a versão do Modelshot e a mensagem exata. As issues são públicas: não inclua chaves de API, snapshots nem caminhos pessoais. Para vulnerabilidades, use a [página de segurança]({repo}/security).
+[Abra uma issue]({repo}/issues/new?template=bug_report.yml) com o sistema operacional, a versão do Modelshot e a mensagem exata. As issues são públicas: não inclua chaves de API, testes salvos nem caminhos pessoais. Para vulnerabilidades, use a [página de segurança]({repo}/security).

@@ -145,16 +145,16 @@
     "help": {
       "heading": "Documentation",
       "start": "Quickstart",
-      "startText": "Create two snapshots and compare them.",
+      "startText": "Check a model, check it again and compare.",
       "problems": "Installation troubleshooting",
       "problemsText": "Installer messages and how to resolve them.",
       "remove": "Update or uninstall",
-      "removeText": "Snapshots and settings are kept."
+      "removeText": "Checks and settings are kept."
     }
   },
   "docs": {
     "title": "Documentation",
-    "description": "Modelshot documentation: installation, snapshots, comparisons, benchmarks, command line and troubleshooting.",
+    "description": "Modelshot documentation: installation, checks, results, question sets, command line and troubleshooting.",
     "lead": "Guides and reference for the desktop app and the command line. The same content is available in the app through the “?” buttons.",
     "nav": "Topics",
     "start": "Get started",
@@ -172,7 +172,7 @@
       "install": "Installation",
       "installText": "Linux, macOS and Windows.",
       "first": "Quickstart",
-      "firstText": "Create two snapshots and compare them.",
+      "firstText": "Check a model, check it again and compare.",
       "problems": "Troubleshooting",
       "problemsText": "Error messages and solutions."
     },
@@ -183,26 +183,26 @@
       "quickstart": "Quickstart",
       "tour": "Guided tour",
       "window": "Interface overview",
-      "saved": "Snapshot history",
+      "saved": "All checks",
       "model": "Providers and models",
-      "questions": "Benchmark options",
+      "questions": "Question set options",
       "requests": "Request settings",
       "sent": "Data sent to providers",
       "review": "Review and limits",
-      "schedule": "Schedule rechecks",
-      "read": "Results overview",
+      "schedule": "Schedule checks",
+      "read": "Results",
       "certainty": "Interpreting score changes",
       "answers": "Answers and evidence",
       "grading": "Grading",
       "analysis": "Detailed analysis",
-      "library": "Benchmark library",
+      "library": "Question set library",
       "import": "Import and export",
       "market": "Browse and download",
       "write": "Questions and grading rules",
       "finish": "Metadata and saving",
       "settings": "Settings",
       "data": "Data location and backup",
-      "runs": "Run and request errors",
+      "runs": "Check and request errors",
       "commands": "Command reference",
       "clients": "App and command line equivalents"
     }
@@ -214,7 +214,7 @@
     "label": "Search the documentation",
     "none": "No results for “{text}”.",
     "error": "Search is unavailable. Check your connection and try again.",
-    "hint": "Try “recheck” or “API key”."
+    "hint": "Try “check again” or “API key”."
   },
   "market": {
     "title": "Benchmark marketplace",

@@ -972,7 +972,7 @@
   "Output limit": "Límite de salida",
   "Output token cap": "Límite de tokens de salida",
   "Output tokens": "Tokens de salida",
-  "Over the limit": "Límite de la comprobación",
+  "Over the limit": "Límite alcanzado",
   "Overview": "Resumen",
   "PARTIAL · At most {reachable}/{tasks} tasks ({replay} Replay + {fresh} Fresh), {calls}/{attempts} attempts. Retries consume requests. A request cap does not cap cost.": "PARCIAL · Como máximo {reachable}/{tasks} preguntas ({replay} repetidas + {fresh} nuevas), {calls}/{attempts} intentos. Los reintentos consumen solicitudes. Un límite de solicitudes no limita el coste.",
   "PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availability and grading before interpreting the score.": "PARCIAL. 1 intento de las repetidas que antes estaba calificado está ahora sin calificar. Examina la disponibilidad y la calificación antes de interpretar la puntuación.",

@@ -136,4 +136,4 @@ Einzelne Meldungen erklärt [Die App startet nicht](#the-app-does-not-start).
 
 ## Problem melden
 
-[Öffnen Sie ein Issue]({repo}/issues/new?template=bug_report.yml) mit Betriebssystem, Modelshot-Version und der genauen Meldung. Issues sind öffentlich: Geben Sie keine API-Schlüssel, Snapshots oder persönlichen Pfade an. Sicherheitslücken melden Sie über die [Sicherheitsseite]({repo}/security).
+[Öffnen Sie ein Issue]({repo}/issues/new?template=bug_report.yml) mit Betriebssystem, Modelshot-Version und der genauen Meldung. Issues sind öffentlich: Geben Sie keine API-Schlüssel, gespeicherten Tests oder persönlichen Pfade an. Sicherheitslücken melden Sie über die [Sicherheitsseite]({repo}/security).

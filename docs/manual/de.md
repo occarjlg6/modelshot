@@ -48,7 +48,7 @@ Im Terminal: `modelshot snapshot`, `modelshot recheck latest` und `modelshot ben
 
 ### Ihre Modelle
 
-Die Startseite. Sie zeigt jedes Modell, das Sie getestet haben, mit seinem letzten Ergebnis.
+Die Startseite zeigt jedes Modell, das Sie getestet haben, mit seinem letzten Ergebnis.
 
 Eine Karte vergleicht den ersten Test des Modells mit dem letzten: wie viele Antworten **Vorher** richtig waren und wie viele es **Jetzt** sind, und ob der [exakte Test](#interpreting-score-changes) eine Änderung findet. Wählen Sie die Karte, um das [Ergebnis](#result) zu öffnen.
 

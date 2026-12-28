@@ -145,16 +145,16 @@
     "help": {
       "heading": "Documentazione",
       "start": "Guida rapida",
-      "startText": "Crea due snapshot e confrontali.",
+      "startText": "Testa un modello, ripeti il test e confronta.",
       "problems": "Problemi di installazione",
       "problemsText": "Messaggi del programma di installazione e soluzioni.",
       "remove": "Aggiorna o disinstalla",
-      "removeText": "Snapshot e impostazioni vengono conservati."
+      "removeText": "Test e impostazioni vengono conservati."
     }
   },
   "docs": {
     "title": "Documentazione",
-    "description": "Documentazione di Modelshot: installazione, snapshot, confronti, benchmark, riga di comando e risoluzione dei problemi.",
+    "description": "Documentazione di Modelshot: installazione, test, risultati, set di domande, riga di comando e risoluzione dei problemi.",
     "lead": "Guide e riferimento per l’app desktop e la riga di comando. Gli stessi contenuti sono disponibili nell’app con i pulsanti “?”.",
     "nav": "Argomenti",
     "start": "Per iniziare",
@@ -172,7 +172,7 @@
       "install": "Installazione",
       "installText": "Linux, macOS e Windows.",
       "first": "Guida rapida",
-      "firstText": "Crea due snapshot e confrontali.",
+      "firstText": "Testa un modello, ripeti il test e confronta.",
       "problems": "Risoluzione dei problemi",
       "problemsText": "Messaggi di errore e soluzioni."
     },
@@ -183,26 +183,26 @@
       "quickstart": "Guida rapida",
       "tour": "Tour guidato",
       "window": "Panoramica dell’interfaccia",
-      "saved": "Cronologia degli snapshot",
+      "saved": "Tutti i test",
       "model": "Provider e modelli",
-      "questions": "Opzioni del benchmark",
+      "questions": "Opzioni delle domande",
       "requests": "Impostazioni delle richieste",
       "sent": "Dati inviati ai provider",
       "review": "Verifica e limiti",
-      "schedule": "Pianifica nuovi test",
-      "read": "Riepilogo dei risultati",
+      "schedule": "Pianifica test",
+      "read": "Risultati",
       "certainty": "Come interpretare le differenze di punteggio",
       "answers": "Risposte e motivazioni",
       "grading": "Valutazione delle risposte",
       "analysis": "Analisi dettagliata",
-      "library": "Libreria dei benchmark",
+      "library": "Libreria di domande",
       "import": "Importa ed esporta",
       "market": "Sfoglia e scarica",
       "write": "Domande e regole di valutazione",
       "finish": "Metadati e salvataggio",
       "settings": "Impostazioni",
       "data": "Posizione e backup dei dati",
-      "runs": "Errori di esecuzione e di richiesta",
+      "runs": "Errori di test e di richiesta",
       "commands": "Riferimento dei comandi",
       "clients": "Corrispondenze tra app e riga di comando"
     }
@@ -214,7 +214,7 @@
     "label": "Cerca nella documentazione",
     "none": "Nessun risultato per “{text}”.",
     "error": "La ricerca non è disponibile. Controlla la connessione e riprova.",
-    "hint": "Prova con “snapshot” o “chiave API”."
+    "hint": "Prova con “ripeti il test” o “chiave API”."
   },
   "market": {
     "title": "Marketplace dei benchmark",

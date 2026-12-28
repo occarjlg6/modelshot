@@ -145,16 +145,16 @@
     "help": {
       "heading": "Documentation",
       "start": "Démarrage rapide",
-      "startText": "Prenez deux instantanés et comparez-les.",
+      "startText": "Testez un modèle, retestez-le et comparez.",
       "problems": "Dépannage de l’installation",
       "problemsText": "Messages du programme d’installation et solutions.",
       "remove": "Mettre à jour ou désinstaller",
-      "removeText": "Les instantanés et les paramètres sont conservés."
+      "removeText": "Les tests et les paramètres sont conservés."
     }
   },
   "docs": {
     "title": "Documentation",
-    "description": "Documentation de Modelshot : installation, instantanés, comparaisons, benchmarks, ligne de commande et dépannage.",
+    "description": "Documentation de Modelshot : installation, tests, résultats, jeux de questions, ligne de commande et dépannage.",
     "lead": "Guides et référence pour l’application de bureau et la ligne de commande. Le même contenu est accessible dans l’application avec les boutons « ? ».",
     "nav": "Sujets",
     "start": "Bien démarrer",
@@ -172,7 +172,7 @@
       "install": "Installation",
       "installText": "Linux, macOS et Windows.",
       "first": "Démarrage rapide",
-      "firstText": "Prenez deux instantanés et comparez-les.",
+      "firstText": "Testez un modèle, retestez-le et comparez.",
       "problems": "Dépannage",
       "problemsText": "Messages d’erreur et solutions."
     },
@@ -183,26 +183,26 @@
       "quickstart": "Démarrage rapide",
       "tour": "Visite guidée",
       "window": "Présentation de l’interface",
-      "saved": "Historique des instantanés",
+      "saved": "Tous les tests",
       "model": "Fournisseurs et modèles",
-      "questions": "Options du benchmark",
+      "questions": "Options des questions",
       "requests": "Paramètres des requêtes",
       "sent": "Données envoyées aux fournisseurs",
       "review": "Vérification et limites",
-      "schedule": "Planifier de nouveaux tests",
-      "read": "Synthèse des résultats",
+      "schedule": "Planifier des tests",
+      "read": "Résultats",
       "certainty": "Interpréter les écarts de score",
       "answers": "Réponses et justifications",
       "grading": "Notation",
       "analysis": "Analyse détaillée",
-      "library": "Bibliothèque de benchmarks",
+      "library": "Bibliothèque de questions",
       "import": "Importer et exporter",
       "market": "Parcourir et télécharger",
       "write": "Questions et règles de notation",
       "finish": "Métadonnées et enregistrement",
       "settings": "Paramètres",
       "data": "Emplacement et sauvegarde des données",
-      "runs": "Erreurs d’exécution et de requête",
+      "runs": "Erreurs de test et de requête",
       "commands": "Référence des commandes",
       "clients": "Équivalences entre l’application et la ligne de commande"
     }
@@ -214,7 +214,7 @@
     "label": "Rechercher dans la documentation",
     "none": "Aucun résultat pour « {text} ».",
     "error": "La recherche est indisponible. Vérifiez votre connexion et réessayez.",
-    "hint": "Essayez « instantané » ou « clé API »."
+    "hint": "Essayez « retester » ou « clé API »."
   },
   "market": {
     "title": "Marketplace de benchmarks",

@@ -136,4 +136,4 @@ I singoli messaggi sono spiegati in [L’app non si avvia](#the-app-does-not-sta
 
 ## Segnala un problema
 
-[Apri una issue]({repo}/issues/new?template=bug_report.yml) con il sistema operativo, la versione di Modelshot e il messaggio esatto. Le issue sono pubbliche: non includere chiavi API, snapshot o percorsi personali. Per le vulnerabilità, usa la [pagina sulla sicurezza]({repo}/security).
+[Apri una issue]({repo}/issues/new?template=bug_report.yml) con il sistema operativo, la versione di Modelshot e il messaggio esatto. Le issue sono pubbliche: non includere chiavi API, test salvati o percorsi personali. Per le vulnerabilità, usa la [pagina sulla sicurezza]({repo}/security).

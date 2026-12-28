@@ -48,7 +48,7 @@ In the terminal: `modelshot snapshot`, `modelshot recheck latest` and `modelshot
 
 ### Your models
 
-The start page. It shows each model that you have checked, with its last result.
+The start page shows each model that you have checked, with its last result.
 
 A card compares the first check of the model with the last one: how many answers were right **Before** and **Now**, and whether the [exact test](#interpreting-score-changes) finds a change. Select the card to open the [result](#result).
 

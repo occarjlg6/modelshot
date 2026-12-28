@@ -136,4 +136,4 @@ For individual messages, see [The app does not start](#the-app-does-not-start).
 
 ## Report an issue
 
-[Open an issue]({repo}/issues/new?template=bug_report.yml) with your operating system, the Modelshot version and the exact message. Issues are public: do not include API keys, snapshots or personal paths. Report vulnerabilities through the [security page]({repo}/security).
+[Open an issue]({repo}/issues/new?template=bug_report.yml) with your operating system, the Modelshot version and the exact message. Issues are public: do not include API keys, saved checks or personal paths. Report vulnerabilities through the [security page]({repo}/security).

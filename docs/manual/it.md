@@ -48,7 +48,7 @@ Nel terminale: `modelshot snapshot`, `modelshot recheck latest` e `modelshot ben
 
 ### I tuoi modelli
 
-La pagina iniziale. Mostra ogni modello che hai testato, con l’ultimo risultato.
+La pagina iniziale mostra ogni modello che hai testato, con il suo ultimo risultato.
 
 Una scheda confronta il primo test del modello con l’ultimo: quante risposte erano giuste **Prima** e quante lo sono **Adesso**, e se il [test esatto](#interpreting-score-changes) trova un cambiamento. Seleziona la scheda per aprire il [risultato](#result).
 

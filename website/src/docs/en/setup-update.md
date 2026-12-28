@@ -7,7 +7,7 @@ Modelshot does not check for updates or install them automatically.
 
 ## Update
 
-Run the install script again. It replaces the programs and keeps your snapshots, benchmarks and settings. On Windows, close Modelshot first.
+Run the install script again. It replaces the programs and keeps your checks, question sets and settings. On Windows, close Modelshot first.
 
 ```sh
 curl -fsSL {site}/install.sh | sh
@@ -27,7 +27,7 @@ After a manual installation, extract the new package into a new folder and delet
 modelshot --version
 ```
 
-In the app, select **Tools → About Modelshot**. Release notes are on the [releases page]({repo}/releases).
+In the app, open **Menu → Settings** and select **Show version**. Release notes are on the [releases page]({repo}/releases).
 
 ## Install an earlier version
 

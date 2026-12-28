@@ -145,16 +145,16 @@
     "help": {
       "heading": "Documentación",
       "start": "Inicio rápido",
-      "startText": "Crea dos instantáneas y compáralas.",
+      "startText": "Comprueba un modelo, vuelve a comprobarlo y compara.",
       "problems": "Problemas de instalación",
       "problemsText": "Mensajes del instalador y sus soluciones.",
       "remove": "Actualizar o desinstalar",
-      "removeText": "Las instantáneas y los ajustes se conservan."
+      "removeText": "Las comprobaciones y los ajustes se conservan."
     }
   },
   "docs": {
     "title": "Documentación",
-    "description": "Documentación de Modelshot: instalación, instantáneas, comparaciones, benchmarks, línea de comandos y solución de problemas.",
+    "description": "Documentación de Modelshot: instalación, comprobaciones, resultados, colecciones de preguntas, línea de comandos y solución de problemas.",
     "lead": "Guías y referencia de la aplicación de escritorio y la línea de comandos. El mismo contenido está disponible en la aplicación con los botones «?».",
     "nav": "Temas",
     "start": "Primeros pasos",
@@ -172,7 +172,7 @@
       "install": "Instalación",
       "installText": "Linux, macOS y Windows.",
       "first": "Inicio rápido",
-      "firstText": "Crea dos instantáneas y compáralas.",
+      "firstText": "Comprueba un modelo, vuelve a comprobarlo y compara.",
       "problems": "Solución de problemas",
       "problemsText": "Mensajes de error y sus soluciones."
     },
@@ -183,26 +183,26 @@
       "quickstart": "Inicio rápido",
       "tour": "Visita guiada",
       "window": "Interfaz de Modelshot",
-      "saved": "Historial de instantáneas",
+      "saved": "Todas las comprobaciones",
       "model": "Proveedores y modelos",
-      "questions": "Opciones del benchmark",
+      "questions": "Opciones de las preguntas",
       "requests": "Ajustes de las solicitudes",
       "sent": "Datos que se envían al proveedor",
       "review": "Revisión y límites",
-      "schedule": "Programar nuevas ejecuciones",
-      "read": "Resumen de resultados",
+      "schedule": "Programar comprobaciones",
+      "read": "Resultados",
       "certainty": "Cómo interpretar los cambios de puntuación",
       "answers": "Respuestas y justificación",
       "grading": "Calificación",
       "analysis": "Análisis detallado",
-      "library": "Biblioteca de benchmarks",
+      "library": "Biblioteca de preguntas",
       "import": "Importar y exportar",
       "market": "Explorar y descargar",
       "write": "Preguntas y reglas de calificación",
       "finish": "Metadatos y guardado",
       "settings": "Ajustes",
       "data": "Ubicación de los datos y copias de seguridad",
-      "runs": "Errores de ejecución y de solicitudes",
+      "runs": "Errores de comprobación y de solicitudes",
       "commands": "Referencia de comandos",
       "clients": "Equivalencias entre la aplicación y la línea de comandos"
     }
@@ -214,7 +214,7 @@
     "label": "Buscar en la documentación",
     "none": "Sin resultados para «{text}».",
     "error": "La búsqueda no está disponible. Comprueba la conexión e inténtalo de nuevo.",
-    "hint": "Prueba con «instantánea» o «clave de API»."
+    "hint": "Prueba con «volver a comprobar» o «clave de API»."
   },
   "market": {
     "title": "Marketplace de benchmarks",

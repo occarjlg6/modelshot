@@ -1097,7 +1097,7 @@ fn tab_enters_the_manual_at_the_section_that_was_asked_for() {
         let at = ctx.memory(|m| m.focused()).unwrap();
         ctx.memory_mut(|m| m.stop_text_input());
         frame_at(&mut app, &ctx, size, vec![]);
-        let words = if page { "Manual" } else { "capture" };
+        let words = if page { "Manual" } else { "interrupted" };
         app.shell.jump = Some(crate::overlay::Jump::new(words));
         for _ in 0..3 {
             frame_at(&mut app, &ctx, size, vec![]);

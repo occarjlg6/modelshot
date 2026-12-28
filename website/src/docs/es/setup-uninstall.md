@@ -3,7 +3,7 @@ title: Desinstalar Modelshot
 description: Desinstala Modelshot y, si quieres, elimina sus datos.
 ---
 
-Al desinstalar Modelshot no se eliminan las instantáneas, los benchmarks ni los ajustes.
+Al desinstalar Modelshot no se eliminan las comprobaciones, las colecciones de preguntas ni los ajustes.
 
 ## Desinstalar los programas
 
@@ -21,7 +21,7 @@ Si hiciste una instalación manual, elimina la carpeta extraída. Si usaste Carg
 
 ## Eliminar los datos
 
-Este paso elimina de forma permanente todas las instantáneas, los benchmarks y los informes de la carpeta de datos. [Haz antes una copia de seguridad](#back-up-or-move-your-data) si puedes necesitarlos.
+Este paso elimina de forma permanente todas las comprobaciones, las colecciones de preguntas y los informes de la carpeta de datos. [Haz antes una copia de seguridad](#back-up-or-move-your-data) si puedes necesitarlos.
 
 1. Localiza la carpeta de datos: `~/.local/share/modelshot` en Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` en macOS o `%LOCALAPPDATA%\Modelshot\data` en Windows. Si has definido `MODELSHOT_HOME`, los datos están en esa carpeta.
 2. Copia los archivos que quieras conservar.

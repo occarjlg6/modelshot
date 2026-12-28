@@ -523,7 +523,8 @@ fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     app.perform(Action::Pin(path)).unwrap();
     app.navigate(Page::Snapshots);
     let shown = visible(&mut app, &ctx);
-    assert!(shown.lines().any(|line| line == "Before"), "{shown}");
+    let heading = "Later checks are compared with this one";
+    assert!(shown.lines().any(|line| line == heading), "{shown}");
 }
 
 #[test]

@@ -48,7 +48,7 @@ En la terminal: `modelshot snapshot`, `modelshot recheck latest` y `modelshot be
 
 ### Tus modelos
 
-La página de inicio. Muestra cada modelo que has comprobado, con su último resultado.
+La página de inicio muestra cada modelo que has comprobado, con su último resultado.
 
 Cada tarjeta compara la primera comprobación del modelo con la última: cuántas respuestas eran correctas **Antes** y cuántas lo son **Ahora**, y si la [prueba exacta](#interpreting-score-changes) detecta un cambio. Selecciona la tarjeta para abrir el [resultado](#result).
 
@@ -647,7 +647,7 @@ En la terminal: añade `--dry-run` a `modelshot snapshot`, `modelshot recheck` o
 
 Limita el número de solicitudes por comprobación, incluidos los reintentos. El coste no tiene un límite garantizado.
 
-Las preguntas que exceden el máximo quedan como **Límite de la comprobación**, y la comprobación, como **Parcial**. Las repetidas se envían primero. Un máximo bajo puede excluir todas las nuevas. En una programación, el límite se aplica a cada comprobación.
+Las preguntas que exceden el máximo quedan como **Límite alcanzado**, y la comprobación, como **Parcial**. Las repetidas se envían primero. Un máximo bajo puede excluir todas las nuevas. En una programación, el límite se aplica a cada comprobación.
 
 Las comprobaciones repetidas y programadas heredan el límite. Quítalo después de una prueba.
 
@@ -963,7 +963,7 @@ Solo se califican las respuestas completas. Las solicitudes fallidas nunca cuent
 | **Error del proveedor** | El proveedor ha devuelto un error. |
 | **Negativa a responder** | El modelo se ha negado a responder o un filtro ha bloqueado la respuesta. |
 | **Cortada** | Se ha alcanzado el [límite de tokens de salida](#output-token-cap) o se ha agotado el contexto del modelo. |
-| **Límite de la comprobación** | Se ha alcanzado el [Máximo de solicitudes](#max-requests) o el [umbral de gasto comunicado](#stop-after-reported-usd). |
+| **Límite alcanzado** | Se ha alcanzado el [Máximo de solicitudes](#max-requests) o el [umbral de gasto comunicado](#stop-after-reported-usd). |
 | **Cancelada** | Has detenido la comprobación antes de esta pregunta. |
 | **Interrumpida** | La comprobación ha terminado antes de guardar la respuesta. |
 | **No enviada** | La comprobación se ha detenido tras fallos anteriores. |

@@ -48,7 +48,7 @@ Dans le terminal : `modelshot snapshot`, `modelshot recheck latest` et `modelsh
 
 ### Vos modèles
 
-La page d’accueil. Elle montre chaque modèle que vous avez testé, avec son dernier résultat.
+La page d’accueil affiche chaque modèle que vous avez testé, avec son dernier résultat.
 
 Une carte compare le premier test du modèle au dernier : combien de réponses étaient justes **Avant** et combien le sont **Maintenant**, et si le [test exact](#interpreting-score-changes) détecte un changement. Sélectionnez la carte pour ouvrir le [résultat](#result).
 

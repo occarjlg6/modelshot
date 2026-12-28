@@ -30,6 +30,7 @@ export const chapters: Chapter[] = [
       { slug: 'quickstart', from: 'Quickstart', title: 'quickstart' },
       { slug: 'tour', from: 'Guided tour', title: 'tour' },
       { slug: 'your-models', from: 'Your models' },
+      { slug: 'menu', from: 'Menu' },
       { slug: 'window', from: 'Interface overview', title: 'window' },
       { slug: 'words', from: 'Glossary' },
     ],
@@ -60,6 +61,7 @@ export const chapters: Chapter[] = [
     group: 'Check a model',
     pages: [
       { slug: 'new-snapshot', from: 'New check' },
+      { slug: 'your-questions', from: 'Your questions' },
       { slug: 'model', from: 'Provider', title: 'model' },
       { slug: 'questions', from: 'Question set size', title: 'questions' },
       { slug: 'request-settings', from: 'Settings profiles', title: 'requests' },

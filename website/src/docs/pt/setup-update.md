@@ -7,7 +7,7 @@ O Modelshot não procura nem instala atualizações automaticamente.
 
 ## Atualizar
 
-Execute o script de instalação de novo. Ele substitui os programas e mantém os snapshots, os benchmarks e as configurações. No Windows, feche o Modelshot antes de continuar.
+Execute o script de instalação de novo. Ele substitui os programas e mantém os testes, os conjuntos de perguntas e as configurações. No Windows, feche o Modelshot antes de continuar.
 
 ```sh
 curl -fsSL {site}/install.sh | sh
@@ -27,7 +27,7 @@ Após uma instalação manual, extraia o novo pacote em outra pasta e exclua a a
 modelshot --version
 ```
 
-No aplicativo, selecione **Ferramentas → Sobre o Modelshot**. As novidades de cada versão estão na [página de versões]({repo}/releases).
+No aplicativo, abra **Menu → Configurações** e selecione **Mostrar a versão**. As novidades de cada versão estão na [página de versões]({repo}/releases).
 
 ## Instalar uma versão anterior
 
