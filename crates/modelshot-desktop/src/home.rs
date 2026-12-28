@@ -334,6 +334,9 @@ fn picture(ui: &mut Ui) {
     card(ui, |ui| {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = space::M;
+        // These numbers measure nothing, like those of the offline example.
+        small(ui, t!("Example" as snapshot));
+        ui.add_space(-space::S);
         let title = t!("It got worse");
         ui.label(words(title, Weight::Display, size::HEADLINE, c.bad));
         let bars = [

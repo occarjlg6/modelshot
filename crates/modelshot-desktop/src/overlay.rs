@@ -382,12 +382,7 @@ impl App {
                     import,
                 ),
                 (Icon::Info, t!("Take the tour"), "", Action::Tour),
-                (
-                    Icon::Simulation,
-                    t!("Run offline example"),
-                    "",
-                    Action::Demo,
-                ),
+                (Icon::Simulation, t!("See an example"), "", Action::Demo),
                 (Icon::Recheck, t!("Rebuild index"), "", Action::Refresh),
             ]
             .map(|(icon, name, also, action)| Choice {

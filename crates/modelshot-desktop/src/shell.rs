@@ -1229,7 +1229,7 @@ impl App {
             let others = [
                 t!("Search…" as action),
                 t!("Take the tour"),
-                t!("Run offline example"),
+                t!("See an example"),
                 t!("Manual"),
                 t!("Settings"),
             ];
@@ -1308,7 +1308,7 @@ impl App {
             let names = [
                 t!("Open a check file…"),
                 t!("Take the tour"),
-                t!("Run offline example"),
+                t!("See an example"),
                 t!("Rebuild index"),
                 t!("Keyboard shortcuts"),
                 t!("About Modelshot"),

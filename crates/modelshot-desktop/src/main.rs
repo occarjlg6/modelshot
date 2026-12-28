@@ -1443,6 +1443,10 @@ impl App {
                     self.status = Some((note, false));
                 }
                 self.keep_questions()?;
+                if !self.editor.paired {
+                    // Whoever adds another model begins with its name.
+                    self.editor.step = steps::Step::Model;
+                }
             }
             Action::Arm => {
                 let opened = self

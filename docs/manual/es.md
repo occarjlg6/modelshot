@@ -18,7 +18,7 @@ Las comprobaciones se guardan en este ordenador. Las preguntas solo salen de él
 
 Compara dos comprobaciones simuladas. El ejemplo funciona sin conexión, sin cuenta y sin clave de API.
 
-1. Selecciona **Ver un ejemplo** en la página de inicio, o abre **Menú** y selecciona **Ejecutar ejemplo sin conexión**.
+1. Selecciona **Ver un ejemplo** en la página de inicio o en **Menú**.
 2. Lee la primera línea: **Ha empeorado**. Antes acertaba 22 de 25 preguntas y ahora, 15.
 3. Selecciona una pregunta para comparar las dos respuestas con la correcta.
 
@@ -1550,7 +1550,7 @@ Un menú de la barra lateral que abre archivos, inicia la visita guiada y el eje
 
 Sin la barra lateral, las mismas acciones están en el [menú](#menu), en [Todas las comprobaciones](#all-checks) y en la [página de ajustes](#settings-page).
 
-**Ejecutar ejemplo sin conexión** compara dos comprobaciones simuladas. Se guardan en `examples`, dentro de la [carpeta de datos](#data-folder), y se pueden borrar.
+**Ver un ejemplo** compara dos comprobaciones simuladas. Se guardan en `examples`, dentro de la [carpeta de datos](#data-folder), y se pueden borrar.
 
 En la terminal: `modelshot demo`, `modelshot history --rebuild` y `modelshot --version`.
 

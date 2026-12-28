@@ -42,7 +42,7 @@ Part of the [glossary of Modelshot](README.md).
 | compare later checks with this one | confronta i prossimi test con questo |  |  | The hint of the bookmark. The heading over that check is I prossimi vengono confrontati con questo. Say what happens and do not name the mark. | fissa in alto, appunta, imposta come riferimento |
 | got worse, got better | è peggiorato / è migliorato |  |  | Verdict of a result, of the model. Only where the exact test detects a change. Otherwise Nessun cambiamento chiaro. | ha fallito, è regredito |
 | right, wrong | giusta / sbagliata (f) |  | giuste / sbagliate | Agree with risposta. | corretta / errata, buona / cattiva |
-| run (programs, the example) | esegui / esecuzione |  |  | Only for the example and for programs: Esegui esempio offline, Esecuzione del codice. A pass of the questions is a test. | corri, lancia, fai girare |
+| run (programs) | esegui / esecuzione |  |  | Only for programs: Esecuzione del codice. A pass of the questions is a test. | corri, lancia, fai girare |
 | question set | set di domande (m) | set | set di domande (invariable: i set) | The questions with their right answers. | benchmark, questionario, raccolta, banco di prova |
 | question set file | file di domande (m) |  | file di domande (invariable: i file) | A question set as one file, `.modelshot-pack`. | pack, pacchetto, bundle |
 | Replay | Ripetute (f) |  | Ripetute (always plural; one question: domanda ripetuta) | Label above the percentage: Ripetute 66,7%. In a sentence always domande ripetute: 2 domande ripetute su 6. Score of the group: punteggio delle domande ripetute. The manual says once that files and the command line call them Replay. | Replay, Riproduzione, Ripetizione, Rigiocate, Stesse domande (used in the text for same questions, not as the name) |
@@ -168,7 +168,7 @@ Part of the [glossary of Modelshot](README.md).
 | sign in, sign out, account | accedi / disconnetti / account (m) |  | account (invariable: gli account) | Accedi con GitHub. Sign out is Disconnetti, because Esci in a desktop application closes the program. | esci (for sign out), registrati (this creates an account), loggati, firma |
 | built in | integrato |  | integrati, integrate | Set integrato, set integrati. Group title: Integrati. Agrees with its noun: integrato, integrata, integrati. | incorporato, costruito dentro, predefinito (this is default) |
 | offline | offline |  |  | Without using the network. Never changes form: esempio offline, rivaluta offline. | fuori linea, non in linea, sconnesso |
-| example | esempio (m) |  | esempi | Esegui esempio offline. The example is simulated, so keep Simulato near it. | demo, campione, esemplare |
+| example | esempio (m) |  | esempi | Vedi un esempio. The example is simulated, so keep Simulato near it. | demo, campione, esemplare |
 | tour, first steps | tour / primi passi (m) |  | tour (invariable) / primi passi | Il tour: Fai il tour, Termina il tour. Primi passi is the title of the short list. | giro, visita guidata (long), guida (this is the handbook) |
 | Tools | Strumenti (m) |  |  | Name of the menu, with a capital in sentences: Apri Strumenti. | Attrezzi, Utensili, Tools |
 | Manual | Guida (f) |  | guide | The handbook: Guida, Cerca nella guida, Leggi tutta la guida. Not manuale, which here means by hand (importazione manuale). Help for one control: Aiuto. | Manuale, Manuale d’uso, Tour |

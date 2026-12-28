@@ -24,7 +24,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Run offline example` `See an example` | `modelshot demo` |
+| `See an example` | `modelshot demo` |
 
 ## [Guided tour](MANUAL.md#guided-tour)
 

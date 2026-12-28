@@ -18,7 +18,7 @@ Les tests restent sur cet ordinateur. Les questions n’en sortent que si vous t
 
 Comparez deux tests simulés. L’exemple fonctionne hors ligne, sans compte ni clé API.
 
-1. Sélectionnez **Voir un exemple** sur la page d’accueil, ou ouvrez **Menu** et sélectionnez **Lancer l’exemple hors ligne**.
+1. Sélectionnez **Voir un exemple** sur la page d’accueil ou dans **Menu**.
 2. Lisez la première ligne : **Le modèle répond moins bien**. Avant, 22 réponses sur 25 étaient justes. Maintenant, 15 le sont.
 3. Sélectionnez une question pour comparer les deux réponses à la bonne.
 
@@ -1550,7 +1550,7 @@ Un menu de la barre latérale qui ouvre des fichiers, lance la visite guidée et
 
 Sans la barre latérale, les mêmes actions se trouvent dans le [menu](#menu), dans [Tous les tests](#all-checks) et sur la [page Paramètres](#settings-page).
 
-**Lancer l’exemple hors ligne** compare deux tests simulés. Ils sont enregistrés dans `examples`, dans le [dossier de données](#data-folder), et peuvent être supprimés.
+**Voir un exemple** compare deux tests simulés. Ils sont enregistrés dans `examples`, dans le [dossier de données](#data-folder), et peuvent être supprimés.
 
 Dans le terminal : `modelshot demo`, `modelshot history --rebuild` et `modelshot --version`.
 

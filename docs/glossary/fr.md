@@ -46,7 +46,7 @@ Part of the [glossary of Modelshot](README.md).
 | compare later checks with this one | comparer les prochains tests à celui-ci |  |  | The hint of the bookmark. The heading over that check is 'Les prochains sont comparés à celui-ci'. Say what happens and do not name the mark. | épingler, fixer, marquer comme référence |
 | got worse, got better | le modèle répond moins bien / répond mieux |  |  | Verdict of a result. Only where the exact test detects a change. Otherwise 'Pas de changement net'. | il a empiré, il s’est dégradé, il a échoué |
 | right, wrong | juste / fausse (f) |  | justes / fausses | Agree with 'réponse'. | bonne / mauvaise, correcte |
-| run (programs, the example) | lancer / exécuter |  |  | 'Lancer l’exemple hors ligne'. For a program (Rust, code) use 'exécuter' and 'exécution': 'Exécution de code'. A pass of the questions is a test. | courir, faire tourner, runner |
+| run (programs) | lancer / exécuter |  |  | For a program (Rust, code) use 'exécuter' and 'exécution': 'Exécution de code'. A pass of the questions is a test. | courir, faire tourner, runner |
 | question set | jeu de questions (m) |  | jeux de questions | The questions with their right answers. | benchmark, questionnaire, banc d’essai, jeu de tests, collection |
 | question set file | fichier de questions (m) |  | fichiers de questions | A question set as one file, `.modelshot-pack`. | paquet, pack, lot |
 | Replay | Répétées (f) |  | répétées | Short label for the group 'questions répétées' and for its score: 'Répétées 66,7 %'. In a sentence always with the noun, lower case: '2 questions répétées sur 6', 'le score des questions répétées'. Feminine plural because it stands for 'questions'. Files and the command line keep Replay. | Replay, Rejeu, Relecture, Rediffusion, Rejouées |
@@ -171,8 +171,8 @@ Part of the [glossary of Modelshot](README.md).
 | rating, to rate, stars, comment on a question set (marketplace) | note / noter / étoiles / avis écrit (f) |  | notes | 'Votre note', 'Vos notes', '4,5 sur 5, 12 notes', 'Aucune note pour l’instant'. The button and the action are 'Noter', 'Publier ma note', 'Modifier ma note'. 'Avis écrit' is only the text that a user writes beside the stars: 'Avis écrit (facultatif)', 'Supprimer l’avis écrit…'. Where everything is deleted, name both: 'vos notes, vos avis'. The list is sorted by the average note, so 'avis' for the number would promise texts. | avis (for the stars), commentaire, évaluation, notation, critique, donner un avis |
 | sign in, sign out, account | se connecter / se déconnecter / compte (m) |  |  | 'Se connecter avec GitHub'. | s’identifier, signer, ouvrir une session |
 | built in | intégré (m) |  | intégrés | 'Jeu de questions intégré'; group title in the plural: 'Intégrés'. | incorporé, natif |
-| offline | hors ligne |  |  | Invariable. 'Lancer l’exemple hors ligne'. | déconnecté, offline |
-| example | exemple (m) |  |  | 'Lancer l’exemple hors ligne', 'L’exemple est simulé.' | échantillon, démo |
+| offline | hors ligne |  |  | Invariable. 'L’exemple fonctionne hors ligne'. | déconnecté, offline |
+| example | exemple (m) |  |  | 'Voir un exemple', 'L’exemple est simulé.' | échantillon, démo |
 | tour, first steps | visite guidée / premiers pas (f) |  |  | 'Suivre la visite guidée', 'Terminer la visite'. The section for beginners is 'Premiers pas'. | tour, tutoriel, premières étapes |
 | Tools | Outils (m) |  | outils | Name of a menu, no article. | Utilitaires |
 | Manual | guide (m) |  | guides | 'Guide', 'Rechercher dans le guide', full name 'guide d’utilisation'. Not 'manuel', because 'import manuel' stands on the same screens. | manuel, mode manuel, notice |

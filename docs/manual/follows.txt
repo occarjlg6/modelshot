@@ -3,7 +3,7 @@
 modelshot-manual 5f50d3c911d952f2
 get-started 6b6272905fa46246
 overview 15d5292eca8773ab
-quickstart 76ca180c27c3dd79
+quickstart 3fc450466b7ad427
 guided-tour 4e8eab3b0a05b406
 first-steps 1f32436f7c5d94d9
 your-models 61ff3fd55a8ef663
@@ -129,7 +129,7 @@ reduce-motion ca0325daf679b172
 startup-page 118c01c04e47f315
 restore-window-size 2754bf3bb87d61fa
 restore-defaults d3e8677d2ccca904
-tools-menu 04ab2d59144a0d47
+tools-menu d1d16305311ebf03
 keyboard-shortcuts c3376276d032bfcb
 rebuild-index b38fbd64bd0bd85c
 files-and-privacy 78c271fce4a35311

@@ -317,7 +317,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     let offered = [
         "Open a check file…",
         "Take the tour",
-        "Run offline example",
+        "See an example",
         "Rebuild index",
         "Keyboard shortcuts",
         "About Modelshot",

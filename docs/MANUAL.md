@@ -18,7 +18,7 @@ Checks stay on this computer. Questions leave it only when you run a cloud model
 
 See two simulated checks. The example works offline, without an account or an API key.
 
-1. Select **See an example** on the start page, or open **Menu** and select **Run offline example**.
+1. Select **See an example** on the start page or in **Menu**.
 2. Read the first line: **It got worse**. Before, 22 of 25 answers were right. Now 15 are.
 3. Select a question to compare both answers with the right one.
 
@@ -1550,7 +1550,7 @@ A menu of the sidebar that opens files, starts the tour and the offline example,
 
 Without the sidebar, [Menu](#menu), [All checks](#all-checks) and [Settings page](#settings-page) have the same actions.
 
-**Run offline example** compares two simulated checks. They are saved under `examples` in the [data folder](#data-folder) and can be deleted.
+**See an example** compares two simulated checks. They are saved under `examples` in the [data folder](#data-folder) and can be deleted.
 
 In the terminal: `modelshot demo`, `modelshot history --rebuild` and `modelshot --version`.
 

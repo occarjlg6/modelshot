@@ -18,7 +18,7 @@ Tests bleiben auf diesem Computer. Fragen verlassen ihn nur, wenn Sie ein Cloud-
 
 Vergleichen Sie zwei simulierte Tests. Das Beispiel funktioniert offline, ohne Konto und ohne API-Schlüssel.
 
-1. Wählen Sie **Beispiel ansehen** auf der Startseite, oder öffnen Sie **Menü** und wählen Sie **Offline-Beispiel ausführen**.
+1. Wählen Sie **Beispiel ansehen** auf der Startseite oder unter **Menü**.
 2. Lesen Sie die erste Zeile: **Es ist schlechter geworden**. Vorher waren 22 von 25 Antworten richtig, jetzt sind es 15.
 3. Wählen Sie eine Frage, um beide Antworten mit der richtigen zu vergleichen.
 
@@ -1550,7 +1550,7 @@ Ein Menü der Seitenleiste, das Dateien öffnet, den Rundgang und das Offline-Be
 
 Ohne Seitenleiste finden Sie dieselben Aktionen im [Menü](#menu), unter [Alle Tests](#all-checks) und auf der [Seite „Einstellungen“](#settings-page).
 
-**Offline-Beispiel ausführen** vergleicht zwei simulierte Tests. Sie liegen unter `examples` im [Datenordner](#data-folder) und können gelöscht werden.
+**Beispiel ansehen** vergleicht zwei simulierte Tests. Sie liegen unter `examples` im [Datenordner](#data-folder) und können gelöscht werden.
 
 Im Terminal: `modelshot demo`, `modelshot history --rebuild` und `modelshot --version`.
 

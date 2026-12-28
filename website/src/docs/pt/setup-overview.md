@@ -19,7 +19,7 @@ irm {site}/install.ps1 | iex
 
 O aplicativo começa em inglês. Para [mudar o idioma](#language), abra **Settings**.
 
-Para verificar a instalação, abra o **Modelshot** e selecione **Menu → Executar exemplo offline**. Uma comparação simulada é aberta, sem chave de API nem conexão de rede. Para testar um modelo com suas próprias perguntas, siga o [Início rápido](#quickstart).
+Para verificar a instalação, abra o **Modelshot** e selecione **Menu → Ver um exemplo**. Uma comparação simulada é aberta, sem chave de API nem conexão de rede. Para testar um modelo com suas próprias perguntas, siga o [Início rápido](#quickstart).
 
 Os arquivos instalados, as opções e a instalação manual estão descritos nas páginas do [Linux](page:setup-linux), do [macOS](page:setup-macos) e do [Windows](page:setup-windows).
 

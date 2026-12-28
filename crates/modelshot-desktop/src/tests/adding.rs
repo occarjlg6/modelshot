@@ -96,6 +96,8 @@ fn a_model_is_checked_and_checked_again_with_typed_questions() {
     finish(&mut app, &ctx);
     let page = visible(&mut app, &ctx);
     assert!(page.contains("2 of 2 right"), "{:?} {page}", app.status);
+    let kept = "Your questions are saved in Question sets as “My-questions”.";
+    assert!(page.contains(kept), "{page}");
     assert_eq!(app.history.entries.len(), 1);
     let saved = app.home.library().unwrap();
     assert_eq!(saved.len(), 1);
@@ -113,6 +115,12 @@ fn a_model_is_checked_and_checked_again_with_typed_questions() {
     assert!(page.contains("No clear change"), "{page}");
     assert_eq!(app.history.entries.len(), 2);
     assert_eq!(app.home.library().unwrap().len(), 1);
+
+    // Another model begins with the first step again.
+    click(&mut app, &ctx, "Your models");
+    click(&mut app, &ctx, "Add a model");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Which model do you use?"), "{page}");
 }
 
 #[test]

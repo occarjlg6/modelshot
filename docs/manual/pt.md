@@ -18,7 +18,7 @@ Os testes ficam neste computador. As perguntas só são enviadas a outros comput
 
 Compare dois testes simulados. O exemplo funciona offline, sem conta e sem chave de API.
 
-1. Selecione **Ver um exemplo** na página inicial, ou abra **Menu** e selecione **Executar exemplo offline**.
+1. Selecione **Ver um exemplo** na página inicial ou em **Menu**.
 2. Leia a primeira linha: **Piorou**. Antes, 22 de 25 respostas estavam certas. Agora, 15 estão.
 3. Selecione uma pergunta para comparar as duas respostas com a certa.
 
@@ -1550,7 +1550,7 @@ Um menu da barra lateral que abre arquivos, inicia o tour e o exemplo offline, r
 
 Sem a barra lateral, as mesmas ações estão no [menu](#menu), em [Todos os testes](#all-checks) e na [página Configurações](#settings-page).
 
-**Executar exemplo offline** compara dois testes simulados. Eles são salvos em `examples`, na [pasta de dados](#data-folder), e podem ser excluídos.
+**Ver um exemplo** compara dois testes simulados. Eles são salvos em `examples`, na [pasta de dados](#data-folder), e podem ser excluídos.
 
 No terminal: `modelshot demo`, `modelshot history --rebuild` e `modelshot --version`.
 

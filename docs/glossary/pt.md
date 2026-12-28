@@ -44,7 +44,7 @@ Part of the [glossary of Modelshot](README.md).
 | compare later checks with this one | comparar os próximos testes com este |  |  | The hint of the bookmark. The heading over that check is "Os próximos são comparados com este". Say what happens and do not name the mark. | fixar, prender, marcar como referência |
 | got worse, got better | piorou / melhorou |  |  | Verdict of a result. Only where the exact test detects a change. Otherwise "Sem mudança clara". | falhou, regrediu |
 | right, wrong | certa / errada (f) |  | certas / erradas | Agree with resposta. | correta / incorreta, boa / ruim |
-| run (programs, the example) | executar / execução |  |  | Only for the example and for programs: "Executar exemplo offline", "Execução de código". A pass of the questions is a teste. | correr, rodar (colloquial) |
+| run (programs) | executar / execução |  |  | Only for programs: "Execução de código". A pass of the questions is a teste. | correr, rodar (colloquial) |
 | question set | conjunto de perguntas (m) | conjunto | conjuntos de perguntas | The questions with their right answers. | benchmark, questionário, coleção, prova, simulado (a mock exam in Brazil) |
 | question set file | arquivo de perguntas (m) |  | arquivos de perguntas | A question set as one file, `.modelshot-pack`. | pack, pacote, kit |
 | Replay | Repetidas (f) |  | repetidas | Short label above a percentage, feminine plural because "perguntas" is understood: "Repetidas 66,7%". In a sentence always lower case with the noun: "2 de 6 perguntas repetidas". Seed of this group: "seed das repetidas". The exported data and the command line keep Replay, the manual says so once. | Replay, Repetição, Reprodução, Repetido, Duplicadas |
@@ -170,7 +170,7 @@ Part of the [glossary of Modelshot](README.md).
 | sign in, sign out, account | entrar / sair da conta / conta |  |  | "Entrar com o GitHub". Sign out is "Sair da conta", since "Sair" alone may close the application. | logar, fazer login, sair (alone), registrar-se |
 | built in | incluído no aplicativo | incluído | incluídos no aplicativo | Agrees with its noun: "conjunto de perguntas incluído", group title "Incluídos no aplicativo". The short form never beside a list with check boxes, where it reads as selected. | embutido, integrado, nativo, interno |
 | offline | offline |  | offline | Invariable: exemplo offline, notas offline. | desconectado, fora de linha, sem conexão |
-| example | exemplo (m) |  | exemplos | "Executar exemplo offline". Say once that it is a simulation. | amostra, demonstração |
+| example | exemplo (m) |  | exemplos | "Ver um exemplo". Say once that it is a simulation. | amostra, demonstração |
 | tour, first steps | tour / primeiros passos (m) |  | tours | "Fazer o tour", "Primeiros passos". At its end: "Tour concluído". | passeio, turnê, visita guiada |
 | Tools | Ferramentas (f) |  |  | Name of a menu. |  |
 | Manual | Manual (m) |  | manuais | Only the handbook: "Pesquisar no manual", "Ler o manual inteiro". As an adjective only beside a noun that cannot be the handbook: "Seleção ou edição manual". The provider Manual import is "Importação de respostas". | guia, manual do usuário (too long) |

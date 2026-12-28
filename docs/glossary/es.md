@@ -46,7 +46,7 @@ Part of the [glossary of Modelshot](README.md).
 | compare later checks with this one | comparar las próximas comprobaciones con esta |  |  | The hint of the bookmark. The heading over that check is «Las próximas se comparan con esta». Say what happens and do not name the mark. | fijar, anclar, marcar como referencia |
 | got worse, got better | ha empeorado / ha mejorado |  |  | Verdict of a result. Only where the exact test detects a change. Otherwise «Sin cambio claro». | ha fallado, es peor, ha subido de nivel |
 | right, wrong | correcta / incorrecta (f) |  | correctas / incorrectas | Agree with respuesta. | acertada, errónea, bien / mal, buena / mala |
-| run (programs, the example) | ejecutar / ejecución |  |  | Only for the example and for programs: «Ejecutar ejemplo sin conexión», «Ejecución de código». A pass of the questions is a comprobación. | correr, lanzar, hacer funcionar |
+| run (programs) | ejecutar / ejecución |  |  | Only for programs: «Ejecución de código». A pass of the questions is a comprobación. | correr, lanzar, hacer funcionar |
 | question set | colección de preguntas (f) | colección | colecciones de preguntas | The questions with their right answers. The short form where the screen already speaks of questions: «Nueva colección», «Guardar colección». Buttons stay short. | benchmark, cuestionario, lote, banco de preguntas |
 | question set file | archivo de preguntas (m) |  | archivos de preguntas | A question set as one file, `.modelshot-pack`. | archivo de colección, pack, paquete |
 | Replay | Repetidas (f) |  | always plural, agrees with preguntas | Short label over the percentage: «Repetidas 66,7 %». In a sentence it is a normal adjective in lower case: «2 de 6 preguntas repetidas». As a score: «la puntuación de las repetidas» beside the figure. A heading of the manual names the questions: «Puntuación de las preguntas repetidas». Files and the command line keep Replay. | Reproducción, Replay (on screen), Repetición, Duplicadas |
@@ -172,7 +172,7 @@ Part of the [glossary of Modelshot](README.md).
 | sign in, sign out, account | iniciar sesión / cerrar sesión / cuenta |  |  | «Iniciar sesión con GitHub». | loguearse, conectarse, registrarse (create an account), entrar |
 | built in | integrado (m) |  | integrados | Agrees with its noun: «colecciones integradas», group title «Integradas». | incorporado, incluido (looks like selected), de serie |
 | offline | sin conexión |  |  | Without using the network. It does not ask the person to disconnect. | offline, desconectado, fuera de línea |
-| example | ejemplo (m) |  |  | «Ejecutar ejemplo sin conexión». | demo, muestra |
+| example | ejemplo (m) |  |  | «Ver un ejemplo». | demo, muestra |
 | tour, first steps | visita guiada / primeros pasos (f) | visita | visitas guiadas / primeros pasos | «Hacer la visita guiada», «Terminar la visita». | tour, paseo, recorrido, gira |
 | Tools | Herramientas (f) |  | always plural | Name of a menu, with capital. | Útiles, Utilidades |
 | Manual | Manual (m) |  | manuales | The handbook. «Buscar en el manual». Never an adjective on screen: the choice where the user collects the answers is «Importación de respuestas». | Guía, Ayuda (another entry) |

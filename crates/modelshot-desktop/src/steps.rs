@@ -637,6 +637,11 @@ impl App {
         if kept_already(self.saved_benchmarks(), &pack).is_none() {
             self.keep_pack(&pack)?;
             self.interface.benchmark_written = true;
+            let saved = t!(
+                "Your questions are saved in Question sets as “{name}”.",
+                name = pack.name
+            );
+            self.status = Some((saved, false));
         }
         // From now on they are a set like any other.
         self.editor.table = false;
