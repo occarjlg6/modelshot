@@ -44,7 +44,7 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
             frame(&mut app, &ctx, vec![]);
         }
         // Also from the form, behind which the example still lies.
-        if step.title == "New snapshot" {
+        if i + 1 == STEPS.len() {
             for _ in 0..i {
                 key(&mut app, &ctx, Key::ArrowLeft);
                 frame(&mut app, &ctx, vec![]);
@@ -76,7 +76,7 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
     assert!(app.current.is_none() && app.baseline.is_none());
     assert!(app.history.entries.is_empty() && !app.editor.paired);
     // The start now leads with the next thing to do.
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "Your models");
     assert!(visible(&mut app, &ctx).contains("Take the tour again"));
 }
 
@@ -102,7 +102,7 @@ fn leaving_the_tour_returns_to_what_was_open() {
     app.perform(Action::Tour).unwrap();
     frame(&mut app, &ctx, vec![]);
     assert_ne!(pinned(&app).map(str::to_owned), before.1);
-    app.turn(6);
+    app.turn(STEPS.len() - 1);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.page, Page::New);
     key(&mut app, &ctx, Key::Escape);
@@ -140,11 +140,11 @@ fn first_steps_lead_on_and_can_be_put_away() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("First steps\n1 of 4 done"), "{page}");
 
-    // The step opens the form. Sending it stays with the person.
+    // The step opens the review. Sending it stays with the person.
     click(&mut app, &ctx, "Recheck it");
-    assert_eq!(app.page, Page::New);
+    assert_eq!(app.page, Page::Confirm { schedule: false });
     assert!(app.editor.paired && app.job.is_none());
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     finish(&mut app, &ctx);
     assert_eq!(app.page, Page::Compare);
     click(&mut app, &ctx, "Snapshots");
@@ -221,14 +221,14 @@ fn looking_at_a_recheck_leaves_the_baseline_alone() {
     for way_out in ["Snapshots", "Start new instead", "Schedule"] {
         app.perform(Action::Recheck).unwrap();
         assert_eq!(pinned(&app), Some(latest.as_str()));
-        frame(&mut app, &ctx, vec![]);
+        to_the_form(&mut app, &ctx);
         click(&mut app, &ctx, way_out);
         assert_eq!(pinned(&app), Some(first.as_str()), "{way_out}");
         assert!(app.comparison.is_some());
     }
     // Once it runs, the two that belong together are compared.
     app.perform(Action::Recheck).unwrap();
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     finish(&mut app, &ctx);
     assert_eq!(app.page, Page::Compare);
     assert_eq!(pinned(&app), Some(latest.as_str()));

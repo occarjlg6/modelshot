@@ -102,17 +102,17 @@ fn back_leads_to_the_same_tab_filter_and_answer() {
     assert_eq!(app.page, Page::Settings);
     back(&mut app, &ctx);
     shown(&app);
-    // Overview came before the answers, and the list before that.
+    // The result came before the answers, and the list before that.
     back(&mut app, &ctx);
-    assert_eq!((app.page, app.reading.tab), (Page::Compare, Tab::Overview));
+    assert_eq!((app.page, app.reading.tab), (Page::Compare, Tab::Result));
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     assert_eq!(ways(&app), [false, true]);
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     // The same way ahead, to its end.
     forward(&mut app, &ctx);
-    assert_eq!((app.page, app.reading.tab), (Page::Compare, Tab::Overview));
+    assert_eq!((app.page, app.reading.tab), (Page::Compare, Tab::Result));
     forward(&mut app, &ctx);
     shown(&app);
     forward(&mut app, &ctx);
@@ -135,7 +135,7 @@ fn a_filter_an_answer_and_a_search_are_no_steps() {
     let (_w, mut app, ctx, [a, _]) = saved("visits-same");
     app.perform(Action::Open(a)).unwrap();
     frame(&mut app, &ctx, vec![]);
-    key(&mut app, &ctx, Key::Num2);
+    key(&mut app, &ctx, Key::Num3);
     frame(&mut app, &ctx, vec![]);
     for _ in 0..5 {
         key(&mut app, &ctx, Key::ArrowDown);
@@ -144,9 +144,9 @@ fn a_filter_an_answer_and_a_search_are_no_steps() {
     app.filter = "a".into();
     frame(&mut app, &ctx, vec![]);
     back(&mut app, &ctx);
-    assert_eq!((app.page, app.reading.tab), (Page::Inspect, Tab::Overview));
+    assert_eq!((app.page, app.reading.tab), (Page::Inspect, Tab::Result));
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
 }
 
 /// Both kinds of systems, whatever the test runs on, and the key they hold.
@@ -206,7 +206,7 @@ fn the_keys_of_some_keyboards_for_this_work_everywhere() {
     let (_w, mut app, ctx, _) = saved("visits-browser-keys");
     go(&mut app, &ctx, Page::Settings);
     held(&mut app, &ctx, Key::BrowserBack, Modifiers::NONE, false);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     held(&mut app, &ctx, Key::BrowserForward, Modifiers::NONE, false);
     assert_eq!(app.page, Page::Settings);
 }
@@ -253,7 +253,7 @@ fn the_arrows_beside_the_name_lead_where_the_mouse_does() {
     assert!(!off);
     assert!(find(&mut app, "Go forward").2);
     press_at(&mut app, &ctx, WINDOW, at);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     let (name, at, off) = find(&mut app, "Go forward");
     assert_eq!(name, "Go forward  (Alt+→)");
     assert!(!off);
@@ -301,6 +301,7 @@ fn a_recheck_comes_back_as_it_was_left_and_takes_its_baseline_with_it() {
     frame(&mut app, &ctx, vec![]);
     app.perform(Action::Recheck).unwrap();
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     app.editor.name = "another model".into();
     app.editor.consent = true;
     frame(&mut app, &ctx, vec![]);
@@ -382,7 +383,7 @@ fn a_run_is_never_repeated_by_going_back_and_forward() {
         assert_eq!(app.page, Page::New);
         assert_eq!(app.editor.name, "perfect");
         back(&mut app, &ctx);
-        assert_eq!(app.page, Page::Snapshots);
+        assert_eq!(app.page, Page::Home);
         forward(&mut app, &ctx);
         forward(&mut app, &ctx);
         assert_eq!((app.page, open_id(&app)), (Page::Inspect, &*done));
@@ -447,10 +448,10 @@ fn a_review_is_read_from_then_on_and_not_the_snapshot_before_it() {
     let reviewed = open_id(&app).to_owned();
     assert_ne!(reviewed, before);
     back(&mut app, &ctx);
-    assert_eq!((app.page, app.reading.tab), (Page::Inspect, Tab::Overview));
+    assert_eq!((app.page, app.reading.tab), (Page::Inspect, Tab::Result));
     assert_eq!(open_id(&app), reviewed);
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     forward(&mut app, &ctx);
     assert_eq!(open_id(&app), reviewed);
 }
@@ -471,10 +472,10 @@ fn the_example_comes_back_with_its_own_baseline_and_pins_nothing() {
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, example);
     assert!(app.comparison.is_some());
     // Between its own pages too, and it goes again with them.
-    key(&mut app, &ctx, Key::Num2);
+    key(&mut app, &ctx, Key::Num3);
     frame(&mut app, &ctx, vec![]);
     back(&mut app, &ctx);
-    assert_eq!(app.reading.tab, Tab::Overview);
+    assert_eq!(app.reading.tab, Tab::Result);
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, example);
     go(&mut app, &ctx, Page::Settings);
     go(&mut app, &ctx, Page::Schedule);
@@ -506,7 +507,7 @@ fn a_draft_is_never_dropped_for_the_page_before_it() {
     draft(&mut app).content.name = "Mine".into();
     frame(&mut app, &ctx, vec![]);
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots, "past the list, which it hides");
+    assert_eq!(app.page, Page::Home, "past the list, which it hides");
     assert_eq!(draft(&mut app).content.name, "Mine");
     forward(&mut app, &ctx);
     assert_eq!(app.page, Page::Library);
@@ -563,7 +564,7 @@ fn the_back_of_a_page_and_the_way_back_do_not_lead_to_each_other() {
     frame(&mut app, &ctx, vec![]);
     assert!(app.library.review.is_none());
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     forward(&mut app, &ctx);
     forward(&mut app, &ctx);
     assert!(app.library.review.is_some());
@@ -597,7 +598,7 @@ fn a_shared_benchmark_is_a_stop_and_its_questions_another() {
     back(&mut app, &ctx);
     assert_eq!((app.page, entry(&app)), (Page::Marketplace, None));
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     for _ in 0..3 {
         forward(&mut app, &ctx);
     }
@@ -651,7 +652,7 @@ fn the_manual_in_the_place_of_a_page_is_a_stop() {
     back(&mut app, &ctx);
     assert_eq!(app.page, Page::New);
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
 }
 
 #[test]
@@ -684,7 +685,7 @@ fn over_the_manual_beside_a_page_the_mouse_turns_the_manual() {
     assert_eq!(app.page, Page::Settings);
     // Its pages are used up, so the window goes back. It stays open.
     press(&mut app, WINDOW.x - 60.);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     assert!(app.shell.book.is_open());
 }
 
@@ -695,6 +696,7 @@ fn the_tour_leaves_no_steps_of_its_own() {
     frame(&mut app, &ctx, vec![]);
     app.perform(Action::Recheck).unwrap();
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     app.editor.name = "another model".into();
     frame(&mut app, &ctx, vec![]);
     app.action = Some(Action::Tour);
@@ -714,7 +716,7 @@ fn the_tour_leaves_no_steps_of_its_own() {
     back(&mut app, &ctx);
     assert_eq!(app.page, Page::Inspect);
     back(&mut app, &ctx);
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     assert!(!app.can_go(Way::Back));
 }
 
@@ -813,16 +815,17 @@ fn a_recheck_goes_on_after_a_look_at_its_snapshot() {
     let (_w, mut app, ctx, [a, _]) = saved("visits-look");
     app.perform(Action::Open(a)).unwrap();
     frame(&mut app, &ctx, vec![]);
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     model(&mut app, &ctx, "half filled");
     app.editor.execute = true;
     back(&mut app, &ctx);
     // Another page ends the way forward, and the button leads to the form.
-    click(&mut app, &ctx, "Answers");
+    key(&mut app, &ctx, Key::Num3);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(ways(&app), [true, false]);
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.name, "half filled");
@@ -843,8 +846,9 @@ fn a_recheck_and_a_schedule_of_one_baseline_keep_their_own_forms() {
     app.perform(Action::Pin(a.clone())).unwrap();
     app.perform(Action::Open(a)).unwrap();
     frame(&mut app, &ctx, vec![]);
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     model(&mut app, &ctx, "for the recheck");
     book(&mut app, &ctx);
     go(&mut app, &ctx, Page::Schedule);
@@ -874,8 +878,9 @@ fn the_form_of_a_run_is_never_taken_for_a_schedule() {
     let (_w, mut app, ctx, [a, _]) = saved("visits-run-form");
     app.perform(Action::Open(a)).unwrap();
     frame(&mut app, &ctx, vec![]);
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     app.editor.provider = Provider::Mock;
     model(&mut app, &ctx, "regressed");
     app.perform(Action::Capture).unwrap();
@@ -896,8 +901,9 @@ fn a_result_comes_back_with_the_baseline_of_its_run() {
     app.perform(Action::Open(a)).unwrap();
     frame(&mut app, &ctx, vec![]);
     let base = open_id(&app).to_owned();
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
+    to_the_form(&mut app, &ctx);
     app.editor.provider = Provider::Mock;
     model(&mut app, &ctx, "regressed");
     app.perform(Action::Capture).unwrap();
@@ -932,7 +938,7 @@ fn an_answer_found_by_the_search_leaves_the_schedule_as_it_was() {
     key(&mut app, &ctx, Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert_eq!((app.page, app.reading.tab), (Page::Inspect, Tab::Answers));
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
     frame(&mut app, &ctx, vec![]);
     back(&mut app, &ctx);
     assert_eq!(app.page, Page::Inspect);
@@ -1006,7 +1012,7 @@ fn a_discarded_draft_leaves_no_older_reading_in_the_way() {
     back(&mut app, &ctx);
     assert_eq!(app.reading.selected, Some(answer(5)));
     back(&mut app, &ctx);
-    assert_eq!(app.reading.tab, Tab::Overview);
+    assert_eq!(app.reading.tab, Tab::Result);
     forward(&mut app, &ctx);
     assert_eq!(app.reading.selected, Some(answer(5)));
 }

@@ -351,16 +351,17 @@ fn presses(layout: usize, wanted: char) -> Vec<(usize, bool)> {
     found
 }
 
-const SHORTCUTS: [(char, &str, KeyboardShortcut); 15] = [
+const SHORTCUTS: [(char, &str, KeyboardShortcut); 16] = [
     ('n', "new snapshot", NEW_SNAPSHOT),
     ('o', "open a file", OPEN_FILE),
     ('k', "search", JUMP),
     ('f', "find", FIND),
     ('b', "sidebar", TOGGLE_SIDEBAR),
-    ('1', "snapshots", GO_SNAPSHOTS),
-    ('2', "benchmarks", GO_BENCHMARKS),
-    ('3', "schedule", GO_SCHEDULE),
-    ('4', "marketplace", GO_MARKETPLACE),
+    ('1', "home", GO_HOME),
+    ('2', "snapshots", GO_SNAPSHOTS),
+    ('3', "benchmarks", GO_BENCHMARKS),
+    ('4', "schedule", GO_SCHEDULE),
+    ('5', "marketplace", GO_MARKETPLACE),
     (',', "settings", SETTINGS),
     ('/', "list of shortcuts", SHOW_KEYS),
     ('+', "larger text", ZOOM_IN),
@@ -447,10 +448,11 @@ fn the_window_follows_keyboards_that_type_signs_for_digits() {
         frame(app, &ctx, vec![]);
     };
     for (country, place, page) in [
-        ("France", '4', Page::Marketplace),
-        ("Czechia", '1', Page::Snapshots),
-        ("Thailand", '2', Page::Library),
-        ("Thailand", '3', Page::Schedule),
+        ("France", '5', Page::Marketplace),
+        ("Czechia", '1', Page::Home),
+        ("Czechia", '2', Page::Snapshots),
+        ("Thailand", '3', Page::Library),
+        ("Thailand", '4', Page::Schedule),
         // Never the page that is already open.
         ("Spain", ',', Page::Settings),
         ("Greece", 'N', Page::New),
@@ -498,11 +500,12 @@ fn the_window_follows_keyboards_that_type_signs_for_digits() {
     // The tabs of a result have the digits without Ctrl.
     app.perform(Action::Demo).unwrap();
     for (country, place, tab) in [
-        ("Thailand", '2', results::Tab::Answers),
-        ("Thailand", '3', results::Tab::Details),
-        ("Czechia", '1', results::Tab::Overview),
-        ("France", '3', results::Tab::Details),
-        ("France", '2', results::Tab::Answers),
+        ("Thailand", '3', results::Tab::Answers),
+        ("Thailand", '4', results::Tab::Details),
+        ("Czechia", '1', results::Tab::Result),
+        ("France", '2', results::Tab::Statistics),
+        ("France", '4', results::Tab::Details),
+        ("France", '3', results::Tab::Answers),
     ] {
         press(&mut app, country, place, false, Modifiers::NONE);
         assert!(app.reading.tab == tab, "{country}, {place}");
@@ -519,7 +522,7 @@ fn ctrl_with_alt_types_a_character_and_goes_nowhere() {
     for (country, place) in [("Spain", 1), ("Poland", PLACES.find('N').unwrap())] {
         let press = report(layout(country), place, false, held);
         frame(&mut app, &ctx, vec![press]);
-        assert_eq!(app.page, Page::Snapshots, "{country}");
+        assert_eq!(app.page, Page::Home, "{country}");
     }
     let arrow = Input::Key {
         key: Key::ArrowLeft,
@@ -608,7 +611,7 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
     let icon = search(&mut app);
     assert!(icon.width() < beside.width());
     assert_eq!(icon.y_range(), beside.y_range(), "nothing moved up or down");
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
 
     let (name, area) = toggle(&mut app, &ctx, WINDOW).unwrap();
     assert!(name.starts_with("Expand sidebar  ("), "{name}");
@@ -779,7 +782,7 @@ fn the_sidebar_collapses_during_a_run_but_not_below_a_dialog() {
     for key in [Key::N, Key::Num2, Key::O, Key::K, Key::Comma, Key::Slash] {
         shortcut(&mut app, &ctx, key);
     }
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     assert!(app.picker.is_none() && app.shell.jump.is_none() && app.shell.dialog.is_none());
     app.job = None;
     app.shell.dialog = Some(overlay::Dialog::Keys);

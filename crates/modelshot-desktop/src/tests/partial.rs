@@ -31,6 +31,7 @@ fn an_incomplete_run_leads_with_its_count_and_not_with_a_perfect_score() {
     let ctx = test_context();
     let [_, _, partial] = runs(&mut app);
     app.perform(Action::Open(partial)).unwrap();
+    statistics(&mut app);
     let output = frame(&mut app, &ctx, vec![]);
     // Nothing on the page shows the score at the size of a result.
     let large: Vec<String> = output
@@ -81,6 +82,7 @@ fn right_answers_in_the_wrong_format_stand_beside_the_strict_score() {
     let [before, after] = [&first, &later].map(|record| app.home.save(record, None).unwrap());
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(after.clone())).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     for text in [
         // Two of six.
@@ -95,6 +97,7 @@ fn right_answers_in_the_wrong_format_stand_beside_the_strict_score() {
     assert_eq!(page.matches("in the wrong format").count(), 1, "{page}");
     app.perform(Action::Pin(before)).unwrap();
     app.perform(Action::CompareWith(after)).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     for text in [
         "Right answers in the wrong format: 0 → 3",
@@ -128,6 +131,7 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
     let before = Opened::load(regressed.clone()).unwrap().entry;
     app.perform(Action::Pin(regressed)).unwrap();
     app.perform(Action::CompareWith(partial)).unwrap();
+    statistics(&mut app);
     let replay = app.comparison.as_ref().unwrap().groups[0].clone();
     // The scores below are the ones the comparison computes. This run lost
     // the grade of answers that the earlier one had, so they differ from it.
@@ -150,7 +154,7 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
         assert!(page.contains(&text), "missing {text:?} in {page}");
     }
     assert!(!page.contains("Was "), "{page}");
-    key(&mut app, &ctx, egui::Key::Num3);
+    key(&mut app, &ctx, egui::Key::Num4);
     frame(&mut app, &ctx, vec![]);
     let output = frame_at(&mut app, &ctx, vec2(WINDOW.x, 2000.), vec![]);
     let analysis = texts(output).join("\n");
@@ -191,6 +195,7 @@ fn a_comparison_of_some_attempts_counts_them_and_not_their_questions() {
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Pin(before)).unwrap();
     app.perform(Action::CompareWith(after)).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     for text in [
         "on the 11 attempts graded the same way in both runs",
@@ -207,10 +212,11 @@ fn a_comparison_without_gaps_keeps_both_scores_plain() {
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Was 91.7%"), "{page}");
     assert!(!page.contains("in both runs"), "{page}");
-    key(&mut app, &ctx, egui::Key::Num3);
+    key(&mut app, &ctx, egui::Key::Num4);
     let analysis = visible(&mut app, &ctx);
     assert!(!analysis.contains("in both runs"), "{analysis}");
 }
@@ -228,7 +234,7 @@ fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
     let chosen = app.baseline.as_ref().unwrap().entry.id.clone();
     // Looking at the form chooses nothing yet. Running it does.
     assert_eq!(w.app().baseline.unwrap().entry.id, before);
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     guide::finish(&mut app, &ctx);
     let again = w.app();
     assert_eq!(again.baseline.as_ref().unwrap().entry.id, chosen);
@@ -239,7 +245,7 @@ fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
     // The example lives in a folder of its own. Rechecking it is for now.
     app.perform(Action::Demo).unwrap();
     app.perform(Action::Recheck).unwrap();
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     guide::finish(&mut app, &ctx);
     assert_ne!(app.baseline.as_ref().unwrap().entry.id, chosen);
     assert_eq!(w.app().baseline.unwrap().entry.id, chosen);

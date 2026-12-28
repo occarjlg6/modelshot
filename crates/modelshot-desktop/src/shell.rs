@@ -1109,6 +1109,7 @@ impl App {
     /// A schedule that is on stays in view on every page.
     fn schedule_state(&mut self, ui: &mut Ui, blocked: bool) {
         let run = self.job.as_ref().filter(|job| job.scheduled);
+        let id = Id::unique(("schedule state", run.is_some()));
         let text = match run {
             Some(job) if job.stopping() => t!("Stopping…" as run).into(),
             Some(job) => t!(
@@ -1121,7 +1122,8 @@ impl App {
         };
         ui.add_space(space::S);
         let state = Push::new(Look::Quiet, &text).icon(Icon::Schedule);
-        let state = ui.add_enabled_ui(!blocked, |ui| state.show(ui)).inner;
+        let state = ui.push_id(id, |ui| ui.add_enabled_ui(!blocked, |ui| state.show(ui)).inner);
+        let state = state.inner;
         if state.about(ui, Topic::ActiveSchedule).clicked() {
             self.navigate(Page::Schedule);
         }

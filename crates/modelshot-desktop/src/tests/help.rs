@@ -84,7 +84,7 @@ fn asking_about_permission_or_the_start_of_a_run_gives_and_starts_nothing() {
     let mut app = w.app();
     let ctx = test_context();
     paid_review(&mut app);
-    let consent = "I authorize sending these prompts and paying for this run.";
+    let consent = "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
     ask(&mut app, &ctx, consent);
     assert_eq!(section(&app), "Authorize a run");
     assert!(!app.editor.consent && app.job.is_none());
@@ -95,7 +95,7 @@ fn asking_about_permission_or_the_start_of_a_run_gives_and_starts_nothing() {
     press_at(&mut app, &ctx, WINDOW, area.center());
     assert!(app.editor.consent);
     // The main action can be asked about while it could be used.
-    ask(&mut app, &ctx, "Capture snapshot");
+    ask(&mut app, &ctx, "Check now");
     assert!(app.editor.consent && app.job.is_none(), "{:?}", app.status);
     assert!(app.shell.book.is_open());
     assert_eq!(app.page, Page::Confirm { schedule: false });
@@ -107,18 +107,26 @@ fn asking_about_a_choice_does_not_choose_it() {
     let mut app = w.app();
     let ctx = test_context();
     app.page = Page::New;
-    for (words, expected) in [
+    let asked = |app: &mut App, all: &[(&str, &str)]| {
+        for (words, expected) in all {
+            ask(app, &ctx, words);
+            assert_eq!(section(app), *expected, "{words}");
+            app.shell.book.close();
+        }
+    };
+    let first = [
         ("OpenRouter", "Provider"),
         ("Some incorrect", "Simulated responses"),
-        ("Thorough", "Benchmark size"),
-        ("Advanced settings", "Advanced settings"),
-        ("Capture snapshot", "New snapshot"),
+        ("More options", "Advanced settings"),
+        ("Continue", "New snapshot"),
         ("Snapshots", "Snapshots page"),
-    ] {
-        ask(&mut app, &ctx, words);
-        assert_eq!(section(&app), expected, "{words}");
-        app.shell.book.close();
-    }
+    ];
+    asked(&mut app, &first);
+    assert_eq!(app.editor.step, steps::Step::Model);
+    app.editor.step = steps::Step::Questions;
+    click(&mut app, &ctx, "More options");
+    asked(&mut app, &[("Thorough", "Benchmark size")]);
+    assert_eq!(app.editor.settings.preset, Default::default());
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.provider, Provider::Mock);
     assert_eq!(app.editor.name, "perfect");
@@ -157,7 +165,8 @@ fn f1_explains_the_control_in_use_or_the_page() {
     let mut app = w.app();
     let ctx = test_context();
     for (page, expected) in [
-        (Page::Snapshots, "Quickstart"),
+        (Page::Home, "Your models"),
+        (Page::Snapshots, "Snapshots page"),
         (Page::New, "New snapshot"),
         (Page::Schedule, "Schedule"),
         (Page::Library, "Benchmarks page"),
@@ -559,7 +568,8 @@ fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
     let ctx = test_context();
     let tall = vec2(WINDOW.x, 1500.);
     app.page = Page::New;
-    let more = find(&mut app, &ctx, tall, "Advanced settings");
+    app.editor.step = steps::Step::Questions;
+    let more = find(&mut app, &ctx, tall, "More options");
     press_at(&mut app, &ctx, tall, more.center());
     let list = find(&mut app, &ctx, tall, "Mixed");
     press_at(&mut app, &ctx, tall, list.center());
@@ -676,7 +686,7 @@ fn closing_the_manual_presses_nothing_on_the_page_below() {
     let mut app = w.app();
     let ctx = test_context();
     paid_review(&mut app);
-    let consent = "I authorize sending these prompts and paying for this run.";
+    let consent = "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
     assert!(reaches(&mut app, &ctx, SMALL, consent));
     let area = find(&mut app, &ctx, SMALL, consent);
     let used = ctx.memory(|m| m.focused());
@@ -736,13 +746,14 @@ fn after_a_question_the_page_scrolls_like_before() {
     let mut app = w.app();
     let ctx = test_context();
     app.page = Page::New;
-    click(&mut app, &ctx, "Advanced settings");
+    app.editor.provider = Provider::Compatible;
+    click(&mut app, &ctx, "More options");
     ask(&mut app, &ctx, "OpenRouter");
     assert_eq!(section(&app), "Provider");
     for _ in 0..8 {
         frame(&mut app, &ctx, vec![]);
     }
-    let before = find(&mut app, &ctx, WINDOW, "Advanced settings").top();
+    let before = find(&mut app, &ctx, WINDOW, "More options").top();
     let wheel = |app: &mut App| {
         let wheel = Input::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
@@ -758,7 +769,7 @@ fn after_a_question_the_page_scrolls_like_before() {
         }
     };
     wheel(&mut app);
-    let after = find(&mut app, &ctx, WINDOW, "Advanced settings").top();
+    let after = find(&mut app, &ctx, WINDOW, "More options").top();
     assert!(after < before - 30., "{before} {after}");
 }
 

@@ -45,8 +45,8 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
     );
 
     // With the keyboard, starting on the first change.
-    key(&mut app, &ctx, Key::Num1);
-    assert_eq!(app.reading.tab, Tab::Overview);
+    key(&mut app, &ctx, Key::Num2);
+    assert_eq!(app.reading.tab, Tab::Statistics);
     let view = app.view().unwrap();
     let map = Id::unique(("answer-map", &view.key));
     ctx.memory_mut(|m| m.request_focus(map));
@@ -58,7 +58,7 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
     );
 
     // A Fresh answer has no counterpart, so it opens on its own.
-    key(&mut app, &ctx, Key::Num1);
+    key(&mut app, &ctx, Key::Num2);
     ctx.memory_mut(|m| m.request_focus(map));
     frame(&mut app, &ctx, vec![]);
     key(&mut app, &ctx, Key::ArrowRight);
@@ -110,6 +110,7 @@ fn five_hundred_signs_stay_in_view_under_the_keyboard_in_the_smallest_window() {
     let record = mock(Plan::new(settings, 3, 5).unwrap(), "perfect");
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     let small = vec2(880., 600.);
     frame_at(&mut app, &ctx, small, vec![]);
     let view = app.view().unwrap();
@@ -162,7 +163,7 @@ fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
     // Letters and digits belong to the search field while it has the focus.
     click(&mut app, &ctx, "Search answers");
     assert!(ctx.text_edit_focused());
-    for pressed in [Key::J, Key::Num1, Key::Num3] {
+    for pressed in [Key::J, Key::Num1, Key::Num4] {
         key(&mut app, &ctx, pressed);
         assert_eq!(
             (app.reading.tab, selected(&app)),
@@ -178,9 +179,10 @@ fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
 
     key(&mut app, &ctx, Key::Escape);
     for (pressed, tab) in [
-        (Key::Num1, Tab::Overview),
-        (Key::Num3, Tab::Details),
-        (Key::Num2, Tab::Answers),
+        (Key::Num1, Tab::Result),
+        (Key::Num2, Tab::Statistics),
+        (Key::Num4, Tab::Details),
+        (Key::Num3, Tab::Answers),
     ] {
         key(&mut app, &ctx, pressed);
         assert_eq!(app.reading.tab, tab);
@@ -360,6 +362,7 @@ fn one_answer_is_not_written_as_many() {
         app.poll(&ctx).unwrap();
         std::thread::yield_now();
     }
+    statistics(&mut app);
     let overview = visible(&mut app, &ctx);
     for text in [
         "The only graded answer fell below full credit",
@@ -377,6 +380,7 @@ fn missing_answers_are_explained_and_never_called_wrong() {
     let plan = Plan::new(Settings::default(), 13, 1).unwrap();
     let path = app.home.save(&mock(plan, "flaky"), None).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     let overview = visible(&mut app, &ctx);
     for text in [
         "All 8 graded answers earned full credit",
@@ -647,6 +651,7 @@ fn a_judgment_comes_before_the_answers_that_lost_points() {
         draft.content.clone(),
         &["The answer is: Rome", "The moon pulls the sea."],
     );
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     assert!(
         page.contains("The only graded answer fell below full credit"),

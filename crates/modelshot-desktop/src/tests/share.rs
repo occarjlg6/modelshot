@@ -48,6 +48,7 @@ fn both(app: &mut App) {
     let [a, b] = example(app);
     app.perform(Action::Pin(a)).unwrap();
     app.perform(Action::CompareWith(b)).unwrap();
+    statistics(app);
 }
 
 /// The picture that the dialog shows, as it was handed to the screen.
@@ -163,6 +164,7 @@ fn a_saved_picture_gets_its_ending_and_replaces_nothing() {
     let [a, _] = example(&mut app);
     app.perform(Action::Open(a)).unwrap();
     app.page = Page::Inspect;
+    statistics(&mut app);
     click(&mut app, &ctx, "Share");
     click(&mut app, &ctx, "Save image…");
     frame(&mut app, &ctx, vec![]);
@@ -327,6 +329,7 @@ fn the_name_of_an_own_benchmark_goes_in_only_when_it_is_ticked() {
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.page = Page::Inspect;
+    statistics(&mut app);
     click(&mut app, &ctx, "Share");
     let facts = |app: &App| app.sharing.as_ref().unwrap().said_in_words();
     assert!(facts(&app).contains("A custom benchmark, name not shown"));
@@ -367,6 +370,7 @@ fn the_button_is_there_when_a_picture_can_tell_the_result() {
     let mut app = w.app();
     let ctx = test_context();
     let offered = |app: &mut App| {
+        statistics(app);
         frame(app, &ctx, vec![]);
         text_place(&frame(app, &ctx, vec![]), "Share").is_some()
     };

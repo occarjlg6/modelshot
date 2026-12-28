@@ -51,6 +51,7 @@ pub fn open_pair(app: &mut App, before: &Record, after: &Record) {
     app.perform(Action::Pin(a)).unwrap();
     app.perform(Action::CompareWith(b)).unwrap();
     assert!(app.comparison.is_some());
+    statistics(app);
 }
 
 /// Marks for a review that gives, or takes away, every point.
@@ -166,7 +167,7 @@ fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
     app.reading.tab = Tab::Answers;
     app.filter = "zzz".into();
     assert!(visible(&mut app, &ctx).contains("No matching answers"));
-    app.reading.tab = Tab::Overview;
+    app.reading.tab = Tab::Statistics;
     click(&mut app, &ctx, "View 2 changed answers");
     assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
 
@@ -217,6 +218,7 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
     let reviewed = app.current.as_ref().unwrap().entry.path.clone();
     app.perform(Action::Pin(path)).unwrap();
     app.perform(Action::CompareWith(reviewed)).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     assert!(
         page.contains("1 answer was graded in another way and is left out."),
@@ -339,6 +341,7 @@ fn history_is_offered_only_when_there_is_some() {
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     click(&mut app, &ctx, "Export report");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("There is no history to add yet."), "{page}");
@@ -423,6 +426,7 @@ fn a_recheck_with_written_answers_offers_to_judge_them() {
     let second = app.home.save(&sheets[1], None).unwrap();
     app.perform(Action::Pin(judged)).unwrap();
     app.perform(Action::CompareWith(second)).unwrap();
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     let sentence = "1 answer waits for your judgment and is left out.";
     assert!(page.contains(sentence), "{page}");
@@ -556,6 +560,7 @@ fn enter_on_an_export_button_leaves_the_choice_of_the_name() {
     let (a, _) = modelshot_engine::simulated(17).unwrap();
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     let folder = app.home.exports().unwrap();
     click(&mut app, &ctx, "Export report");
     let button = place(&mut app, &ctx, "Export snapshot HTML…");

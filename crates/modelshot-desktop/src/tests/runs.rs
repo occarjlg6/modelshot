@@ -67,6 +67,7 @@ fn a_recheck_that_is_left_brings_the_earlier_baseline_back() {
         // Pressed twice, it still returns to what was there first.
         app.perform(Action::Recheck).unwrap();
         assert_ne!(baseline(&app), Some(pinned.as_str()));
+        to_the_form(&mut app, &ctx);
         click(&mut app, &ctx, leave);
         assert_eq!(baseline(&app), Some(pinned.as_str()), "after {leave}");
         assert_eq!(w.app().baseline.unwrap().entry.id, pinned);
@@ -78,6 +79,7 @@ fn a_recheck_that_is_left_brings_the_earlier_baseline_back() {
     // Without a pin there is none to come back to.
     app.perform(Action::Unpin).unwrap();
     app.perform(Action::Recheck).unwrap();
+    to_the_form(&mut app, &ctx);
     click(&mut app, &ctx, "Start new instead");
     assert!(app.baseline.is_none() && app.comparison.is_none());
 }
@@ -210,6 +212,7 @@ fn an_answer_sheet_can_be_imported_with_permission_to_run_its_code() {
     app.navigate(Page::New);
     app.editor.provider = Provider::Manual;
     app.editor.name = "by hand".into();
+    to_the_check(&mut app, &ctx);
     assert!(!app.editor.settings.code);
     let page = visible(&mut app, &ctx);
     assert!(
@@ -233,6 +236,7 @@ fn a_recheck_with_a_simulation_and_a_real_model_promises_no_comparison() {
     let [first, _] = pair(&mut app);
     app.perform(Action::Open(first)).unwrap();
     app.perform(Action::Recheck).unwrap();
+    to_the_form(&mut app, &ctx);
     app.editor.name = "flaky".into();
     let page = visible(&mut app, &ctx);
     assert!(
@@ -342,6 +346,8 @@ fn the_example_gives_the_pinned_baseline_back() {
     app.perform(Action::Pin(first)).unwrap();
     let pinned = baseline(&app).unwrap().to_owned();
     app.action = Some(Action::Demo);
+    frame(&mut app, &ctx, vec![]);
+    statistics(&mut app);
     let page = visible(&mut app, &ctx);
     // The example keeps its own baseline while it is read.
     assert!(page.contains("Was 91.7%"), "{page}");
@@ -386,7 +392,7 @@ fn the_keyboard_scrolls_a_page_and_stays_in_the_file_dialog() {
     let mut app = w.app();
     let ctx = test_context();
     built_in_pair(&mut app);
-    key(&mut app, &ctx, egui::Key::Num3);
+    key(&mut app, &ctx, egui::Key::Num4);
     let place = |app: &mut App| {
         frame(app, &ctx, vec![]);
         let output = frame(app, &ctx, vec![]);
@@ -534,6 +540,7 @@ fn the_request_limit_takes_every_digit_while_its_notice_appears() {
     app.editor.provider = Provider::Compatible;
     app.editor.name = "local-model".into();
     app.page = Page::Confirm { schedule: false };
+    click(&mut app, &ctx, "More options");
     click(&mut app, &ctx, "Full plan");
     for digit in ["1", "0"] {
         frame(&mut app, &ctx, vec![Input::Text(digit.into())]);
@@ -563,7 +570,7 @@ fn a_double_click_on_the_way_to_the_review_starts_nothing() {
         .shapes
         .iter()
         .find_map(|s| match &s.shape {
-            Shape::Text(t) if t.galley.text() == "Capture snapshot" => {
+            Shape::Text(t) if t.galley.text() == "Check now" => {
                 Some(t.visual_bounding_rect().center())
             }
             _ => None,

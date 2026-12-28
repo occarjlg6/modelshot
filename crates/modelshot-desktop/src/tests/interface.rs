@@ -706,7 +706,7 @@ fn a_page_opened_in_a_small_window_starts_at_its_top() {
         (
             Page::Library,
             |app, ctx| hold(app, ctx, egui::Key::N),
-            "New snapshot",
+            "Add a model",
         ),
         // Two pages of the same part of the sidebar.
         (

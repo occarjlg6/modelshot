@@ -1,6 +1,7 @@
 use super::*;
 use egui::{
-    Color32, Context, Event as Input, PointerButton, Pos2, RawInput, Rect, Shape, Vec2, vec2,
+    Color32, Context, Event as Input, PointerButton, Pos2, RawInput, Rect, Shape, Vec2,
+    collapsing_header::CollapsingState, vec2,
 };
 use std::{
     fs,
@@ -54,7 +55,18 @@ impl Workspace {
         }
     }
 
+    /// The app of somebody who knows it: with the sidebar, whose entries are
+    /// always there to click, and with the simulation and the built-in
+    /// questions chosen for a new check. `first` is what a new installation
+    /// shows.
     fn app(&self) -> App {
+        let mut app = self.first();
+        app.interface.navigation = Navigation::Sidebar;
+        simulate(&mut app);
+        app
+    }
+
+    fn first(&self) -> App {
         App::from_home(Home(self.0.clone()), None).unwrap()
     }
 }
@@ -80,6 +92,44 @@ fn built_in_pair(app: &mut App) {
     app.replaced = Some(app.baseline.replace(first));
     app.update_comparison();
     app.page = Page::Compare;
+    app.reading.tab = results::Tab::Statistics;
+}
+
+/// Choose the simulation and the built-in questions for a new check, which both
+/// wait under "More options".
+fn simulate(app: &mut App) {
+    app.editor.chosen = true;
+    app.editor.table = false;
+}
+
+/// Unfold "More options" of a step, as somebody left it who uses them.
+fn unfold(ctx: &Context, step: steps::Step) {
+    let id = steps::more_id(step);
+    let mut state = CollapsingState::load_with_default_open(ctx, id, false);
+    state.set_open(true);
+    state.store(ctx);
+}
+
+/// Go on from the form of a new check to its last step.
+fn to_the_check(app: &mut App, ctx: &Context) {
+    for _ in 0..2 {
+        if app.page == Page::New {
+            click(app, ctx, "Continue");
+        }
+    }
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+}
+
+/// From the review of a repeated check, which opens at once, to its form.
+fn to_the_form(app: &mut App, ctx: &Context) {
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+    click(app, ctx, "Change model or settings");
+    assert!(app.page == Page::New && app.editor.paired);
+}
+
+/// Show the numbers behind the open result.
+fn statistics(app: &mut App) {
+    app.reading.tab = results::Tab::Statistics;
 }
 
 /// The window size the application starts with.
@@ -297,10 +347,11 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
     let mut app =
         App::from_home(Home(workspace.0.clone()), Some(workspace.0.join("missing"))).unwrap();
     assert!(matches!(app.status, Some((_, true))));
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
     let ctx = Context::default();
     install(&ctx);
     for page in [
+        Page::Home,
         Page::Snapshots,
         Page::New,
         Page::Inspect,
@@ -553,9 +604,7 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
     assert!(!window_visible(&ColorImage::filled([0, 0], page)));
     let mut frame = ColorImage::filled([800, 600], page);
     assert!(!window_visible(&frame));
-    for row in frame.pixels_mut().chunks_mut(800) {
-        row[..RAIL_WIDTH as usize].fill(navigation);
-    }
+    frame.pixels_mut()[..800 * 50].fill(navigation);
     assert!(window_visible(&frame));
     frame.pixels_mut().fill(navigation);
     assert!(!window_visible(&frame));
@@ -568,29 +617,30 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
 
 #[test]
 fn the_first_real_frame_passes_the_window_check_at_every_supported_width() {
-    // Paint the welcome screen without a GPU, rebuild the row of pixels that
-    // the startup check samples, and give it to the check itself.
+    // Paint the welcome screen without a GPU, rebuild the rows of pixels that
+    // the startup check samples, and give them to the check itself.
     let w = Workspace::new("window-check");
-    let mut app = w.app();
+    let mut app = w.first();
     let ctx = test_context();
     for size in [vec2(880., 600.), WINDOW, vec2(1920., 1080.)] {
         frame_at(&mut app, &ctx, size, vec![]);
         let output = frame_at(&mut app, &ctx, size, vec![]);
         let [width, height] = [size.x as usize, size.y as usize];
         let mut image = egui::ColorImage::filled([width, height], Color32::BLACK);
-        let row = height * 3 / 4;
-        let pixels = &mut image.pixels_mut()[row * width..][..width];
-        for clipped in &output.shapes {
-            let Shape::Rect(r) = &clipped.shape else {
-                continue;
-            };
-            let area = r.rect.intersect(clipped.clip_rect);
-            if r.fill.a() < 255 || !area.y_range().contains(row as f32 + 0.5) {
-                continue;
-            }
-            for (x, pixel) in pixels.iter_mut().enumerate() {
-                if area.x_range().contains(x as f32 + 0.5) {
-                    *pixel = r.fill;
+        for row in [4, height * 3 / 4] {
+            let pixels = &mut image.pixels_mut()[row * width..][..width];
+            for clipped in &output.shapes {
+                let Shape::Rect(r) = &clipped.shape else {
+                    continue;
+                };
+                let area = r.rect.intersect(clipped.clip_rect);
+                if r.fill.a() < 255 || !area.y_range().contains(row as f32 + 0.5) {
+                    continue;
+                }
+                for (x, pixel) in pixels.iter_mut().enumerate() {
+                    if area.x_range().contains(x as f32 + 0.5) {
+                        *pixel = r.fill;
+                    }
                 }
             }
         }
@@ -719,10 +769,10 @@ fn test_context() -> Context {
 #[test]
 fn first_run_is_offline_and_advanced_controls_are_optional() {
     let w = Workspace::new("first-run");
-    let mut app = w.app();
+    let mut app = w.first();
     let ctx = test_context();
     let home = visible(&mut app, &ctx);
-    for text in ["New snapshot", "Take the tour", "Benchmarks"] {
+    for text in ["Add a model", "See an example", "Take the tour", "Menu"] {
         assert!(home.contains(text));
     }
     for text in [
@@ -736,19 +786,13 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
         // Sentences may use these words, but no control is named so.
         assert!(home.lines().all(|line| line != text), "{home}");
     }
-    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "Add a model");
     let form = visible(&mut app, &ctx);
-    for text in [
-        "Simulation",
-        "Scripted answers. Nothing is sent and nothing is billed.",
-        "Quick",
-        "12\nquestions",
-        "6 repeat on every recheck\n6 new on every recheck",
-        "Capture snapshot",
-    ] {
+    for text in ["Anthropic", "Ollama", "Choose where your model runs."] {
         assert!(form.contains(text), "{form}");
     }
     for text in [
+        "Simulation",
         "Seed",
         "Attempts per task",
         "Difficulty",
@@ -759,12 +803,35 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     ] {
         assert!(!form.contains(text), "{form}");
     }
-    click(&mut app, &ctx, "Advanced settings");
-    let advanced = visible(&mut app, &ctx);
-    assert!(advanced.contains("Attempts per task") && advanced.contains("Save defaults"));
-    click(&mut app, &ctx, "Advanced settings");
+    // Nothing is chosen for anybody, so there is no way on yet.
+    click(&mut app, &ctx, "Continue");
+    assert_eq!(app.editor.step, steps::Step::Model);
+    click(&mut app, &ctx, "More options");
+    click(&mut app, &ctx, "Simulation");
+    assert!(visible(&mut app, &ctx).contains("Save defaults"));
+    click(&mut app, &ctx, "Continue");
+    let questions = visible(&mut app, &ctx);
+    for text in [
+        "What do you want to ask it?",
+        "Right answer",
+        "Write at least one question with its right answer.",
+    ] {
+        assert!(questions.contains(text), "{questions}");
+    }
+    assert!(!questions.contains("Attempts per task"), "{questions}");
+    click(&mut app, &ctx, "More options");
+    assert!(visible(&mut app, &ctx).contains("Attempts per task"));
+    click(&mut app, &ctx, "Quick");
     let plan = app.editor.preview(None).unwrap().clone();
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Continue");
+    let check = visible(&mut app, &ctx);
+    for text in [
+        "Ask All correct 12 questions",
+        "Scripted answers. Nothing is sent and nothing is billed.",
+    ] {
+        assert!(check.contains(text), "{check}");
+    }
+    click(&mut app, &ctx, "Check now");
     let deadline = Instant::now() + Duration::from_secs(8);
     while app.job.is_some() && Instant::now() < deadline {
         app.poll(&ctx).unwrap();
@@ -774,6 +841,11 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let current = app.current.as_ref().unwrap();
     assert!(current.entry.simulated);
     assert_eq!(current.study().unwrap().run().plan, plan);
+    let summary = visible(&mut app, &ctx);
+    assert!(summary.contains("6 of 6 right"), "{summary}");
+    assert!(!summary.contains("replay-001"));
+    click(&mut app, &ctx, "More");
+    click(&mut app, &ctx, "Statistics");
     let summary = visible(&mut app, &ctx);
     assert!(summary.contains("All 12 answers earned full credit"));
     assert!(!summary.contains("replay-001"));
@@ -790,34 +862,30 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_con
     click(&mut app, &ctx, "Anthropic");
     assert_eq!(app.editor.provider, Provider::Anthropic);
     app.editor.name = "offline-fixture".into();
+    app.editor.table = false;
     let setup = visible(&mut app, &ctx);
-    for label in [
-        "Temperature",
-        "Max requests",
-        "I authorize",
-        "Capture snapshot",
-    ] {
+    for label in ["Temperature", "Max requests", "I agree", "Check now"] {
         assert!(!setup.contains(label), "{setup}");
     }
     assert!(setup.contains("API key") && setup.contains("Get a key"));
     let questions = app.editor.preview(None).unwrap().clone();
-    click(&mut app, &ctx, "Review snapshot");
-    assert_eq!(app.page, Page::Confirm { schedule: false });
+    to_the_check(&mut app, &ctx);
     let review = visible(&mut app, &ctx);
     for text in ["12\nrequests at most", "Exact spending unavailable"] {
         assert!(review.contains(text), "missing {text:?} in {review}");
     }
     assert!(review.contains("API key") && !app.editor.consent);
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     assert!(app.job.is_none() && app.history.entries.is_empty());
     let fake = "synthetic-key-for-a-render-only-test";
     app.connections.enter(Provider::Anthropic, fake);
     click(
         &mut app,
         &ctx,
-        "I authorize sending these prompts and paying for this run.",
+        "I agree to send these questions to Anthropic and to pay what it charges for the answers.",
     );
     assert!(app.editor.consent);
+    click(&mut app, &ctx, "More options");
     click(&mut app, &ctx, "Full plan");
     frame(&mut app, &ctx, vec![Input::Text("1".into())]);
     let limited = visible(&mut app, &ctx);
@@ -833,6 +901,8 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_con
     // The key stays for the next look at the review. The consent does not.
     assert!(app.connections.ready(Provider::Anthropic));
     assert!(!app.editor.consent && !app.editor.execute);
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.editor.step, steps::Step::Model);
     let form = visible(&mut app, &ctx);
     assert!(
         !form.contains(fake) && form.contains("Remove key"),
@@ -847,6 +917,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
+    statistics(&mut app);
     let summary = visible(&mut app, &ctx);
     assert!(
         summary.contains("8 of 25 questions scored lower than in the baseline")
@@ -896,6 +967,7 @@ fn lost_grades_are_separate_from_score_losses() {
     app.perform(Action::CompareWith(app.home.save(&run, None).unwrap()))
         .unwrap();
     let ctx = test_context();
+    statistics(&mut app);
     let screen = visible(&mut app, &ctx);
     for text in [
         "All 4 comparable questions kept their score",
@@ -933,7 +1005,8 @@ fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
     assert_eq!(app.editor.name, "my-draft");
     app.perform(Action::CompareWith(app.home.save(&b, None).unwrap()))
         .unwrap();
-    click(&mut app, &ctx, "Recheck");
+    click(&mut app, &ctx, "Check again");
+    to_the_form(&mut app, &ctx);
     assert!(app.editor.paired && app.editor.system.is_empty());
     assert_eq!(app.editor.name, "regressed");
     click(&mut app, &ctx, "Start new instead");
@@ -944,7 +1017,7 @@ fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Confirm { schedule: true });
     assert!(app.timer.is_none() && app.job.is_none());
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "Your models");
     assert_eq!(app.editor.name, "my-draft");
     assert!(app.timer.is_none() && app.job.is_none());
 }
@@ -957,10 +1030,12 @@ fn comparing_without_a_baseline_keeps_recheck_accessible() {
     app.perform(Action::Open(app.home.save(&a, None).unwrap()))
         .unwrap();
     let ctx = test_context();
+    statistics(&mut app);
     click(&mut app, &ctx, "Compare");
     assert!(visible(&mut app, &ctx).contains("Choose two snapshots"));
-    click(&mut app, &ctx, "Recheck");
-    assert_eq!(app.page, Page::New);
+    click(&mut app, &ctx, "Check again");
+    // Its review opens at once, and still nothing has started.
+    assert_eq!(app.page, Page::Confirm { schedule: false });
     assert!(app.editor.paired && app.job.is_none());
 }
 
@@ -1084,14 +1159,16 @@ fn keyboard_shortcuts_reach_each_destination_without_granting_permissions() {
     shortcut(&mut app, &ctx, egui::Key::N);
     assert_eq!(app.page, Page::New);
     assert!(!app.editor.consent && !app.editor.execute);
-    shortcut(&mut app, &ctx, egui::Key::Num2);
-    assert_eq!(app.page, Page::Library);
-    shortcut(&mut app, &ctx, egui::Key::Num3);
-    assert_eq!(app.page, Page::Schedule);
-    shortcut(&mut app, &ctx, egui::Key::Num4);
-    assert_eq!(app.page, Page::Marketplace);
-    shortcut(&mut app, &ctx, egui::Key::Num1);
-    assert_eq!(app.page, Page::Snapshots);
+    for (key, page) in [
+        (egui::Key::Num2, Page::Snapshots),
+        (egui::Key::Num3, Page::Library),
+        (egui::Key::Num4, Page::Schedule),
+        (egui::Key::Num5, Page::Marketplace),
+        (egui::Key::Num1, Page::Home),
+    ] {
+        shortcut(&mut app, &ctx, key);
+        assert_eq!(app.page, page);
+    }
     shortcut(&mut app, &ctx, egui::Key::O);
     assert!(matches!(app.picker, Some(Picker::Open)));
     assert!(app.job.is_none() && app.timer.is_none());
@@ -1130,10 +1207,11 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
         (name.unwrap_or_default(), app.page)
     };
     for (y, name, page) in [
-        (191., "Benchmarks", Page::Library),
-        (224., "Schedule", Page::Schedule),
-        (257., "Marketplace", Page::Marketplace),
-        (159., "Snapshots", Page::Snapshots),
+        (191., "Snapshots", Page::Snapshots),
+        (224., "Benchmarks", Page::Library),
+        (257., "Schedule", Page::Schedule),
+        (290., "Marketplace", Page::Marketplace),
+        (159., "Your models", Page::Home),
         (79., "New snapshot", Page::New),
     ] {
         assert_eq!(press(y), (name.to_owned(), page));
@@ -1184,6 +1262,7 @@ fn comparison_states_reliability_beside_the_observed_change() {
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
+    statistics(&mut app);
     let screen = visible(&mut app, &ctx);
     // The statistical reading sits next to the scores, not behind a menu,
     // and a simulated comparison says so in words.
@@ -1201,7 +1280,7 @@ fn comparison_states_reliability_beside_the_observed_change() {
     }
     assert!(!screen.contains("significant"), "{screen}");
     // The name of the test is one tab away, with everything it covers.
-    key(&mut app, &ctx, egui::Key::Num3);
+    key(&mut app, &ctx, egui::Key::Num4);
     let analysis = visible(&mut app, &ctx);
     assert!(analysis.contains("McNemar's exact test"), "{analysis}");
 }

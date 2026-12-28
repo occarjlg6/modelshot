@@ -695,7 +695,9 @@ impl App {
                 self.editor.settings = plan.settings.clone();
                 self.editor.repeats = plan.repeats;
                 self.editor.seed.clear();
+                self.editor.table = false;
             }
+            self.ask_these();
         }
     }
 

@@ -142,6 +142,7 @@ fn the_window_and_the_terminal_say_the_same_about_a_snapshot() {
         let told = told::snapshot(&View::new(None, &record), coverage);
         app.perform(Action::Open(app.home.save(&record, None).unwrap()))
             .unwrap();
+        statistics(&mut app);
         let page = visible(&mut app, &ctx);
         assert!(page.contains(&told.title), "{}: {page}", told.title);
         // Only the window leads from a lost point to the answer with a click.

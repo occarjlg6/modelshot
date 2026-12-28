@@ -6,6 +6,7 @@ use super::*;
 use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::interface::Sidebar;
+use steps::Step;
 use std::{collections::HashMap, path::Path};
 
 mod book;
@@ -163,14 +164,17 @@ fn compare(app: &mut App, [a, b]: &[PathBuf; 2]) {
     app.perform(Action::Pin(a.clone())).unwrap();
     app.perform(Action::CompareWith(b.clone())).unwrap();
     assert_eq!(app.page, Page::Compare);
+    app.reading.tab = results::Tab::Statistics;
 }
 
 fn open(app: &mut App, path: &Path) {
     app.perform(Action::Open(path.to_owned())).unwrap();
     app.page = Page::Inspect;
+    app.reading.tab = results::Tab::Statistics;
 }
 
 fn hosted(app: &mut App) {
+    app.editor.chosen = true;
     app.editor.provider = Provider::Openrouter;
     app.editor.name = "example-lab/model".into();
 }
@@ -220,10 +224,16 @@ fn screens() -> Vec<Screen> {
 
 fn usual() -> Vec<Screen> {
     vec![
-        screen("welcome", "Take the tour", |_, _, _| {}),
-        screen("snapshots, first steps", "Recheck it", |_, app, _| {
-            app.history.entries.truncate(2);
-            app.history.entries.iter_mut().for_each(|e| e.series = None);
+        screen("welcome", "Add a model", |_, _, _| {}),
+        screen("models", "Add a model", |_, _, _| {}),
+        screen("models, one", "Add a model", |_, app, _| {
+            app.history.entries.truncate(1);
+        }),
+        screen("models, sidebar", "Add a model", |_, app, _| {
+            app.interface.navigation = Navigation::Sidebar;
+        }),
+        menu("menu", "Settings", |_, app, ctx| {
+            click(app, ctx, "Menu");
         }),
         screen("snapshots", "", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
@@ -234,24 +244,77 @@ fn usual() -> Vec<Screen> {
         }),
         screen("damaged files", "", |_, app, _| {
             app.preferences_issue = true;
+            app.page = Page::Snapshots;
             app.status = Some(("A long problem report. ".repeat(12), true));
             let path = |name: &str| app.home.snapshots().join(name);
             app.history.pending = vec![path("interrupted.partial")];
             app.history.invalid = vec![path(&format!("{LONG_NAME}.modelshot"))];
         }),
-        screen("new", "Capture snapshot", |_, app, _| app.page = Page::New),
-        screen("new, hosted", "Review snapshot", |_, app, _| {
+        screen("new", "Continue", |_, app, _| app.page = Page::New),
+        screen("new, hosted", "Continue", |_, app, _| {
             app.page = Page::New;
             hosted(app);
         }),
-        screen("new, manual", "Import answers…", |_, app, _| {
+        screen("new, more options", "Which model do you use?", |_, app, ctx| {
             app.page = Page::New;
+            hosted(app);
+            unfold(ctx, Step::Model);
+        }),
+        screen("new, questions", "Continue", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.editor.step = Step::Questions;
+        }),
+        screen("new, questions typed", "Continue", |_, app, ctx| {
+            app.page = Page::New;
+            hosted(app);
+            app.editor.step = Step::Questions;
+            app.editor.sheet.type_for_a_test(&[
+                ("How much VAT is in 121 euros at 21%?", "21"),
+                ("What is the capital of Portugal?", ""),
+                ("How many days does February have in a leap year?", "29"),
+            ]);
+            click(app, ctx, "Continue");
+        }),
+        screen("new, questions chosen", "Continue", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.editor.step = Step::Questions;
+            app.editor.use_pack(modelshot_engine::example::pack().unwrap());
+        }),
+        screen(
+            "new, questions, more options",
+            "What do you want to ask it?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                hosted(app);
+                app.editor.step = Step::Questions;
+                app.editor.use_preset(Preset::Standard);
+                unfold(ctx, Step::Questions);
+            },
+        ),
+        screen("check", "Check now", |_, app, _| {
+            app.editor.use_pack(modelshot_engine::example::pack().unwrap());
+            app.page = Page::Confirm { schedule: false };
+        }),
+        screen("check, manual", "Import answers…", |_, app, _| {
             app.editor.provider = Provider::Manual;
             app.editor.name = "typed by hand".into();
+            app.page = Page::Confirm { schedule: false };
         }),
-        screen("recheck", "Capture snapshot", |f, app, _| {
+        screen("check again", "Check now", |f, app, _| {
             open(app, &f.pair[0]);
             app.perform(Action::Recheck).unwrap();
+        }),
+        screen("recheck", "Check now", |f, app, _| {
+            open(app, &f.pair[0]);
+            app.perform(Action::Recheck).unwrap();
+            app.page = Page::New;
+        }),
+        screen("recheck, another model", "Check now", |f, app, _| {
+            open(app, &f.pair[0]);
+            let current = app.current.clone().unwrap();
+            app.another_model(&current);
         }),
         screen("schedule", "Review schedule", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
@@ -279,7 +342,7 @@ fn usual() -> Vec<Screen> {
             });
             app.page = Page::Schedule;
         }),
-        screen("review", "Capture snapshot", |_, app, _| {
+        screen("check, hosted", "Check now", |_, app, _| {
             hosted(app);
             app.editor.name = LONG_NAME.into();
             app.editor.settings.code = true;
@@ -319,6 +382,32 @@ fn usual() -> Vec<Screen> {
         screen("benchmark draft", "Save benchmark", |_, app, ctx| {
             app.write_benchmark();
             click(app, ctx, "Short answers");
+        }),
+        screen("result", "Check again", |f, app, _| {
+            compare(app, &f.pair);
+            app.reading.tab = results::Tab::Result;
+        }),
+        screen("result, question", "", |f, app, _| {
+            compare(app, &f.pair);
+            app.reading.tab = results::Tab::Result;
+            app.open_first_question();
+        }),
+        screen("result, first", "Check again", |f, app, _| {
+            open(app, &f.pair[0]);
+            app.reading.tab = results::Tab::Result;
+        }),
+        screen("result, partial", "Check again", |f, app, _| {
+            open(app, &f.partial);
+            app.reading.tab = results::Tab::Result;
+        }),
+        screen("result, long names", "", |f, app, _| {
+            compare(app, &f.named);
+            app.reading.tab = results::Tab::Result;
+        }),
+        menu("result, more", "Technical details", |f, app, ctx| {
+            compare(app, &f.pair);
+            app.reading.tab = results::Tab::Result;
+            click(app, ctx, "More");
         }),
         screen("comparison", "View 2 changed answers", |f, app, _| {
             compare(app, &f.pair);
@@ -390,6 +479,7 @@ fn usual() -> Vec<Screen> {
             "settings, sidebar collapsed",
             "Restore defaults",
             |_, app, _| {
+                app.interface.navigation = Navigation::Sidebar;
                 app.page = Page::Settings;
                 app.interface.sidebar = Sidebar::Compact;
             },
@@ -403,8 +493,8 @@ fn usual() -> Vec<Screen> {
         dialog("tour, answers", "Next", tour_at::<3>),
         dialog("tour, evidence", "Next", tour_at::<4>),
         dialog("tour, recheck", "Next", tour_at::<5>),
-        dialog("tour, form", "Next", tour_at::<6>),
-        dialog("tour, summary", "Finish", tour_at::<7>),
+        dialog("tour, more", "Next", tour_at::<6>),
+        dialog("tour, form", "Finish", tour_at::<7>),
         dialog("shortcuts", "Keyboard shortcuts", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::Keys);
         }),
@@ -448,11 +538,11 @@ fn settle(app: &mut App, ctx: &Context, size: Vec2) -> FullOutput {
 
 fn each_screen(fixture: &Fixture, ctx: &Context, mut check: impl FnMut(&Screen, &mut App)) {
     for screen in screens() {
-        let mut app = if screen.name == "welcome" {
-            fixture.empty.app()
-        } else {
-            fixture.home.app()
+        let home = match screen.name {
+            "welcome" => &fixture.empty,
+            _ => &fixture.home,
         };
+        let mut app = home.first();
         (screen.prepare)(fixture, &mut app, ctx);
         // Confirmations float over the page until they are dismissed.
         app.status = app.status.take().filter(|(_, error)| *error);
@@ -566,17 +656,21 @@ fn problems(screen: &Screen, size: Vec2, output: &FullOutput) -> Vec<String> {
 #[test]
 fn every_page_fits_every_supported_window() {
     let ctx = test_context();
+    let mut found = Vec::new();
     each_screen(&Fixture::new("layout"), &ctx, |screen, app| {
         for size in SIZES {
             let output = settle(app, &ctx, size);
-            check_layout(screen, size, &output);
-            let signs = book::signs(screen, size, &ctx, &output);
-            assert!(signs.is_empty(), "{}", signs.join("\n"));
+            found.extend(problems(screen, size, &output));
+            found.extend(book::signs(screen, size, &ctx, &output));
         }
-        // Someone may want icons alone in a wide window as well.
-        app.interface.sidebar = Sidebar::Compact;
-        check_layout(screen, WINDOW, &settle(app, &ctx, WINDOW));
+        // Someone may want the sidebar, or its icons alone in a wide window.
+        app.interface.navigation = Navigation::Sidebar;
+        for sidebar in [Sidebar::Automatic, Sidebar::Compact] {
+            app.interface.sidebar = sidebar;
+            found.extend(problems(screen, WINDOW, &settle(app, &ctx, WINDOW)));
+        }
     });
+    assert!(found.is_empty(), "{}\n{}", found.len(), found.join("\n"));
 }
 
 #[test]
@@ -654,7 +748,8 @@ fn the_list_of_own_benchmarks_has_room_for_what_tells_them_apart() {
     for size in [vec2(window::LEAST.x, WINDOW.y), WINDOW] {
         let mut app = w.app();
         app.page = Page::New;
-        states::press_in(&mut app, &ctx, size, "Your own");
+        app.editor.step = Step::Questions;
+        states::press_in(&mut app, &ctx, size, "Other questions…");
         let output = settle(&mut app, &ctx, size);
         check_layout(&screen, size, &output);
         for apart in apart {
@@ -767,6 +862,7 @@ fn every_text_is_readable_in_both_themes() {
     let ctx = test_context();
     let fixture = Fixture::new("contrast");
     let window = Rect::from_min_size(Pos2::ZERO, WINDOW);
+    let mut bad = Vec::new();
     // The toolkit draws its letters again after every change of theme.
     for theme in [Theme::Light, Theme::Dark] {
         ctx.set_theme(theme);
@@ -774,7 +870,9 @@ fn every_text_is_readable_in_both_themes() {
         each_screen(&fixture, &ctx, |screen, app| {
             let still = settle(app, &ctx, WINDOW);
             let found = faint(screen, &still, window);
-            assert!(found.is_empty(), "{} in {theme:?}: {found:?}", screen.name);
+            if !found.is_empty() {
+                bad.push(format!("{} in {theme:?}: {found:?}", screen.name));
+            }
             // A control changes its colors under the pointer. The ones that
             // every page shares are tried once.
             for (_, area) in controls(&ctx) {
@@ -784,12 +882,15 @@ fn every_text_is_readable_in_both_themes() {
                 tried.push(area);
                 let pointed = frame(app, &ctx, vec![Input::PointerMoved(area.center())]);
                 let found = faint(screen, &pointed, area);
-                let place = format!("{} in {theme:?} under the pointer", screen.name);
-                assert!(found.is_empty(), "{place}: {found:?}");
+                if !found.is_empty() {
+                    let place = format!("{} in {theme:?} under the pointer", screen.name);
+                    bad.push(format!("{place}: {found:?}"));
+                }
             }
             frame(app, &ctx, vec![Input::PointerGone]);
         });
     }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 /// What is painted on a control and right around it.
@@ -822,6 +923,7 @@ fn check_tab(name: &str, wanted: impl Fn(&Screen) -> bool) {
         found.map(|(_, area)| area)
     };
     let mut tried = Vec::new();
+    let mut bad = Vec::new();
     each_screen(&Fixture::new(name), &ctx, |screen, app| {
         if !wanted(screen) {
             return;
@@ -850,29 +952,28 @@ fn check_tab(name: &str, wanted: impl Fn(&Screen) -> bool) {
             let marked = frame(app, &ctx, vec![]);
             let place = format!("{}, stop {}", screen.name, reached.len());
             let Some(control) = area(id) else {
-                panic!("{place}: the focus is out of view");
+                bad.push(format!("{place}: the focus is out of view"));
+                continue;
             };
             tried.push((id, Some(control)));
             ctx.memory_mut(|m| m.surrender_focus(id));
             let plain = frame(app, &ctx, vec![]);
             // The jump list never lets go of its field, which has a cursor.
             let kept = ctx.memory(|m| m.has_focus(id));
-            assert!(
-                kept || painted(&marked, control) != painted(&plain, control),
-                "{place}: nothing shows the focus at {control:?}"
-            );
+            if !kept && painted(&marked, control) == painted(&plain, control) {
+                bad.push(format!("{place}: nothing shows the focus at {control:?}"));
+            }
             ctx.memory_mut(|m| m.request_focus(id));
         }
         let missed: Vec<_> = offered
             .iter()
             .filter(|(id, _)| !reached.contains(id))
             .collect();
-        assert!(
-            screen.above == Above::Dialog || missed.is_empty(),
-            "{}: {missed:?}",
-            screen.name
-        );
+        if screen.above != Above::Dialog && !missed.is_empty() {
+            bad.push(format!("{}: missed {missed:?}", screen.name));
+        }
     });
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 #[test]

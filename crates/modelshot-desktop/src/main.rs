@@ -54,7 +54,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Capture, Permissions, display,
-    interface::{Interface, Start},
+    interface::{Interface, Navigation, Start},
     keys, manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, free_name, report_name, timed_name},
@@ -195,6 +195,9 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             };
             let mut app = app.map_err(|e| e.to_string())?;
             app.checking = check_window;
+            if check_window {
+                app.interface.navigation = Navigation::Menu;
+            }
             app.window.sized = known.is_some();
             app.market.connect();
             if !check_window {
@@ -1250,8 +1253,12 @@ impl App {
             Action::Open(path) => self.set_current(Arc::new(Opened::load(path)?)),
             Action::Result(path) => self.show_result(Arc::new(Opened::load(path)?)),
             Action::CompareWith(path) => {
+                // Another choice in the lists of the page shows the same part
+                // of the new pair.
+                let tab = (self.page == Page::Compare).then_some(self.reading.tab);
                 self.set_current(Arc::new(Opened::load(path)?));
                 self.page = Page::Compare;
+                self.reading.tab = tab.unwrap_or_default();
             }
             Action::Pin(path) => {
                 let old = Arc::new(Opened::load(path)?);

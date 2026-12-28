@@ -400,15 +400,18 @@ pub fn title(ui: &mut Ui, text: impl Into<String>) {
 }
 
 pub fn headline(ui: &mut Ui, text: impl Into<String>) {
-    let ink = colors(ui).ink;
-    ui.label(words(text, Weight::Display, size::HEADLINE, ink));
+    lead(ui, text.into(), Weight::Display, size::HEADLINE);
 }
 
 pub fn heading(ui: &mut Ui, text: impl Into<String>) {
+    lead(ui, text.into(), Weight::Semibold, size::HEADING);
+}
+
+/// A title that the search can lead to.
+fn lead(ui: &mut Ui, text: String, weight: Weight, size: f32) {
     let ink = colors(ui).ink;
-    let text = text.into();
     let spot = find::spot(ui, &text);
-    let label = ui.label(words(text, Weight::Semibold, size::HEADING, ink));
+    let label = ui.label(words(text, weight, size, ink));
     find::reach(ui, spot, label.rect);
 }
 

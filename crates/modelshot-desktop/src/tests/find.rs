@@ -250,7 +250,7 @@ fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
         visible(&mut app, &ctx).contains("Import benchmark"),
         "the window that chooses a file"
     );
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
 }
 
 #[test]
@@ -329,10 +329,11 @@ fn every_setting_is_reached_or_says_what_it_is_waiting_for() {
                 match (&waiting, place.label) {
                     (None, "Seed") => assert!(texts.iter().any(|t| t.ends_with("eed")), "{case}"),
                     (None, "Model") => {
-                        assert!(
-                            texts.iter().any(|t| t.starts_with("Model")),
-                            "{case}: {texts:?}"
-                        );
+                        let names = ["Which model do you use?", "Model to ask"];
+                        assert!(names.contains(&&*texts[0]), "{case}: {texts:?}");
+                    }
+                    (None, "Questions") => {
+                        assert_eq!(texts, ["What do you want to ask it?"], "{case}");
                     }
                     (None, "") => {
                         let last = if start == Page::Compare {
@@ -628,7 +629,7 @@ fn a_search_over_a_review_stays_with_the_form_under_review() {
             ("Max requests", true),
             ("Stop after reported USD", true),
             // Only the reader's own form has this one.
-            ("Benchmark", false),
+            ("Questions", false),
         ] {
             app.navigate(Page::Snapshots);
             if schedule {
@@ -693,7 +694,7 @@ fn what_a_form_lacks_or_refuses_is_explained_and_not_only_left_out() {
 
     app.shelf.problem = Some("The file is damaged.".into());
     let (_, texts) = go(&mut app, &ctx, "Settings profile");
-    assert_eq!(texts, ["Model"]);
+    assert_eq!(texts, ["Which model do you use?"]);
     assert!(app.status.take().unwrap().0.contains("cannot be read"));
     app.shelf.problem = None;
 

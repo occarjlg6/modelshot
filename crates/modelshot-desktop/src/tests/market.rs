@@ -560,7 +560,8 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
 
     // The list of a new snapshot says the same, and the right one is taken.
     click(&mut app, &ctx, "New snapshot");
-    click(&mut app, &ctx, "Your own");
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "Other questions…");
     click(&mut app, &ctx, &format!("Local author · {sql}"));
     let chosen = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!(chosen.manifest.as_ref().unwrap().author, "Local author");

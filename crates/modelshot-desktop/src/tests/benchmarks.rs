@@ -87,7 +87,8 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
 
     // The form of a new snapshot offers it by name.
     click(&mut app, &ctx, "New snapshot");
-    click(&mut app, &ctx, "Your own");
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "Other questions…");
     click(&mut app, &ctx, "Historia-de-Espana");
     // The newest one comes first, also when the terminal added it.
     let pack = app.editor.settings.pack.as_ref().unwrap();
@@ -394,6 +395,7 @@ fn a_list_names_the_benchmark_of_each_snapshot_and_finds_it() {
     // Read again from the files, and once more from the index beside them.
     for _ in 0..2 {
         app = w.app();
+        app.page = Page::Snapshots;
         let page = visible(&mut app, &ctx);
         assert!(
             page.contains(&format!("{name}  ·  Manual import")),

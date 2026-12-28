@@ -149,7 +149,7 @@ impl Walk {
             _ if manual => self.app.shell.book.toggle_page(),
             6 | 7 if results => self.app.action = Some(Action::Recheck),
             8 if results => {
-                let tabs = [Tab::Overview, Tab::Answers, Tab::Details];
+                let tabs = [Tab::Statistics, Tab::Answers, Tab::Details];
                 self.app.reading.tab = *self.dice.pick(&tabs);
             }
             _ if results => {

@@ -513,7 +513,7 @@ impl App {
         };
         ui.spacing_mut().item_spacing.x = 7.;
         if current.study().is_some() {
-            let recheck = push(t!("Recheck" as action), Icon::Recheck)
+            let recheck = push(t!("Check again"), Icon::Recheck)
                 .show(ui)
                 .about(ui, Topic::Recheck)
                 .on_hover_text(t!(

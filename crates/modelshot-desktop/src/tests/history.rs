@@ -134,7 +134,7 @@ fn a_scheduled_run_moves_nothing_on_the_page() {
             _ => None,
         })
     };
-    let quiet = place(&mut app, "Recheck").unwrap();
+    let quiet = place(&mut app, "Check again").unwrap();
     let (sender, events) = mpsc::channel();
     app.job = Some(Job {
         events,
@@ -145,7 +145,7 @@ fn a_scheduled_run_moves_nothing_on_the_page() {
         total: 12,
         base: None,
     });
-    assert_eq!(place(&mut app, "Recheck"), Some(quiet));
+    assert_eq!(place(&mut app, "Check again"), Some(quiet));
     assert!(place(&mut app, "3/12").is_some(), "no sign of the run");
     app.perform(Action::Stop).unwrap();
     assert!(place(&mut app, "Stopping").is_some());
@@ -229,6 +229,7 @@ fn questions_that_are_too_easy_are_named_where_it_matters() {
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path.clone())).unwrap();
+    statistics(&mut app);
     let warning = "More than 85% of the answers are right, whatever their format.";
     assert!(visible(&mut app, &ctx).contains(warning));
     app.perform(Action::Pin(path)).unwrap();
@@ -239,6 +240,7 @@ fn questions_that_are_too_easy_are_named_where_it_matters() {
     let (_, path) = save(&app, 1, None);
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     assert!(!visible(&mut app, &ctx).contains(warning));
 }
 

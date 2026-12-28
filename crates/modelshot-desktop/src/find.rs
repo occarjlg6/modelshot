@@ -6,6 +6,7 @@
 //! authorizes a run.
 use super::*;
 use crate::overlay::Dialog;
+use crate::results::Tab;
 use crate::steps::{self, Step};
 use eframe::egui::{
     self, Align, Context, Id, Order, Rect, Stroke, StrokeKind, Ui, epaint::RectShape,
@@ -422,11 +423,6 @@ pub static PLACES: &[Place] = &[
     ),
     place(
         At::Interface,
-        mark!("Rebuild index"),
-        mark!("list refresh files damaged"),
-    ),
-    place(
-        At::Interface,
         mark!("Restore defaults"),
         mark!("reset interface preferences"),
     ),
@@ -435,17 +431,16 @@ pub static PLACES: &[Place] = &[
         mark!("Export report"),
         mark!("html share save redact aggregate history"),
     ),
-    place(At::Results, same!("Recheck"), mark!("again repeat compare")),
+    place(At::Results, mark!("Check again"), mark!("repeat recheck compare")),
     place(
         At::Results,
         mark!("Share"),
         mark!("image picture post copy clipboard png reddit social"),
     ),
-    place(At::Results, mark!("Result"), mark!("worse better score")),
     place(
         At::Results,
         mark!("Statistics"),
-        mark!("score overview chance interval"),
+        mark!("score overview chance interval worse better"),
     ),
     place(At::Results, mark!("Answers"), mark!("evidence responses")),
     labelled(
@@ -458,11 +453,7 @@ pub static PLACES: &[Place] = &[
 
 /// A name or a label of the table as its control says it.
 fn said(english: &'static str) -> Cow<'static, str> {
-    match english {
-        // The button has the verb. Elsewhere the same word is a noun.
-        same!("Recheck") => t!("Recheck" as action).into(),
-        english => say(english),
-    }
+    say(english)
 }
 
 /// Whether a word of a name starts like this.
@@ -885,6 +876,15 @@ impl App {
             unfold(ctx, disclosure_id(("change-model", scheduling)));
         } else if extra {
             unfold(ctx, disclosure_id(("advanced-settings", scheduling)));
+        }
+        // The result alone shows none of these but the button that asks again.
+        if place.at == At::Results && self.reading.tab == Tab::Result {
+            self.reading.tab = match place.name {
+                same!("Check again") => Tab::Result,
+                same!("Answers") => Tab::Answers,
+                same!("Details") => Tab::Details,
+                _ => Tab::Statistics,
+            };
         }
         let name = match label {
             "" => self.last_tab().into(),

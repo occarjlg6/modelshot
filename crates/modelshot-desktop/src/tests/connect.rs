@@ -389,6 +389,7 @@ fn a_key_of_another_provider_is_named_and_never_used() {
     let mut app = w.app();
     let ctx = test_context();
     app.page = Page::New;
+    app.editor.use_pack(modelshot_engine::example::pack().unwrap());
     for (tile, provider, wrong, owner) in [
         (
             "OpenAI",
@@ -425,13 +426,13 @@ fn a_key_of_another_provider_is_named_and_never_used() {
         assert!(!visible(&mut app, &ctx).contains("Asking"));
         // The same holds where the run would be authorized.
         app.editor.name = "offline-fixture".into();
-        click(&mut app, &ctx, "Review snapshot");
+        to_the_check(&mut app, &ctx);
         app.editor.consent = true;
         let review = visible(&mut app, &ctx);
         assert!(review.contains(&expected) && review.contains("Still needs an API key."));
-        click(&mut app, &ctx, "Capture snapshot");
+        click(&mut app, &ctx, "Check now");
         assert!(app.job.is_none());
-        click(&mut app, &ctx, "Back");
+        click(&mut app, &ctx, "Model");
     }
     // Enter stays in the field, so the right key is pasted over the wrong one.
     click(&mut app, &ctx, "OpenAI");
@@ -778,8 +779,10 @@ fn an_identifier_outside_the_list_is_kept_as_typed() {
     let form = visible(&mut app, &ctx);
     assert!(form.contains("This looks like an API key."), "{form}");
     assert!(form.contains("Type the name of a model instead of an API key to continue."));
+    click(&mut app, &ctx, "Continue");
+    assert_eq!(app.editor.step, steps::Step::Model);
+    unfold(&ctx, steps::Step::Model);
     click(&mut app, &ctx, "Save this model");
-    click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::New);
     assert!(app.shelf.data.models().is_empty());
     assert!(app.perform(Action::SaveDefaults).is_err());
@@ -924,16 +927,16 @@ fn a_list_that_arrives_late_does_not_disturb() {
     hosted(&mut app);
     visible(&mut app, &ctx);
     // The person went on to another control of the form.
-    click(&mut app, &ctx, "Advanced settings");
-    click(&mut app, &ctx, "Automatic");
+    unfold(&ctx, steps::Step::Model);
+    click(&mut app, &ctx, "Default");
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     let form = visible(&mut app, &ctx);
     assert!(form.contains("305 models to choose from.") && !form.contains("example-one"));
-    type_text(&mut app, &ctx, "12");
+    type_text(&mut app, &ctx, "1");
     assert_eq!(
-        (app.editor.seed.as_str(), app.editor.name.as_str()),
-        ("12", "")
+        (app.editor.temperature.as_str(), app.editor.name.as_str()),
+        ("1", "")
     );
     // Nor does it pull back whoever scrolled on and pressed nothing yet.
     let low = vec2(1160., 460.);

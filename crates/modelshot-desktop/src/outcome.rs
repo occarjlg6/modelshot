@@ -8,7 +8,7 @@ use super::*;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::overview::{by_chance, link};
-use crate::reader::passage;
+use crate::reader::{passage, passage_of};
 use crate::results::Tab;
 use crate::shell::Edges;
 use eframe::egui::{self, Align, Color32, Id, Layout, Rect, Sense, Ui, WidgetInfo, pos2, vec2};
@@ -470,16 +470,18 @@ impl App {
             |ui| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.;
-                    ui.horizontal(|ui| {
-                        // Set out by its own padding, so its name lines up.
-                        ui.add_space(-9.);
-                        back = Push::new(Look::Quiet, t!("Your models"))
-                            .icon(Icon::Back)
-                            .height(24.)
-                            .show(ui)
-                            .about(ui, Topic::Home)
-                            .clicked();
-                    });
+                    // Set out by its own padding, so it lines up with the name.
+                    let mut room = ui.available_rect_before_wrap();
+                    room.min.x -= 9.;
+                    let room = egui::UiBuilder::new().max_rect(room).id_salt("back");
+                    let mut out = ui.new_child(room);
+                    let link = Push::new(Look::Quiet, t!("Your models"))
+                        .icon(Icon::Back)
+                        .height(24.)
+                        .show(&mut out)
+                        .about(&out, Topic::Home);
+                    back = link.clicked();
+                    ui.allocate_space(link.rect.size() - vec2(9., 0.));
                     let c = colors(ui);
                     let title = truncated(
                         ui,
@@ -1110,7 +1112,10 @@ fn question_row(
             beside(ui, across, 16., |ui, i| {
                 let (name, observation) = &pair[i];
                 match observation.response.raw.as_deref() {
-                    Some(raw) => passage(ui, id.with(("answer", at, i)), name, raw, None),
+                    Some(raw) => {
+                        let names = (&**name, t!("Model response"));
+                        passage_of(ui, id.with(("answer", at, i)), names, raw, None);
+                    }
                     None => {
                         caption(ui, name);
                         hint(ui, say(observation.response.status.label()));
@@ -1132,6 +1137,7 @@ fn question_row(
         });
     };
     let drawn = ui.scope(|ui| list_detail(ui, body));
+    help::explains(ui, drawn.response.rect, Topic::Evidence);
     guide::mark(ui, Anchor::Evidence, drawn.response.rect);
     why
 }

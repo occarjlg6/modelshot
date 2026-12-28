@@ -250,6 +250,16 @@ impl Sheet {
         }
     }
 
+    #[cfg(test)]
+    pub fn type_for_a_test(&mut self, lines: &[(&str, &str)]) {
+        self.lines.retain(|line| !line.blank());
+        for (ask, answer) in lines {
+            let line = self.add();
+            line.ask = (*ask).into();
+            line.answer = (*answer).into();
+        }
+    }
+
     /// Whether these can be asked.
     pub fn whole(&self, saved: &[Saved]) -> bool {
         self.pack(saved).is_ok()
@@ -730,6 +740,8 @@ impl App {
             } else {
                 count
             };
+            // The buttons above it already stand apart by their own padding.
+            ui.add_space(-6.);
             ui.horizontal(|ui| {
                 ui.add_space(NUMBER + GAP);
                 small(ui, note);
@@ -934,7 +946,11 @@ impl App {
         if paired {
             let mut form = false;
             let edges = Edges::column(ui, FORM_WIDTH);
-            let name = (t!("Check again"), Topic::Recheck);
+            let name = match self.editor.other {
+                true => t!("Try another model"),
+                false => t!("Check again"),
+            };
+            let name = (name, Topic::Recheck);
             let back = page_bar_back(ui, edges, name, |ui| {
                 form = self.editor.straight
                     && quiet(ui, t!("Change model or settings"))
@@ -975,14 +991,22 @@ impl App {
             .preview(base)
             .map(|plan| (plan.tasks.len(), plan.repeats));
         let (count, repeats) = asked.unwrap_or((0, 1));
-        let title = match paired {
-            true => plural!(
+        let before = self.baseline.as_ref().map(|base| &base.entry);
+        let title = match before {
+            Some(before) if paired && model_name(before) == model => plural!(
                 count,
                 "Ask {model} the same question again",
                 "Ask {model} the same {n} questions again",
                 model
             ),
-            false => plural!(
+            // The questions were asked before, but to another model.
+            Some(_) if paired => plural!(
+                count,
+                "Ask {model} the same question",
+                "Ask {model} the same {n} questions",
+                model
+            ),
+            _ => plural!(
                 count,
                 "Ask {model} 1 question",
                 "Ask {model} {n} questions",
@@ -1007,6 +1031,7 @@ impl App {
             (model, code)
         });
         capture::destination(ui, provider);
+        ui.add_space(space::S);
         // An invalid plan offers no way to authorize it.
         let code = match shown {
             Ok((_, code)) => code || manual,
@@ -1073,12 +1098,17 @@ impl App {
     fn review_options(&mut self, ui: &mut Ui, base: Option<&Record>, broken: bool) {
         let provider = self.editor.provider;
         let sends = provider.remote() || provider.local();
-        let open = sends && (broken || self.editor.limited());
+        // Decided once for each visit, so a field stays where it is while
+        // somebody types a limit into it.
+        let seen = Id::unique(("limits in view", self.shell.reviews));
+        let limited = broken || self.editor.limited();
+        let open = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(seen, || limited));
+        let open = sends && open;
         let limits = |app: &mut Self, ui: &mut Ui| {
             help::named(ui, (t!("Limits"), Topic::MaxRequests).into(), 20., |ui, t| {
                 heading(ui, t);
             });
-            app.editor.limits(ui);
+            fixed(ui, Id::unique("limits"), |ui| app.editor.limits(ui));
             hint(
                 ui,
                 match provider.remote() {
