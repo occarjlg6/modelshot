@@ -126,7 +126,7 @@ fn both_shortcuts_open_one_search_and_every_answer_leads_to_its_words() {
         shortcut(&mut app, &ctx, open);
         assert!(app.shell.jump.is_some(), "{open:?}");
         let list = visible(&mut app, &ctx);
-        assert!(list.contains("New snapshot") && !list.contains("Temperature"));
+        assert!(list.contains("New check") && !list.contains("Temperature"));
         // Nothing is open yet, so there are no answers to look in.
         frame(&mut app, &ctx, vec![Input::Text("needle is here".into())]);
         assert!(visible(&mut app, &ctx).contains("Nothing matches."));
@@ -136,7 +136,7 @@ fn both_shortcuts_open_one_search_and_every_answer_leads_to_its_words() {
 
     app.perform(Action::Open(path)).unwrap();
     let shown = search(&mut app, &ctx, "Needle is here");
-    assert!(shown.contains("Answers in the open snapshot"), "{shown}");
+    assert!(shown.contains("Answers in the open check"), "{shown}");
     assert!(
         shown.contains(&id) && shown.contains("Response  ·  …"),
         "{shown}"
@@ -243,14 +243,14 @@ fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
             .find(text)
             .unwrap_or_else(|| panic!("{text} in {shown}"))
     };
-    assert!(at("Import benchmark…") < at("Provider"), "{shown}");
+    assert!(at("Import question set…") < at("Provider"), "{shown}");
     key(&mut app, &ctx, Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert!(
-        visible(&mut app, &ctx).contains("Import benchmark"),
+        visible(&mut app, &ctx).contains("Import question set"),
         "the window that chooses a file"
     );
-    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.page, Page::Home);
 }
 
 #[test]
@@ -329,10 +329,11 @@ fn every_setting_is_reached_or_says_what_it_is_waiting_for() {
                 match (&waiting, place.label) {
                     (None, "Seed") => assert!(texts.iter().any(|t| t.ends_with("eed")), "{case}"),
                     (None, "Model") => {
-                        assert!(
-                            texts.iter().any(|t| t.starts_with("Model")),
-                            "{case}: {texts:?}"
-                        );
+                        let names = ["Which model do you use?", "Model to ask"];
+                        assert!(names.contains(&&*texts[0]), "{case}: {texts:?}");
+                    }
+                    (None, "Questions") => {
+                        assert_eq!(texts, ["What do you want to ask it?"], "{case}");
                     }
                     (None, "") => {
                         let last = if start == Page::Compare {
@@ -470,7 +471,7 @@ fn nothing_of_a_snapshot_is_offered_before_one_is_open() {
     assert!(found.starts_with("In the manual\n"), "{shown}");
     key(&mut app, &ctx, Key::Escape);
     let shown = search(&mut app, &ctx, "schedule count");
-    assert!(shown.contains("Choose a baseline first."), "{shown}");
+    assert!(shown.contains("Choose an earlier check first."), "{shown}");
     key(&mut app, &ctx, Key::Enter);
     assert_eq!(app.page, Page::Schedule);
     for _ in 0..4 {
@@ -570,7 +571,7 @@ fn saved_entries_and_benchmarks_are_found_by_name_and_only_shown() {
         ("bbeh", "BIG-Bench Extra Hard"),
     ] {
         search(&mut app, &ctx, query);
-        // "Benchmark" is a setting that also answers to the names of sizes.
+        // "Question set" is a setting that also answers to the names of sizes.
         while !selected(&mut app, &ctx).contains(&shown.to_owned()) {
             key(&mut app, &ctx, Key::ArrowDown);
         }
@@ -628,7 +629,7 @@ fn a_search_over_a_review_stays_with_the_form_under_review() {
             ("Max requests", true),
             ("Stop after reported USD", true),
             // Only the reader's own form has this one.
-            ("Benchmark", false),
+            ("Questions", false),
         ] {
             app.navigate(Page::Snapshots);
             if schedule {
@@ -693,7 +694,7 @@ fn what_a_form_lacks_or_refuses_is_explained_and_not_only_left_out() {
 
     app.shelf.problem = Some("The file is damaged.".into());
     let (_, texts) = go(&mut app, &ctx, "Settings profile");
-    assert_eq!(texts, ["Model"]);
+    assert_eq!(texts, ["Which model do you use?"]);
     assert!(app.status.take().unwrap().0.contains("cannot be read"));
     app.shelf.problem = None;
 
@@ -832,7 +833,7 @@ fn new_benchmark_and_enter_lead_to_its_page() {
     let mut app = w.app();
     let ctx = test_context();
     shortcut(&mut app, &ctx, egui::Key::K);
-    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    frame(&mut app, &ctx, vec![Input::Text("new question set".into())]);
     key(&mut app, &ctx, egui::Key::Enter);
     assert!(visible(&mut app, &ctx).contains("Grading method"));
     // Its other words still find the setting.
@@ -848,7 +849,7 @@ fn new_benchmark_and_enter_lead_to_its_page() {
     click(&mut app, &ctx, "Edit an example");
     app.page = Page::Settings;
     shortcut(&mut app, &ctx, egui::Key::K);
-    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    frame(&mut app, &ctx, vec![Input::Text("new question set".into())]);
     let first = selected(&mut app, &ctx);
     assert!(first.iter().any(|t| t == library::OPEN_DRAFT), "{first:?}");
     key(&mut app, &ctx, egui::Key::Enter);

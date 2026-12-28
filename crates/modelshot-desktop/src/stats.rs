@@ -83,7 +83,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes."
+                    "Grades the recorded answers again without sending a request. A new check is saved only when a score changes."
                 ),
             );
         });
@@ -106,8 +106,8 @@ pub(super) fn facts(ui: &mut Ui, rows: &[(&str, String)]) {
 pub(super) fn kind(recorded: &str) -> &str {
     match recorded {
         // The word on the screen is for the snapshot that somebody pinned.
-        same!("Baseline") => t!("First run"),
-        same!("Recheck") => t!("Recheck" as kind),
+        same!("Baseline") => t!("First check"),
+        same!("Recheck") => t!("Repeated check" as kind),
         same!("Regrade") => t!("Regrade" as kind),
         same!("Review") => t!("Review" as kind),
         same!("FailedJudgment") => t!("Failed judgment"),
@@ -409,7 +409,7 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
         ),
     ));
     if let Some(pack) = &plan.settings.pack {
-        rows.push((t!("Benchmark"), benchmark(plan)));
+        rows.push((t!("Question set"), benchmark(plan)));
         if let Some(m) = &pack.manifest {
             rows.push((t!("Author"), credit(&m.author).into_owned()));
             rows.push((t!("License"), credit(&m.license).into_owned()));
@@ -613,7 +613,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         hint(
             ui,
             t!(
-                "Before and after use only what both runs have graded, so they can differ from the score of each snapshot."
+                "Before and after use only what both checks have graded, so they can differ from the score of each one."
             ),
         );
     }
@@ -667,7 +667,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             ui,
             (t!("Fresh operations by design level"), Topic::Operations),
         );
-        hint(ui, t!("Baseline to latest."));
+        hint(ui, t!("From before to now."));
         for (name, (before, after)) in &cmp.fresh_mix {
             let counts = t!("{before} to {after}", before, after);
             let name = operation(name).unwrap_or_else(|| name.clone());
@@ -790,7 +790,7 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
     // Right edges of the number columns, then the chart, then the test.
     let name_room = (width * 0.2).clamp(120., 200.);
     let before = name_room + room(66., t!("Before"), pct(Some(1.)));
-    let after = before + room(76., t!("After"), pct(Some(1.)));
+    let after = before + room(76., t!("Now" as check), pct(Some(1.)));
     let change = after + room(88., t!("Change" as score), points(-1.));
     let last = room(116., t!("Exact test"), String::new());
     // A large zoom leaves no room for the chart. The numbers say the same.
@@ -810,7 +810,7 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
         ui.spacing_mut().item_spacing.y = 0.;
         let (head, _) = ui.allocate_exact_size(vec2(width, 30.), Sense::hover());
         header(ui, head, before, Align2::RIGHT_CENTER, t!("Before"));
-        header(ui, head, after, Align2::RIGHT_CENTER, t!("After"));
+        header(ui, head, after, Align2::RIGHT_CENTER, t!("Now" as check));
         header(
             ui,
             head,

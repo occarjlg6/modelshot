@@ -1,7 +1,7 @@
 //! Random ways through the window. As many steps forward as back have to show
 //! the same screens again, and no step may lose, allow or start anything.
 use super::*;
-use crate::{library::Visit, results::Tab, visits::Way};
+use crate::{library::Visit, results::Tab, steps::Step, visits::Way};
 use modelshot_engine::view::Filter;
 
 /// A small generator, so that a walk can be repeated by its number.
@@ -69,8 +69,11 @@ impl Walk {
         // The review before a run counts as its form.
         match app.page.form() {
             Page::New | Page::Schedule => {
-                let base = base.filter(|_| app.editor.paired);
-                format!("{:?} {base:?} {}", app.page.form(), app.editor.name)
+                let form = &app.editor;
+                let base = base.filter(|_| form.paired);
+                let step = (!form.paired).then_some(form.step);
+                let page = app.page.form();
+                format!("{page:?} {base:?} {step:?} {} {}", form.straight, form.name)
             }
             Page::Inspect | Page::Compare => {
                 let r = &app.reading;
@@ -119,6 +122,7 @@ impl Walk {
         match what {
             0..=2 => {
                 let pages = [
+                    Page::Home,
                     Page::Snapshots,
                     Page::New,
                     Page::Library,
@@ -134,6 +138,7 @@ impl Walk {
                 let file = self.dice.pick(&self.files).clone();
                 self.app.action = Some(match page {
                     Page::Compare => Action::CompareWith(file),
+                    Page::Home => Action::Result(file),
                     _ => Action::Open(file),
                 });
             }
@@ -147,9 +152,13 @@ impl Walk {
             }
             5 => self.app.action = Some(Action::Demo),
             _ if manual => self.app.shell.book.toggle_page(),
-            6 | 7 if results => self.app.action = Some(Action::Recheck),
+            6 if results => self.app.action = Some(Action::Recheck),
+            7 if results => {
+                let current = self.app.current.clone().unwrap();
+                self.app.another_model(&current);
+            }
             8 if results => {
-                let tabs = [Tab::Overview, Tab::Answers, Tab::Details];
+                let tabs = [Tab::Result, Tab::Statistics, Tab::Answers, Tab::Details];
                 self.app.reading.tab = *self.dice.pick(&tabs);
             }
             _ if results => {
@@ -164,6 +173,9 @@ impl Walk {
                 self.settle();
                 self.app.editor.consent = true;
                 self.app.editor.execute = true;
+            }
+            7 if page == Page::New && !self.app.editor.paired => {
+                self.app.editor.step = *self.dice.pick(&[Step::Model, Step::Questions]);
             }
             _ if matches!(page, Page::New | Page::Schedule) => {
                 self.app.editor.name = self.typed();
@@ -183,15 +195,20 @@ impl Walk {
                 return;
             }
             (_, Some(_)) => &["Back", "Discard draft"],
-            _ => &["New benchmark", "Edit an example", "BIG-Bench Extra Hard"],
+            _ => &[
+                "New question set",
+                "Edit an example",
+                "BIG-Bench Extra Hard",
+            ],
         };
         let choice = *self.dice.pick(choices);
         self.press(choice);
     }
 
-    /// The review before a run, which is no stop.
+    /// The review before a run, which is no stop when its form was open.
     fn reviewing(&self) -> bool {
-        matches!(self.app.page, Page::Confirm { .. }) && !self.app.shell.book.is_page()
+        let review = matches!(self.app.page, Page::Confirm { .. });
+        review && !self.app.editor.straight && !self.app.shell.book.is_page()
     }
 
     /// One step, and what must hold after it.
@@ -226,12 +243,15 @@ impl Walk {
         let led = self.reviewing() && offered && !manual;
         assert!(!led, "led to a review");
         let app = &self.app;
+        // Without a form the review is the stop, and it asks for everything again.
+        let allowed = app.editor.consent || app.editor.execute;
+        assert!(!allowed || !offered, "a permission came back");
         // Another section of a chapter of the manual is a step too.
         let sections = manual && app.shell.book.is_page();
         let moved = before != after || reviewing && way == Way::Back;
         assert!(offered == moved || sections, "{before}");
         assert!(app.job.is_none(), "a run started");
-        assert!(review(app) || !app.editor.consent && !app.editor.execute);
+        assert!(review(app) || !allowed);
         assert!(written.is_none() || draft(app) == written, "{written:?}");
         assert_eq!(app.home.pinned_id(), self.pinned);
     }

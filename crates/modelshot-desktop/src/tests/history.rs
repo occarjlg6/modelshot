@@ -134,7 +134,7 @@ fn a_scheduled_run_moves_nothing_on_the_page() {
             _ => None,
         })
     };
-    let quiet = place(&mut app, "Recheck").unwrap();
+    let quiet = place(&mut app, "Check again").unwrap();
     let (sender, events) = mpsc::channel();
     app.job = Some(Job {
         events,
@@ -145,7 +145,7 @@ fn a_scheduled_run_moves_nothing_on_the_page() {
         total: 12,
         base: None,
     });
-    assert_eq!(place(&mut app, "Recheck"), Some(quiet));
+    assert_eq!(place(&mut app, "Check again"), Some(quiet));
     assert!(place(&mut app, "3/12").is_some(), "no sign of the run");
     app.perform(Action::Stop).unwrap();
     assert!(place(&mut app, "Stopping").is_some());
@@ -172,7 +172,7 @@ fn the_end_of_a_schedule_stays_on_its_page() {
         std::thread::sleep(Duration::from_millis(5));
     }
     // Reaching the planned number of runs is no failure.
-    let text = "The schedule is complete. Its run is saved in Snapshots.";
+    let text = "The schedule is complete. Its check is saved in All checks.";
     assert_eq!(app.status, Some((text.to_owned(), false)));
     app.navigate(Page::Library);
     app.navigate(Page::Schedule);
@@ -229,6 +229,7 @@ fn questions_that_are_too_easy_are_named_where_it_matters() {
     let path = app.home.save(&record, None).unwrap();
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path.clone())).unwrap();
+    statistics(&mut app);
     let warning = "More than 85% of the answers are right, whatever their format.";
     assert!(visible(&mut app, &ctx).contains(warning));
     app.perform(Action::Pin(path)).unwrap();
@@ -239,6 +240,7 @@ fn questions_that_are_too_easy_are_named_where_it_matters() {
     let (_, path) = save(&app, 1, None);
     app.perform(Action::Refresh).unwrap();
     app.perform(Action::Open(path)).unwrap();
+    statistics(&mut app);
     assert!(!visible(&mut app, &ctx).contains(warning));
 }
 
@@ -296,7 +298,7 @@ fn a_partial_run_does_not_take_the_chart_away() {
     app.navigate(Page::Snapshots);
     let last = app.history.entries.last().unwrap();
     assert!(last.gaps() && last.series.is_none());
-    assert!(visible(&mut app, &ctx).contains("2 comparable snapshots"));
+    assert!(visible(&mut app, &ctx).contains("2 comparable checks"));
 }
 
 #[test]
@@ -315,7 +317,7 @@ fn a_baseline_that_cannot_serve_says_why() {
     app.perform(Action::Refresh).unwrap();
     let page = visible(&mut app, &ctx);
     assert!(
-        page.contains("Baseline, its file is no longer here"),
+        page.contains("Later checks are compared with this one, whose file is no longer here"),
         "{page}"
     );
     let refused = app.perform(Action::Open(path)).unwrap_err().to_string();
@@ -324,7 +326,7 @@ fn a_baseline_that_cannot_serve_says_why() {
     // The next start says it once.
     let mut app = w.app();
     let (told, _) = app.status.clone().unwrap();
-    assert!(told.contains("so nothing is pinned now"), "{told}");
+    assert!(told.contains("so none is chosen now"), "{told}");
     assert!(app.baseline.is_none());
     assert!(w.app().status.is_none());
 
@@ -393,7 +395,7 @@ fn the_last_run_of_a_stopped_schedule_leaves_the_next_one_alone() {
         (base.entry.id.as_str(), 0)
     );
     let (text, failed) = app.status.clone().unwrap();
-    assert!(text.contains("saved in Snapshots") && !failed, "{text}");
+    assert!(text.contains("saved in All checks") && !failed, "{text}");
     // The same when that run could not be saved.
     let sender = job(&mut app, true);
     sender
@@ -425,7 +427,7 @@ fn a_long_model_name_leaves_room_for_what_belongs_to_it() {
     sheet(first.run().plan.recheck(2).unwrap(), Some(&first));
     app.perform(Action::Refresh).unwrap();
     for (page, wanted) in [
-        (Page::Snapshots, "2 comparable snapshots"),
+        (Page::Snapshots, "2 comparable checks"),
         // Two of the same moment show it as a date.
         (Page::Schedule, " UTC"),
     ] {
@@ -478,7 +480,7 @@ fn the_end_of_a_schedule_is_seen_above_a_form_that_was_scrolled() {
     app.perform(Action::Unpin).unwrap();
     app.navigate(Page::Schedule);
     app.end_schedule(Box::new(|| end.into()), true);
-    assert!(shows(&mut app, "Snapshot to repeat").is_some());
+    assert!(shows(&mut app, "Check to repeat").is_some());
     assert!(shows(&mut app, end).is_some());
 }
 

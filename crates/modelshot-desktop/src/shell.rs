@@ -12,22 +12,25 @@ use eframe::egui::{
     self, Align, Align2, Color32, Id, Key, KeyboardShortcut, Layout, Margin, Modifiers, Rect,
     Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
-use modelshot_engine::interface::Sidebar;
+use modelshot_engine::interface::{Navigation, Sidebar};
 use std::collections::BTreeSet;
 
+/// The key that opens the manual, as it is written beside its name.
+pub(super) const HELP_KEY: &str = same!("F1");
 pub(super) const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 pub(super) const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 pub(super) const JUMP: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
 /// The key that other programs use for a search opens the same list.
 pub(super) const FIND: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
+pub(super) const GO_HOME: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num1);
 pub(super) const GO_SNAPSHOTS: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND, Key::Num1);
-pub(super) const GO_BENCHMARKS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num2);
-pub(super) const GO_SCHEDULE: KeyboardShortcut =
+pub(super) const GO_BENCHMARKS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num3);
-pub(super) const GO_MARKETPLACE: KeyboardShortcut =
+pub(super) const GO_SCHEDULE: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num4);
+pub(super) const GO_MARKETPLACE: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND, Key::Num5);
 pub(super) const SHOW_KEYS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash);
 pub(super) const SETTINGS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
@@ -279,6 +282,71 @@ pub(super) fn scroll_page(
     scroll_between(ui, salt, edges, contents);
 }
 
+/// The same with the action of the page after its content. Once both no longer
+/// fit, the action stays at the bottom while the rest scrolls above it.
+pub(super) fn acting_page(
+    app: &mut App,
+    ui: &mut Ui,
+    salt: impl std::hash::Hash + std::fmt::Debug + Copy,
+    contents: impl FnOnce(&mut App, &mut Ui),
+    finish: impl FnOnce(&mut App, &mut Ui),
+) {
+    /// Above and below the action where it stands apart.
+    const PAD: f32 = 14.;
+    let measured = Id::unique(("heights of the page", salt));
+    let area = ui.available_rect_before_wrap();
+    let fits =
+        |[above, action]: [f32; 2]| 18. + above + space::M + action + space::XXL <= area.height();
+    let before: [f32; 2] = ui.data(|d| d.get_temp(measured)).unwrap_or_default();
+    let mut heights = before;
+    // It keeps the cursor wherever it is drawn.
+    let mut finish = Some(|app: &mut App, ui: &mut Ui| {
+        let own = Id::unique(("action of the page", salt));
+        fixed(ui, own, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            finish(app, ui);
+            ui.min_rect().height()
+        })
+    });
+    let apart = !fits(before);
+    let mut above = area;
+    if apart {
+        above.max.y -= before[1] + 2. * PAD;
+    }
+    ui.scope_builder(egui::UiBuilder::new().max_rect(above), |ui| {
+        scroll_page(ui, salt, FORM_WIDTH, |ui| {
+            let body = ui.scope(|ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                contents(app, ui);
+            });
+            heights[0] = body.response.rect.height();
+            if let Some(finish) = finish.take_if(|_| !apart) {
+                ui.add_space(space::M);
+                heights[1] = finish(app, ui);
+            }
+        });
+    });
+    if let Some(finish) = finish {
+        let line = Stroke::new(1.0_f32, colors(ui).line);
+        ui.painter()
+            .hline(area.x_range(), above.bottom() - 0.5, line);
+        let edges = Edges::column(ui, FORM_WIDTH);
+        let mut below = area;
+        below.min = pos2(area.left() + edges.left, above.bottom() + PAD);
+        below.max.x -= edges.right;
+        ui.scope_builder(egui::UiBuilder::new().max_rect(below), |ui| {
+            heights[1] = finish(app, ui);
+        });
+    }
+    if heights != before {
+        ui.data_mut(|d| d.insert_temp(measured, heights));
+        if apart || !fits(heights) {
+            let why = same!("the action of the page moved");
+            ui.ctx().request_discard(why);
+        }
+    }
+}
+
 /// Scrolling content between two edges. The empty space beside it scrolls
 /// it too.
 pub(super) fn scroll_between(
@@ -441,6 +509,9 @@ pub(super) fn page_notice(ui: &mut Ui, edges: Edges, contents: impl FnOnce(&mut 
 /// The width of the arrows beside the name.
 const ARROW: f32 = 26.;
 
+/// The height of the strip with the name and the menu.
+pub(super) const TOP_BAR: f32 = 52.;
+
 /// The height of the three lines at the bottom of the sidebar.
 const FOOT: f32 = 99.;
 
@@ -577,6 +648,8 @@ impl App {
             self.shell.jump = Some(Jump::default());
         } else if pressed(&SHOW_KEYS) {
             self.shell.dialog = Some(Dialog::Keys);
+        } else if pressed(&GO_HOME) {
+            self.navigate(Page::Home);
         } else if pressed(&GO_SNAPSHOTS) {
             self.navigate(Page::Snapshots);
         } else if pressed(&GO_BENCHMARKS) {
@@ -588,6 +661,12 @@ impl App {
         } else if pressed(&GO_MARKETPLACE) {
             self.navigate(Page::Marketplace);
         }
+    }
+
+    /// Whether the ways to the pages are in the menu at the top, and there is no
+    /// sidebar.
+    pub(super) fn menu(&self) -> bool {
+        self.interface.navigation == Navigation::Menu
     }
 
     /// Whether the sidebar shows icons alone, by choice or for lack of room.
@@ -617,6 +696,19 @@ impl App {
     /// key can only ask for the names. They come back as soon as they fit, and
     /// a note says what that takes, unless a failure is still to be read.
     pub(super) fn toggle_sidebar(&mut self, ctx: &egui::Context) {
+        if self.menu() {
+            self.interface.navigation = Navigation::Sidebar;
+            // Somebody who hit the key by accident finds the way back here.
+            if !matches!(self.status, Some((_, true))) {
+                let text = t!(
+                    "The sidebar is on. To go back to the menu, change {navigation} in {settings}.",
+                    navigation = t!("Navigation"),
+                    settings = t!("Settings")
+                );
+                self.status = Some((text, false));
+            }
+            return;
+        }
         if let Some(needs) = self.squeezed(ctx) {
             self.interface.sidebar = Sidebar::Automatic;
             if !matches!(self.status, Some((_, true))) {
@@ -773,7 +865,7 @@ impl App {
             selected: self.shell.book.is_page(),
             among: None,
             rail,
-            note: Some(("F1", c.muted)),
+            note: Some((HELP_KEY, c.muted)),
             marked: false,
         };
         let tip = if rail {
@@ -827,7 +919,7 @@ impl App {
         let new = if rail {
             let (rect, response) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 34.), Sense::click());
-            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("New snapshot")));
+            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("New check")));
             let near = hover_fade(ui, &response);
             ui.painter().rect(
                 rect,
@@ -842,7 +934,7 @@ impl App {
             icons::paint_at(ui.painter(), rect.center(), 16., Icon::Plus, c.accent);
             response
         } else {
-            Push::new(Look::Secondary, t!("New snapshot"))
+            Push::new(Look::Secondary, t!("New check"))
                 .icon(Icon::Plus)
                 .height(34.)
                 .width(ui.available_width())
@@ -850,11 +942,7 @@ impl App {
         };
         if new
             .about(ui, Topic::NewSnapshot)
-            .on_hover_text(format!(
-                "{}  ({})",
-                t!("New snapshot"),
-                key(ui, &NEW_SNAPSHOT)
-            ))
+            .on_hover_text(format!("{}  ({})", t!("New check"), key(ui, &NEW_SNAPSHOT)))
             .clicked()
         {
             self.navigate(Page::New);
@@ -883,15 +971,22 @@ impl App {
         let reading = self.shell.book.is_page();
         for (icon, name, page, shortcut, topic) in [
             (
+                Icon::Computer,
+                t!("Your models"),
+                Page::Home,
+                &GO_HOME,
+                Topic::Home,
+            ),
+            (
                 Icon::Snapshots,
-                t!("Snapshots"),
+                t!("All checks"),
                 Page::Snapshots,
                 &GO_SNAPSHOTS,
                 Topic::Snapshots,
             ),
             (
                 Icon::Benchmarks,
-                t!("Benchmarks"),
+                t!("Question sets"),
                 Page::Library,
                 &GO_BENCHMARKS,
                 Topic::Benchmarks,
@@ -922,7 +1017,7 @@ impl App {
                     )
                 } else {
                     let (done, total) = (job.progress, job.total);
-                    let sentence = t!("Scheduled recheck, {done} of {total} answers", done, total);
+                    let sentence = t!("Scheduled check, {done} of {total} answers", done, total);
                     (format!("{done}/{total}"), sentence)
                 }
             });
@@ -1017,7 +1112,7 @@ impl App {
                 when(entry.time_ms)
             );
             if pinned {
-                tip = format!("{tip}\n{}", t!("Baseline"));
+                tip = format!("{tip}\n{}", t!("Before"));
             }
             // The open one stays on the screen when the sidebar collapses, and
             // so does the cursor on it.
@@ -1047,13 +1142,173 @@ impl App {
         }
     }
 
+    /// The strip above every page while there is no sidebar: the name, which
+    /// leads to the models, the way back and forward, and the menu.
+    fn top_bar(&mut self, ui: &mut Ui, blocked: bool) {
+        let area = ui.max_rect();
+        let place = |layout| egui::UiBuilder::new().max_rect(area).layout(layout);
+        let mut left = ui.new_child(place(Layout::left_to_right(Align::Center)));
+        left.spacing_mut().item_spacing.x = 0.;
+        let home = left.add_enabled_ui(!blocked, brand).inner;
+        if home.about(&left, Topic::Home).clicked() {
+            self.navigate(Page::Home);
+        }
+        left.add_space(space::S + 2. * ARROW);
+        let last = Rect::from_center_size(
+            pos2(left.cursor().min.x + CONTROL / 2., area.center().y),
+            vec2(CONTROL, CONTROL),
+        );
+        self.arrows(&mut left, last, blocked);
+        let mut right = ui.new_child(place(Layout::right_to_left(Align::Center)));
+        let menu = Push::new(Look::Secondary, t!("Menu"))
+            .height(34.)
+            .show(&mut right)
+            .about(&right, Topic::Menu);
+        self.menu_list(&menu, blocked);
+        self.schedule_state(&mut right, blocked);
+        ui.allocate_rect(area, Sense::hover());
+    }
+
+    /// A schedule that is on stays in view on every page.
+    fn schedule_state(&mut self, ui: &mut Ui, blocked: bool) {
+        let run = self.job.as_ref().filter(|job| job.scheduled);
+        let id = Id::unique(("schedule state", run.is_some()));
+        let text = match run {
+            Some(job) if job.stopping() => t!("Stopping…" as run).into(),
+            Some(job) => t!(
+                "Scheduled check, {done} of {total} answers",
+                done = job.progress,
+                total = job.total
+            ),
+            None if self.timer.is_some() => t!("Schedule is active").into(),
+            None => return,
+        };
+        ui.add_space(space::S);
+        let state = Push::new(Look::Quiet, &text).icon(Icon::Schedule);
+        let state = ui.push_id(id, |ui| {
+            ui.add_enabled_ui(!blocked, |ui| state.show(ui)).inner
+        });
+        let state = state.inner;
+        if state.about(ui, Topic::ActiveSchedule).clicked() {
+            self.navigate(Page::Schedule);
+        }
+    }
+
+    /// Everything that is not on the page. While a run is `blocked`ing the rest,
+    /// the manual can still be read.
+    fn menu_list(&mut self, button: &Response, blocked: bool) {
+        egui::Popup::menu(button).show(|ui| {
+            let c = colors(ui);
+            let places = [
+                (t!("Your models"), &GO_HOME, Page::Home, Topic::Home),
+                (
+                    t!("All checks"),
+                    &GO_SNAPSHOTS,
+                    Page::Snapshots,
+                    Topic::Snapshots,
+                ),
+                (
+                    t!("Question sets"),
+                    &GO_BENCHMARKS,
+                    Page::Library,
+                    Topic::Benchmarks,
+                ),
+                (
+                    t!("Schedule"),
+                    &GO_SCHEDULE,
+                    Page::Schedule,
+                    Topic::Schedule,
+                ),
+                (
+                    t!("Marketplace"),
+                    &GO_MARKETPLACE,
+                    Page::Marketplace,
+                    Topic::Marketplace,
+                ),
+            ];
+            let others = [
+                t!("Search…" as action),
+                t!("Take the tour"),
+                t!("See an example"),
+                t!("Manual"),
+                t!("Settings"),
+            ];
+            let names = places.iter().map(|(name, ..)| *name).chain(others);
+            let widest = names.map(|name| {
+                truncated(ui, name, medium(size::BODY), c.ink, f32::INFINITY)
+                    .size()
+                    .x
+            });
+            let widest = widest.fold(0., f32::max);
+            // With room for a shortcut beside the longest one.
+            ui.set_width((widest + 84.).max(236.));
+            let [search, tour, example, manual, settings] = others;
+            ui.spacing_mut().item_spacing.y = 1.;
+            let mut chosen = None;
+            let mut go = None;
+            ui.add_enabled_ui(!blocked, |ui| {
+                if menu_item(ui, search, &keys_label(ui, &JUMP))
+                    .about(ui, Topic::Search)
+                    .clicked()
+                {
+                    chosen = Some(Chosen::Search);
+                }
+                separate(ui);
+                for (name, keys, page, topic) in places {
+                    let item = menu_item(ui, name, &keys_label(ui, keys)).about(ui, topic);
+                    if item.clicked() {
+                        go = Some(page);
+                    }
+                }
+                separate(ui);
+                if menu_item(ui, tour, "").about(ui, Topic::Tour).clicked() {
+                    chosen = Some(Chosen::Act(Action::Tour));
+                }
+                let example = menu_item(ui, example, "").about(ui, Topic::Welcome);
+                if example.clicked() {
+                    chosen = Some(Chosen::Act(Action::Demo));
+                }
+            });
+            if menu_item(ui, manual, HELP_KEY)
+                .about(ui, Topic::Asking)
+                .clicked()
+            {
+                chosen = Some(Chosen::Manual);
+            }
+            ui.add_enabled_ui(!blocked, |ui| {
+                let keys = keys_label(ui, &SETTINGS);
+                if menu_item(ui, settings, &keys)
+                    .about(ui, Topic::Settings)
+                    .clicked()
+                {
+                    go = Some(Page::Settings);
+                }
+            });
+            help::page(ui, ui.min_rect(), Topic::Menu);
+            if go.is_some() || chosen.is_some() {
+                ui.close();
+            }
+            if let Some(page) = go {
+                self.navigate(page);
+            }
+            match chosen {
+                Some(Chosen::Search) => self.shell.jump = Some(Jump::default()),
+                Some(Chosen::Act(action)) => self.action = Some(action),
+                // There is no room for a book beside the answers coming in.
+                Some(Chosen::Manual) if blocked => self.shell.book.toggle_beside(),
+                Some(Chosen::Manual) => self.shell.book.toggle_page(),
+                None => {}
+            }
+        });
+    }
+
     fn tools(&mut self, button: &Response) {
         egui::Popup::menu(button).show(|ui| {
             let c = colors(ui);
             let names = [
-                t!("Open snapshot…"),
+                t!("Open a check file…"),
                 t!("Take the tour"),
-                t!("Run offline example"),
+                t!("See an example"),
                 t!("Rebuild index"),
                 t!("Keyboard shortcuts"),
                 t!("About Modelshot"),
@@ -1091,18 +1346,13 @@ impl App {
             if menu_item(ui, rebuild, "")
                 .about(ui, Topic::RebuildIndex)
                 .on_hover_text(t!(
-                    "Read every snapshot file again and rebuild the history list."
+                    "Read the file of every check again and rebuild the history list."
                 ))
                 .clicked()
             {
                 ui.close();
                 self.action = Some(Action::Refresh);
             }
-            let separate = |ui: &mut Ui| {
-                ui.add_space(5.);
-                divider(ui);
-                ui.add_space(5.);
-            };
             separate(ui);
             line(ui, 24., |ui| {
                 ui.add_space(10.);
@@ -1296,20 +1546,37 @@ impl App {
             }
         }
         self.ways(&ctx, book, blocked);
-        let rail = self.rail(&ctx);
-        egui::Panel::left("navigation")
-            .exact_size(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH })
-            .resizable(false)
-            .show_separator_line(false)
-            .frame(
-                egui::Frame::new()
-                    .fill(c.chrome)
-                    .inner_margin(Margin::symmetric(10, 14)),
-            )
-            .show(root, |ui| {
-                help::page(ui, ui.max_rect(), Topic::Window);
-                self.sidebar(ui, rail, blocked);
-            });
+        let menu = self.menu();
+        if menu {
+            egui::Panel::top("top")
+                .exact_size(TOP_BAR)
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(
+                    egui::Frame::new()
+                        .fill(c.chrome)
+                        .inner_margin(Margin::symmetric(14, 0)),
+                )
+                .show(root, |ui| {
+                    help::page(ui, ui.max_rect(), Topic::Window);
+                    self.top_bar(ui, blocked);
+                });
+        } else {
+            let rail = self.rail(&ctx);
+            egui::Panel::left("navigation")
+                .exact_size(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH })
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(
+                    egui::Frame::new()
+                        .fill(c.chrome)
+                        .inner_margin(Margin::symmetric(10, 14)),
+                )
+                .show(root, |ui| {
+                    help::page(ui, ui.max_rect(), Topic::Window);
+                    self.sidebar(ui, rail, blocked);
+                });
+        }
         if let Shape::Docked(width) = book {
             self.book_beside(root, width);
         } else {
@@ -1322,7 +1589,12 @@ impl App {
             .frame(egui::Frame::new().fill(c.chrome))
             .show(root, |ui| {
                 sheet = ui.max_rect();
-                sheet.min.y += SHEET_MARGIN;
+                // The sidebar and the strip at the top leave a gap themselves.
+                if menu {
+                    sheet.min.x += SHEET_MARGIN;
+                } else {
+                    sheet.min.y += SHEET_MARGIN;
+                }
                 sheet.max -= vec2(SHEET_MARGIN, SHEET_MARGIN);
                 ui.painter().rect(
                     sheet,
@@ -1383,10 +1655,12 @@ impl App {
             page => (page, None),
         };
         ui.push_id(part, |ui| match self.page {
+            Page::Home => self.home_page(ui),
             Page::Snapshots => self.snapshots(ui),
             Page::New => self.editor_page(ui, false),
             Page::Schedule => self.editor_page(ui, true),
-            Page::Confirm { schedule } => self.confirm_page(ui, schedule),
+            Page::Confirm { schedule: true } => self.confirm_page(ui),
+            Page::Confirm { schedule: false } => self.check_page(ui),
             Page::Library => self.library_page(ui),
             Page::Settings => self.settings_page(ui),
             Page::Marketplace => self.market_page(ui),
@@ -1397,7 +1671,8 @@ impl App {
     /// The section about the page as a whole.
     fn subject(&self) -> Topic {
         match self.page {
-            Page::Snapshots if self.history.entries.is_empty() => Topic::Welcome,
+            Page::Home if self.history.entries.is_empty() => Topic::Welcome,
+            Page::Home => Topic::Home,
             Page::Snapshots => Topic::Snapshots,
             Page::New if self.editor.paired => Topic::Recheck,
             Page::New => Topic::NewSnapshot,
@@ -1410,7 +1685,8 @@ impl App {
             Page::Inspect | Page::Compare if self.current.is_some() => match self.reading.tab {
                 results::Tab::Answers => Topic::Answers,
                 _ if self.page == Page::Compare && self.comparison.is_none() => Topic::Compare,
-                results::Tab::Overview => Topic::Results,
+                results::Tab::Result => Topic::Result,
+                results::Tab::Statistics => Topic::Results,
                 results::Tab::Details if self.page == Page::Compare => Topic::TaskGroups,
                 results::Tab::Details => Topic::Record,
             },
@@ -1559,9 +1835,13 @@ impl App {
         let started = *self.shell.started.get_or_insert_with(Instant::now);
         let (done, total) = (job.progress, job.total);
         ui.spacing_mut().item_spacing.y = space::S;
-        ui.add_space((ui.available_height() * 0.2).max(20.));
+        // A little above the middle, and higher when the window is small.
+        let measured = Id::unique("height of the run");
+        let before: f32 = ui.data(|d| d.get_temp(measured)).unwrap_or_default();
+        let room = ui.available_height();
+        ui.add_space((room * 0.2).min((room - before) / 2.).max(20.));
         help::page(ui, ui.max_rect(), Topic::Running);
-        ui.vertical_centered(|ui| {
+        let drawn = ui.vertical_centered(|ui| {
             ui.set_max_width(520_f32.min(ui.available_width() - 2. * space::L));
             ui.label(words(
                 editor::provider_label(self.editor.provider),
@@ -1600,7 +1880,7 @@ impl App {
                 let text = if stopping {
                     t!("Stopping…" as run)
                 } else {
-                    t!("Stop after request")
+                    t!("Stop" as run)
                 };
                 if companion(ui, text).about(ui, Topic::Running).clicked() {
                     self.action = Some(Action::Stop);
@@ -1626,7 +1906,56 @@ impl App {
                 );
             });
         });
+        let height = drawn.response.rect.height();
+        if height != before {
+            ui.data_mut(|d| d.insert_temp(measured, height));
+            ui.ctx().request_discard(same!("the run got its height"));
+        }
     }
+}
+
+/// What somebody chose in the menu, besides a page.
+enum Chosen {
+    Search,
+    Act(Action),
+    Manual,
+}
+
+/// The logo and the name, which lead to the first page.
+fn brand(ui: &mut Ui) -> Response {
+    let c = colors(ui);
+    let name = truncated(
+        ui,
+        same!("Modelshot"),
+        semibold(size::TITLE),
+        c.ink,
+        f32::INFINITY,
+    );
+    let size = vec2(name.size().x + 50., 38.);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let enabled = ui.is_enabled();
+    let said = format!("{}, {}", same!("Modelshot"), t!("Your models"));
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, &said));
+    let near = hover_fade(ui, &response);
+    ui.painter()
+        .rect_filled(rect, RADIUS, c.pressed.gamma_multiply(near));
+    if response.has_focus() {
+        focus_ring(ui.painter(), rect, RADIUS, c);
+    }
+    let mark = Rect::from_center_size(pos2(rect.left() + 21., rect.center().y), vec2(26., 26.));
+    let mut place = ui.new_child(egui::UiBuilder::new().max_rect(mark));
+    logo(&mut place, 26.);
+    let at = pos2(rect.left() + 42., rect.center().y - name.size().y / 2.);
+    ui.painter().galley(at, name, c.ink);
+    let tip = format!("{}  ({})", t!("Your models"), keys_label(ui, &GO_HOME));
+    response.on_hover_text(tip)
+}
+
+/// A line between two groups of a menu.
+pub(super) fn separate(ui: &mut Ui) {
+    ui.add_space(5.);
+    divider(ui);
+    ui.add_space(5.);
 }
 
 /// A banner with its own close button. True when it was dismissed.

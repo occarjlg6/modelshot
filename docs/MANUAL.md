@@ -6,24 +6,25 @@ Press F1 or select a question mark in the app to open the section for a control.
 
 ### Overview
 
-Modelshot runs a benchmark against a language model and saves the questions, responses and scores in a snapshot. Rechecking a snapshot shows whether the scores change over time.
+Modelshot asks a language model your questions, grades the answers and saves them as a check. Checking again on another day shows whether the model answers worse, and on which questions.
 
-**Replay** repeats the same questions on each recheck. **Fresh** uses a new sample. Fixed benchmarks have only Replay.
+Your own questions are the same in every check. In the terminal and in the files, a check is a snapshot and a question set is a benchmark.
 
-A lower score does not show that the model changed. Sampling, settings and missing answers also move scores. See [Interpreting score changes](#interpreting-score-changes).
+A lower result does not show that the model changed. Sampling, settings and missing answers also move it. See [Interpreting score changes](#interpreting-score-changes).
 
-Snapshots stay on this computer. Questions leave it only when you run a cloud model or a local server that forwards them. See [Data sent to providers](#data-sent-to-providers).
+Checks stay on this computer. Questions leave it only when you run a cloud model or a local server that forwards them. See [Data sent to providers](#data-sent-to-providers).
 
 ### Quickstart
 
-Compare two simulated snapshots. The example runs offline, without an account or an API key.
+See two simulated checks. The example works offline, without an account or an API key.
 
-1. Open **Tools** and select **Run offline example**.
-2. Select **View 10 changed answers** to compare each answer with the earlier one.
+1. Select **See an example** on the start page or in **Menu**.
+2. Read the first line: **It got worse**. Before, 22 of 25 answers were right. Now 15 are.
+3. Select a question to compare both answers with the right one.
 
-The benchmark has 25 questions about the messages of an online shop. The score falls from 91.7% to 73.4%: 8 answers scored lower and 2 higher. Eight lost full credit and one gained it, so the exact test reports **Change detected** (p = 0.039).
+The 25 questions are about the messages of an online shop. **Statistics** shows the same result in detail: the score falls from 91.7% to 73.4%, eight answers went from right to wrong and one the other way, and the exact test reports **Change detected** (p = 0.039).
 
-To test a real model, choose a [provider](#provider) and [review the requests](#review-requests). Cloud runs may be billed.
+To check a real model, select **Add a model** and follow the [three steps](#new-check). Cloud providers may bill the check.
 
 In the terminal: `modelshot demo`.
 
@@ -31,48 +32,71 @@ In the terminal: `modelshot demo`.
 
 Eight steps through a simulated comparison. The tour sends no requests.
 
-Start it on the welcome page, in **Tools** or in [Settings page](#settings-page). Move with the arrow keys and leave with Escape. Your open snapshot, form and [baseline](#baseline) come back afterwards.
+Start it on the start page, in **Menu** or in [Settings page](#settings-page). Move with the arrow keys and leave with Escape. Your open check, form and [earlier check](#earlier-check) come back afterwards.
 
-The two example files are saved under `examples` in the [data folder](#data-folder), not in your list of snapshots.
+The two example files are saved under `examples` in the [data folder](#data-folder), not in your list of checks.
 
 In the terminal: `modelshot demo` creates the same example.
 
 ### First steps
 
-A checklist on the Snapshots page: tour, first snapshot, first recheck and first benchmark of your own.
+A list on the page with all checks: tour, first check, first repetition and first question set of your own.
 
-It disappears when all four are done or when you save a sixth snapshot. **Hide** removes it earlier. To show it again, turn on **First steps** in [Settings page](#settings-page).
+It disappears when all four are done or when you save a sixth check. **Hide** removes it earlier. To show it again, turn on **First steps** in [Settings page](#settings-page).
 
 In the terminal: `modelshot snapshot`, `modelshot recheck latest` and `modelshot benchmark new --out quiz.json`.
 
+### Your models
+
+The start page shows each model that you have checked, with its last result.
+
+A card compares the first check of the model with the last one: how many answers were right **Before** and **Now**, and whether the [exact test](#interpreting-score-changes) finds a change. Select the card to open the [result](#result).
+
+**Add a model** starts a [new check](#new-check). The button below the cards leads to [All checks](#all-checks). Checks with other questions of the same model have a card of their own.
+
+In the terminal: `modelshot history`.
+
+### Menu
+
+Leads to everything that is not on the current page: search, all checks, question sets, the marketplace, the schedule, the tour, the manual and the settings.
+
+While a check that you started is in progress, only the manual is available. Scheduled checks do not block the app, and the bar beside the menu shows their progress.
+
+If you prefer a sidebar that is always in view, change [Navigation](#navigation).
+
+In the terminal: `modelshot --help` lists the commands. The app and the terminal use the same files.
+
 ### Interface overview
 
-The sidebar opens each page and lists the latest snapshots. A bookmark marks the baseline.
+The bar at the top has the name of the app, which leads to your models, the arrows to go back and forward, and the menu.
 
-- **Schedule** shows **Active** while a schedule waits, and a count such as **3/12** during a run.
-- In narrow windows the [sidebar](#sidebar) shrinks to icons. Hover over an icon for its name.
-- While a run that you started is in progress, only the manual and the collapse button are available. Scheduled runs do not block the app.
+What is needed less often stays closed until you ask for it:
+
+- **More options** in a [new check](#new-check) holds the limits, the settings of the requests and other questions.
+- **More** in a [result](#result) holds the schedule, the statistics, the images and the reports.
 - After a file is saved, **Show in folder** opens its location.
+
+With the [sidebar](#navigation) on, a bookmark marks the [earlier check](#earlier-check), and **Schedule** shows **Active** while a schedule waits.
 
 In the terminal: `modelshot --help` lists the commands. The app and the terminal use the same files.
 
 ### Back and forward
 
-Moves through the last 50 pages, snapshots, tabs and manual sections of this session. Forms and filters are restored.
+Moves through the last 50 pages, checks, tabs and manual sections of this session. Forms and filters are restored.
 
 Use the arrows beside Modelshot, Alt+Left and Alt+Right, or the side buttons of the mouse. On macOS the keys are Command+Left and Command+Right. In a text field they move the cursor instead.
 
-Going back never starts a run and never restores an authorization. Navigation is off during a run that you started and while a dialog is open.
+Going back never starts a check and never restores an authorization. Navigation is off during a check that you started and while a dialog is open.
 
 ### Search
 
-Finds pages, settings, snapshots, models, benchmarks, manual sections and the answers of the open snapshot. It works offline.
+Finds pages, settings, checks, models, question sets, manual sections and the answers of the open check. It works offline.
 
-Press Ctrl+K or Ctrl+F, type part of a name and press Enter. Selecting a setting shows it without changing it. Selecting an action runs it, but search never sends questions or authorizes a run.
+Press Ctrl+K or Ctrl+F, type part of a name and press Enter. Selecting a setting shows it without changing it. Selecting an action starts it, but search never sends questions or authorizes a check.
 
-Answers are searched only in the open snapshot, from two letters on, with up to 50 matches.
+Answers are searched only in the open check, from two letters on, with up to 50 matches.
 
-In the terminal: `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for snapshots, `modelshot manual WORDS` for help.
+In the terminal: `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for checks, `modelshot manual WORDS` for help.
 
 ### Contextual help
 
@@ -88,15 +112,15 @@ In the terminal: `modelshot manual WORDS`, or `--help` after any command.
 
 ### Closing Modelshot
 
-Closing asks for confirmation if a run, a schedule or unsaved text would be lost.
+Closing asks for confirmation if a check, a schedule or unsaved text would be lost.
 
-During a run, Modelshot waits for the current request and saves its response. **Close now** exits at once. The answers received earlier can be [recovered](#interrupted-damaged-and-duplicate-files) at the next start.
+During a check, Modelshot waits for the current request and saves its response. **Close now** exits at once. The answers received earlier can be [recovered](#interrupted-damaged-and-duplicate-files) at the next start.
 
 > A request that was already sent to a cloud provider can still finish and be billed.
 
-Closing ends the [schedule](#schedule) and removes unsaved [API keys](#api-key) from memory. A snapshot form is kept only through [Save defaults](#save-defaults).
+Closing ends the [schedule](#schedule) and removes unsaved [API keys](#api-key) from memory. A check form is kept only through [Save defaults](#save-defaults).
 
-On macOS, Command+Q and signing out close the app without confirmation. An unsaved benchmark is restored at the next start. Reviews, ratings and reports are not.
+On macOS, Command+Q and signing out close the app without confirmation. An unsaved question set is restored at the next start. Reviews, ratings and reports are not.
 
 In the terminal: Ctrl+C once finishes the current request and saves the answers. Twice exits at once.
 
@@ -106,12 +130,13 @@ Terms with a specific meaning in Modelshot.
 
 | Term | Meaning |
 | --- | --- |
-| Snapshot | One saved run: questions, responses, settings and grades |
-| [Baseline](#baseline) | The pinned snapshot that others are compared with |
-| [Recheck](#recheck) | A new run with the Replay questions of a saved snapshot |
-| [Replay](#replay-score) | Questions repeated word for word in every recheck |
-| [Fresh](#fresh-score) | Questions generated or selected anew for each run |
-| Full credit | Every point of a question earned |
+| Check | The questions, answers, settings and grades of one day. A snapshot in the terminal. |
+| Question set | A list of questions with their answers. A benchmark in the terminal. |
+| [Before](#earlier-check) | The check that a result is compared with. A baseline in the terminal. |
+| Right | The answer earned every point of its question, which the terminal calls full credit |
+| Wrong | The answer earned fewer points, even if a part of it is right |
+| [Replay](#replay-score) | Questions repeated word for word in every check |
+| [Fresh](#fresh-score) | Questions that are new in each check |
 | [Coverage](#graded-coverage) | Share of the planned answers that have a grade |
 | [Format-only](#format-only-answers) | Right content in the wrong format, scored as wrong |
 | [Exact test, p](#interpreting-score-changes) | Probability of a split at least this uneven if gains and losses were equally likely |
@@ -121,23 +146,23 @@ Terms with a specific meaning in Modelshot.
 | [Seed](#seed) | Number that selects the generated questions |
 | [Version of a question](#question-versions) | One of several variants of the same problem |
 
-## Saved snapshots
+## Saved checks
 
-### Snapshots page
+### All checks
 
-Lists saved snapshots with their Replay and Fresh scores. The baseline comes first, then the newest.
+Lists the saved checks with their Replay and Fresh scores, the newest first.
 
 - A score such as **4/6 graded** is incomplete and covers only the graded answers. A dash means that the track has no questions.
-- The bookmark pins a [baseline](#baseline). Every other row then offers **Compare with the baseline**.
-- The folder icon [opens a file](#open-a-snapshot-file) from another folder.
+- The bookmark makes a check the one that [later checks are compared with](#earlier-check). It moves to the top, and every other row offers **Compare with the earlier check**.
+- The folder icon [opens a file](#open-a-check-file) from another folder.
 
-To delete a snapshot, delete its file. **Details** shows the path under **File**. Modelshot cannot restore deleted files.
+To delete a check, delete its file. **Details** shows the path under **File**. Modelshot cannot restore deleted files.
 
-In the terminal: `modelshot history` lists the snapshots and `modelshot inspect SNAPSHOT` shows one.
+In the terminal: `modelshot history` lists the checks and `modelshot inspect SNAPSHOT` shows one.
 
-### Open a snapshot file
+### Open a check file
 
-Opens a snapshot from any folder. The file is verified first and never modified.
+Opens a check from any folder. The file is verified first and never modified.
 
 Press Ctrl+O, drop the file on the window or pass its path to `modelshot-desktop`. Dropping files does not work on Linux with Wayland. The limit is 64 MiB.
 
@@ -149,25 +174,25 @@ In the terminal: `modelshot inspect FILE`.
 
 ### Score history
 
-Charts the Replay and Fresh scores of comparable snapshots over time. It needs at least two complete ones.
+Charts the Replay and Fresh scores of comparable checks over time. It needs at least two complete ones.
 
-A series has the same provider, model, settings, benchmark, attempts and grading rules. Changing the timeout or the request limit starts a new series. Partial, recovered, reviewed and regraded snapshots are left out.
+A series has the same provider, model, settings, question set, attempts and grading rules. Changing the timeout or the request limit starts a new series. Partial, recovered, reviewed and regraded checks are left out.
 
-Points are spaced evenly in run order, not by elapsed time. Select a point to open its snapshot.
+Points are spaced evenly in the order of the checks, not by elapsed time. Select a point to open its check.
 
 In the terminal: `modelshot trend`, or `modelshot trend SNAPSHOT` for another series.
 
-### Baseline
+### Earlier check
 
-The snapshot that others are compared with, and the default for new schedules. Pinning does not change the file.
+The check that new ones are compared with. It is also the one that a new schedule repeats.
 
-Select the bookmark in **Snapshots** or above an open snapshot. A [recheck](#recheck) pins the snapshot that it repeats. An active schedule keeps the baseline it started with.
+A result calls it **Before**. Modelshot chooses it by itself: [Check again](#check-again) compares with the check that it repeats. To choose another one, select the bookmark in **All checks** or above an open check. Choosing does not change the file, and an active schedule keeps the check that it started with.
 
-- A partial baseline can bias every comparison. Prefer a complete one.
-- A file outside the data folder stays pinned only until you close Modelshot.
-- If the pinned file is moved, changed or deleted, nothing is pinned.
+- A partial check can bias every comparison. Prefer a complete one.
+- A file outside the data folder stays chosen only until you close Modelshot.
+- If the file is moved, changed or deleted, no check is chosen.
 
-In the terminal: `modelshot baseline SNAPSHOT` pins, `modelshot baseline` shows and `modelshot baseline --clear` unpins.
+In the terminal: `modelshot baseline SNAPSHOT` chooses it, `modelshot baseline` shows it and `modelshot baseline --clear` leaves none.
 
 ### Simulated and partial tags
 
@@ -175,42 +200,59 @@ Tags beside the model name show where the answers come from and whether any grad
 
 | Tag | Meaning |
 | --- | --- |
-| **Simulated** | Scripted answers, not a real model. Cannot be compared with real runs. |
+| **Simulated** | Scripted answers, not a real model. Cannot be compared with real checks. |
 | **Partial** | At least one planned answer has no grade. The score covers the rest and can be biased in either direction. |
-| **Recovered** | Saved from an interrupted run, with every answer graded. |
+| **Recovered** | Saved from an interrupted check, with every answer graded. |
 
-To find the gaps, open **Answers** and select **Ungraded**. Modelshot cannot ask only the missing questions again. Fix the cause and take a new snapshot.
+To find the gaps, open **Answers** and select **Ungraded**. Modelshot cannot ask only the missing questions again. Fix the cause and check again.
 
 In the terminal: the same tags read `SIMULATED` and `PARTIAL`.
 
 ### Interrupted, damaged and duplicate files
 
-The Snapshots page reports runs that did not finish, files that fail verification and copies of the same snapshot.
+The page with all checks reports checks that did not finish, files that fail verification and copies of the same check.
 
-- **A run was interrupted**: the answers received are in a `.pending` file. **Recover offline** turns them into a snapshot and sends nothing. The first unanswered request may have been billed.
-- **Invalid snapshot**: the file is damaged, was edited, exceeds 64 MiB or was written by a newer version. It stays on disk but not in the list. [Open it](#a-file-does-not-open) for the exact error.
+- **A check was interrupted**: the answers received are in a `.pending` file. **Recover offline** turns them into a check and sends nothing. The first unanswered request may have been billed.
+- **Damaged file**: the file is damaged, was edited, exceeds 64 MiB or was written by a newer version. It stays on disk but not in the list. [Open it](#a-file-does-not-open) for the exact error.
 - **Duplicate files counted once**: open the row to see the paths.
 
-If a run is still active in another window or terminal, wait for it or stop it there before recovering.
+If a check is still active in another window or terminal, wait for it or stop it there before recovering.
 
-In the terminal: `modelshot history` lists these files and `modelshot recover FILE` recovers a run.
+In the terminal: `modelshot history` lists these files and `modelshot recover FILE` recovers a check.
 
-## Take a snapshot
+## Check a model
 
-### New snapshot
+### New check
 
-Runs a benchmark against a model and saves the result. The defaults use a simulation, which is offline and free.
+Asks a model your questions and saves the answers. It has three steps.
 
-1. Choose a [provider](#provider) and a [model](#model-identifier).
-2. Choose a [benchmark](#benchmark-size).
-3. Adjust [Advanced settings](#advanced-settings) if needed.
-4. Select **Review snapshot**, check the [limits](#review-requests) and start. Simulations start at once with **Capture snapshot**.
+1. **Model**: choose the [provider](#provider) and the [model](#model-identifier), and paste the [API key](#api-key) if it needs one.
+2. **Questions**: write [your questions](#your-questions) with their right answers, or choose others under **More options**.
+3. **Check**: agree to what is sent and what it may cost, and select **Check now**.
 
-For a first test of a cloud model, set [Max requests](#max-requests) to 2. The run sends at most two requests, which may be billed, and the snapshot is **Partial**.
+Nothing is sent before the last step. **More options** holds the [limits](#review-requests), the [settings of the requests](#advanced-settings) and [Save defaults](#save-defaults). The numbers at the top lead back to a step.
 
-To compare with an earlier result, use [Recheck](#recheck) instead. A new snapshot asks other questions.
+For a first test of a cloud model, set [Max requests](#max-requests) to 2. The check sends at most two requests, which may be billed, and is **Partial**.
+
+To repeat an earlier check, use [Check again](#check-again) instead.
 
 In the terminal: `modelshot snapshot`.
+
+### Your questions
+
+Write your own questions and the answer that counts as right for each one. Every check asks the same ones.
+
+Type a question and its answer in each row, or copy two columns of a spreadsheet and paste them in the first field. **Use 25 example questions** fills the list with questions to try. A question set holds up to 50.
+
+- Ask for one short answer: a number, a word or an option. The [short answer](#grading-method) rule compares it.
+- Include every fact that the model needs. It sees only the question.
+- With fewer than 6 questions, any change can be chance. With 25, only large drops are noticed.
+
+The questions are saved in [your library](#your-library) when the check starts. To change them later, open the result and select **More** › **Change the questions**. Another version of the questions starts a new series, because only checks with the same questions can be compared.
+
+For questions with several values, written answers or several versions, use the [question set editor](#question-set-editor).
+
+In the terminal: `modelshot benchmark new --out quiz.json`, then `modelshot benchmark save quiz.json`.
 
 ### Provider
 
@@ -225,7 +267,7 @@ The service or program that runs the model. It determines where questions are se
 | **Simulation** | This computer | Nothing. Answers are [scripted](#simulated-responses). |
 | **Manual import** | Anywhere | [Answers you collect](#manual-import) |
 
-Switching providers keeps the benchmark and the request settings and clears the authorization. Only OpenRouter reports the cost of each request.
+Switching providers keeps the question set and the request settings and clears the authorization. Only OpenRouter reports the cost of each request.
 
 OpenRouter has been tested with real models. The direct connections to Anthropic, OpenAI and Google Gemini have been tested with prepared replies only.
 
@@ -241,7 +283,7 @@ The key can also come from an environment variable: `ANTHROPIC_API_KEY`, `OPENAI
 
 **Key ready** means that a key is present. **Key accepted** means that the provider returned its model list with it.
 
-> Do not enter a key anywhere else. Model names and system prompts are saved in the snapshot, and not every key can be recognized.
+> Do not enter a key anywhere else. Model names and system prompts are saved in the check, and not every key can be recognized.
 
 In the terminal: `modelshot snapshot --key-from ask` prompts for the key. Otherwise the environment variable is used first, then the saved key.
 
@@ -273,7 +315,7 @@ The exact name of the model in the API of the provider. It can differ from the n
 
 Select **Load models** to choose from a [list](#model-list). A name that is not in the list is sent as typed, and a wrong one fails with **Provider error**.
 
-An alias can point to a newer model later. The snapshot also records the model and version that the provider reports.
+An alias can point to a newer model later. The check also records the model and version that the provider reports.
 
 Length: 1 to 256 bytes.
 
@@ -281,7 +323,7 @@ In the terminal: `modelshot snapshot --provider ollama --model llama3.2`.
 
 ### Model list
 
-Loads the models of the provider. It sends the key of a cloud provider, but no benchmark questions.
+Loads the models of the provider. It sends the key of a cloud provider, but no question set questions.
 
 Select **Load models**, type to filter and press Enter. The list is kept in memory until the key or the address changes.
 
@@ -297,7 +339,7 @@ In the terminal: `modelshot models --provider PROVIDER`, with `--allow-remote` f
 
 Models that you keep to reuse their provider, identifier and server address. API keys are not included.
 
-Select **Save this model** below the identifier and **Choose a saved model** above the providers. **Manage…** opens the list to rename or delete entries. Existing snapshots are not affected.
+Select **Save this model** below the identifier and **Choose a saved model** above the providers. **Manage…** opens the list to rename or delete entries. Existing checks are not affected.
 
 The list holds up to 200 models and is stored in `saved.json` in the [data folder](#data-folder), as plain text.
 
@@ -309,17 +351,17 @@ Scripted answers that show how scoring works without a model.
 
 | Choice | Result | Name in the terminal |
 | --- | --- | --- |
-| **All correct** | Every answer earns full credit | `mock:perfect` |
+| **All correct** | Every answer is right | `mock:perfect` |
 | **Some incorrect** | Two of every six answers are wrong | `mock:regressed` |
-| **Some unavailable** | Two of every six answers are missing, so the snapshot is **Partial** | `mock:flaky` |
+| **Some unavailable** | Two of every six answers are missing, so the check is **Partial** | `mock:flaky` |
 
-A recheck of the offline example also offers **Example model**, which repeats the scripted answers of the example.
+When you repeat the offline example, **Example model** gives the scripted answers of the example again.
 
 In the terminal: `modelshot snapshot --model mock:regressed`.
 
-### Benchmark size
+### Question set size
 
-The number of questions. More questions detect smaller changes, take longer and may cost more.
+The number of built-in questions. More questions detect smaller changes, take longer and may cost more.
 
 | Size | Replay and Fresh | Input, about |
 | --- | --- | --- |
@@ -327,19 +369,19 @@ The number of questions. More questions detect smaller changes, take longer and 
 | **Standard** | 25 and 25 | 95,000 tokens |
 | **Thorough** | 50 and 50 | 240,000 tokens |
 
-Use **Quick** to test a connection. With the default six questions per track, neither score has a 95% interval. The exact test reaches its threshold only if all six Replay answers gain full credit or all six lose it.
+Use **Quick** to test a connection. With the default six questions per track, neither score has a 95% interval. The exact test reaches its threshold only if all six Replay answers go from right to wrong, or all six the other way.
 
 The questions cover programming, math, reasoning, instruction following and context, and are generated on this computer from a [seed](#seed).
 
-**Your own** uses a benchmark from [your library](#your-library) or a file. A recheck keeps the size of the original run.
+Choose the size under **More options** in the second step of a [new check](#new-check). A repeated check keeps the size of the first one.
 
-In the terminal: `modelshot snapshot --preset standard`, or `--pack NAME` for your own benchmark.
+In the terminal: `modelshot snapshot --preset standard`, or `--pack NAME` for your own question set.
 
 ### Advanced settings
 
-Request limits, generation settings and question options. The list depends on the provider and the benchmark.
+Request limits, generation settings and question options. The list depends on the provider and the question set.
 
-[Extra tasks](#extra-tasks) and [Difficulty](#difficulty) apply to built-in benchmarks. [Reasoning effort](#reasoning-effort) applies to every connection except Google Gemini. Rechecks and schedules keep the questions, so they show only request settings.
+[Extra tasks](#extra-tasks) and [Difficulty](#difficulty) apply to built-in question sets. [Reasoning effort](#reasoning-effort) applies to every connection except Google Gemini. Repeated and scheduled checks keep the questions, so they show only request settings.
 
 A red outline marks an invalid value. Decimals accept a point or a comma.
 
@@ -347,7 +389,7 @@ In the terminal: `modelshot snapshot --help` lists all settings.
 
 ### Extra tasks
 
-Adds one Replay and one Fresh question of another kind to a built-in benchmark.
+Adds one Replay and one Fresh question of another kind to a built-in question set.
 
 | Task | The model has to | Graded by |
 | --- | --- | --- |
@@ -355,7 +397,7 @@ Adds one Replay and one Fresh question of another kind to a built-in benchmark.
 | **Rust submission** | Write a Rust program | Tests in a [container](#code-execution) |
 | **Multi-file repair** | Fix two errors in three files | Automatic rule, without running code |
 
-An ungraded answer makes the snapshot **Partial**. Each extra task forms a group of one. If that group enters the [Fresh comparison](#fresh-score), no interval is available.
+An ungraded answer makes the check **Partial**. Each extra task forms a group of one. If that group enters the [Fresh comparison](#fresh-score), no interval is available.
 
 In the terminal: add `--writing`, `--code` or `--repository` to `modelshot snapshot`.
 
@@ -365,7 +407,7 @@ Higher levels use longer lists, more rules and longer documents.
 
 **Mixed** combines the three levels. If scores stay near 0% or 100%, choose another level so that changes become visible. A single question of level 3 can have 32,000 input tokens. With level 3, **Quick** has about 64,000 instead of 14,000.
 
-Default: **Mixed**. Values: **Mixed**, 1, 2 or 3. Only snapshots with the same difficulty can be compared.
+Default: **Mixed**. Values: **Mixed**, 1, 2 or 3. Only checks with the same difficulty can be compared.
 
 In the terminal: `modelshot snapshot --difficulty 2`.
 
@@ -385,7 +427,7 @@ Selects the generated questions. The seed is not sent to the model and does not 
 
 Leave the field empty to take a seed from the clock. The same seed gives the same questions if the size, difficulty, extra tasks and Modelshot generator are the same.
 
-In a recheck, **Fresh seed** affects only the Fresh questions. If it would repeat earlier questions, Modelshot uses another seed and records both.
+When you check again, **Fresh seed** affects only the Fresh questions. If it would repeat earlier questions, Modelshot uses another seed and records both.
 
 Default: **Automatic**. Range: whole numbers from 0 to 18446744073709551615.
 
@@ -395,11 +437,11 @@ In the terminal: `modelshot snapshot --seed 42`.
 
 A named set of request settings to reuse with other models.
 
-A profile holds the [Output token cap](#output-token-cap), [Max requests](#max-requests), [Retries](#retries), [Timeout](#timeout), [Temperature](#temperature), [Top p](#top-p), [Reasoning effort](#reasoning-effort) and, if you include it, the [System prompt](#system-prompt). It does not hold the model, the benchmark, the spending stop or a key.
+A profile holds the [Output token cap](#output-token-cap), [Max requests](#max-requests), [Retries](#retries), [Timeout](#timeout), [Temperature](#temperature), [Top p](#top-p), [Reasoning effort](#reasoning-effort) and, if you include it, the [System prompt](#system-prompt). It does not hold the model, the question set, the spending stop or a key.
 
 Select **Save as profile…** to store the current settings. Applying a profile resets the settings that it does not define, except the system prompt, and clears the authorization.
 
-> If a profile includes instructions for the model, they are sent with every request and saved in each snapshot.
+> If a profile includes instructions for the model, they are sent with every request and saved in each check.
 
 The app and the terminal share up to 200 profiles in `saved.json`.
 
@@ -431,7 +473,7 @@ Repeats a request after a connection failure, a timeout, a rate limit or a serve
 
 > Every retry may be billed and counts toward [Max requests](#max-requests).
 
-Modelshot waits 0.5, 1 and 2 seconds, or longer if the provider asks for it. If the provider asks for more than 30 seconds or more than the [timeout](#timeout), the run stops. [Stop after reported USD](#stop-after-reported-usd) turns retries off.
+Modelshot waits 0.5, 1 and 2 seconds, or longer if the provider asks for it. If the provider asks for more than 30 seconds or more than the [timeout](#timeout), the check stops. [Stop after reported USD](#stop-after-reported-usd) turns retries off.
 
 Default: 0. Range: 0 to 3.
 
@@ -451,7 +493,7 @@ In the terminal: `modelshot snapshot --timeout-seconds 180`.
 
 Controls how much answers vary. Lower values are more consistent, but 0 does not guarantee identical answers.
 
-Leave the field empty to use the default of the provider. Some models reject this setting. Keep it constant between snapshots, because it can change the scores.
+Leave the field empty to use the default of the provider. Some models reject this setting. Keep it constant between checks, because it can change the scores.
 
 Default: not sent. Range: 0 to 2, or 0 to 1 for Anthropic.
 
@@ -471,7 +513,7 @@ In the terminal: `modelshot snapshot --top-p 0.9`.
 
 How much a reasoning model thinks before it answers. Higher levels take longer and can use more billable tokens.
 
-**none** asks for an answer without reasoning. It is faster and cheaper, and the scores usually leave more room to show a change. A run without reasoning cannot show a change that affects only the reasoning.
+**none** asks for an answer without reasoning. It is faster and cheaper, and the scores usually leave more room to show a change. A check without reasoning cannot show a change that affects only the reasoning.
 
 OpenAI, OpenRouter and Local server take every level. Ollama and Anthropic take only **none**, and Google Gemini takes no level. A model can reject a level or ignore it without notice. If answers are truncated, raise the [Output token cap](#output-token-cap).
 
@@ -485,7 +527,7 @@ Sets the instructions sent before every question. Use the ones of your applicati
 
 Instructions can change scores. A prompt such as "always explain your answer" conflicts with questions that require only a number. The prompt adds input tokens to every request.
 
-> The prompt is saved in the snapshot in full. Do not include keys or private data.
+> The prompt is saved in the check in full. Do not include keys or private data.
 
 When you switch providers, this setting is not sent until you select **Send it here too**.
 
@@ -495,15 +537,15 @@ In the terminal: `modelshot snapshot --system TEXT` or `--system-file FILE`.
 
 ### Save defaults
 
-Keeps the current choices as the defaults of new snapshots, in the app and in the terminal.
+Keeps the current choices as the defaults of new checks, in the app and in the terminal.
 
-Saved: provider, model, server address, benchmark size, extra tasks, attempts and output token cap.
+Saved: provider, model, server address, question set size, extra tasks, attempts and output token cap.
 
 Not saved: every other setting, API keys and authorizations. For those settings, use a [profile](#settings-profiles).
 
 In the terminal: `modelshot config --provider PROVIDER --model MODEL` saves them and `modelshot config` shows them.
 
-### Questions in a run
+### Questions in a check
 
 Each request holds one question, without earlier answers. Replay questions are sent first, then Fresh.
 
@@ -516,13 +558,13 @@ Each request holds one question, without earlier answers. Replay questions are s
 | **Two hop retrieval** | Find a value through two tables |
 | **Fictional policy** | Apply invented rules to a case |
 
-**Review questions** shows the exact prompts before a run. Expected answers stay hidden. A schedule can show only the Replay questions, because the Fresh ones are chosen at each run.
+**More options** › **Request details and questions** shows the exact prompts before a check. Expected answers stay hidden. A schedule can show only the Replay questions, because the Fresh ones are chosen at each check.
 
 In the terminal: `modelshot snapshot --dry-run --show-questions`.
 
 ### Data sent to providers
 
-Shows where the questions go. Cloud providers receive them only after you authorize a run.
+Shows where the questions go. Cloud providers receive them only after you authorize a check.
 
 | Destination | What happens |
 | --- | --- |
@@ -533,7 +575,7 @@ Shows where the questions go. Cloud providers receive them only after you author
 
 A request holds the model identifier, one question, the system prompt and the generation settings. Expected answers, grading rules and seeds are never sent to the tested model. The [AI judge](#ai-judge) does receive the expected answer and the criteria.
 
-No server of Modelshot receives questions, answers or keys from a run. For other connections, see [Private information](#private-information).
+No server of Modelshot receives questions, answers or keys from a check. For other connections, see [Private information](#private-information).
 
 In the terminal: the line that starts with `Goes to` in `modelshot snapshot --dry-run`.
 
@@ -553,17 +595,17 @@ modelshot sandbox
 
 On Windows, write the digest directly after `sha256:`.
 
-Select **Run Rust submissions only with verified Docker limits** before each run. The permission is never saved. Without it, programs are saved and not graded, and they cannot be run later.
+Select **Run Rust submissions only with verified Docker limits** before each check. The permission is never saved. Without it, programs are saved and not graded, and they cannot be run later.
 
 Limits: 1 processor, 768 MiB of memory, 15 seconds to compile and 3 seconds to run. Errors of the program score zero. A timeout or a Docker failure leaves it ungraded.
 
-In the terminal: `modelshot sandbox` checks Docker and `modelshot snapshot --execute-code` allows it for one run.
+In the terminal: `modelshot sandbox` checks Docker and `modelshot snapshot --execute-code` allows it for one check.
 
 ### Manual import
 
 Grades answers that you collect elsewhere, for example in a chat app.
 
-1. Choose **Manual import** and a benchmark, and select **Prepare answer sheet…**.
+1. Choose **Manual import** and a question set, and select **Prepare answer sheet…**.
 2. Send each `prompt` of the sheet in a new conversation.
 3. Replace `null` in `answer` with the response, as a JSON string: `\n` for a line break, `\"` for a quote and `\\` for a backslash.
 4. Enter a **Model name**, select **Import answers…** and choose the sheet.
@@ -581,21 +623,21 @@ Grades answers that you collect elsewhere, for example in a chat app.
 
 An answer that stays `null` is **Missing** and not graded. An empty string is graded as wrong. Do not change other fields or the order. The limit is 32 KiB for each answer.
 
-Manual imports cannot be scheduled. [Recheck](#recheck) prepares a new sheet.
+Manual imports cannot be scheduled. [Check again](#check-again) prepares a new sheet.
 
 In the terminal: `modelshot prepare --out FILE` and `modelshot import FILE --model NAME`.
 
-## Review and run
+## Review and start
 
 ### Review requests
 
-Before sending any questions, check the maximum number of requests and output tokens per run and the estimated input token count.
+What a check can send at most: requests, output tokens and an estimate of the input tokens. The last step of a check has it among its options, and a schedule shows it before it starts.
 
 - **Requests**: questions × attempts × (1 + retries), up to [Max requests](#max-requests).
 - **Output tokens**: requests × [output token cap](#output-token-cap).
 - **Input tokens**: an estimate for the full plan with all retries. A request limit does not lower it.
 
-For schedules, requests cover all runs but token counts cover one run. Apply the provider's input and output rates separately, then multiply the estimated cost per run by the number of runs.
+For schedules, requests cover all checks but token counts cover one check. Apply the provider's input and output rates separately, then multiply the estimated cost of one check by the number of checks.
 
 **Request details and questions** shows the settings that will be sent and the full prompts. **Not set** lists settings left to the provider, whose defaults may change.
 
@@ -603,11 +645,11 @@ In the terminal: add `--dry-run` to `modelshot snapshot`, `modelshot recheck` or
 
 ### Max requests
 
-The highest number of requests in a run, retries included. It does not cap the cost.
+The highest number of requests in a check, retries included. It does not cap the cost.
 
-Questions beyond the limit are **Over the limit** and the snapshot is **Partial**. Replay questions are sent first, so a low limit can leave out all Fresh questions. In a schedule, the limit applies to each run.
+Questions beyond the limit are **Over the limit** and the check is **Partial**. Replay questions are sent first, so a low limit can leave out all Fresh questions. In a schedule, the limit applies to each check.
 
-Rechecks and schedules inherit the limit. Remove it after a test.
+Repeated and scheduled checks inherit the limit. Remove it after a test.
 
 Default: empty, the full plan. Range: whole numbers from 1.
 
@@ -615,25 +657,25 @@ In the terminal: `modelshot snapshot --max-requests 20`.
 
 ### Stop after reported USD
 
-Stops the run once the charges reported by OpenRouter reach this amount. The last request can exceed it.
+Stops the check once the charges reported by OpenRouter reach this amount. The last request can exceed it.
 
 > This is not a guaranteed limit. Set a spending limit in your account at the provider.
 
 If OpenRouter omits the charge or reports separate billing through a linked account, Modelshot stops. A failed request can still incur charges. Setting this threshold disables [retries](#retries).
 
-In a schedule, the amount covers all runs together. A recheck starts with the amount of the run that it repeats, which for a scheduled run is the balance left at that time.
+In a schedule, the amount covers all checks together. A repeated check starts with the amount of the earlier one, which for a scheduled check is the balance left at that time.
 
 Default: empty, no stop. Range: more than 0, with up to 18 decimals.
 
 In the terminal: `modelshot snapshot --stop-at 0.50`.
 
-### Authorize a run
+### Authorize a check
 
-Permits sending the questions to a cloud provider and paying for the run. The permission is never saved.
+Permits sending the questions to a cloud provider and paying for the check. The permission is never saved.
 
-Enter an [API key](#api-key) and select the box. In a schedule, one authorization covers all runs. Changing a limit or the key, or leaving the page, clears it.
+Enter an [API key](#api-key), select the box and then **Check now**. The box starts empty every time. In a schedule, one authorization covers all checks. Changing a limit or the key, or leaving the page, clears it.
 
-> Modelshot cannot promise what a run will cost. Set a spending limit in your account at the provider before you start.
+> Modelshot cannot promise what a check will cost. Set a spending limit in your account at the provider before you start.
 
 Only OpenRouter reports the cost of each request, and it can be incomplete. For other providers, check your account.
 
@@ -641,80 +683,80 @@ Local servers and simulations need no authorization.
 
 In the terminal: `--allow-remote` authorizes one `modelshot snapshot`, or the whole schedule in `modelshot watch`.
 
-### Run progress
+### Check progress
 
-Requests are sent one at a time. You can stop a run and keep the answers received.
+Requests are sent one at a time. You can stop a check and keep the answers received.
 
-**Stop after request** waits for the current request, which may be billed, and marks the rest **Cancelled**.
+**Stop** waits for the current request, which may be billed, and marks the rest **Cancelled**.
 
-A run stops by itself when:
+A check stops by itself when:
 
 - three requests in a row fail in the same way, retries included
 - the provider rejects the key, or a response contains it
 - the provider asks for a longer wait than [Retries](#retries) allows
 - it reaches [Max requests](#max-requests) or [Stop after reported USD](#stop-after-reported-usd)
 
-Each answer from a real model is written to disk when it arrives, so an interrupted run can be [recovered](#interrupted-damaged-and-duplicate-files).
+Each answer from a real model is written to disk when it arrives, so an interrupted check can be [recovered](#interrupted-damaged-and-duplicate-files).
 
 In the terminal: Ctrl+C stops after the current request.
 
 ## Repeat and schedule
 
-### Recheck
+### Check again
 
-Runs the benchmark of a snapshot again and compares both results. Replay questions are identical and Fresh questions are new.
+Asks the same questions another day and compares both results.
 
-1. Open the snapshot and select **Recheck**.
-2. To compare models, select **Change model**. Otherwise keep the model and its settings.
-3. Check the inherited limits and start the run. Cloud runs need a new authorization.
+1. Open the result and select **Check again**.
+2. Agree to send the questions and pay for the answers, if the provider needs it.
+3. Select **Check now**.
 
-The snapshot that you repeat becomes the [baseline](#baseline). Benchmark, difficulty, extra tasks and attempts stay the same, because a comparison requires it.
+The model, its settings and the limits are those of the earlier check. **Change model or settings** opens them. To ask another model the same questions, open **More** in the result and select **Try another model**.
 
-A real run and a simulation cannot be compared.
+The check that you repeat becomes the [earlier check](#earlier-check). A simulation cannot be compared with a real check.
 
 In the terminal: `modelshot recheck SNAPSHOT`.
 
 ### Schedule
 
-Repeats a snapshot at a fixed interval while Modelshot is open. Each run saves a snapshot.
+Repeats a check at a fixed interval while Modelshot is open. It repeats the earlier check that you choose.
 
-1. Under **Snapshot to repeat**, choose the baseline.
-2. Set the [interval](#interval), the [number of runs](#number-of-runs) and the [first run](#first-run).
+1. In a result, open **More** and select **Check every day**. Or open the page and choose a check under **Check to repeat**.
+2. Set the [interval](#interval), the [number of checks](#number-of-checks) and the [first check](#first-check).
 3. Select **Review schedule**, check the limits and select **Start schedule**.
 
-One authorization covers all runs. The key is kept in memory until the schedule ends.
+One authorization covers all checks. The key is kept in memory until the schedule ends.
 
 > Closing Modelshot ends the schedule. It cannot wake the computer or keep it from sleeping.
 
-Simulated and real answers cannot be mixed. To schedule a real model from a simulated baseline, select **Take that snapshot** first. Manual imports cannot be scheduled.
+Simulated and real answers cannot be mixed. To schedule a real model from a simulated check, select **Prepare that check** first. Manual imports cannot be scheduled.
 
 In the terminal: `modelshot watch SNAPSHOT --every 6h`.
 
 ### Interval
 
-The time between the starts of two runs. Runs never overlap.
+The time between the starts of two checks. They never overlap.
 
-Choose a preset or type a whole number with a unit: `s`, `m`, `h`, `d` or `w`, for example `90m`. Starts that fall into another run are skipped. After the computer sleeps, one overdue run starts and the rest are skipped.
+Choose a preset or type a whole number with a unit: `s`, `m`, `h`, `d` or `w`, for example `90m`. Starts that fall into another check are skipped. After the computer sleeps, one overdue check starts and the rest are skipped.
 
 Default: `24h`. Range: 1 second to 365 days.
 
 In the terminal: `modelshot watch SNAPSHOT --every 6h`.
 
-### Number of runs
+### Number of checks
 
-How many times the schedule runs, including an immediate first run.
+How many checks the schedule makes, including an immediate first one.
 
-Seven runs of **Quick** send up to 84 requests without retries. The review page shows the total.
+Seven checks of **Quick** send up to 84 requests without retries. The review page shows the total.
 
 Default: 7. Range: 1 to 100,000.
 
 In the terminal: `modelshot watch SNAPSHOT --every 6h --runs 7`.
 
-### First run
+### First check
 
-Starts the first run at once instead of after one interval.
+Starts the first check at once instead of after one interval.
 
-Later runs keep the time of day at which you start the schedule.
+Later checks keep the time of day at which you start the schedule.
 
 Default: off.
 
@@ -724,71 +766,89 @@ In the terminal: `modelshot watch SNAPSHOT --every 6h --start-now`.
 
 Shows the next start and the progress of the schedule. The rest of the app stays available.
 
-Every run repeats the baseline and is compared with it, not with the run before. A slow decline therefore adds up.
+Every check repeats the one that the schedule started with and is compared with it, not with the last one. A slow decline therefore adds up.
 
-A scheduled run waits for a run that you started. Only one schedule can be active. **Stop schedule** finishes the current request and saves its answer.
+A scheduled check waits for a check that you started. Only one schedule can be active. **Stop schedule** finishes the current request and saves its answer.
 
-A schedule stops early if a run has no complete responses or a response marked **Not sent** or **Discarded**. It also stops if reported charges reach the [spending threshold](#stop-after-reported-usd) or Modelshot cannot verify them. Reaching [Max requests](#max-requests) alone does not stop the schedule.
+A schedule stops early if a check has no complete responses or a response marked **Not sent** or **Discarded**. It also stops if reported charges reach the [spending threshold](#stop-after-reported-usd) or Modelshot cannot verify them. Reaching [Max requests](#max-requests) alone does not stop the schedule.
 
 In the terminal: `modelshot watch` prints the next start. Ctrl+C stops it.
 
 ## Results
 
-### Results page
+### Result
 
-Shows one snapshot, or the comparison of two. The header names the model, the provider and the time in UTC.
+What a check says about the model: whether it answers worse than before, how many answers are right and which ones are not.
 
-- **Overview** (key 1): scores, answer map and caveats.
-- **Answers** (key 2): each question with its response and grade.
-- **Details** or **Analysis** (key 3): settings and scores by group.
+| First line | When |
+| --- | --- |
+| **It got worse**, **It got better** | The [exact test](#interpreting-score-changes) finds a change, in this direction |
+| **No clear change** | The difference is small enough to be chance, or there are too few questions |
+| **22 of 25 right** | There is no earlier check to compare with |
 
-Switch between **This snapshot** and **Compare** at the top. The bookmark pins the open snapshot as the [baseline](#baseline). **Share** creates an [image](#share-an-image) and **Export report** a [file](#export-a-report).
+**It got worse** is about the answers, not about the cause. Settings, routing and chance can also move them.
+
+Below stand the questions that were right before and are wrong now, then the ones that changed the other way. Select a question to read the right answer and what the model said each time. An answer that is missing or has no grade is not counted. A note says how many answers are wrong [only for the format](#format-only-answers).
+
+**Check again** repeats the questions. **More** has the rest: the schedule, other questions or models, images, reports and the other tabs.
+
+In the terminal: `modelshot compare BASELINE LATEST`, or `modelshot inspect SNAPSHOT` for one check.
+
+### Statistics and details
+
+The tabs behind the result. The button More opens them, and so do the keys 1 to 4.
+
+- **Statistics** (key 2): scores, answer map and caveats.
+- **Answers** (key 3): each question with its response and grade.
+- **Details** or **Analysis** (key 4): settings and scores by group.
+
+Switch between **This check** and **Compare** at the top. The bookmark compares [later checks](#earlier-check) with the open one. **Share** creates an [image](#share-an-image) and **Export report** a [file](#export-a-report).
 
 In the terminal: `modelshot inspect SNAPSHOT` or `modelshot compare BASELINE LATEST`.
 
-### Compare two snapshots
+### Compare two checks
 
-Compares a snapshot with an earlier one of the same benchmark. The model and the request settings may differ.
+Compares a check with an earlier one of the same question set. The model and the request settings may differ.
 
-Select **Compare** and choose the snapshots under **Baseline** and **This snapshot**. Choosing a baseline here pins it. The line below the name of the model gives the time of both. A finished [recheck](#recheck) opens its comparison by itself.
+Select **Compare** and choose the checks under **Before** and **Now**. The line below the name of the model gives the time of both. A check that you [repeat](#check-again) is compared by itself.
 
 If the two cannot be paired, a table marks what **Differs**:
 
 | Row | What has to match |
 | --- | --- |
 | **Answers** | Both simulated or both real |
-| **Benchmark** | Benchmark and version, size, difficulty and extra tasks |
+| **Question set** | Question set and version, size, difficulty and extra tasks |
 | **Replay seed** | The seed of the Replay questions |
 | **Attempts** | Attempts for each question |
 | **Grader** | The version of the grading rules |
 
-To get a matching pair, open the earlier snapshot and select **Recheck**.
+To get a matching pair, open the earlier check and select **Check again**.
 
-Snapshots in the first file format can only be compared with each other, through **Export report**, and cannot be rechecked.
+Checks in the first file format can only be compared with each other, through **Export report**, and cannot be repeated.
 
 In the terminal: `modelshot compare baseline latest`.
 
 ### Replay score
 
-The average score on the questions that are identical in every recheck. This is the score to follow over time.
+The average score on the questions that are identical in every check. This is the score to follow over time.
 
 Each question scores points earned divided by points available, averaged over its graded attempts. All graded questions weigh the same. Questions without a grade are left out, so read the score together with its [coverage](#graded-coverage).
 
-A comparison uses only attempts that were graded by the same method in both runs. **Every graded answer:** shows the score of each run alone if it differs.
+A comparison uses only attempts that were graded by the same method in both checks. **Every graded answer:** shows the score of each check alone if it differs.
 
-Changes are in percentage points (**pp**). If one of six equally weighted questions drops from full credit to zero and the others stay unchanged, the score goes down by 16.7 pp.
+Changes are in percentage points (**pp**). If one of six equally weighted questions drops from every point to none and the others stay unchanged, the score goes down by 16.7 pp.
 
 In the terminal: `modelshot inspect SNAPSHOT` and `modelshot compare BASELINE LATEST`.
 
 ### Fresh score
 
-Fresh measures performance on a new sample. On a recheck, the Fresh sample excludes all prompts from the source snapshot. Other runs can share prompts.
+Fresh measures performance on new questions. When you check again, the Fresh sample excludes all prompts of the earlier check. Other checks can share prompts.
 
-Modelshot averages the graded attempts for each question, then groups questions by category, skill and difficulty. A group counts only if both runs have grades in it and all use the same grading method. Each group mean is weighted by the planned number of questions in that group.
+Modelshot averages the graded attempts for each question, then groups questions by category, skill and difficulty. A group counts only if both checks have grades in it and all use the same grading method. Each group mean is weighted by the planned number of questions in that group.
 
-Fresh has no exact test. For the interval, Modelshot resamples questions independently within each group and run.
+Fresh has no exact test. For the interval, Modelshot resamples questions independently within each group and check.
 
-A 95% interval requires at least 12 graded questions per run across the included groups, with at least two per group in each run. Scores must vary enough within groups. Modelshot omits the interval for regraded copies or if any Fresh prompt in the latest run appears anywhere in the baseline.
+A 95% interval requires at least 12 graded questions per check across the included groups, with at least two per group in each check. Scores must vary enough within groups. Modelshot omits the interval for regraded copies or if any Fresh prompt in the latest check appears anywhere in the earlier check.
 
 With complete grades and no extra tasks, **Thorough** meets the sample size requirements. **Standard** needs a fixed [difficulty](#difficulty).
 
@@ -813,33 +873,33 @@ For **Exact text** and **JSON fields**, Modelshot extracts the final answer with
 - **Format-only**: the extracted answer matches.
 - **Unclear**: no single final answer could be extracted, as in "42 or 43".
 
-If the count rises between two runs, check those answers before you read the drop as a loss of ability. A comparison says how many questions scored lower only for the format, and how many answers have the right content in any format. The score does not change.
+If the count rises between two checks, check those answers before you read the drop as a loss of ability. A comparison says how many questions scored lower only for the format, and how many answers have the right content in any format. The score does not change.
 
 In the terminal: `modelshot inspect SNAPSHOT` shows the counts, and `--skills` shows them by skill.
 
 ### Interpreting score changes
 
-The exact test compares gains and losses of full credit on Replay. The exploratory 95% interval estimates the change in mean score, including partial credit.
+The exact test compares how many answers went from right to wrong with how many went the other way. The exploratory 95% interval estimates the change in mean score, including partial credit.
 
-**Exact test.** McNemar's test counts only pairs that cross the full-credit boundary. A drop from 100% to 75% counts as one loss. A drop from 75% to 50% does not count.
+**Exact test.** McNemar's test counts only answers that changed between right and wrong, and an answer is right only with full credit. A drop from 100% to 75% counts as one loss. A drop from 75% to 50% does not count.
 
-For a fixed number of such pairs, the p-value is the probability of a split at least as uneven as the observed one, in either direction, assuming independent pairs and equally likely gains and losses.
+For a fixed number of such changes, the p-value is the probability of a split at least as uneven as the observed one, in either direction, assuming independent pairs and equally likely gains and losses.
 
 | Verdict | Meaning |
 | --- | --- |
-| **Change detected** | p is at or below the **5% threshold**. The difference is larger than random variation usually explains. |
-| **No clear change** | p exceeds 0.05. The difference could be random variation. This does not show that nothing changed, because a small benchmark can miss a real difference. |
-| **Nothing to test** | No pair gained or lost full credit. Partial scores may still have changed. |
-| **No exact test** | Several attempts for each question, no comparable answers, or a regraded copy of the same run. |
+| **Change detected** | p is at or below the **5% threshold**. The difference is larger than random variation usually explains. The [result](#result) then says **It got worse** or **It got better**. |
+| **No clear change** | p exceeds 0.05. The difference could be random variation. This does not show that nothing changed, because a small question set can miss a real difference. |
+| **Nothing to test** | No answer changed between right and wrong. Partial scores may still have changed. |
+| **No exact test** | Several attempts for each question, no comparable answers, or a regraded copy of the same check. |
 
-With no gains, five losses give p = 0.0625 and six give p = 0.03125. Reversing gains and losses gives the same p-value.
+With five answers that went wrong and none the other way, p = 0.0625. With six, p = 0.03125. Reversing both numbers gives the same p-value.
 
 **Exploratory 95% interval.** Modelshot takes 4,000 bootstrap samples of the per-question differences, drawing with replacement. It computes the mean difference for each sample. If the interval includes zero, the direction is uncertain. There is no interval for a regraded copy, fewer than 12 comparable questions or too little variation in the paired differences.
 
 - p is not the probability that nothing changed, and a small p does not prove that the model changed. Settings and routing also affect answers.
-- The 5% threshold applies to one comparison. Repeated tests can increase the chance of at least one false positive. This includes the runs of a [schedule](#schedule).
+- The 5% threshold applies to one comparison. Repeated tests can increase the chance of at least one false positive. This includes the checks of a [schedule](#schedule).
 - Correlated errors on similar questions can make the evidence look stronger than it is.
-- If more than 85% of the answers of a run are right, whatever their format, Modelshot reports that. A weaker model could score the same, so a change can go unnoticed. Use a higher [difficulty](#difficulty) or, if the model takes it, the [reasoning effort](#reasoning-effort) **none**.
+- If more than 85% of the answers of a check are right, whatever their format, Modelshot reports that. A weaker model could score the same, so a change can go unnoticed. Use a higher [difficulty](#difficulty) or, if the model takes it, the [reasoning effort](#reasoning-effort) **none**.
 
 In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, when available, the counts and p-value.
 
@@ -847,17 +907,17 @@ In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, wh
 
 One marker for each answer, in rows by category. Select a marker to open the answer.
 
-For one snapshot, the map is called **Every answer**. In a comparison it is called **Changes by question**, and the arrows show how each score of this snapshot differs from the baseline.
+For one check, the map is called **Every answer**. In a comparison it is called **Changes by question**, and the arrows show how each score differs from the one before.
 
 | Marker | Meaning |
 | --- | --- |
-| Red with a down arrow | **Scored lower** than in the baseline |
+| Red with a down arrow | **Scored lower** than before |
 | Green with an up arrow | **Scored higher** |
 | Amber with a dash | **Lost its grade** |
 | Gray with a plus sign | **Newly graded** |
 | Gray with two arrows | **Grading method changed**, so the scores are not compared |
-| Pale green with a check mark | **Full credit** |
-| Pale red with a cross | **Below full credit** |
+| Pale green with a check mark | **Right** |
+| Pale red with a cross | **Wrong** |
 | Red outline with lines | [Format-only](#format-only-answers) |
 | Dashed outline | **Ungraded** |
 
@@ -867,7 +927,7 @@ In the terminal: `modelshot inspect SNAPSHOT --list`.
 
 ### Answers
 
-Lists the answers of a snapshot, or the Replay answers of a comparison, with filters by result.
+Lists the answers of a check, or the Replay answers of a comparison, with filters by result.
 
 **Changed** shows answers whose score, grade or grading method changed. **Search answers** looks in IDs, categories and skills. To search the text of the responses, use [Search](#search).
 
@@ -879,7 +939,7 @@ In the terminal: `modelshot inspect SNAPSHOT --list`, with `--only below` or `--
 
 The question, the expected answer, the response and the reason for each lost point.
 
-In a comparison, **Before** and **After** highlight what differs. **Why this score** lists the points by rule. For **Exact text** and **JSON fields** it separates **Content** from **Format**, and **Read as** shows the answer that was extracted.
+In a comparison, **Before** and **Now** highlight what differs. **Why this score** lists the points by rule. For **Exact text** and **JSON fields** it separates **Content** from **Format**, and **Read as** shows the answer that was extracted.
 
 - **Response metadata**: status, reported model, latency, tokens and cost.
 - **Tests and diagnostics**: the test cases of a program and the errors of the sandbox.
@@ -904,9 +964,9 @@ What happened to each request. Only complete responses are graded, and failed re
 | **Refused** | The provider reported a refusal or a filter. |
 | **Truncated** | The [output token cap](#output-token-cap) or the context of the model was reached. |
 | **Over the limit** | [Max requests](#max-requests) or the [spending stop](#stop-after-reported-usd) was reached. |
-| **Cancelled** | You stopped the run before this question. |
-| **Interrupted** | The run ended before the answer was saved. |
-| **Not sent** | The run stopped after earlier failures. |
+| **Cancelled** | You stopped the check before this question. |
+| **Interrupted** | The check ended before the answer was saved. |
+| **Not sent** | The check stopped after earlier failures. |
 | **Discarded** | The response contained your API key. |
 | **Unconfirmed** | The server did not confirm that the response was complete. |
 | **Invalid response** | The response could not be read or exceeded 32 KiB. |
@@ -931,33 +991,33 @@ How points are assigned. Most answers are graded by a rule, and written answers 
 
 Built-in JSON and policy questions use **JSON fields**, and the others **Exact text**. See [Grading method](#grading-method) for the rules in detail.
 
-**Short answer (BBEH v1)** is an older rule, kept so that existing benchmarks stay comparable. It accepts only an answer alone on the first line, or after the exact words `The answer is` or `The final answer is`, without bold.
+**Short answer (BBEH v1)** is an older rule, kept so that existing question sets stay comparable. It accepts only an answer alone on the first line, or after the exact words `The answer is` or `The final answer is`, without bold.
 
 In the terminal: `modelshot inspect SNAPSHOT --task ID` shows the points by rule.
 
 ### Review an answer
 
-Grades a written answer or replaces an automatic grade. The review is saved as a new snapshot and the original stays unchanged.
+Grades a written answer or replaces an automatic grade. The review is saved as a new check and the original stays unchanged.
 
 1. Select a **Complete** answer in **Answers**.
 2. Select **Judge this answer**, or **Review answer** if it already has a grade.
 3. Enter your name and, for each criterion, **Passed** or **Did not pass** with a reason.
 4. Select **Save review**.
 
-An answer without criteria gets full or no credit. In a comparison, review the same question in both runs, because grades by different methods are not compared.
+An answer without criteria is right or wrong. In a comparison, review the same question in both checks, because grades by different methods are not compared.
 
-> Your name and reasons are saved in the snapshot and appear in full reports.
+> Your name and reasons are saved in the check and appear in full reports.
 
 In the terminal: `modelshot review SNAPSHOT` lists the answers that wait, and `--task ID` opens one.
 
 ### Record
 
-The origin of the snapshot, its reported cost and the check of its file.
+The origin of the check, its reported cost and the verification of its file.
 
-- **Captured**: when it was captured, reviewed or regraded, in UTC.
+- **Saved**: when it was made, reviewed or regraded, in UTC.
 - **Design**: questions by track and difficulty. **6 Replay (2/2/2)** has two for each level.
 - **Spending**: the reported cost. If it is not available or incomplete, check your account at the provider.
-- **Kind**: first run, recheck, review, regrade or recovery.
+- **Kind**: first check, repeated check, review, regrade or recovery.
 - **Integrity**: **SHA-256 verified** means that the content matches its checksum. It does not show who created the file.
 
 In the terminal: `modelshot inspect SNAPSHOT` shows the record and `modelshot verify SNAPSHOT` checks the file.
@@ -966,7 +1026,7 @@ In the terminal: `modelshot inspect SNAPSHOT` shows the record and `modelshot ve
 
 Applies the automatic rules again to the saved answers. It sends no requests and runs no code.
 
-A new snapshot is saved only if a grade changes. Reviews are kept, and missing answers stay without a grade.
+A new check is saved only if a grade changes. Reviews are kept, and missing answers stay without a grade.
 
 In the terminal: `modelshot regrade SNAPSHOT`.
 
@@ -983,13 +1043,13 @@ modelshot judge FILE --task replay-007 \
 
 A response can mislead the judge. Check its reasoning under **Why this score**. An unusable verdict leaves the grade unchanged.
 
-Judge costs are separate from run costs. The new snapshot includes earlier judgments and their charges. Adding totals across copies counts those charges more than once.
+Judge costs are separate from the costs of the check. The new check includes earlier judgments and their charges. Adding totals across copies counts those charges more than once.
 
 In the terminal: `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL`.
 
 ### Scores by skill
 
-The score and coverage of each skill in one snapshot.
+The score and coverage of each skill in one check.
 
 **Range within task** is the average gap between the best and the worst attempt at a question. It needs several [attempts](#attempts-per-task).
 
@@ -1003,21 +1063,21 @@ In the terminal: `modelshot inspect SNAPSHOT --skills`.
 
 What was requested from the provider and what the provider reported back.
 
-**Requested** lists the settings of the run. **Not set** marks settings left to the provider.
+**Requested** lists the settings of the check. **Not set** marks settings left to the provider.
 
 **Returned** lists the model, version, host and token counts that the provider reported. For Ollama it includes the digest and the quantization of the model file. **Latency** is measured by Modelshot and includes retries. **Not reported** does not mean zero or off.
 
-Identical names and versions do not prove that the same model served both runs.
+Identical names and versions do not prove that the same model served both checks.
 
 In the terminal: `modelshot inspect SNAPSHOT`.
 
 ### Changes by task group
 
-Compares each category of the two snapshots, with its change, interval and exact test.
+Compares each category of the two checks, with its change, interval and exact test.
 
-A category counts only comparable answers, so its score can differ from the score of the run alone. A hollow point has no interval. Hover over it for the reason.
+A category counts only comparable answers, so its score can differ from the score of the check alone. A hollow point has no interval. Hover over it for the reason.
 
-Use p for **Replay, all**. For a single category use the value under **Holm**, which corrects for testing several categories at once. It does not correct for repeated rechecks.
+Use p for **Replay, all**. For a single category use the value under **Holm**, which corrects for testing several categories at once. It does not correct for checks repeated over time.
 
 In the terminal: `modelshot compare BASELINE LATEST --details`.
 
@@ -1025,38 +1085,38 @@ In the terminal: `modelshot compare BASELINE LATEST --details`.
 
 Lists what can bias a comparison: missing grades, changed settings and repeated Fresh questions.
 
-Before you report a change, check the coverage, the settings that differ and the changed answers. Then [recheck](#recheck) later to see whether it persists.
+Before you report a change, check the coverage, the settings that differ and the changed answers. Then [check again](#check-again) later to see whether it persists.
 
 | Warning | Meaning |
 | --- | --- |
 | **SIMULATED** | Scripted answers, not a real model. |
-| **PARTIAL** | Answers that had a grade in the baseline have none now. |
+| **PARTIAL** | Answers that had a grade in the earlier check have none now. |
 | **Excluded** | Number of answers that could not be compared. |
-| **Reversed lineage** | Baseline and latest are swapped. |
-| **The second run is not a direct child** | The latest is not a recheck of this baseline. The questions still match. |
-| **Both snapshots hold the same answers** | One is a regraded or reviewed copy, so there is no test and no interval. |
+| **Reversed order** | The two checks are swapped. |
+| **The second check is not a direct repetition** | It did not repeat this one. The questions still match. |
+| **Both checks hold the same answers** | One is a regraded or reviewed copy, so there is no test and no interval. |
 | **The AI judge or its settings are not the same** | Different judges can grade the same answer differently. |
-| **Not the same person graded both runs** | Different people can grade the same answer differently. |
-| **Fresh prompts overlap** | A Fresh prompt in the latest run already appears in the baseline. Fresh scores are descriptive only. |
+| **Not the same person graded both checks** | Different people can grade the same answer differently. |
+| **Fresh prompts overlap** | A Fresh prompt in the latest check already appears in the earlier check. Fresh scores are descriptive only. |
 | **Fresh operation counts differ** | The mix of Fresh questions changed. Rely on Replay. |
 | **Replay and fresh scores diverged further** | The gap grew by at least 5 points. This alone does not show that the model had seen the questions. |
 
-**Settings that differ** shows the values of both runs. **Fresh operations by design level** counts the kinds of Fresh questions in each.
+**Settings that differ** shows the values of both checks. **Fresh operations by design level** counts the kinds of Fresh questions in each.
 
 In the terminal: `modelshot compare BASELINE LATEST --details`. The option `--method` compares only one grading method.
 
 ### Export a report
 
-Export a snapshot or comparison as a single HTML file. Open it offline in a browser with JavaScript enabled.
+Export a check or comparison as a single HTML file. Open it offline in a browser with JavaScript enabled.
 
 | Option | Contents |
 | --- | --- |
 | **Full evidence** | Questions, answers, settings, costs and reviews |
 | **Aggregate only** | Scores, coverage and warnings, without texts or names |
 
-> A full report contains everything in the snapshot. Check it for private data before you share it. The scores of an aggregate report can still identify a run.
+> A full report contains everything in the check. Check it for private data before you share it. The scores of an aggregate report can still identify a check.
 
-**Include history** adds the scores of earlier comparable snapshots. A report cannot be rechecked, so keep the snapshot.
+**Include history** adds the scores of earlier comparable checks. A report cannot be repeated, so keep the check.
 
 In the terminal: `modelshot export SNAPSHOT`, with `--redact` for the aggregate report.
 
@@ -1067,42 +1127,42 @@ Creates a PNG of the result, without questions or answers. Nothing is uploaded.
 Select **Share**, then **Copy image**, **Save image…** or **Copy text**. The image shows the scores, the number of questions, the interval if there is one, and the model, settings and time. It is always in English.
 
 - A simulated result is marked **SIMULATED, NO REAL MODEL**.
-- The name of your own benchmark is hidden unless you select **Show the name of the benchmark**.
+- The name of your own question set is hidden unless you select **Show the name of the question set**.
 - The server address, costs and names of reviewers are left out.
 
 On Linux, paste the image before you close Modelshot.
 
 In the terminal: `modelshot share SNAPSHOT`, with `--baseline BASELINE` for a comparison and `--copy` for the clipboard.
 
-## Benchmarks
+## Question sets
 
-### Benchmarks page
+### Question sets page
 
 Lists the built-in sizes, your library and a public example.
 
-Select a benchmark to preview its questions. **New benchmark** opens the [editor](#new-benchmark), **Import benchmark…** opens a [file](#import-a-benchmark) and **Browse the marketplace** lists [shared benchmarks](#marketplace-page).
+Select a question set to preview its questions. **New question set** opens the [editor](#new-question-set), **Import question set…** opens a [file](#import-a-question-set) and **Browse the marketplace** lists [shared question sets](#marketplace-page).
 
 In the terminal: `modelshot benchmark list`.
 
 ### Your library
 
-The benchmarks saved on this computer, with one entry for each version.
+The question sets saved on this computer, with one entry for each version.
 
-Select an entry to preview, run, edit or export it. To delete one, delete its `.modelshot-pack` file from `benchmarks` in the [data folder](#data-folder). Snapshots keep their own copy of the questions.
+Select an entry to preview, use, edit or export it. To delete one, delete its `.modelshot-pack` file from `benchmarks` in the [data folder](#data-folder). Checks keep their own copy of the questions.
 
 In the terminal: `modelshot benchmark list` and `modelshot benchmark add FILE`.
 
-### Import a benchmark
+### Import a question set
 
-Opens a benchmark file or a table of questions. The file is checked first, and no code in it is executed.
+Opens a question set file or a table of questions. The file is checked first, and no code in it is executed.
 
 | File | Result |
 | --- | --- |
-| `.modelshot-pack` | Opens a [preview](#preview-a-benchmark). **Add to library** saves a copy. Limit: 4 MiB. |
+| `.modelshot-pack` | Opens a [preview](#preview-a-question-set). **Add to library** saves a copy. Limit: 4 MiB. |
 | `.csv`, `.tsv`, `.txt` | [Imports the rows](#import-from-a-spreadsheet) as questions. Limit: 1 MiB. |
 | `.xlsx`, `.ods`, `.numbers` | Not supported. Save the table as CSV first. |
 
-A file with errors is refused with the reason. **community pack SHA-256 mismatch** means that the file changed after it was saved. **this benchmark needs a newer version of Modelshot.** means that you have to update.
+A file with errors is refused with the reason. **community pack SHA-256 mismatch** means that the file changed after it was saved. **This question set needs a newer version of Modelshot.** means that you have to update.
 
 A valid checksum does not show who wrote the questions, whether the answers are right or whether you may share them.
 
@@ -1112,30 +1172,30 @@ In the terminal: `modelshot benchmark add FILE`.
 
 30 published reasoning questions from BIG-Bench Extra Hard: arithmetic in several steps, spatial reasoning and order of events.
 
-They are harder than the built-in questions. A run uses about 32,000 to 36,000 input tokens. The questions do not change, so there is no Fresh score.
+They are harder than the built-in questions. A check uses about 32,000 to 36,000 input tokens. The questions do not change, so there is no Fresh score.
 
-- The questions are graded with [Short answer (BBEH v1)](#grading). Add a [System prompt](#system-prompt) such as `End your reply with one line in this form: The answer is: …` and keep it in every run.
+- The questions are graded with [Short answer (BBEH v1)](#grading). Add a [System prompt](#system-prompt) such as `End your reply with one line in this form: The answer is: …` and keep it in every check.
 - Models may have seen these questions in training. The selection is unofficial and small, so its scores are not comparable with published ones.
 
 License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The spatial questions include text from [SpatialEvalLLM](https://github.com/runopti/SpatialEvalLLM), Copyright (c) 2024 Yutaro Yamada, under the [MIT License](https://github.com/runopti/SpatialEvalLLM/blob/main/LICENSE). Keep both notices if you share the questions.
 
 In the terminal: `modelshot snapshot --pack example`.
 
-### Preview a benchmark
+### Preview a question set
 
 Shows the questions, expected answers, grading methods and credits. Nothing is sent.
 
-**Use in new snapshot** selects the benchmark for a run and **Edit** opens a copy in the [editor](#benchmark-editor). **Source and verification** shows the origin and the checksum.
+**Use in a new check** selects the question set for a check and **Edit** opens a copy in the [editor](#question-set-editor). **Source and verification** shows the origin and the checksum.
 
-To run only some questions, select **Edit**, clear the rest and select **Save new version**.
+To ask only some questions, select **Edit**, clear the rest and select **Save new version**.
 
 In the terminal: `modelshot benchmark show NAME --questions`.
 
-### Export a benchmark
+### Export a question set
 
-Saves a benchmark as a file for another computer. Nothing is uploaded.
+Saves a question set as a file for another computer. Nothing is uploaded.
 
-Open the preview and select **Share a copy** › **Export benchmark…**. The other person selects **Import benchmark…**.
+Open the preview and select **Share a copy** › **Export question set…**. The other person selects **Import question set…**.
 
 > The file contains every question and expected answer as plain text. Check it for private data. Questions that become public may enter the training data of models.
 
@@ -1145,11 +1205,11 @@ In the terminal: `modelshot benchmark export NAME --out FILE`.
 
 ### Marketplace page
 
-Lists benchmarks shared by other people. Browsing and downloading are free and need no account.
+Lists question sets shared by other people. Browsing and downloading are free and need no account.
 
 Select a row for the details. **Downloads** charts the last 30 days. A rating average needs at least five ratings. Neither shows that the answers are right.
 
-> The server `api.modelshot.dev` receives your network address and the requests for lists and files. It counts downloads by day without recording who made them. No API key, snapshot or benchmark of yours is sent.
+> The server `api.modelshot.dev` receives your network address and the requests for lists and files. It counts downloads by day without recording who made them. No API key, check or question set of yours is sent.
 
 The list is stored for offline use and loaded again when it is more than a day old. **Refresh** loads it now. Nothing is requested until you open this page.
 
@@ -1157,7 +1217,7 @@ To use another list, set `MODELSHOT_MARKETPLACE` to a folder or an `https` addre
 
 In the terminal: `modelshot marketplace list`.
 
-### Find a shared benchmark
+### Find a shared question set
 
 Filters the list by text, language and topic, on this computer.
 
@@ -1165,31 +1225,31 @@ The search looks in the title, description, author, topics and skills, not in th
 
 In the terminal: `modelshot marketplace list --search WORDS`, with `--topic NAME`, `--language en` or `--sort recent-downloads`.
 
-### Benchmark details
+### Question set details
 
-The author, license, skills and a sample question of a shared benchmark.
+The author, license, skills and a sample question of a shared question set.
 
 - **Author** is the name that the publisher wrote. **Published by** is the GitHub account.
 - **View all questions** shows them with their expected answers. Read them before you rely on a score.
-- **Earlier author** names the source of an adapted benchmark, whose license still applies.
+- **Earlier author** names the source of an adapted question set, whose license still applies.
 
 In the terminal: `modelshot marketplace show NAME`.
 
-### Download a shared benchmark
+### Download a shared question set
 
 Checks the file against the list and saves it to your library.
 
-Select **Download**, then **Use in new snapshot**. The benchmark also works offline from then on. A new version is saved beside the earlier one. Only snapshots of the same version can be compared.
+Select **Download**, then **Use in a new check**. The question set also works offline from then on. A new version is saved beside the earlier one. Only checks of the same version can be compared.
 
-If the file differs from the list, nothing is saved. Select **Refresh** and try again. If it still differs, [report it](#report-a-shared-benchmark).
+If the file differs from the list, nothing is saved. Select **Refresh** and try again. If it still differs, [report it](#report-a-shared-question-set).
 
 In the terminal: `modelshot marketplace get NAME`.
 
-## Publish and rate benchmarks
+## Publish and rate question sets
 
 ### Sign in to a marketplace
 
-Signs in with GitHub to publish and rate benchmarks. Modelshot never sees your password.
+Signs in with GitHub to publish and rate question sets. Modelshot never sees your password.
 
 1. Select **Marketplace** › **Sign in** › **Continue with GitHub**.
 2. Select **Copy the code and open GitHub** and paste the code at `https://github.com/login/device`.
@@ -1203,20 +1263,20 @@ In the terminal: `modelshot marketplace login` and `modelshot marketplace logout
 
 ### Marketplace account
 
-Your published benchmarks, ratings and signed reports, with their status.
+Your published question sets, ratings and signed reports, with their status.
 
 - **Withdraw…** stops new downloads of a version. Copies already downloaded remain, and the version number cannot be used again.
-- **Delete your account** removes your name, ratings and published benchmarks for good. The names of benchmarks that were public stay reserved. Files on this computer are not affected.
+- **Delete your account** removes your name, ratings and published question sets for good. The names of question sets that were public stay reserved. Files on this computer are not affected.
 
 In the terminal: `modelshot marketplace account`, `modelshot marketplace withdraw NAME VERSION` and `modelshot marketplace delete-account`.
 
-### Publish a benchmark
+### Publish a question set
 
-Makes a benchmark public, with all its questions and expected answers. It is sent only when you select Publish.
+Makes a question set public, with all its questions and expected answers. It is sent only when you select Publish.
 
 > Remove personal and confidential data first. Withdrawing a version does not remove copies that others downloaded.
 
-1. Save the benchmark to [your library](#your-library).
+1. Save the question set to [your library](#your-library).
 2. Open its preview and select **Share a copy** › **Publish to the marketplace…**.
 3. Fill in the title, description, topics and license, and confirm both boxes.
 4. Select **Publish**.
@@ -1235,7 +1295,7 @@ Your first versions wait for approval by a moderator. A published version cannot
 
 In the terminal: `modelshot marketplace prepare` creates the file and `modelshot marketplace publish` sends it.
 
-### Rate a shared benchmark
+### Rate a shared question set
 
 One to five stars and an optional comment, public under your GitHub name.
 
@@ -1243,7 +1303,7 @@ Your GitHub account must be at least 30 days old, and you cannot rate your own w
 
 In the terminal: `modelshot marketplace rate`, `modelshot marketplace unrate` and `modelshot marketplace ratings`.
 
-### Report a shared benchmark
+### Report a shared question set
 
 Tells the moderators about wrong answers, copied work, private data or harmful content. No account is needed.
 
@@ -1253,7 +1313,7 @@ In the terminal: `modelshot marketplace report` and `modelshot marketplace unrep
 
 ### Moderation page
 
-Approves new benchmarks and handles reports. Only moderators see it.
+Approves new question sets and handles reports. Only moderators see it.
 
 - **Waiting for approval**: read all questions to enable **Approve**. The approval covers only the file that you read.
 - **Reports**: **Hide it…** removes the version and closes its reports. **Close the reports** leaves it public.
@@ -1263,11 +1323,13 @@ Approves new benchmarks and handles reports. Only moderators see it.
 
 In the terminal: `modelshot marketplace moderate`.
 
-## Create a benchmark
+## Write a question set
 
-### New benchmark
+### New question set
 
-Write your own questions. The choice sets how the first one is graded, and each question can be changed later.
+Starts the editor for questions with other kinds of answers. For short answers, the second step of a check is enough.
+
+The choice sets how the first question is graded, and each one can be changed later.
 
 | Choice | For |
 | --- | --- |
@@ -1279,14 +1341,14 @@ Write your own questions. The choice sets how the first one is graded, and each 
 
 In the terminal: `modelshot benchmark new --out quiz.json`.
 
-### Benchmark editor
+### Question set editor
 
-Writes and changes questions on this computer. A benchmark holds up to 50.
+Writes and changes questions on this computer. A question set holds up to 50.
 
 1. Enter a **Name** with letters from A to Z, digits, hyphens, underscores or periods.
 2. Write each [question and its answer](#question-and-answer) and choose a [Grading method](#grading-method).
 3. Check replies with [Test an answer](#test-an-answer).
-4. Select [Save benchmark](#save-a-benchmark).
+4. Select [Save question set](#save-a-question-set).
 
 The [exact test](#interpreting-score-changes) needs at least six comparable Replay questions to reach its threshold. An interval needs at least 12. Other conditions also apply.
 
@@ -1306,7 +1368,7 @@ The model sees only the question and the [system prompt](#system-prompt). Includ
 
 **Explanation (optional)** appears in the results below the expected answer.
 
-> Anyone with the benchmark, a snapshot or a full report can read the answers and explanations.
+> Anyone with the question set, a check or a full report can read the answers and explanations.
 
 Limits: 96 KiB for a question, 8 KiB for an answer and 4 KiB for an explanation.
 
@@ -1392,9 +1454,9 @@ In the terminal: `modelshot benchmark new --from FILE`.
 
 ### Question versions
 
-Several variants of each question, so that a recheck can also ask new ones.
+Several variants of each question, so that a later check can also ask new ones.
 
-Turn it on in **More options** › **Write several versions of each question**. It applies to the whole benchmark. One version repeats as Replay and another one changes in each run as [Fresh](#fresh-score), so every run sends twice as many requests.
+Turn it on in **More options** › **Write several versions of each question**. It applies to the whole question set. One version repeats as Replay and another one changes in each check as [Fresh](#fresh-score), so every check sends twice as many requests.
 
 Write 3 to 128 versions of the same difficulty that change only the facts. With three, the two Fresh versions alternate.
 
@@ -1402,15 +1464,15 @@ In the terminal: `modelshot benchmark new --rotating --out quiz.json`.
 
 ### Version and credits
 
-The version number and the author, source, license and selection method of the benchmark.
+The version number and the author, source, license and selection method of the question set.
 
-Every saved change needs a new **Version**, and the editor suggests the next one. Snapshots of different versions cannot be compared, even if only the credits changed.
+Every saved change needs a new **Version**, and the editor suggests the next one. Checks of different versions cannot be compared, even if only the credits changed.
 
-Fill in the credits before you share the benchmark. If you adapted questions, credit the original author and check that the license allows it.
+Fill in the credits before you share the question set. If you adapted questions, credit the original author and check that the license allows it.
 
 In the terminal: the fields `version`, `author`, `source`, `license` and `selection` of the sheet.
 
-### Save a benchmark
+### Save a question set
 
 Checks the draft and saves it as a new version in your library.
 
@@ -1418,9 +1480,9 @@ If something is missing, the editor marks the field and **Go to problem** opens 
 
 - **The comma can mean thousands or decimals. Write the number without it, or with a point for decimals.** Write `1234` or `1.234` instead of `1,234`.
 - **This cannot be checked as a short answer.** Use one line, or change the [Grading method](#grading-method).
-- **A benchmark holds up to 50 questions. Remove some.** Split it into several.
+- **A question set holds up to 50 questions. Remove some.** Split it into several.
 
-The check covers the form, not whether your answers are right. Correct them before you start a series, because a new version starts a new one.
+Modelshot verifies the form, not whether your answers are right. Correct them before you start a series, because a new version starts a new one.
 
 In the terminal: `modelshot benchmark check FILE` and `modelshot benchmark save FILE`.
 
@@ -1428,11 +1490,11 @@ In the terminal: `modelshot benchmark check FILE` and `modelshot benchmark save 
 
 ### Settings page
 
-Language, appearance and startup of the app. Changes apply at once and do not affect snapshots or requests.
+Language, appearance and startup of the app. Changes apply at once and do not affect checks or requests.
 
-The settings of a run are in [New snapshot](#new-snapshot). To keep them, use [Save defaults](#save-defaults).
+The settings of a check are in [New check](#new-check). To keep them, use [Save defaults](#save-defaults).
 
-In the terminal: `modelshot config` holds the defaults of a run. The settings on this page apply only to the app.
+In the terminal: `modelshot config` holds the defaults of a check. The settings on this page apply only to the app.
 
 ### Language
 
@@ -1450,11 +1512,17 @@ Use Ctrl with `+`, `-` or the mouse wheel, and Ctrl+`0` to reset. **Automatic** 
 
 Light mode, dark mode or the theme of the system. On Linux, the last option always uses light colors.
 
+### Navigation
+
+Shows the pages in a menu at the top or in a sidebar that is always in view. The default is the menu.
+
+The sidebar also lists the latest checks and has the menu **Tools**.
+
 ### Sidebar
 
-Shows names beside the icons if there is room, or icons only. Ctrl+B switches between both.
+Shows names beside the icons if there is room, or icons only. Ctrl+B switches between both, and turns the sidebar on if the menu is in use.
 
-If the names do not come back, widen the window, reduce the [Text size](#text-size) or close the manual.
+The sidebar is there if [Navigation](#navigation) is set to **Sidebar**. If the names do not come back, widen the window, reduce the [Text size](#text-size) or close the manual.
 
 ### Reduce motion
 
@@ -1462,7 +1530,7 @@ Turns off animations. It is off by default and does not follow the setting of th
 
 ### Startup page
 
-The page that opens when Modelshot starts. By default it is the list of snapshots.
+The page that opens when Modelshot starts. By default it is the one with your models.
 
 ### Restore window size
 
@@ -1472,31 +1540,33 @@ Opens the window with its last size. If it is off, the app uses a default size f
 
 Resets every setting on this page at once, without confirmation.
 
-Snapshots, benchmarks, keys, the baseline, saved models and profiles are kept, and so are the defaults of a run.
+Checks, question sets, keys, the earlier check, saved models and profiles are kept, and so are the defaults of a check.
 
-In the terminal: `modelshot config --reset` resets the defaults of a run instead.
+In the terminal: `modelshot config --reset` resets the defaults of a check instead.
 
 ### Tools menu
 
-Opens files, starts the tour and the offline example, rebuilds the index and shows the version and the license.
+A menu of the sidebar that opens files, starts the tour and the offline example, rebuilds the index and shows the version and the license.
 
-**Run offline example** compares two simulated snapshots. They are saved under `examples` in the [data folder](#data-folder) and can be deleted.
+Without the sidebar, [Menu](#menu), [All checks](#all-checks) and [Settings page](#settings-page) have the same actions.
+
+**See an example** compares two simulated checks. They are saved under `examples` in the [data folder](#data-folder) and can be deleted.
 
 In the terminal: `modelshot demo`, `modelshot history --rebuild` and `modelshot --version`.
 
 ### Keyboard shortcuts
 
-Shortcuts follow the character that a key types, so they work with any keyboard layout. None of them starts a run.
+Shortcuts follow the character that a key types, so they work with any keyboard layout. None of them starts a check.
 
 | Action | Keys |
 | --- | --- |
-| New snapshot | Ctrl+N |
+| New check | Ctrl+N |
 | Search | Ctrl+K or Ctrl+F |
-| Snapshots, Benchmarks, Schedule, Marketplace | Ctrl+1 to Ctrl+4 |
+| Your models, All checks, Question sets, Schedule, Marketplace | Ctrl+1 to Ctrl+5 |
 | Open a file | Ctrl+O |
 | Settings | Ctrl+, |
 | Back and forward | Alt+Left and Alt+Right |
-| Tabs of a result | 1, 2 and 3 |
+| Tabs of a result | 1 to 4 |
 | Next and previous answer | Down or J, Up or K |
 | Sidebar | Ctrl+B |
 | Text size | Ctrl+`+`, Ctrl+`-` and Ctrl+`0` |
@@ -1507,9 +1577,9 @@ On macOS use Command, also for back and forward. On a layout without a key for `
 
 ### Rebuild index
 
-Reads all snapshot files again and rebuilds the list. The files are not changed.
+Reads all check files again and rebuilds the list. The files are not changed.
 
-Use it if a snapshot is missing from the list or if the app reports **Index unavailable. Reading local files directly.** Only `.modelshot` files directly in `snapshots` are listed.
+Use it if a check is missing from the list or if the app reports **Index unavailable. Reading local files directly.** Only `.modelshot` files directly in `snapshots` are listed.
 
 In the terminal: `modelshot history --rebuild`.
 
@@ -1517,7 +1587,7 @@ In the terminal: `modelshot history --rebuild`.
 
 ### Data folder
 
-Where Modelshot keeps snapshots, benchmarks and settings. Uninstalling the app does not delete it.
+Where Modelshot keeps checks, question sets and settings. Uninstalling the app does not delete it.
 
 | System | Location |
 | --- | --- |
@@ -1527,10 +1597,10 @@ Where Modelshot keeps snapshots, benchmarks and settings. Uninstalling the app d
 
 | Name | Contents |
 | --- | --- |
-| `snapshots` | One file for each snapshot |
+| `snapshots` | One file for each check |
 | `benchmarks` | Your library |
 | `exports` | Reports, images and answer sheets |
-| `examples`, `recovered` | Simulated examples and files of recovered runs |
+| `examples`, `recovered` | Simulated examples and files of recovered checks |
 | `marketplace` | Stored list and session |
 | `preferences.json`, `saved.json`, `interface.json` | Defaults, saved models and profiles, and settings of the app |
 | `history.sqlite3` | Index of the list, which can be rebuilt |
@@ -1554,11 +1624,11 @@ To move to another computer, install the same version or a newer one, start it o
 
 - Leave out `marketplace`, because its session file gives access to your account, and `history.sqlite3`, which is rebuilt.
 - Saved API keys are in the password store of the system. Enter them again on the new computer.
-- Keep the folder on a local disk. Some network drives do not support the file locks that a run needs.
+- Keep the folder on a local disk. Some network drives do not support the file locks that a check needs.
 
 > The files are not encrypted. Anyone who can read the copy can read the questions and answers.
 
-In the terminal: `modelshot verify FILE` checks a copied snapshot.
+In the terminal: `modelshot verify FILE` checks a copied check.
 
 ### Private information
 
@@ -1566,14 +1636,14 @@ Modelshot collects no usage data. Your data stays on this computer except for th
 
 | Action | What is sent |
 | --- | --- |
-| Cloud run | Questions, system prompt, settings and API key to the provider |
+| Check of a cloud model | Questions, system prompt, settings and API key to the provider |
 | OpenRouter cost lookup | Request ID and API key to OpenRouter if the response omits the charge and includes an ID |
 | Local server | Questions, system prompt and settings. The server may forward them. |
 | **Load models** | A request for the list, with the key of a cloud provider |
 | [AI judge](#ai-judge) | Question, expected answer, criteria and response, to the provider of the judge |
 | **Marketplace** | Requests for lists and files, and what you publish, rate or report |
 
-Snapshots, reports and benchmarks are plain files. A snapshot holds the questions, answers, system prompt, settings and costs. Only an [aggregate report](#export-a-report) leaves them out.
+Checks, reports and question sets are plain files. A check holds the questions, answers, system prompt, settings and costs. Only an [aggregate report](#export-a-report) leaves them out.
 
 Modelshot refuses to save or send text in which it recognizes one of your API keys, and discards responses that contain one. It recognizes only complete keys, so revoke any key that may have been exposed.
 
@@ -1581,7 +1651,7 @@ Report vulnerabilities in private through the [security page](https://github.com
 
 ### Damaged preferences
 
-If a settings file cannot be read, Modelshot keeps it and starts with defaults. Snapshots are not affected.
+If a settings file cannot be read, Modelshot keeps it and starts with defaults. Checks are not affected.
 
 For `preferences.json`, select **Keep old file and reset defaults**. For `saved.json`, select **Details** › **Keep old file and start over**. The old file moves to a folder in the [data folder](#data-folder), where you can open it in a text editor. A damaged `interface.json` is replaced without a message.
 
@@ -1591,7 +1661,9 @@ In the terminal: `modelshot config --reset` and `modelshot saved reset`.
 
 ### Command line basics
 
-The command modelshot runs benchmarks and reads the same files as the app. It does not need a graphical desktop.
+The command modelshot asks the same questions and reads the same files as the app. It does not need a graphical desktop.
+
+Its words are those of the files: a `snapshot` is a check, a `benchmark` is a question set and the `baseline` is the earlier check.
 
 ```sh
 modelshot demo
@@ -1601,17 +1673,17 @@ modelshot history
 
 `modelshot COMMAND --help` explains every option of a command. The same text is in the [command reference](https://modelshot.dev/docs/command-line/reference/).
 
-**Names of snapshots.** For `SNAPSHOT`, use a path, a unique ID prefix of at least four characters, `latest` or `baseline`. A file with the same name in the current directory takes precedence.
+**Names of checks.** For `SNAPSHOT`, use a path, a unique ID prefix of at least four characters, `latest` or `baseline`. A file with the same name in the current directory takes precedence.
 
 **Permission.** Cloud providers require `--allow-remote`. Commands do not ask for confirmation. Use `--dry-run` to see the requests first.
 
-**Files.** Existing files are never overwritten. Without `--out`, snapshots are saved in the [data folder](#data-folder).
+**Files.** Existing files are never overwritten. Without `--out`, checks are saved in the [data folder](#data-folder).
 
 **Exit codes**
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success. A run counts as success if at least one response is complete. |
+| 0 | Success. A check counts as success if at least one response is complete. |
 | 1 | The command or a requested check failed. |
 | 2 | Invalid arguments. |
 | 130 | Stopped with Ctrl+C, or the reader of the output closed. |
@@ -1628,14 +1700,14 @@ Results go to standard output, errors and progress to standard error.
 
 ### Setup commands
 
-Prepare the data folder, set the defaults of new snapshots and read the manual.
+Prepare the data folder, set the defaults of new checks and read the manual.
 
 | Command | Use |
 | --- | --- |
 | `init` | Creates the data folder and shows its path |
 | `paths` | Shows where files are kept. `--only snapshots` prints one path. |
 | `config` | Shows or changes the [defaults](#save-defaults). `--reset` restores them. |
-| `demo` | Creates and compares two simulated snapshots |
+| `demo` | Creates and compares two simulated checks |
 | `manual` | Prints a section, searches the manual or saves it with `--out FILE.pdf` |
 
 ```sh
@@ -1643,14 +1715,14 @@ modelshot config --provider ollama --model llama3.2
 modelshot manual output token cap
 ```
 
-### Capture and repeat commands
+### Check and repeat commands
 
-Run a benchmark once, repeat a snapshot, or repeat it on a schedule.
+Check a model once, repeat a check, or repeat it on a schedule.
 
 | Command | Use |
 | --- | --- |
-| `snapshot` | Runs a benchmark and saves the result |
-| `recheck SNAPSHOT` | Runs it again and prints the comparison |
+| `snapshot` | Asks the questions and saves the answers |
+| `recheck SNAPSHOT` | Asks them again and prints the comparison |
 | `watch SNAPSHOT` | Repeats it at an interval while the terminal is open |
 | `prepare` | Writes an answer sheet for a [manual import](#manual-import) |
 | `import` | Grades a completed sheet |
@@ -1661,17 +1733,17 @@ modelshot recheck latest --model mock:regressed
 modelshot watch latest --every 6h --runs 7
 ```
 
-> `--allow-remote` permits sending the questions to a cloud provider, which may bill them. In `watch` it covers all runs.
+> `--allow-remote` permits sending the questions to a cloud provider, which may bill them. In `watch` it covers all checks.
 
-`recheck` and `watch` inherit the settings and limits of the snapshot. `--unset NAME` removes one of them. When you change the provider, also give `--model`. The system prompt is dropped unless you add `--keep-system-prompt`.
+`recheck` and `watch` inherit the settings and limits of the check. `--unset NAME` removes one of them. When you change the provider, also give `--model`. The system prompt is dropped unless you add `--keep-system-prompt`.
 
-`watch` needs `--runs` for a cloud provider. It ends after the last run, when `--stop-at` is reached or when a run fails.
+`watch` needs `--runs` for a cloud provider. It ends after the last check, when `--stop-at` is reached or when a check fails.
 
-`prepare --baseline SNAPSHOT` repeats the Replay questions of a snapshot. Keep the `.private.json` file beside the sheet.
+`prepare --baseline SNAPSHOT` repeats the Replay questions of a check. Keep the `.private.json` file beside the sheet.
 
 ### Reading commands
 
-Show, compare, search and verify snapshots. They work offline and change nothing.
+Show, compare, search and verify checks. They work offline and change nothing.
 
 | Command | Use |
 | --- | --- |
@@ -1686,13 +1758,13 @@ modelshot inspect latest --task replay-001 --text
 modelshot compare baseline latest --details
 ```
 
-For snapshots in the current format, `compare --fail-on-regression` exits with code 1 if the [exact test](#interpreting-score-changes) finds a drop: p is at or below 0.05 and more answers lost full credit than gained it. It also exits with 1 if the test is not possible, because of several attempts per question, fewer than six comparable Replay questions, the same snapshot twice or a regraded copy. A lower score alone does not count. Without this flag, a successful comparison exits with 0 even if scores fall.
+For checks in the current format, `compare --fail-on-regression` exits with code 1 if the [exact test](#interpreting-score-changes) finds a drop: p is at or below 0.05 and more answers went from right to wrong than the other way. It also exits with 1 if the test is not possible, because of several attempts per question, fewer than six comparable Replay questions, the same check twice or a regraded copy. A lower score alone does not count. Without this flag, a successful comparison exits with 0 even if scores fall.
 
 `--threshold` marks score changes of at least this size. It affects neither the exact test nor the exit code. The default is 0.05, which is 5 percentage points.
 
 ### Grading and review commands
 
-Grade saved answers again, by rule, by a person or by a judge. The result is a new snapshot.
+Grade saved answers again, by rule, by a person or by a judge. The result is a new check.
 
 | Command | Use |
 | --- | --- |
@@ -1715,16 +1787,16 @@ If the verdict of the judge cannot be used, the reply is saved, the grade stays 
 
 ### Export and history commands
 
-Write reports and images, list snapshots and recover interrupted runs.
+Write reports and images, list checks and recover interrupted checks.
 
 | Command | Use |
 | --- | --- |
 | `export SNAPSHOT` | Writes an HTML or JSON [report](#export-a-report). `--redact` leaves out texts and names. |
 | `share SNAPSHOT` | Creates an [image](#share-an-image). `--copy` puts it on the clipboard. |
-| `history` | Lists snapshots. `--json` prints full IDs and paths. |
-| `baseline` | Pins the [baseline](#baseline) |
+| `history` | Lists checks. `--json` prints full IDs and paths. |
+| `baseline` | Chooses the [earlier check](#earlier-check) |
 | `trend` | Shows how the score of one series moved |
-| `recover` | Saves the answers of an [interrupted run](#interrupted-damaged-and-duplicate-files), without sending anything |
+| `recover` | Saves the answers of an [interrupted check](#interrupted-damaged-and-duplicate-files), without sending anything |
 
 ```sh
 modelshot history --since 7d --model llama3.2
@@ -1732,22 +1804,22 @@ modelshot export latest --baseline baseline --out report.html
 modelshot share latest --baseline baseline --copy
 ```
 
-`trend` needs at least three runs to describe a pattern. It reports the slope per run, the largest step and the largest fall from an earlier high, in percentage points. These are descriptions, not tests.
+`trend` needs at least three checks to describe a pattern. It reports the slope per check, the largest step and the largest fall from an earlier high, in percentage points. These are descriptions, not tests.
 
 ### Benchmark commands
 
-Create, check and keep benchmarks. All of them work offline.
+Create, check and keep question sets. All of them work offline.
 
 | Command | Use |
 | --- | --- |
 | `benchmark list` | Lists the library, the built-in sizes and the public example |
-| `benchmark show NAME` | Describes a benchmark. `--questions` prints the questions. |
+| `benchmark show NAME` | Describes a question set. `--questions` prints the questions. |
 | `benchmark new` | Starts a sheet, or imports a table with `--from FILE` |
 | `benchmark edit NAME` | Starts a new version |
 | `benchmark check FILE` | Lists what is missing |
 | `benchmark try FILE` | Grades a sample answer |
 | `benchmark save FILE` | Saves a sheet to the library |
-| `benchmark add FILE` | Adds a finished benchmark to the library |
+| `benchmark add FILE` | Adds a finished question set to the library |
 | `benchmark export NAME` | Writes a copy to share |
 
 ```sh
@@ -1764,15 +1836,15 @@ Each JSON sheet entry needs `question` and `answer`. For `"rule": "written"`, `c
 
 ### Marketplace commands
 
-Find, download, publish and rate shared benchmarks, or keep a list for a team.
+Find, download, publish and rate shared question sets, or keep a list for a team.
 
 | Command | Use |
 | --- | --- |
-| `marketplace list`, `show`, `get` | Browse, read the details and [download](#download-a-shared-benchmark). No account is needed. |
+| `marketplace list`, `show`, `get` | Browse, read the details and [download](#download-a-shared-question-set). No account is needed. |
 | `marketplace login`, `logout`, `account` | [Sign in](#sign-in-to-a-marketplace), sign out and show your account |
-| `marketplace prepare`, `publish`, `withdraw` | [Publish](#publish-a-benchmark) a version or take it back |
-| `marketplace ratings`, `rate`, `unrate` | Read, give and delete [ratings](#rate-a-shared-benchmark) |
-| `marketplace report`, `unreport` | Send and delete a [report](#report-a-shared-benchmark) |
+| `marketplace prepare`, `publish`, `withdraw` | [Publish](#publish-a-question-set) a version or take it back |
+| `marketplace ratings`, `rate`, `unrate` | Read, give and delete [ratings](#rate-a-shared-question-set) |
+| `marketplace report`, `unreport` | Send and delete a [report](#report-a-shared-question-set) |
 | `marketplace delete-account` | Deletes the account and everything it published |
 | `marketplace accept`, `index` | Maintain a list in a folder |
 | `marketplace moderate` | For moderators: `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` and `close-account` |
@@ -1813,7 +1885,7 @@ Manage keys, models and profiles from the terminal.
 | `saved profile` | `list`, `show`, `add`, `edit`, `copy` and `delete` [settings profiles](#settings-profiles) |
 | `saved reset` | Sets a damaged `saved.json` aside |
 
-`--key-from` chooses the key of a run: `auto` (the environment variable, then the saved key), `env`, `saved`, `ask` (hidden prompt) or `stdin`.
+`--key-from` chooses the key of a check: `auto` (the environment variable, then the saved key), `env`, `saved`, `ask` (hidden prompt) or `stdin`.
 
 Do not write a key as an argument, because the shell keeps it in its history.
 
@@ -1871,7 +1943,7 @@ Windows requires Direct3D 12. Without a graphics card, for example in a virtual 
 
 The packages are not signed. If the system warns about damaged or harmful software, do not ignore it. Compare the checksum with the [Releases page](https://github.com/occarjlg6/modelshot/releases).
 
-### A run does not start
+### A check does not start
 
 The message below the button or in the terminal names what is missing. No question has been sent.
 
@@ -1881,7 +1953,7 @@ The message below the button or in the terminal names what is missing. No questi
 | **Could not reach OpenAI. Check the internet connection and try again.** | Behind a proxy, set `HTTPS_PROXY`, for example to `http://proxy.example:8080`. Proxy scripts are not supported. |
 | **Files on this disk cannot be locked, so two programs could change one at the same time.** | Move the [data folder](#data-folder) to a local disk. |
 | **Refusing to use or save data containing a provider credential** | Remove the API key from the question, the name or the system prompt. |
-| **The baseline and the model must both be real or both simulated.** | Choose another model or another [baseline](#baseline). |
+| **The earlier check and the model must both be real or both simulated.** | Choose another model or another [earlier check](#earlier-check). |
 | **the key in OPENAI_API_KEY cannot be used** | Correct or remove the variable. No other key is tried. |
 | **remote access requires explicit --allow-remote** | Add `--allow-remote` to authorize the requests and their cost. |
 | **a simulation sends no requests** | Choose a real model or remove the setting. |
@@ -1904,9 +1976,9 @@ A failed request leaves its question without a grade. Open an ungraded answer to
 | **Truncated** | Raise the [Output token cap](#output-token-cap). If the context of the model is full, use a longer one: up to 12,000 tokens for **Quick** and 40,000 for the other sizes and for level 3. |
 | **Discarded** | The response contained your key. Replace the key and check the server. |
 
-The run stops after three equal failures in a row and at once if the key is rejected. The answers received are kept. After solving the problem, [recheck](#recheck) or take a new snapshot.
+The check stops after three equal failures in a row and at once if the key is rejected. The answers received are kept. After solving the problem, [check again](#check-again) or start a new check.
 
-> Requests that timed out or were stopped may have been billed. Check your account before you repeat a run.
+> Requests that timed out or were stopped may have been billed. Check your account before you repeat a check.
 
 ### A file does not open
 
@@ -1914,12 +1986,12 @@ The file could not be read or failed verification. Modelshot does not change it 
 
 | Message | Cause and solution |
 | --- | --- |
-| **Snapshot SHA-256 mismatch.** | The content changed after it was saved. Copy the original again. |
-| **The file is not a snapshot, or it is damaged.** | Another kind of file or an incomplete copy. |
+| **SHA-256 mismatch in the file of the check** | The content changed after it was saved. Copy the original again. |
+| **The file is not a check of Modelshot, or it is damaged.** | Another kind of file or an incomplete copy. |
 | **A newer version of Modelshot wrote this file. Update Modelshot.** | Install the current version. |
 | **Inconsistent evidence, execution cases, configuration or scoring.** | The grades do not follow from the answers. Do not rely on the scores. |
 | **The saved tasks differ from the generator output.** | The questions do not match the seed. Do not rely on the scores. |
-| **Snapshot I/O failed** | The disk or the permissions. The message gives the reason. |
+| **The file of the check could not be read or written** | The disk or the permissions. The message gives the reason. |
 | **Refusing to use or save data containing a provider credential** | The file contains one of your API keys. Revoke it at the provider. |
 
 For an answer sheet, keep the file that ends in `.private.json` in the same folder with its original name. If an entry does not match, restore its original question and order.

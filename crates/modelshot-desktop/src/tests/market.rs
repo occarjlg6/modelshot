@@ -233,11 +233,11 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
     app.status = None;
 
     // The second click of a double click does not press what took its place.
-    click(&mut app, &ctx, "Use in new snapshot");
+    click(&mut app, &ctx, "Use in a new check");
     assert_eq!(app.page, Page::Marketplace);
     std::thread::sleep(Duration::from_millis(650));
     app.editor.consent = true;
-    click(&mut app, &ctx, "Use in new snapshot");
+    click(&mut app, &ctx, "Use in a new check");
     assert_eq!(app.page, Page::New);
     assert!(
         !app.editor.consent,
@@ -320,7 +320,7 @@ fn a_list_without_a_connection_says_so_and_keeps_the_last_one() {
     app.market.source = Some(Source::parse(&address).unwrap());
     click(&mut app, &ctx, "Refresh");
     // Whoever is typing keeps the keyboard when the warning appears.
-    click(&mut app, &ctx, "Search benchmarks");
+    click(&mut app, &ctx, "Search question sets");
     frame(&mut app, &ctx, vec![Input::Text("pyt".into())]);
     wait(&mut app, &ctx);
     frame(&mut app, &ctx, vec![Input::Text("hon".into())]);
@@ -559,8 +559,9 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
     }
 
     // The list of a new snapshot says the same, and the right one is taken.
-    click(&mut app, &ctx, "New snapshot");
-    click(&mut app, &ctx, "Your own");
+    click(&mut app, &ctx, "New check");
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "Other questions…");
     click(&mut app, &ctx, &format!("Local author · {sql}"));
     let chosen = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!(chosen.manifest.as_ref().unwrap().author, "Local author");
@@ -619,7 +620,7 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     let mut app = w.app();
     let ctx = test_context();
     app.navigate(Page::Library);
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     click(&mut app, &ctx, "Edit an example");
     app.library.draft.as_mut().unwrap().content.name.push('!');
     visit(&mut app, &ctx);
@@ -630,7 +631,7 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     // Back at the draft, which asks before it goes.
     assert_eq!(app.page, Page::Library);
     click(&mut app, &ctx, "Keep editing");
-    assert!(visible(&mut app, &ctx).contains("Save benchmark"));
+    assert!(visible(&mut app, &ctx).contains("Save question set"));
 
     click(&mut app, &ctx, "Marketplace");
     click(&mut app, &ctx, "Reading SQL queries");
@@ -640,7 +641,7 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     assert_eq!(app.page, Page::Marketplace);
     // The draft is where it was.
     app.navigate(Page::Library);
-    assert!(visible(&mut app, &ctx).contains("Save benchmark"));
+    assert!(visible(&mut app, &ctx).contains("Save question set"));
 
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard draft");
@@ -694,12 +695,15 @@ fn a_long_list_opens_a_part_at_a_time() {
     app.market.show(&catalog, &home);
     app.market.search("");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("2 benchmarks need a newer version"), "{page}");
+    assert!(
+        page.contains("2 question sets need a newer version"),
+        "{page}"
+    );
     catalog.skipped = 1;
     app.market.show(&catalog, &home);
     let page = visible(&mut app, &ctx);
     assert!(
-        page.contains("1 benchmark needs a newer version of Modelshot."),
+        page.contains("1 question set needs a newer version of Modelshot."),
         "{page}"
     );
 }

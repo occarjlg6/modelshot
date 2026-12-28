@@ -145,16 +145,16 @@
     "help": {
       "heading": "Dokumentation",
       "start": "Schnellstart",
-      "startText": "Zwei Snapshots aufnehmen und vergleichen.",
+      "startText": "Ein Modell testen, erneut testen und vergleichen.",
       "problems": "Fehlerbehebung bei der Installation",
       "problemsText": "Meldungen des Installationsskripts und Lösungen.",
       "remove": "Aktualisieren oder deinstallieren",
-      "removeText": "Snapshots und Einstellungen bleiben erhalten."
+      "removeText": "Tests und Einstellungen bleiben erhalten."
     }
   },
   "docs": {
     "title": "Dokumentation",
-    "description": "Dokumentation zu Modelshot: Installation, Snapshots, Vergleiche, Benchmarks, Befehlszeile und Fehlerbehebung.",
+    "description": "Dokumentation zu Modelshot: Installation, Tests, Ergebnisse, Fragenkataloge, Befehlszeile und Fehlerbehebung.",
     "lead": "Anleitungen und Referenz zur Desktop-App und zur Befehlszeile. In der App öffnen die Schaltflächen „?“ dieselben Inhalte.",
     "nav": "Themen",
     "start": "Erste Schritte",
@@ -172,7 +172,7 @@
       "install": "Installation",
       "installText": "Linux, macOS und Windows.",
       "first": "Schnellstart",
-      "firstText": "Zwei Snapshots aufnehmen und vergleichen.",
+      "firstText": "Ein Modell testen, erneut testen und vergleichen.",
       "problems": "Fehlerbehebung",
       "problemsText": "Fehlermeldungen und Lösungen."
     },
@@ -183,26 +183,26 @@
       "quickstart": "Schnellstart",
       "tour": "Rundgang",
       "window": "Benutzeroberfläche im Überblick",
-      "saved": "Snapshot-Verlauf",
+      "saved": "Alle Tests",
       "model": "Anbieter und Modelle",
-      "questions": "Benchmark-Optionen",
+      "questions": "Optionen der Fragen",
       "requests": "Anfrageeinstellungen",
       "sent": "An Anbieter gesendete Daten",
       "review": "Prüfung und Limits",
-      "schedule": "Testläufe planen",
-      "read": "Ergebnisübersicht",
+      "schedule": "Tests planen",
+      "read": "Ergebnisse",
       "certainty": "Aussagekraft des Vergleichs",
       "answers": "Antworten und Belege",
       "grading": "Bewertung",
       "analysis": "Detaillierte Analyse",
-      "library": "Benchmark-Bibliothek",
+      "library": "Bibliothek der Fragenkataloge",
       "import": "Importieren und exportieren",
       "market": "Durchsuchen und herunterladen",
       "write": "Fragen und Bewertungsregeln",
       "finish": "Metadaten und Speichern",
       "settings": "Einstellungen",
       "data": "Speicherort und Sicherung der Daten",
-      "runs": "Fehler bei Durchläufen und Anfragen",
+      "runs": "Fehler bei Tests und Anfragen",
       "commands": "Befehlsreferenz",
       "clients": "Entsprechungen in App und Befehlszeile"
     }
@@ -214,7 +214,7 @@
     "label": "Dokumentation durchsuchen",
     "none": "Keine Treffer für „{text}“.",
     "error": "Die Suche ist nicht verfügbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "hint": "Zum Beispiel „Snapshot“ oder „API-Schlüssel“."
+    "hint": "Zum Beispiel „erneut testen“ oder „API-Schlüssel“."
   },
   "market": {
     "title": "Marktplatz für Benchmarks",

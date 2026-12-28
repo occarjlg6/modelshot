@@ -22,6 +22,17 @@ const LEADING: f32 = 18.;
 
 /// A named block of evidence with a button that copies all of it.
 pub fn passage(ui: &mut Ui, id: Id, name: &str, text: &str, marks: Option<&[Line]>) {
+    passage_of(ui, id, (name, name), text, marks);
+}
+
+/// The same with a title that says more than what is copied.
+pub fn passage_of(
+    ui: &mut Ui,
+    id: Id,
+    (title, name): (&str, &str),
+    text: &str,
+    marks: Option<&[Line]>,
+) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
         egui::Sides::new()
@@ -30,7 +41,7 @@ pub fn passage(ui: &mut Ui, id: Id, name: &str, text: &str, marks: Option<&[Line
             .truncate()
             .show(
                 ui,
-                |ui| caption(ui, name),
+                |ui| caption(ui, title),
                 |ui| copy_button(ui, id, name, text),
             );
         code(ui, id, text, marks);

@@ -3,7 +3,7 @@ title: Desinstalar o Modelshot
 description: Desinstale o Modelshot e, se quiser, exclua os dados.
 ---
 
-A desinstalação do Modelshot não exclui os snapshots, os benchmarks nem as configurações.
+A desinstalação do Modelshot não exclui os testes, os conjuntos de perguntas nem as configurações.
 
 ## Desinstalar os programas
 
@@ -21,7 +21,7 @@ Após uma instalação manual, exclua a pasta extraída. Para uma instalação c
 
 ## Excluir os dados
 
-Esta etapa exclui permanentemente todos os snapshots, benchmarks e relatórios da pasta de dados. [Faça backup dos dados](#back-up-or-move-your-data) antes, se ainda puder precisar deles.
+Esta etapa exclui permanentemente todos os testes, conjuntos de perguntas e relatórios da pasta de dados. [Faça backup dos dados](#back-up-or-move-your-data) antes, se ainda puder precisar deles.
 
 1. Localize a pasta de dados: `~/.local/share/modelshot` no Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` no macOS ou `%LOCALAPPDATA%\Modelshot\data` no Windows. Se `MODELSHOT_HOME` estiver definida, os dados estão nessa pasta.
 2. Copie os arquivos que quiser manter.

@@ -142,14 +142,24 @@ fn the_window_and_the_terminal_say_the_same_about_a_snapshot() {
         let told = told::snapshot(&View::new(None, &record), coverage);
         app.perform(Action::Open(app.home.save(&record, None).unwrap()))
             .unwrap();
+        statistics(&mut app);
         let page = visible(&mut app, &ctx);
-        assert!(page.contains(&told.title), "{}: {page}", told.title);
+        // The window calls an answer with full credit right.
+        let is = match told.title.starts_with(['T', '1']) {
+            true => "is",
+            false => "are",
+        };
+        let title = told
+            .title
+            .replace("fell below full credit", &format!("{is} wrong"))
+            .replace("earned full credit", &format!("{is} right"));
+        let detail = told.detail.replace("Recheck later", "Check again later");
+        assert!(page.contains(&title), "{title}: {page}");
         // Only the window leads from a lost point to the answer with a click.
         let missing = questions - right - wrong;
         assert!(
-            page.contains(&told.detail) || wrong > 0 && missing == 0,
-            "{}: {page}",
-            told.detail
+            page.contains(&detail) || wrong > 0 && missing == 0,
+            "{detail}: {page}"
         );
     }
 }

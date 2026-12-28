@@ -10,11 +10,11 @@ fn a_built_in_benchmark_opens_the_form_with_that_choice() {
     let mut app = w.app();
     let ctx = test_context();
     app.editor.consent = true;
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     click(&mut app, &ctx, "Standard");
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.settings.preset, Preset::Standard);
-    assert!(visible(&mut app, &ctx).contains("50\nquestions"));
+    assert!(visible(&mut app, &ctx).contains("Built-in questions, Standard\n50 questions"));
     // Choosing questions neither starts a run nor permits one.
     assert!(app.job.is_none() && !app.editor.consent && !app.editor.execute);
 }
@@ -24,26 +24,26 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     let w = Workspace::new("section");
     let mut app = w.app();
     let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     click(&mut app, &ctx, "BIG-Bench Extra Hard");
-    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
+    assert!(visible(&mut app, &ctx).contains("Use in a new check"));
     // Coming back from elsewhere finds the preview as it was left.
     click(&mut app, &ctx, "Schedule");
-    click(&mut app, &ctx, "Benchmarks");
-    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
+    assert!(visible(&mut app, &ctx).contains("Use in a new check"));
+    click(&mut app, &ctx, "Question sets");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
     // Choosing how to begin is not a draft yet.
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     assert!(!visible(&mut app, &ctx).contains("Your library"));
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     click(&mut app, &ctx, "Short answers");
     for _ in 0..2 {
-        click(&mut app, &ctx, "Benchmarks");
+        click(&mut app, &ctx, "Question sets");
         let page = visible(&mut app, &ctx);
         assert!(page.contains("Add question") && !page.contains("Your library"));
     }
@@ -84,9 +84,10 @@ fn choosing_a_provider_lets_the_model_be_typed_at_once() {
     );
     frame(&mut app, &ctx, vec![]);
     key(&mut app, &ctx, egui::Key::Enter);
-    assert_eq!(app.editor.provider, Provider::Manual);
+    assert_eq!(app.editor.provider, Provider::Compatible);
     assert_eq!(typed(&mut app, "by-keyboard"), "by-keyboard");
     // A simulation has nothing to type. Its choices come next.
+    click(&mut app, &ctx, "More options");
     click(&mut app, &ctx, "Simulation");
     assert_eq!(typed(&mut app, "ignored"), "perfect");
 }
@@ -162,7 +163,7 @@ fn human_review_shows_the_answer_beside_the_form() {
         response.lines().next().unwrap(),
         "Expected answer",
         task.reference.lines().next().unwrap(),
-        "Saving creates a new snapshot. The original verdict is preserved.",
+        "Saving creates a new check. The original verdict is preserved.",
     ] {
         assert!(dialog.contains(text), "missing {text:?} in {dialog}");
     }
@@ -183,16 +184,18 @@ fn code_execution_is_explained_and_stays_off_until_it_is_chosen() {
     let ctx = test_context();
     const PERMISSION: &str = "Run Rust submissions only with verified Docker limits";
     app.page = Page::New;
+    to_the_check(&mut app, &ctx);
     assert!(!visible(&mut app, &ctx).contains(PERMISSION));
     app.editor.settings.code = true;
     let form = visible(&mut app, &ctx);
     assert!(form.contains(PERMISSION) && form.contains("never directly on this computer"));
     assert!(!app.editor.execute);
-    // Hosted runs ask for it on the review page, beside the payment consent.
+    // A hosted run asks for it beside the payment consent.
+    app.page = Page::New;
     app.editor.provider = Provider::Anthropic;
     app.editor.name = "offline-fixture".into();
     assert!(!visible(&mut app, &ctx).contains(PERMISSION));
-    click(&mut app, &ctx, "Review snapshot");
+    to_the_check(&mut app, &ctx);
     let review = visible(&mut app, &ctx);
     assert!(review.contains(PERMISSION), "{review}");
     assert!(!app.editor.execute && !app.editor.consent);
@@ -208,7 +211,7 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
     app.editor.provider = Provider::Anthropic;
     app.editor.name = "offline-fixture".into();
     app.page = Page::New;
-    click(&mut app, &ctx, "Review snapshot");
+    to_the_check(&mut app, &ctx);
     let environment = std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|s| !s.is_empty());
     for (typed, consent) in [(false, false), (false, true), (true, false), (true, true)] {
         let key = if typed {
@@ -231,7 +234,7 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
         if let Some(text) = expected {
             assert!(page.contains(text), "{page}");
             // The button is there to be seen, and does nothing yet.
-            click(&mut app, &ctx, "Capture snapshot");
+            click(&mut app, &ctx, "Check now");
             frame(&mut app, &ctx, vec![]);
             assert!(app.job.is_none() && app.page == Page::Confirm { schedule: false });
         }
@@ -253,22 +256,21 @@ fn a_wrong_setting_is_named_in_the_form_and_holds_the_next_step() {
         let form = visible(&mut app, &ctx);
         assert!(form.contains(PROBLEM), "{wrong}: {form}");
         // The step stays in sight, and does nothing until this is put right.
-        click(&mut app, &ctx, "Review snapshot");
-        assert_eq!(app.page, Page::New, "{wrong}");
+        click(&mut app, &ctx, "Continue");
+        assert_eq!(app.editor.step, steps::Step::Model, "{wrong}");
     }
     app.editor.temperature = "0.5".into();
     assert!(!visible(&mut app, &ctx).contains(PROBLEM));
-    click(&mut app, &ctx, "Review snapshot");
-    assert_eq!(app.page, Page::Confirm { schedule: false });
+    to_the_check(&mut app, &ctx);
 
     // A limit is typed on this page and corrected on this page. It never
     // holds the form, which does not show it.
+    click(&mut app, &ctx, "More options");
     click(&mut app, &ctx, "Full plan");
     frame(&mut app, &ctx, vec![Input::Text("none".into())]);
     assert!(app.editor.model().is_err() && app.editor.refusal().is_none());
     click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Review snapshot");
-    assert_eq!(app.page, Page::Confirm { schedule: false });
+    to_the_check(&mut app, &ctx);
     assert!(app.job.is_none());
 }
 
@@ -280,12 +282,14 @@ fn a_form_opens_at_its_first_question_and_back_returns_to_the_same_place() {
     const SMALL: Vec2 = vec2(880., 600.);
     app.editor.provider = Provider::Compatible;
     app.editor.name = "local-model".into();
-    // Where the second question of the form stands in the window.
+    // The form is longer than the window with its options open.
+    unfold(&ctx, steps::Step::Model);
+    // Where the name of the model stands in the window.
     let place = |app: &mut App| {
         frame_at(app, &ctx, SMALL, vec![]);
         let output = frame_at(app, &ctx, SMALL, vec![]);
         let found = output.shapes.iter().find_map(|s| match &s.shape {
-            Shape::Text(t) if t.galley.text() == "Benchmark" => Some(t.pos.y),
+            Shape::Text(t) if t.galley.text() == "Model identifier" => Some(t.pos.y),
             _ => None,
         });
         found.unwrap()
@@ -320,13 +324,13 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     app.edit_recheck(base.study().unwrap());
     app.editor.provider = Provider::Ollama;
     app.editor.name = "local-model".into();
-    const MIXED: &str = "A simulation cannot be compared with a real run.";
+    const MIXED: &str = "A simulation cannot be compared with a real check.";
 
     app.page = Page::Schedule;
     let form = visible(&mut app, &ctx);
-    let advice = "Take one snapshot with Ollama first, then schedule it.";
+    let advice = "Check Ollama once first, then schedule it.";
     assert!(form.contains(advice), "{form}");
-    assert!(form.contains("The baseline and the model must both be real or both simulated."));
+    assert!(form.contains("The earlier check and the model must both be real or both simulated."));
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(app.timer.is_none() && app.job.is_none());
@@ -334,7 +338,7 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     // A single run is worth something on its own, so it only warns.
     app.page = Page::New;
     assert!(visible(&mut app, &ctx).contains(MIXED));
-    click(&mut app, &ctx, "Review snapshot");
+    click(&mut app, &ctx, "Continue");
     assert_eq!(app.page, Page::Confirm { schedule: false });
 
     // The way out takes along what was typed, and starts nothing.
@@ -343,7 +347,7 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     let asked = base.study().unwrap().run().plan.clone();
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-model".into();
-    click(&mut app, &ctx, "Take that snapshot");
+    click(&mut app, &ctx, "Prepare that check");
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.provider, Provider::Ollama);
     assert_eq!(app.editor.name, "my-model");
@@ -379,7 +383,7 @@ fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
     click(&mut app, &ctx, "Schedule");
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-model".into();
-    click(&mut app, &ctx, "Take that snapshot");
+    click(&mut app, &ctx, "Prepare that check");
     let pack = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!((pack.name.as_str(), app.editor.repeats), ("Mine", 2));
     let form = visible(&mut app, &ctx);
@@ -393,19 +397,19 @@ fn a_local_server_is_never_presented_as_private() {
     let ctx = test_context();
     app.page = Page::New;
     for provider in ["Ollama", "Local server"] {
-        app.page = Page::New;
+        app.navigate(Page::Home);
+        app.navigate(Page::New);
+        app.editor.step = steps::Step::Model;
         click(&mut app, &ctx, provider);
         app.editor.name = "local-model".into();
-        for _ in 0..2 {
-            // Modelshot cannot know what a separate program does next.
-            let page = visible(&mut app, &ctx);
-            assert!(page.contains("can forward prompts"), "{page}");
-            assert!(!page.contains("Stays on this computer"), "{page}");
-            if app.page == Page::New {
-                click(&mut app, &ctx, "Review snapshot");
-                assert_eq!(app.page, Page::Confirm { schedule: false });
-            }
-        }
+        app.editor.table = false;
+        let form = visible(&mut app, &ctx);
+        assert!(!form.contains("Stays on this computer"), "{form}");
+        to_the_check(&mut app, &ctx);
+        // Modelshot cannot know what a separate program does next.
+        let page = visible(&mut app, &ctx);
+        assert!(page.contains("can forward prompts"), "{page}");
+        assert!(!page.contains("Stays on this computer"), "{page}");
     }
 }
 
@@ -418,7 +422,7 @@ fn the_tools_menu_switches_the_theme() {
     click(&mut app, &ctx, "Tools");
     let menu = visible(&mut app, &ctx);
     for text in [
-        "Open snapshot…",
+        "Open a check file…",
         "Rebuild index",
         "Appearance",
         "About Modelshot",
@@ -456,7 +460,7 @@ fn the_file_dialog_uses_the_colors_of_the_theme() {
         assert_eq!(count(canvas), 0, "{theme:?}");
         assert!(count(c.raised) >= 2, "{theme:?}");
         let shown = texts(output);
-        assert!(shown.iter().any(|s| s == "Open snapshot"), "{shown:?}");
+        assert!(shown.iter().any(|s| s == "Open check"), "{shown:?}");
     }
 }
 
@@ -532,7 +536,7 @@ fn a_number_typed_with_a_separator_is_read_whole() {
     let ctx = test_context();
     app.page = Page::New;
     click(&mut app, &ctx, "Ollama");
-    click(&mut app, &ctx, "Advanced settings");
+    click(&mut app, &ctx, "More options");
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
     click(&mut app, &ctx, "4096");
     // Letter by letter, as a person types.
@@ -624,6 +628,8 @@ fn a_visit_to_other_questions_keeps_the_seed_and_the_extra_tasks() {
     app.editor.settings.writing = true;
     app.editor.seed = "99".into();
     app.editor.use_pack(several.clone());
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "More options");
     // The sizes say what choosing one of them brings back.
     let page = visible(&mut app, &ctx);
     for questions in ["16 questions", "54 questions", "104 questions"] {
@@ -700,17 +706,19 @@ fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     let pack = modelshot_engine::load_pack(&examples.join("dispatch.json")).unwrap();
     app.home.add_pack(&pack).unwrap();
     app.navigate(Page::New);
-    click(&mut app, &ctx, "Advanced settings");
-    let choose = |app: &mut App, list: &str, entry: &str| {
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "More options");
+    let choose = |app: &mut App, list: &str, entry: &str, before: usize| {
         let opener = tab_to(app, &ctx, list);
-        choose_with_keys(app, &ctx, entry, 0);
+        choose_with_keys(app, &ctx, entry, before);
         // The next Tab goes on from there and not from the sidebar.
         assert!(cursor_at(&ctx, opener), "{list}");
         assert_eq!(app.page, Page::New);
     };
-    choose(&mut app, "Mixed", "2");
+    // The number of this step is another 2.
+    choose(&mut app, "Mixed", "2", 1);
     assert_eq!(app.editor.settings.difficulty, Some(2));
-    choose(&mut app, "Your own", &pack.name);
+    choose(&mut app, "Other questions…", &pack.name, 0);
     assert!(app.editor.settings.pack.is_some());
 }
 
@@ -748,11 +756,12 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
     app.perform(Action::Refresh).unwrap();
     // The page without a comparison, and then the lists behind its title.
     app.navigate(Page::Compare);
+    statistics(&mut app);
     let title = "All correct → Some incorrect";
     let (first, second) = ("All correct  ·  Quick", "Some incorrect  ·  Quick");
     for (list, entry) in [
-        ("Select a saved snapshot", first),
-        ("Select a saved snapshot", second),
+        ("Select a saved check", first),
+        ("Select a saved check", second),
     ] {
         tab_to(&mut app, &ctx, list);
         choose_with_keys(&mut app, &ctx, entry, 0);
@@ -799,7 +808,7 @@ fn snapshots_of_the_same_second_are_told_apart_by_their_ids() {
         }
         // The list of a comparison opens, and the one of a schedule is there.
         app.navigate(Page::Compare);
-        tab_to(&mut app, &ctx, "Select a saved snapshot");
+        tab_to(&mut app, &ctx, "Select a saved check");
         key(&mut app, &ctx, egui::Key::Enter);
         let chooser = visible(&mut app, &ctx);
         key(&mut app, &ctx, egui::Key::Escape);
@@ -820,6 +829,7 @@ fn a_key_that_is_held_presses_a_button_once() {
     let path = app.home.save(&a, None).unwrap();
     app.perform(Action::Open(path)).unwrap();
     app.page = Page::Inspect;
+    statistics(&mut app);
     tab_to(&mut app, &ctx, "Export report");
     let down = || Input::Key {
         key: egui::Key::Enter,
@@ -841,7 +851,8 @@ fn a_number_runs_on_while_the_key_of_its_button_is_held() {
     let mut app = w.app();
     let ctx = test_context();
     app.navigate(Page::New);
-    click(&mut app, &ctx, "Advanced settings");
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "More options");
     let before = app.editor.repeats;
     let label = place(&mut app, &ctx, "Attempts per task");
     let plus = ctx.viewport(|v| {
@@ -952,7 +963,8 @@ fn a_long_list_follows_the_keyboard() {
         app.home.add_pack(&pack).unwrap();
     }
     app.navigate(Page::New);
-    tab_to(&mut app, &ctx, "Your own");
+    click(&mut app, &ctx, "Continue");
+    tab_to(&mut app, &ctx, "Other questions…");
     key(&mut app, &ctx, egui::Key::Enter);
     frame(&mut app, &ctx, vec![]);
     // The newest one comes first.
@@ -976,7 +988,8 @@ fn many_digits_stay_inside_the_field_of_a_number() {
     let mut app = w.app();
     let ctx = test_context();
     app.navigate(Page::New);
-    click(&mut app, &ctx, "Advanced settings");
+    click(&mut app, &ctx, "Continue");
+    click(&mut app, &ctx, "More options");
     let label = place(&mut app, &ctx, "Attempts per task");
     press_at(&mut app, &ctx, WINDOW, label + vec2(0., 30.));
     frame(&mut app, &ctx, vec![]);

@@ -1,10 +1,9 @@
-//! The start of the application: the welcome screen of a new installation
-//! and the history of saved snapshots.
+//! The list of every saved snapshot, with their scores over time.
 use super::*;
 use crate::brands::Mark;
-use crate::icons::{self, Icon};
+use crate::icons::Icon;
 use crate::shell::{Edges, page_bar, scroll_page};
-use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
+use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use modelshot_core::analysis::Coverage;
 use modelshot_engine::storage::utc;
 use modelshot_lang::folded;
@@ -68,113 +67,13 @@ impl Columns {
 }
 
 impl App {
-    fn welcome(&mut self, ui: &mut Ui) {
-        const TEXT: f32 = 430.;
-        let width = ui.available_width();
-        let beside = width >= 700.;
-        // A little above the middle of the window, where the eye lands first.
-        let height = ui.ctx().content_rect().height();
-        let spare = height.max(window::LEAST.y) - 430.;
-        ui.add_space((spare * 0.34).clamp(8., 360.));
-        ui.horizontal_top(|ui| {
-            let column = if beside {
-                TEXT.min(width * 0.56)
-            } else {
-                width
-            };
-            ui.allocate_ui_with_layout(
-                vec2(column, 0.),
-                egui::Layout::top_down(egui::Align::Min),
-                |ui| {
-                    ui.set_width(column);
-                    self.invitation(ui);
-                },
-            );
-            if beside {
-                let room = ui.available_width();
-                let art = (room - 24.).min(400.);
-                ui.add_space(room - art);
-                ui.vertical(|ui| {
-                    ui.add_space(space::XS);
-                    illustration(ui, art);
-                });
-            }
-        });
-        ui.add_space(44.);
-        steps(ui);
-        ui.add_space(space::L);
-        ui.horizontal_wrapped(|ui| {
-            if overview::link(ui, t!("Open a snapshot file…"))
-                .about(ui, Topic::OpenFile)
-                .clicked()
-            {
-                self.action = Some(Action::Dialog(Picker::Open));
-            }
-            if !crate::wayland() {
-                small(ui, t!("or drop one on this window."));
-            }
-            if overview::link(ui, t!("Write your own questions"))
-                .about(ui, Topic::NewBenchmark)
-                .clicked()
-            {
-                self.write_benchmark();
-            }
-        });
-        ui.add_space(space::L);
-        settings::languages(ui, &mut self.interface);
-    }
-
-    fn invitation(&mut self, ui: &mut Ui) {
-        let c = colors(ui);
-        ui.spacing_mut().item_spacing.y = 10.;
-        ui.label(words(
-            t!("Does your AI model still pass the same tests?"),
-            Weight::Display,
-            size::DISPLAY,
-            c.ink,
-        ));
-        ui.label(
-            words(
-                t!(
-                    "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points."
-                ),
-                Weight::Regular,
-                size::HEADING,
-                c.secondary,
-            )
-            .line_height(Some(23.)),
-        );
-        ui.add_space(space::S);
-        ui.horizontal_wrapped(|ui| {
-            let taken = self.interface.tour_taken;
-            let (tour, new) = if taken {
-                let new = primary(ui, t!("New snapshot"));
-                (companion(ui, t!("Take the tour again")), new)
-            } else {
-                let tour = primary(ui, t!("Take the tour"));
-                (tour, companion(ui, t!("New snapshot")))
-            };
-            if tour.about(ui, Topic::Tour).clicked() {
-                self.action = Some(Action::Tour);
-            }
-            if new.about(ui, Topic::NewSnapshot).clicked() {
-                self.navigate(Page::New);
-            }
-            help::sign(ui, Topic::Welcome);
-        });
-        hint(
-            ui,
-            t!("Uses a simulated example. No account, API key or network connection required."),
-        );
-    }
-
     /// Problems with local files come before everything else on the page.
-    fn storage_notices(&mut self, ui: &mut Ui) {
+    pub(super) fn storage_notices(&mut self, ui: &mut Ui) {
         for path in &self.history.pending {
             file_notice(
                 ui,
                 Tone::Warn,
-                t!("A run was interrupted"),
+                t!("A check was interrupted"),
                 t!(
                     "Once it has stopped you can save the answers collected so far. No new requests are sent."
                 ),
@@ -194,7 +93,7 @@ impl App {
             file_notice(
                 ui,
                 Tone::Bad,
-                t!("Invalid snapshot"),
+                t!("Damaged file"),
                 t!("This file could not be verified, so it is left out of the list."),
                 path,
                 |_| {},
@@ -214,10 +113,16 @@ impl App {
 
     pub(super) fn snapshots(&mut self, ui: &mut Ui) {
         if self.history.entries.is_empty() {
-            scroll_page(ui, "welcome", 900., |ui| {
+            scroll_page(ui, "no-snapshots", PAGE_WIDTH, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
                 self.storage_notices(ui);
-                self.welcome(ui);
+                let detail =
+                    t!("Every check of a model is saved on this computer and listed here.");
+                empty(ui, Icon::Snapshots, t!("No checks yet"), detail);
+                let show = |ui: &mut Ui| way_out(ui, t!("Add a model"));
+                if help::about(ui, Topic::NewSnapshot, show) {
+                    self.navigate(Page::New);
+                }
             });
             return;
         }
@@ -231,7 +136,7 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                titled(ui, t!("Snapshots"), Topic::Snapshots);
+                titled(ui, t!("All checks"), Topic::Snapshots);
                 let saved = plural!(
                     count,
                     "1 saved on this computer",
@@ -253,22 +158,36 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 7.;
                 // The sidebar names this action when it has the room.
                 if rail {
-                    create = primary(ui, t!("New snapshot"))
+                    create = primary(ui, t!("New check"))
                         .about(ui, Topic::NewSnapshot)
                         .clicked();
                 } else {
                     ui.skip_ahead_auto_ids(1);
                 }
-                compare = Push::new(Look::Secondary, t!("Compare" as action))
-                    .icon(Icon::Compare)
-                    .show(ui)
+                // A long title needs the room of the word.
+                let title = truncated(
+                    ui,
+                    t!("All checks"),
+                    semibold(size::TITLE),
+                    colors(ui).ink,
+                    f32::INFINITY,
+                );
+                let name = t!("Compare" as action);
+                let push = if ui.available_width() < title.size().x + 390. {
+                    icon_button(ui, Icon::Compare, name)
+                } else {
+                    Push::new(Look::Secondary, name)
+                        .icon(Icon::Compare)
+                        .show(ui)
+                };
+                compare = push
                     .about(ui, Topic::Compare)
-                    .on_hover_text(t!("Choose two saved snapshots and compare them."))
+                    .on_hover_text(t!("Choose two saved checks and compare them."))
                     .clicked();
-                open = icon_button(ui, Icon::Folder, t!("Open a snapshot file…"))
+                open = icon_button(ui, Icon::Folder, t!("Open a check file…"))
                     .about(ui, Topic::OpenFile)
                     .clicked();
-                let prompt = t!("Search snapshots");
+                let prompt = t!("Search checks");
                 let ink = colors(ui).muted;
                 let words = truncated(ui, prompt, regular(size::BODY), ink, f32::INFINITY);
                 // Beside the words stand a sign and the margins of the field.
@@ -307,11 +226,7 @@ impl App {
         let chart = |ui: &mut Ui| {
             ui.horizontal(|ui| {
                 let c = colors(ui);
-                let count = plural!(
-                    series.len(),
-                    "1 comparable snapshot",
-                    "{n} comparable snapshots"
-                );
+                let count = plural!(series.len(), "1 comparable check", "{n} comparable checks");
                 let room = figures(ui, &count, &regular(size::SMALL), c.muted).size().x;
                 let name = words(model_name(last), Weight::Semibold, size::HEADING, c.ink);
                 yielding(ui, name, room + 34.);
@@ -346,11 +261,11 @@ impl App {
             // Its file can have another name since it was opened.
             let saved = self.history.entries.iter().find(|e| e.id == base.id);
             let name = if saved.is_some() {
-                t!("Baseline")
+                t!("Later checks are compared with this one")
             } else if base.path.starts_with(self.home.snapshots()) {
-                t!("Baseline, its file is no longer here")
+                t!("Later checks are compared with this one, whose file is no longer here")
             } else {
-                t!("Baseline, from another folder")
+                t!("Later checks are compared with this one, from another folder")
             };
             groups.push((name, vec![saved.unwrap_or(base)]));
         }
@@ -373,8 +288,8 @@ impl App {
             empty(
                 ui,
                 Icon::Search,
-                t!("No matching snapshots"),
-                t!("Search looks at the names of models, providers and benchmarks."),
+                t!("No matching checks"),
+                t!("Search looks at the names of models, providers and question sets."),
             );
             if help::about(ui, Topic::Snapshots, |ui| way_out(ui, t!("Clear search"))) {
                 self.search.clear();
@@ -437,66 +352,6 @@ impl App {
         if action.is_some() {
             self.action = action;
         }
-    }
-}
-
-/// What a snapshot is, in three steps separated by hairlines.
-fn steps(ui: &mut Ui) {
-    let c = colors(ui);
-    const GAP: f32 = 40.;
-    let width = ui.available_width();
-    let each = ((width - 2. * GAP) / 3.).floor();
-    let top = ui.cursor().min.y;
-    let mut edges = Vec::new();
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.;
-        for (i, (icon, name, detail, topic)) in [
-            (
-                Icon::Snapshots,
-                t!("Take a snapshot"),
-                t!("Select a model and a benchmark. Results are saved on this computer."),
-                Topic::NewSnapshot,
-            ),
-            (
-                Icon::Recheck,
-                t!("Recheck later"),
-                t!("The same questions, plus newly generated ones."),
-                Topic::Recheck,
-            ),
-            (
-                Icon::Compare,
-                t!("View changes"),
-                t!("Each changed answer beside the original, with the reason."),
-                Topic::Results,
-            ),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            if i > 0 {
-                ui.add_space(GAP);
-                edges.push(ui.cursor().min.x - GAP / 2.);
-            }
-            let step = ui.allocate_ui_with_layout(
-                vec2(each, 0.),
-                egui::Layout::top_down(egui::Align::Min),
-                |ui| {
-                    ui.set_width(each);
-                    ui.spacing_mut().item_spacing = vec2(8., 6.);
-                    ui.horizontal_wrapped(|ui| {
-                        icons::icon(ui, icon, 16., c.accent);
-                        heading(ui, format!("{}. {name}", i + 1));
-                    });
-                    hint(ui, detail);
-                },
-            );
-            step.response.about(ui, topic);
-        }
-    });
-    let bottom = ui.min_rect().bottom();
-    for x in edges {
-        ui.painter()
-            .vline(x, top..=bottom, Stroke::new(1.0_f32, c.line));
     }
 }
 
@@ -636,7 +491,7 @@ fn history_row(
         if inside(
             0.,
             Icon::BaselineSet,
-            t!("Unpin. New snapshots stop being compared with this one."),
+            t!("Stop comparing later checks with this one"),
             true,
         ) {
             action = Some(Action::Unpin);
@@ -645,12 +500,19 @@ fn history_row(
         if inside(
             0.,
             Icon::Baseline,
-            t!("Pin as baseline. Later snapshots are compared with it."),
+            t!("Compare later checks with this one"),
             false,
         ) {
             action = Some(Action::Pin(entry.path.clone()));
         }
-        if comparable && inside(1., Icon::Compare, t!("Compare with the baseline"), false) {
+        if comparable
+            && inside(
+                1.,
+                Icon::Compare,
+                t!("Compare with the earlier check"),
+                false,
+            )
+        {
             action = Some(Action::CompareWith(entry.path.clone()));
         }
     }

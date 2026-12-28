@@ -2,6 +2,20 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Simpler screens
+
+The owner found snapshots hard to understand and the interface difficult, and chose a mockup of a simpler version. [ADR 074](DECISIONS.md#adr-074--show-the-answer-first-and-keep-the-method-one-click-away) has the decisions. No function was removed, and the engine, the files and the terminal commands are the same.
+
+- The app says check, question set, before and now, and right. The terminal and the files keep snapshot, benchmark, baseline and full credit.
+- The start page lists the models and says for each one whether it answers worse. **Menu** holds the other pages. The sidebar is a choice in **Settings → Navigation**.
+- A result begins with **It got worse**, **It got better** or **No clear change**, taken from the exact test, and the questions that moved. Statistics, evidence and configuration are under **More**.
+- A check has three steps: model, questions, check. A person can type or paste questions with their answers. The permission for a paid check is asked for in the last step and is never ticked in advance.
+- The manual, the tour, the five translations, the glossary and the guides follow the new screens.
+
+**Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations, and the new screens were not tried on Windows or macOS.
+
+**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The home page, the marketplace pages and the pictures of the website still show the earlier words and screens. They should change before the next release, because publishing one deploys the website.
+
 ## Clearer comparisons
 
 A test user did not understand the result of the exact test, and the page did not say clearly that it compares two snapshots. [ADR 072](DECISIONS.md#adr-072--say-what-a-comparison-compares-and-what-its-test-found) has the decisions.
@@ -34,7 +48,7 @@ The requests for `none` follow the documentation of each provider and were teste
 
 ## A typical offline example
 
-**Run offline example**, the tour and `modelshot demo` show 25 questions about the messages of an online shop, the same as the home page of the website. The score falls from 91.7% to 73.4%: 8 answers lower, 2 higher and some with partial credit. Before, two of six answers fell from 100% to 0%. [ADR 070](DECISIONS.md#adr-070--show-a-typical-comparison-in-the-offline-example) explains the choices. The questions are in English in every language of the app, like the built-in ones. `demo --legacy` and files of earlier examples still open and verify.
+The offline example, the tour and `modelshot demo` show 25 questions about the messages of an online shop, the same as the home page of the website. The score falls from 91.7% to 73.4%: 8 answers lower, 2 higher and some with partial credit. Before, two of six answers fell from 100% to 0%. [ADR 070](DECISIONS.md#adr-070--show-a-typical-comparison-in-the-offline-example) explains the choices. The questions are in English in every language of the app, like the built-in ones. `demo --legacy` and files of earlier examples still open and verify.
 
 The tour, the example, its report and its image were tried with clicks and keys in the window on the Windows Server 2025 and macOS 26 machines of GitHub, and the tour, the example and a recheck of it on Linux, without a fault. Snapshots, a benchmark, the baseline and settings saved with preview 2 opened on Windows and macOS with the same scores. Preview 3 and earlier do not open a comparison of this example.
 

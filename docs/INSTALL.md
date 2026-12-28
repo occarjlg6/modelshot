@@ -32,7 +32,7 @@ cargo install --path crates/modelshot-desktop --frozen
 modelshot-desktop
 ```
 
-To use a hosted provider on desktop, choose it in **New snapshot** and paste your key into **API key**. It is forgotten when you close the application, unless you [ask to keep it](PROVIDERS.md#remember-a-key-on-this-computer). On Linux that needs GNOME Keyring in your desktop session. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
+To use a hosted provider on desktop, choose it in the first step of a new check and paste your key into **API key**. It is forgotten when you close the application, unless you [ask to keep it](PROVIDERS.md#remember-a-key-on-this-computer). On Linux that needs GNOME Keyring in your desktop session. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
 
 ## From a review package
 

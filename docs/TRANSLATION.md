@@ -2,11 +2,11 @@
 
 The desktop application speaks English, Spanish, French, German, Portuguese and Italian. English is the source. The others follow it. Spanish is that of Spain and Portuguese that of Brazil.
 
-English is also the default. The application never takes the language of the system. A person chooses another one on the welcome page or in the settings, and it is kept with the other settings of the interface.
+English is also the default. The application never takes the language of the system. A person chooses another one on the start page or in the settings, and it is kept with the other settings of the interface.
 
-![The same comparison in English, Spanish, French, German, Portuguese and Italian](images/languages.png)
+![The same result in English, Spanish, French, German, Portuguese and Italian](images/languages.png)
 
-The command line, exported data, file names, logs and error messages on the command line stay in English. Scripts read them, and a snapshot has to mean the same on every computer.
+The command line, exported data, file names, logs and error messages on the command line stay in English. Scripts read them, and a saved check has to mean the same on every computer. They also keep the older words snapshot, baseline, recheck and benchmark. The app says check, earlier check, check again and question set. `texts/en.json` holds the messages of the other crates that the app words differently in English.
 
 ## What never changes with the language
 
@@ -24,9 +24,9 @@ English stays in the code and is the key of its translations.
 ```rust
 use modelshot_lang::{plural, t};
 
-t!("New snapshot")
+t!("New check")
 t!("Open {name}", name = model)
-plural!(count, "1 run is left.", "{n} runs are left.")
+plural!(count, "1 question", "{n} questions")
 t!("Open" as verb)
 ```
 
@@ -49,10 +49,10 @@ The translations are in `crates/modelshot-lang/texts/`, one file for each langua
 
 ```json
 {
-  "New snapshot": "Nueva instantánea",
-  "{n} runs are left.": {
-    "one": "Queda 1 ejecución.",
-    "other": "Quedan {n} ejecuciones."
+  "New check": "Nueva comprobación",
+  "{n} questions": {
+    "one": "1 pregunta",
+    "other": "{n} preguntas"
   }
 }
 ```
@@ -75,7 +75,7 @@ A text without a translation is shown in English. When the English changes, its 
 
 `docs/MANUAL.md` is the original. Its translations are `docs/manual/es.md`, `fr.md`, `de.md`, `pt.md` and `it.md`, with the same sections in the same order. The application shows the one of its language, and the sign beside a control opens it at the same section.
 
-- Links keep their English address, such as `[Volver a comprobar](#recheck)`, in all languages.
+- Links keep their English address, such as `[Volver a comprobar](#check-again)`, in all languages.
 - A bold word is a word of the screen. It has to be exactly what the application shows in that language.
 - Commands, options, file names and the messages of the command line stay in English, because the program says them in English.
 

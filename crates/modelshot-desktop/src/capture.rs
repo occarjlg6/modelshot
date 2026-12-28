@@ -1,11 +1,10 @@
-//! The new snapshot, recheck and schedule forms, and the review step that
-//! every hosted or local run passes through before anything is sent.
+//! The forms of a repeated check and of a schedule, and the review of a
+//! schedule. A new check and the review of a single one are in `steps`.
 //!
 //! Each of them is a form beside a panel. The form holds the choices. The
 //! panel sums up what will happen and keeps the next step in view.
 use super::*;
 use crate::brands::Mark;
-use crate::editor::Own;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::code;
@@ -219,6 +218,10 @@ impl App {
             self.active_schedule(ui);
             return;
         }
+        if !scheduling && !self.editor.paired {
+            self.steps_page(ui);
+            return;
+        }
         if scheduling
             && !self.editor.paired
             && let Some(b) = self.baseline.clone()
@@ -229,11 +232,10 @@ impl App {
         }
         let baseline = self.baseline.clone();
         let base = baseline.as_deref().and_then(Opened::study);
-        let paired = scheduling || self.editor.paired;
         let mut leave = false;
         let mut keep = false;
         let choosing = scheduling && self.shell.choosing;
-        let blank = choosing || paired && (base.is_none() || !self.editor.paired);
+        let blank = choosing || base.is_none() || !self.editor.paired;
         let edges = if blank {
             Edges::column(ui, PAGE_WIDTH)
         } else {
@@ -244,11 +246,11 @@ impl App {
             edges,
             |ui| {
                 let (name, topic) = if scheduling {
-                    (t!("Schedule rechecks"), Topic::Schedule)
-                } else if paired {
-                    (t!("Recheck snapshot"), Topic::Recheck)
+                    (t!("Schedule checks"), Topic::Schedule)
+                } else if self.editor.other {
+                    (t!("Try another model"), Topic::Recheck)
                 } else {
-                    (t!("New snapshot"), Topic::NewSnapshot)
+                    (t!("Check again"), Topic::Recheck)
                 };
                 titled(ui, name, topic);
             },
@@ -257,11 +259,11 @@ impl App {
                     keep = quiet(ui, t!("Keep the current one" as snapshot))
                         .about(ui, Topic::Baseline)
                         .clicked();
-                } else if paired && !scheduling {
+                } else if !scheduling {
                     leave = quiet(ui, t!("Start new instead" as snapshot))
                         .about(ui, Topic::NewSnapshot)
                         .on_hover_text(t!(
-                            "Leave the recheck and return to your own new snapshot form."
+                            "Leave this check and return to the one you were preparing."
                         ))
                         .clicked();
                 }
@@ -282,27 +284,17 @@ impl App {
             });
             return;
         }
-        let form = if scheduling {
-            "schedule"
-        } else if paired {
-            "recheck"
-        } else {
-            "new"
-        };
+        let form = if scheduling { "schedule" } else { "recheck" };
         split(
             self,
             ui,
             (form, self.shell.forms),
             |app, ui| {
                 guide::around(ui, Anchor::Form, |ui| {
-                    app.capture_form(ui, scheduling, paired, baseline.as_deref());
+                    app.capture_form(ui, scheduling, baseline.as_deref());
                 });
             },
-            |app, ui| {
-                guide::around(ui, Anchor::Summary, |ui| {
-                    app.capture_summary(ui, scheduling, base);
-                });
-            },
+            |app, ui| app.capture_summary(ui, scheduling, base),
             |app, ui| app.capture_step(ui, scheduling, base),
         );
     }
@@ -326,14 +318,14 @@ impl App {
             empty(
                 ui,
                 Icon::Schedule,
-                t!("Take a snapshot first"),
+                t!("Check a model first"),
                 t!(
-                    "A schedule asks the questions of a saved snapshot again, and shows which answers changed."
+                    "A schedule asks the questions of a saved check again, and shows which answers changed."
                 ),
             );
             ui.add_space(space::M);
             ui.vertical_centered(|ui| {
-                if primary(ui, t!("New snapshot")).clicked() {
+                if primary(ui, t!("New check")).clicked() {
                     self.navigate(Page::New);
                 }
                 ui.add_space(space::XS);
@@ -349,11 +341,11 @@ impl App {
                 ui,
                 Tone::Neutral,
                 t!(
-                    "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
+                    "The chosen check comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
                 ),
             );
         }
-        heading(ui, t!("Snapshot to repeat"));
+        heading(ui, t!("Check to repeat"));
         small(
             ui,
             t!("Its questions are asked again, and the answers are compared with it."),
@@ -429,8 +421,9 @@ impl App {
             small(
                 ui,
                 t!(
-                    "To repeat an older one, pin it in {snapshots}.",
-                    snapshots = t!("Snapshots")
+                    "To repeat an older one, choose “{pin}” beside it in {snapshots}.",
+                    pin = t!("Compare later checks with this one"),
+                    snapshots = t!("All checks")
                 ),
             );
         }
@@ -440,21 +433,13 @@ impl App {
         }
     }
 
-    fn capture_form(
-        &mut self,
-        ui: &mut Ui,
-        scheduling: bool,
-        paired: bool,
-        baseline: Option<&Opened>,
-    ) {
+    fn capture_form(&mut self, ui: &mut Ui, scheduling: bool, baseline: Option<&Opened>) {
         let base = baseline.and_then(Opened::study);
         let provider = self.editor.provider;
-        // What is unfolded in one form stays folded in the others.
-        let form = (scheduling, paired);
         if scheduling {
             self.ended(ui);
         }
-        if paired && let Some(b) = baseline {
+        if let Some(b) = baseline {
             headed(ui, t!("Questions to repeat"), Topic::Baseline);
             let choose = |ui: &mut Ui| baseline_card(ui, b, scheduling);
             if help::about(ui, Topic::Baseline, choose) {
@@ -489,30 +474,33 @@ impl App {
             hint(
                 ui,
                 if same && bare {
-                    t!("The same model as the baseline, without its system prompt.")
+                    t!("The same model as in the earlier check, without its system prompt.")
                 } else if same {
-                    t!("The same model as the baseline.")
+                    t!("The same model as in the earlier check.")
                 } else if self.mixed(base) {
-                    t!("Not the model of the baseline.")
+                    t!("Not the model of the earlier check.")
                 } else if bare {
                     t!(
-                        "Not the model of the baseline, and without its system prompt. The result will compare two models."
+                        "Not the model of the earlier check, and without its system prompt. The result will compare two models."
                     )
                 } else {
-                    t!("Not the model of the baseline. The result will compare two models.")
+                    t!("Not the model of the earlier check. The result will compare two models.")
                 },
             );
-            let change = (t!("Change model"), Topic::Provider);
-            let unfolded = disclosure(ui, ("change-model", form), change, |ui| {
+            if self.editor.other {
+                // The model is what this form was opened for.
+                ui.add_space(space::S);
                 self.choose_model(ui);
-            });
-            // Below the line that unfolds, which stays where it was pressed.
-            if unfolded.is_none() && self.editor.provider.remote() {
-                self.key_ui(ui, false);
+            } else {
+                let change = (t!("Change model"), Topic::Provider);
+                let unfolded = disclosure(ui, ("change-model", scheduling), change, |ui| {
+                    self.choose_model(ui);
+                });
+                // Below the line that unfolds, which stays where it was pressed.
+                if unfolded.is_none() && self.editor.provider.remote() {
+                    self.key_ui(ui, false);
+                }
             }
-        } else {
-            headed(ui, t!("Model"), Topic::Provider);
-            self.choose_model(ui);
         }
         if provider != self.editor.provider {
             self.status = None;
@@ -520,69 +508,21 @@ impl App {
         }
         if scheduling {
             self.timing(ui);
-        } else if !paired {
-            section(ui, (t!("Benchmark"), Topic::BenchmarkSize));
-            self.saved_benchmarks();
-            let saved = self.library.saved();
-            let choose = |ui: &mut Ui| self.editor.benchmark_ui(ui, saved);
-            match help::about(ui, Topic::BenchmarkSize, choose) {
-                Some(Own::Saved(path)) => {
-                    if let Err(e) = self.editor.select_pack(path) {
-                        self.fail(&*e);
-                    }
-                }
-                Some(Own::Write) => self.write_benchmark(),
-                Some(Own::File) => self.action = Some(Action::Dialog(Picker::SelectPack)),
-                None => {}
-            }
         }
-        let fixed = if paired {
-            base.and_then(|r| r.run().plan.settings.pack.as_ref())
-        } else {
-            self.editor.settings.pack.as_ref()
-        }
-        .is_some_and(|p| p.fixed());
+        let repeated = base.and_then(|r| r.run().plan.settings.pack.as_ref());
+        let fixed = repeated.is_some_and(|p| p.fixed());
         ui.add_space(space::S);
         // Offer the disclosure only when it has something to show.
         let provider = self.editor.provider;
-        if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
+        if provider.local() || provider.remote() || !scheduling && !fixed {
             let advanced = (t!("Advanced settings"), Topic::Advanced);
-            disclosure(ui, ("advanced-settings", form), advanced, |ui| {
-                self.editor.advanced(ui, scheduling, fixed);
+            disclosure(ui, ("advanced-settings", scheduling), advanced, |ui| {
+                if !scheduling {
+                    self.editor.plan_ui(ui, fixed);
+                }
+                self.editor.address_ui(ui);
                 self.profile_ui(ui, scheduling, base);
                 self.editor.request_ui(ui);
-                if !scheduling
-                    && !paired
-                    && !self.preferences_issue
-                    && self.editor.settings.pack.is_none()
-                {
-                    ui.add_space(space::XS);
-                    let kept = t!(
-                        "Keeps the model, server address, benchmark, extra tasks, attempts and token cap."
-                    );
-                    let part = ui.vertical(|ui| {
-                        let mut beside = false;
-                        ui.horizontal(|ui| {
-                            if secondary(ui, t!("Save defaults")).clicked() {
-                                self.action = Some(Action::SaveDefaults);
-                            }
-                            help::sign(ui, Topic::SaveDefaults);
-                            // In its own column, so a second line stays beside
-                            // the button. A long name leaves no room for one.
-                            beside = ui.available_width() > 240.;
-                            if beside {
-                                ui.vertical(|ui| {
-                                    ui.add_space(6.);
-                                    hint(ui, kept);
-                                });
-                            }
-                        });
-                        if !beside {
-                            hint(ui, kept);
-                        }
-                    });
-                    part.response.about(ui, Topic::SaveDefaults);
-                }
             });
         }
         let plan = if scheduling {
@@ -600,7 +540,7 @@ impl App {
     /// Whom to ask: a saved model, or a provider and one of its models.
     fn choose_model(&mut self, ui: &mut Ui) {
         self.saved_models(ui);
-        let chosen = self.editor.provider_ui(ui, &self.connections);
+        let chosen = self.editor.provider_ui(ui, &self.connections, true);
         self.model_ui(ui, chosen);
         self.keep_model(ui);
         self.prompt_left_behind(ui);
@@ -639,13 +579,13 @@ impl App {
                     });
                 });
             });
-            cell(ui, 104., (t!("Runs"), Topic::Runs), |ui| {
+            cell(ui, 104., (t!("Checks"), Topic::Runs), |ui| {
                 number(ui, &mut self.count, 1..=100_000, 1.);
             });
             let now = t!("Start now");
             // With the box in front of it.
             let width = 110_f32.max(text_width(ui, now, medium(size::BODY)) + 26.);
-            cell(ui, width, (t!("First run"), Topic::FirstRun), |ui| {
+            cell(ui, width, (t!("First check"), Topic::FirstRun), |ui| {
                 ui.checkbox(&mut self.start_now, now);
             });
         });
@@ -653,7 +593,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Runs only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed run starts after it wakes up, and the others are skipped."
+                    "Works only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed check starts after it wakes up, and the others are skipped."
                 ),
             );
         } else {
@@ -703,7 +643,7 @@ impl App {
             callout(
                 ui,
                 Tone::Warn,
-                t!("A simulation cannot be compared with a real run."),
+                t!("A simulation cannot be compared with a real check."),
             );
         }
         // An answer sheet has questions of its own, whatever this form says.
@@ -723,7 +663,7 @@ impl App {
             return;
         }
         if provider == Provider::Mock {
-            let text = t!("The baseline has real answers. A simulation cannot repeat it.");
+            let text = t!("The earlier check has real answers. A simulation cannot repeat it.");
             callout(ui, Tone::Warn, text);
             return;
         }
@@ -732,15 +672,15 @@ impl App {
             ui,
             Tone::Warn,
             &if provider == Provider::Compatible {
-                t!("The baseline is a simulation. Take one snapshot with your local server first, then schedule it.").to_owned()
+                t!("The earlier check is a simulation. Check your local server once first, then schedule it.").to_owned()
             } else {
                 t!(
-                    "The baseline is a simulation. Take one snapshot with {provider} first, then schedule it.",
+                    "The earlier check is a simulation. Check {provider} once first, then schedule it.",
                     provider = editor::provider_label(provider)
                 )
             },
             |ui| {
-                go = secondary(ui, t!("Take that snapshot"))
+                go = secondary(ui, t!("Prepare that check"))
                     .about(ui, Topic::NewSnapshot)
                     .clicked();
             },
@@ -756,7 +696,9 @@ impl App {
                 self.editor.settings = plan.settings.clone();
                 self.editor.repeats = plan.repeats;
                 self.editor.seed.clear();
+                self.editor.table = false;
             }
+            self.ask_these();
         }
     }
 
@@ -775,7 +717,9 @@ impl App {
             callout(
                 ui,
                 Tone::Neutral,
-                t!("Manual imports cannot run on a schedule. Choose another provider."),
+                t!(
+                    "Answers that you import yourself cannot be on a schedule. Choose another provider."
+                ),
             );
             return;
         }
@@ -796,7 +740,7 @@ impl App {
             Some(t!("Correct the interval to continue."))
         } else if scheduling && self.mixed(base) {
             Some(t!(
-                "The baseline and the model must both be real or both simulated."
+                "The earlier check and the model must both be real or both simulated."
             ))
         } else {
             None
@@ -835,12 +779,8 @@ impl App {
             }
             t!("Keep the private companion file beside the filled sheet.")
         } else if simulated && !scheduling {
-            let topic = if self.editor.paired {
-                Topic::Recheck
-            } else {
-                Topic::NewSnapshot
-            };
-            if step(ui, Look::Primary, t!("Capture snapshot"), ready, topic) {
+            let topic = Topic::Recheck;
+            if step(ui, Look::Primary, t!("Check now"), ready, topic) {
                 self.action = Some(Action::Capture);
             }
             ""
@@ -848,7 +788,7 @@ impl App {
             let text = if scheduling {
                 t!("Review schedule")
             } else {
-                t!("Review snapshot")
+                t!("Continue")
             };
             if step(ui, Look::Primary, text, ready, Topic::Review) {
                 self.status = None;
@@ -857,7 +797,7 @@ impl App {
                 };
             }
             if simulated {
-                t!("Next: review the plan. Simulated runs send nothing.")
+                t!("Next: review the plan. A simulation sends nothing.")
             } else {
                 t!("Next: review requests and limits. No question is sent yet.")
             }
@@ -900,9 +840,9 @@ impl App {
             small(
                 ui,
                 if running {
-                    t!("This run")
+                    t!("This check")
                 } else {
-                    t!("Next run")
+                    t!("Next check")
                 },
             );
             ui.label(words(
@@ -932,8 +872,8 @@ impl App {
                 ui,
                 plural!(
                     planned,
-                    "{done} of 1 run started, {one_every_6_hours}",
-                    "{done} of {n} runs started, {one_every_6_hours}",
+                    "{done} of 1 check started, {one_every_6_hours}",
+                    "{done} of {n} checks started, {one_every_6_hours}",
                     done,
                     one_every_6_hours = typed_frequency(&self.every)
                 ),
@@ -981,7 +921,7 @@ impl App {
                 ui,
                 t!(
                     "Keep Modelshot open, because closing it ends the schedule. Results are saved to {snapshots} without changing the page you are on.",
-                    snapshots = t!("Snapshots")
+                    snapshots = t!("All checks")
                 ),
             );
         });
@@ -992,17 +932,17 @@ impl App {
 
     /// The model, plan and request limits as they would run, or why they
     /// cannot.
-    fn reviewed<'a>(
+    pub(super) fn reviewed<'a>(
         &'a mut self,
         schedule: bool,
         base: Option<&'a Record>,
     ) -> Result<(Model, &'a Plan)> {
         let model = self.editor.model()?;
         let plan = if schedule {
-            let previous = base.ok_or(mark!("Choose a baseline first."))?;
+            let previous = base.ok_or(mark!("Choose an earlier check first."))?;
             if previous.run().simulated != (model.provider == Provider::Mock) {
                 return Err(mark!(
-                    "Choose a provider matching the simulation type of the baseline."
+                    "Choose a provider matching the simulation type of the earlier check."
                 )
                 .into());
             }
@@ -1016,25 +956,22 @@ impl App {
         Ok((model, plan))
     }
 
-    pub(super) fn confirm_page(&mut self, ui: &mut Ui, schedule: bool) {
+    /// The review of a schedule. That of a single check is its last step.
+    pub(super) fn confirm_page(&mut self, ui: &mut Ui) {
         let baseline = self.baseline.clone();
         let base = baseline.as_deref().and_then(Opened::study);
-        let name = if schedule {
-            t!("Review schedule")
-        } else {
-            t!("Review snapshot")
-        };
-        let back = page_bar_back(ui, edges(ui), (name, Topic::Review), |ui| {
+        let name = (t!("Review schedule"), Topic::Review);
+        let back = page_bar_back(ui, edges(ui), name, |ui| {
             small(ui, t!("No question has been sent yet"));
         });
         if back {
             self.status = None;
-            self.page = if schedule { Page::Schedule } else { Page::New };
+            self.page = Page::Schedule;
             return;
         }
         // An invalid plan offers no way to authorize it.
         let code = self
-            .reviewed(schedule, base)
+            .reviewed(true, base)
             .map(|(_, plan)| plan.settings.code)
             .ok();
         if code.is_none() {
@@ -1044,7 +981,7 @@ impl App {
             self,
             ui,
             ("review", self.shell.reviews),
-            |app, ui| app.review_plan(ui, schedule, base),
+            |app, ui| app.review_plan(ui, base),
             |app, ui| {
                 let Some(code) = code else {
                     return;
@@ -1072,7 +1009,7 @@ impl App {
                     app.key_ui(ui, false);
                     ui.add_space(space::XS);
                 }
-                app.editor.authorize(ui, schedule);
+                app.editor.authorize(ui, true);
             },
             |app, ui| {
                 if code.is_none() {
@@ -1083,12 +1020,7 @@ impl App {
                 let missing = app.editor.missing(keyed);
                 let wide = ui.available_width().min(FORM_WIDTH);
                 ui.add_enabled_ui(missing.is_none(), |ui| {
-                    let text = if schedule {
-                        t!("Start schedule")
-                    } else {
-                        t!("Capture snapshot")
-                    };
-                    let start = Push::new(Look::Primary, text)
+                    let start = Push::new(Look::Primary, t!("Start schedule"))
                         .height(36.)
                         .width(wide)
                         .show(ui)
@@ -1103,11 +1035,7 @@ impl App {
                     // This button can appear right under the one that opened
                     // the review. A double click there must not send anything.
                     if start.clicked() && !hasty(ui) {
-                        app.action = Some(if schedule {
-                            Action::Arm
-                        } else {
-                            Action::Capture
-                        });
+                        app.action = Some(Action::Arm);
                     }
                 });
                 if let Some(missing) = missing {
@@ -1118,7 +1046,7 @@ impl App {
     }
 
     /// What will be sent, to whom, and what bounds it.
-    fn review_plan(&mut self, ui: &mut Ui, schedule: bool, base: Option<&Record>) {
+    fn review_plan(&mut self, ui: &mut Ui, base: Option<&Record>) {
         let c = colors(ui);
         ui.label(words(
             editor::chosen_name(self.editor.provider, self.editor.name.trim()),
@@ -1138,7 +1066,7 @@ impl App {
         });
         ui.add_space(space::S);
         let (every, count, now) = (typed_frequency(&self.every), self.count, self.start_now);
-        let runs = schedule.then(|| Runs {
+        let runs = Runs {
             count,
             when: if now {
                 t!(
@@ -1151,11 +1079,11 @@ impl App {
                     one_every_6_hours = every
                 )
             },
-        });
+        };
         let sends = self.editor.provider.remote() || self.editor.provider.local();
-        let shown = self.reviewed(schedule, base).and_then(|(model, plan)| {
+        let shown = self.reviewed(true, base).and_then(|(model, plan)| {
             help::about(ui, Topic::Review, |ui| {
-                review_amounts(ui, plan, &model, runs.as_ref())
+                review_amounts(ui, plan, &model, Some(&runs))
             })
         });
         if let Err(e) = shown {
@@ -1177,19 +1105,19 @@ impl App {
                 },
             );
         }
-        if let Ok((model, plan)) = self.reviewed(schedule, base) {
+        if let Ok((model, plan)) = self.reviewed(true, base) {
             ui.add_space(space::S);
             if sends {
-                review_details(ui, plan, &model, schedule);
+                review_details(ui, plan, &model, true);
             } else {
-                prompts(ui, plan, schedule);
+                prompts(ui, plan, true);
             }
         }
     }
 }
 
 /// How often a reviewed schedule would run.
-struct Runs {
+pub(super) struct Runs {
     count: u32,
     when: String,
 }
@@ -1300,14 +1228,14 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             true,
             plural!(
                 replay,
-                "1 repeats on every recheck",
-                "{n} repeat on every recheck"
+                "1 repeated in every check",
+                "{n} repeated in every check"
             ),
         ),
         (
             fresh,
             false,
-            plural!(fresh, "1 new on every recheck", "{n} new on every recheck"),
+            plural!(fresh, "1 new in every check", "{n} new in every check"),
         ),
     ] {
         if count == 0 {
@@ -1383,7 +1311,7 @@ fn cell_mark(painter: &egui::Painter, rect: Rect, solid: bool, c: &Palette) {
 }
 
 /// Where the prompts go, before any choice has a consequence.
-fn destination(ui: &mut Ui, provider: Provider) {
+pub(super) fn destination(ui: &mut Ui, provider: Provider) {
     let c = colors(ui);
     let (name, detail) = match provider {
         Provider::Mock => (
@@ -1514,8 +1442,8 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     ui.label(words(
         plural!(
             runs,
-            "1 run, {one_every_6_hours}",
-            "{n} runs, {one_every_6_hours}",
+            "1 check, {one_every_6_hours}",
+            "{n} checks, {one_every_6_hours}",
             one_every_6_hours = frequency(every)
         ),
         Weight::Medium,
@@ -1529,11 +1457,11 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     small(
         ui,
         match (now, last) {
-            (true, None) => t!("First run now.").to_owned(),
-            (true, Some(last)) => t!("First run now, last one {in_3_days}.", in_3_days = last),
-            (false, None) => t!("First run {in_6_hours}.", in_6_hours = first),
+            (true, None) => t!("First check now.").to_owned(),
+            (true, Some(last)) => t!("First check now, last one {in_3_days}.", in_3_days = last),
+            (false, None) => t!("First check {in_6_hours}.", in_6_hours = first),
             (false, Some(last)) => t!(
-                "First run {in_6_hours}, last one {in_3_days}.",
+                "First check {in_6_hours}, last one {in_3_days}.",
                 in_6_hours = first,
                 in_3_days = last
             ),
@@ -1577,7 +1505,7 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
 
 /// Code execution is a separate, explicit permission. It is never preselected.
 /// Of an answer `sheet` it is not known yet whether it holds any code.
-fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
+pub(super) fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
     help::about(ui, Topic::CodeExecution, |ui| {
         headed(ui, t!("Code execution"), Topic::CodeExecution);
         small(
@@ -1588,7 +1516,7 @@ fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
                 )
             } else {
                 t!(
-                    "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+                    "This question set includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
                 )
             },
         );
@@ -1600,13 +1528,18 @@ fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
 }
 
 /// The numbers this decision rests on, before anything is authorized.
-fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) -> Result<()> {
+pub(super) fn review_amounts(
+    ui: &mut Ui,
+    plan: &Plan,
+    model: &Model,
+    runs: Option<&Runs>,
+) -> Result<()> {
     // The number stands above its unit in larger letters.
     let unit = |n: u64, one: &str, other: &str| if n == 1 { one } else { other }.to_owned();
     let every = |runs: &Runs| {
         (
             whole(runs.count),
-            unit(runs.count.into(), t!("run" as unit), t!("runs" as unit)),
+            unit(runs.count.into(), t!("check" as unit), t!("checks" as unit)),
             runs.when.clone(),
         )
     };
@@ -1620,9 +1553,9 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
                 t!("answers" as unit),
             ),
             if runs.is_some() {
-                t!("in every run")
+                t!("in every check")
             } else {
-                t!("in this run")
+                t!("in this check")
             }
             .into(),
         ));
@@ -1647,15 +1580,15 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
                     at_most(requests),
                     plural!(
                         plan.tasks.len(),
-                        "{requests} per run, 1 question each",
-                        "{requests} per run, {n} questions each",
+                        "{requests} per check, 1 question each",
+                        "{requests} per check, {n} questions each",
                         requests = whole(e.max_requests)
                     ),
                 ),
                 (
                     output,
                     t!("output tokens at most").into(),
-                    t!("in every run").into(),
+                    t!("in every check").into(),
                 ),
             ]
         }
@@ -1677,7 +1610,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
             (
                 output,
                 t!("output tokens at most").into(),
-                t!("in this run").into(),
+                t!("in this check").into(),
             ),
             (
                 format!("≈{}", whole(e.estimated_input_tokens)),
@@ -1728,7 +1661,7 @@ fn amounts(ui: &mut Ui, shown: &[(String, String, String)]) {
 }
 
 /// Everything else that travels with the requests, one click away.
-fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
+pub(super) fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
     if let Some(system) = &model.system_prompt {
         let name = (t!("System prompt included"), Topic::SystemPrompt);
         disclosure(ui, "review-system-prompt", name, |ui| {
@@ -1763,9 +1696,9 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
     );
 }
 
-fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
+pub(super) fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
     let name = if schedule {
-        t!("Benchmark details")
+        t!("Question set details")
     } else {
         t!("Review questions" as action)
     };
@@ -1782,7 +1715,7 @@ fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
     if schedule {
         hint(
             ui,
-            t!("Replay questions repeat. Fresh questions are selected at run time."),
+            t!("Replay questions repeat. Fresh questions are chosen when the check starts."),
         );
         if let Some(pack) = &plan.settings.pack {
             let mut n = 0;

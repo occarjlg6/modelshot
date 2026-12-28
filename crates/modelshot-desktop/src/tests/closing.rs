@@ -102,11 +102,11 @@ fn a_draft_is_never_lost_in_silence() {
     assert!(!stays(&mut app, &ctx));
     app.library.draft.as_mut().unwrap().content.name = name;
     // The question comes where the person is, and names what it is about.
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert!(stays(&mut app, &ctx));
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Close Modelshot?"), "{page}");
-    let fact = "Your benchmark “Mine” is not saved yet.";
+    let fact = "Your question set “Mine” is not saved yet.";
     assert!(page.contains(fact), "{page}");
     click(&mut app, &ctx, "Keep it open");
     assert_eq!(app.page, Page::Snapshots);
@@ -224,7 +224,7 @@ fn text_that_was_only_pasted_comes_back_too() {
     // The baseline is gone as well, and that is said only this once.
     let mut app = w.app();
     let (text, bad) = app.status.clone().unwrap();
-    assert!(bad && text.starts_with("The pinned snapshot is missing"));
+    assert!(bad && text.starts_with("The check that new ones are compared with is missing"));
     assert!(text.ends_with("Here it is again."), "{text}");
     let draft = app.library.draft.as_ref().unwrap();
     assert_eq!(draft.waits(), Some(pasted));
@@ -271,7 +271,7 @@ fn drafts_of_two_windows_come_back_in_their_order() {
         // Some file systems only tell the times of files apart after a while.
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
-    let more = "There is also an unsaved benchmark.";
+    let more = "There is also an unsaved question set.";
     for (name, another) in [("First", true), ("Second", false)] {
         let app = w.app();
         assert_eq!(app.library.draft.as_ref().unwrap().content.name, name);
@@ -300,7 +300,7 @@ fn an_open_list_does_not_cover_the_question() {
     }
     app.perform(Action::Refresh).unwrap();
     app.navigate(Page::Compare);
-    let list = evidence::places(&mut app, &ctx, "Select a saved snapshot")[0];
+    let list = evidence::places(&mut app, &ctx, "Select a saved check")[0];
     press_at(&mut app, &ctx, WINDOW, list);
     for _ in 0..4 {
         frame(&mut app, &ctx, vec![]);
@@ -362,7 +362,7 @@ fn text_on_the_spreadsheet_page_is_not_lost_either() {
     frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
     assert!(stays(&mut app, &ctx));
     let page = visible(&mut app, &ctx);
-    let fact = "The benchmark you are writing is not saved yet.";
+    let fact = "The question set you are writing is not saved yet.";
     assert!(page.contains(fact), "{page}");
     key(&mut app, &ctx, Key::Escape);
     assert!(visible(&mut app, &ctx).contains("2 questions found"));
@@ -380,7 +380,7 @@ fn text_on_the_spreadsheet_page_is_not_lost_either() {
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![Input::Paste("One more?\tYes".into())]);
     click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("New benchmark"));
+    assert!(visible(&mut app, &ctx).contains("New question set"));
     click(&mut app, &ctx, "Paste from a spreadsheet");
     assert!(visible(&mut app, &ctx).contains("1 question found"));
 }
@@ -411,7 +411,7 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     draft.content.name = "Quiz".into();
     draft.content.questions[0].versions[0].prompt = "Capital of Spain?".into();
     draft.content.questions[0].versions[0].reference = "Madrid".into();
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     let page = visible(&mut app, &ctx);
     let left = format!("1 problem to fix before saving. {waiting}");
     assert!(page.contains(&left), "{page}");
@@ -433,7 +433,7 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     assert!(!visible(&mut app, &ctx).contains("not added yet"));
     // What the file was refused for is gone too.
     assert!(app.status.is_none());
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     assert_eq!(app.home.library().unwrap().len(), 1);
 }
 
@@ -454,7 +454,7 @@ fn adding_the_rows_answers_the_question_whether_to_leave() {
     // Save shows what is missing, also after a way back that was not taken.
     click(&mut app, &ctx, "Back");
     assert!(visible(&mut app, &ctx).contains("Discard unsaved changes?"));
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("1 problem to fix"), "{page}");
 }
@@ -516,7 +516,7 @@ fn a_schedule_ends_only_with_an_answer() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Close Modelshot?"), "{page}");
     assert!(
-        page.contains("This ends the schedule. 7 runs are left."),
+        page.contains("This ends the schedule. 7 checks are left."),
         "{page}"
     );
     // The sign for help stands beside the title, not below it.
@@ -550,7 +550,7 @@ fn a_run_by_hand_is_not_stopped_without_a_question() {
     let stopped = || cancel.load(Ordering::Acquire);
     assert!(stays(&mut app, &ctx));
     let page = visible(&mut app, &ctx);
-    let fact = "This stops the run. The answers that have arrived are saved.";
+    let fact = "This stops the check. The answers that have arrived are saved.";
     assert!(page.contains(fact), "{page}");
     click(&mut app, &ctx, "Keep it open");
     assert!(!stopped() && app.shell.closing.is_none());
@@ -559,7 +559,7 @@ fn a_run_by_hand_is_not_stopped_without_a_question() {
     arm(&mut app);
     assert!(stays(&mut app, &ctx));
     let page = visible(&mut app, &ctx);
-    let end = "This ends the schedule. 7 runs are left.";
+    let end = "This ends the schedule. 7 checks are left.";
     assert!(page.contains(fact) && page.contains(end), "{page}");
     click(&mut app, &ctx, "Close");
     assert!(stays(&mut app, &ctx) && stopped() && app.timer.is_none());

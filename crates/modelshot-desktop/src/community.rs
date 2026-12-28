@@ -862,7 +862,7 @@ impl App {
         let text = match &error {
             // Its publisher chooses another title, not the moderator.
             Error::Service(refusal) if *task == Task::Decide && refusal.code == "title-taken" => t!(
-                "Another public benchmark already has this title. Reject this one and ask for another title."
+                "Another public question set already has this title. Reject this one and ask for another title."
             )
             .into(),
             _ => told(&error),
@@ -1189,11 +1189,11 @@ impl App {
                 });
                 small(ui, DEVICE_PAGE);
             } else {
-                headline(ui, t!("Publish and rate benchmarks"));
+                headline(ui, t!("Publish and rate question sets"));
                 written(
                     ui,
                     t!(
-                        "An account is required to publish and rate benchmarks, but not to find or download them."
+                        "An account is required to publish and rate question sets, but not to find or download them."
                     ),
                 );
                 ui.add_space(space::S);
@@ -1289,7 +1289,7 @@ impl App {
             (t!("Your account"), Topic::Account),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                publish = primary(ui, t!("Publish a benchmark"))
+                publish = primary(ui, t!("Publish a question set"))
                     .about(ui, Topic::Publish)
                     .clicked();
                 if desk.profile.as_ref().is_some_and(|p| p.moderator) {
@@ -1359,7 +1359,7 @@ impl App {
                     t!("A moderator has closed this account. It can no longer publish or rate."),
                 );
             }
-            section(ui, t!("Your benchmarks"));
+            section(ui, t!("Your question sets"));
             if profile.listings.is_empty() {
                 hint(ui, t!("You have not published anything yet."));
             } else {
@@ -1504,7 +1504,7 @@ impl App {
                 hint(
                     ui,
                     t!(
-                        "It removes your name, your ratings and every benchmark you have published there. The names of benchmarks that were public stay taken, also for you. Copies that people have downloaded stay with them. Nothing on this computer changes."
+                        "It removes your name, your ratings and every question set you have published there. The names of question sets that were public stay taken, also for you. Copies that people have downloaded stay with them. Nothing on this computer changes."
                     ),
                 );
                 if sure == Some(Task::Leave) {
@@ -1607,7 +1607,7 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            (t!("Publish a benchmark"), Topic::Publish),
+            (t!("Publish a question set"), Topic::Publish),
             |ui| {
                 let text = if busy {
                     t!("Publishing…")
@@ -1632,7 +1632,9 @@ impl App {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                t!("Anyone can read, download and rate it. Modelshot sends only this benchmark."),
+                t!(
+                    "Anyone can read, download and rate it. Modelshot sends only this question set."
+                ),
             );
             if let Some(problem) = &desk.problem {
                 callout_with(ui, Tone::Bad, &told(problem), |ui| {
@@ -1645,15 +1647,15 @@ impl App {
                 empty(
                     ui,
                     Icon::Benchmarks,
-                    t!("Your library has no benchmarks"),
+                    t!("Your library has no question sets"),
                     t!("Write one, add it to your library and come back."),
                 );
-                let go = t!("Go to {benchmarks}", benchmarks = t!("Benchmarks"));
+                let go = t!("Go to {benchmarks}", benchmarks = t!("Question sets"));
                 create = help::about(ui, Topic::Publish, |ui| way_out(ui, &go));
                 return;
             }
             let benchmark = |ui: &mut Ui| {
-                field(ui, t!("Benchmark"), |ui| {
+                field(ui, t!("Question set"), |ui| {
                     let shown = match (&form.pack, &form.file) {
                         (Some(_), Some(file)) => told_apart(file, &files),
                         (Some(pack), None) => format!("{} {}", pack.name, pack.version),
@@ -1696,7 +1698,7 @@ impl App {
                     hint(
                         ui,
                         t!(
-                            "The first benchmark of each account is published after a moderator approves it."
+                            "The first question set of each account is published after a moderator approves it."
                         ),
                     );
                 }
@@ -1808,7 +1810,10 @@ impl App {
                     .clicked();
             }
             Some(me) if publisher == Some(me) => {
-                hint(ui, t!("You published this benchmark, so others rate it."));
+                hint(
+                    ui,
+                    t!("You published this question set, so others rate it."),
+                );
             }
             Some(_) => {
                 if help::about(ui, Topic::Ratings, |ui| desk.opinion(ui, name)) {

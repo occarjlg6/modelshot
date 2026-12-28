@@ -136,4 +136,4 @@ Les messages sont détaillés dans [L’application ne démarre pas](#the-app-do
 
 ## Signaler un problème
 
-[Ouvrez un ticket]({repo}/issues/new?template=bug_report.yml) en indiquant le système d’exploitation, la version de Modelshot et le message exact. Les tickets sont publics : n’y incluez ni clé API, ni instantané, ni chemin personnel. Pour les vulnérabilités, utilisez la [page de sécurité]({repo}/security).
+[Ouvrez un ticket]({repo}/issues/new?template=bug_report.yml) en indiquant le système d’exploitation, la version de Modelshot et le message exact. Les tickets sont publics : n’y incluez ni clé API, ni test enregistré, ni chemin personnel. Pour les vulnérabilités, utilisez la [page de sécurité]({repo}/security).

@@ -14,7 +14,7 @@ fn what_the_terminal_saves_appears_without_a_click() {
     let ctx = test_context();
     let (wake, woken) = mpsc::channel();
     app.page = Page::Library;
-    assert!(visible(&mut app, &ctx).contains("No benchmarks of your own yet"));
+    assert!(visible(&mut app, &ctx).contains("No question sets of your own yet"));
     let wake = std::sync::Mutex::new(wake);
     ctx.set_request_repaint_callback(move |_| {
         let _ = wake.lock().unwrap().send(());
@@ -101,7 +101,7 @@ fn a_run_is_interrupted_only_when_nobody_writes_its_answers() {
     answers.lock().unwrap();
     app.follower.tell(&terminal);
     app.keep_up(&ctx);
-    assert!(!visible(&mut app, &ctx).contains("A run was interrupted"));
+    assert!(!visible(&mut app, &ctx).contains("A check was interrupted"));
     // Nobody writes any more. A run in this window can be the one that ended,
     // and its snapshot is on its way.
     answers.write_all(b"the first row").unwrap();
@@ -114,7 +114,7 @@ fn a_run_is_interrupted_only_when_nobody_writes_its_answers() {
     app.follower.tell(&terminal);
     app.keep_up(&ctx);
     assert_eq!(app.history.pending, [file.as_path()]);
-    assert!(visible(&mut app, &ctx).contains("A run was interrupted"));
+    assert!(visible(&mut app, &ctx).contains("A check was interrupted"));
     fs::remove_file(file).unwrap();
     app.follower.tell(&terminal);
     app.keep_up(&ctx);
@@ -188,7 +188,7 @@ fn the_baseline_of_the_terminal_reaches_the_window() {
     terminal.pin(Some(b.id())).unwrap();
     look(&mut app);
     assert_eq!(shown(&app).as_deref(), Some(b.id()));
-    let text = "The baseline was changed in the terminal or in another window.";
+    let text = "The check that new ones are compared with was changed in the terminal or in another window.";
     assert_eq!(app.status, Some((text.into(), false)));
 
     // A form goes on with what it shows until somebody leaves it, also for
@@ -281,7 +281,7 @@ fn news_of_the_baseline_does_not_hide_how_a_run_ended() {
     terminal.save(&a, None).unwrap();
     let mut app = w.app();
     let ctx = test_context();
-    let failed = Some(("The run was not saved as a snapshot.".to_owned(), true));
+    let failed = Some(("The answers were not saved as a check.".to_owned(), true));
     app.status.clone_from(&failed);
     terminal.pin(Some(a.id())).unwrap();
     app.follower.tell(&terminal);
@@ -295,7 +295,7 @@ fn news_of_the_baseline_does_not_hide_how_a_run_ended() {
             .take()
             .unwrap()
             .0
-            .contains("baseline was changed")
+            .contains("was changed in the terminal")
     );
     app.keep_up(&ctx);
     assert_eq!(app.status, None);
@@ -328,7 +328,7 @@ fn a_recheck_leaves_a_baseline_that_was_chosen_while_it_ran() {
     assert_eq!(shown(&app).as_deref(), Some(b.id()));
     app.keep_up(&ctx);
     let told = app.status.take().unwrap().0;
-    assert!(told.contains("baseline was changed"), "{told}");
+    assert!(told.contains("was changed in the terminal"), "{told}");
 
     // The file of the other one is gone, so there is nothing to come back to.
     terminal.pin(Some(&"0".repeat(64))).unwrap();

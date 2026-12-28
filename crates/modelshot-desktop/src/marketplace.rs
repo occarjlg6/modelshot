@@ -626,7 +626,7 @@ impl Grid {
             ui.spacing_mut().interact_size.y = 0.;
             self.show(ui, |ui, column| match column {
                 Column::About => {
-                    name(ui, &plural!(count, "1 benchmark", "{n} benchmarks"));
+                    name(ui, &plural!(count, "1 question set", "{n} question sets"));
                 }
                 Column::Questions => {
                     name(ui, t!("Questions"));
@@ -993,7 +993,7 @@ impl App {
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 if desk.service.is_some() {
-                    let publish = primary(ui, t!("Publish a benchmark"));
+                    let publish = primary(ui, t!("Publish a question set"));
                     if publish.about(ui, Topic::Publish).clicked() {
                         view = Some(View::Publish);
                     }
@@ -1047,7 +1047,7 @@ impl App {
                 let all = ui.available_width() - gap - help::SIDE;
                 let room = all - lists * (choice_wide + gap) - order;
                 // The sign ends the first line, whatever else stands on it.
-                let prompt = t!("Search benchmarks");
+                let prompt = t!("Search question sets");
                 let alone = room < text_width(ui, prompt, regular(size::BODY)) + 44.;
                 let room = if alone { all } else { room };
                 search(ui, &mut filter.query, prompt, room);
@@ -1107,18 +1107,18 @@ impl App {
             let newer = (offer.skipped > 0).then(|| {
                 plural!(
                     offer.skipped,
-                    "1 benchmark needs a newer version of Modelshot.",
-                    "{n} benchmarks need a newer version of Modelshot."
+                    "1 question set needs a newer version of Modelshot.",
+                    "{n} question sets need a newer version of Modelshot."
                 )
             });
             if offer.latest.is_empty() {
                 let detail = newer.as_deref();
-                let detail = detail.unwrap_or(t!("No benchmark is published at this address."));
+                let detail = detail.unwrap_or(t!("No question set is published at this address."));
                 empty(ui, Icon::Market, t!("Nothing here yet"), detail);
                 return;
             }
             if offer.found.is_empty() {
-                let detail = t!("Try other words, or show every benchmark.");
+                let detail = t!("Try other words, or show every question set.");
                 empty(ui, Icon::Search, t!("Nothing matches"), detail);
                 let clear = |ui: &mut Ui| way_out(ui, t!("Clear the filters"));
                 if help::about(ui, Topic::MarketFilters, clear) {
@@ -1158,15 +1158,15 @@ impl App {
             let site = place.unwrap_or_default();
             let about = match &self.market.source {
                 Some(Source::Folder(_)) => t!(
-                    "The list comes from a folder on this computer and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent."
+                    "The list comes from a folder on this computer and is read again when it is a day old. Your checks, question sets and keys are never sent."
                 )
                 .into(),
                 _ if self.market.desk.service.is_some() => t!(
-                    "The list comes from {site} and is read again when it is a day old. Your snapshots and keys are never sent, and a benchmark only when you publish it.",
+                    "The list comes from {site} and is read again when it is a day old. Your checks and keys are never sent, and a question set only when you publish it.",
                     site
                 ),
                 _ => t!(
-                    "The list comes from {site} and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent.",
+                    "The list comes from {site} and is read again when it is a day old. Your checks, question sets and keys are never sent.",
                     site
                 ),
             };
@@ -1228,7 +1228,7 @@ impl App {
                     if owned {
                         // It takes the place of Download, so a second click
                         // there must not press it.
-                        let button = primary(ui, t!("Use in new snapshot"));
+                        let button = primary(ui, t!("Use in a new check"));
                         let button = button.about(ui, Topic::MarketDownload);
                         use_it = button.clicked() && settling.is_none();
                     } else {
@@ -1412,7 +1412,7 @@ fn sample(ui: &mut Ui, entry: &Item) {
     hint(
         ui,
         t!(
-            "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score."
+            "A question set holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score."
         ),
     );
     section(ui, t!("Grading"));
@@ -1447,9 +1447,9 @@ fn details(ui: &mut Ui, entry: &Item, columns: usize) {
         line(t!("Topics"), topics.join(", "));
     }
     let set = if entry.fixed {
-        t!("The same ones in every snapshot.")
+        t!("The same ones in every check.")
     } else {
-        t!("Each has variants, so a recheck can ask new ones.")
+        t!("Each has variants, so a later check can ask new ones.")
     };
     line(t!("Questions"), set.into());
     // Who wrote it before can have asked for more, so then nothing

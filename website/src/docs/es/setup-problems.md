@@ -136,4 +136,4 @@ Los mensajes concretos se explican en [La aplicación no se inicia](#the-app-doe
 
 ## Informar de un problema
 
-[Abre una incidencia]({repo}/issues/new?template=bug_report.yml) con el sistema operativo, la versión de Modelshot y el mensaje exacto. Las incidencias son públicas: no incluyas claves de API, instantáneas ni rutas personales. Para las vulnerabilidades, usa la [página de seguridad]({repo}/security).
+[Abre una incidencia]({repo}/issues/new?template=bug_report.yml) con el sistema operativo, la versión de Modelshot y el mensaje exacto. Las incidencias son públicas: no incluyas claves de API, comprobaciones guardadas ni rutas personales. Para las vulnerabilidades, usa la [página de seguridad]({repo}/security).

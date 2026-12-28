@@ -4,6 +4,7 @@ use crate::{
     connect::Connections,
     help::{self, Explained, Topic},
     library,
+    steps::{Sheet, Step},
     style::*,
     widgets::*,
 };
@@ -51,6 +52,18 @@ struct Typed {
 
 pub struct Editor {
     pub provider: Provider,
+    /// Somebody chose that provider. A form that nobody touched has none.
+    pub chosen: bool,
+    /// Which part of the form for a new check is on the screen.
+    pub step: Step,
+    /// The questions typed into that form, and whether they are the ones to
+    /// ask. Otherwise the settings below say what is asked.
+    pub sheet: Sheet,
+    pub table: bool,
+    /// The review of a repeated check was opened at once, without its form.
+    pub straight: bool,
+    /// The form was opened to ask another model the same questions.
+    pub other: bool,
     pub name: String,
     pub settings: Settings,
     pub repeats: u8,
@@ -96,7 +109,16 @@ pub struct Editor {
 
 impl Editor {
     pub fn from(p: Preferences) -> Self {
+        let plain = Preferences::default();
+        let extras = p.desktop_code || p.desktop_writing || p.desktop_repository;
         Self {
+            // The simulation is what a new installation begins with.
+            chosen: p.provider != plain.provider || p.model != plain.model,
+            step: Step::default(),
+            sheet: Sheet::default(),
+            table: p.preset == plain.preset && !extras,
+            straight: false,
+            other: false,
             provider: p.provider,
             name: p.model,
             repeats: p.repeats,
@@ -159,6 +181,9 @@ impl Editor {
         let run = record.run();
         let m = &run.model;
         self.provider = m.provider;
+        self.chosen = true;
+        self.straight = false;
+        self.other = false;
         self.name = m.requested.clone();
         self.repeats = run.plan.repeats;
         self.settings = run.plan.settings.clone();
@@ -170,11 +195,32 @@ impl Editor {
         self.endpoint = m.endpoint.clone().unwrap_or_default();
         self.stop_at = m.stop_at_usd.map(shown).unwrap_or_default();
         self.inherited.clone_from(&self.stop_at);
+        self.typed.clear();
+        self.start_from(m);
+    }
+
+    /// Ask the model of a saved check something else, with the settings that
+    /// it had there.
+    pub fn like(&mut self, m: &Model) {
+        if m.provider != self.provider {
+            self.choose(m.provider);
+        }
+        self.chosen = true;
+        self.name.clone_from(&m.requested);
+        self.endpoint = m.endpoint.clone().unwrap_or_default();
+        self.clear_permissions();
+        if self.sends() {
+            self.start_from(m);
+        }
+    }
+
+    /// Take the settings of a request that was made before. No profile chose
+    /// them.
+    fn start_from(&mut self, m: &Model) {
         self.profile = None;
         self.before = None;
         self.replaced = None;
         self.followed = true;
-        self.typed.clear();
         self.left_behind = None;
         self.fill(m);
     }
@@ -208,6 +254,7 @@ impl Editor {
     /// name, the address and the texts return with it. The limits stay, also
     /// one that the new provider cannot use.
     fn choose(&mut self, provider: Provider) {
+        self.chosen = true;
         let follows = self.follows();
         self.followed = follows;
         let system = self.own_prompt().unwrap_or_default();
@@ -250,6 +297,7 @@ impl Editor {
         if saved.provider != self.provider {
             self.choose(saved.provider);
         }
+        self.chosen = true;
         self.name.clone_from(&saved.id);
         self.endpoint = saved.endpoint.clone().unwrap_or_default();
         self.clear_permissions();
@@ -485,6 +533,7 @@ impl Editor {
 
     pub fn use_pack(&mut self, pack: modelshot_core::bench::Pack) {
         self.paired = false;
+        self.table = false;
         let before = self.settings.pack.as_ref().map(|pack| pack.fixed());
         match (before, &mut self.built_in) {
             // Fixed questions hid the seed, and here it is used again.
@@ -560,7 +609,7 @@ impl Editor {
             ))?
         };
         if self.paired {
-            let previous = old.ok_or(mark!("Choose a baseline first."))?;
+            let previous = old.ok_or(mark!("Choose an earlier check first."))?;
             Ok((
                 previous.run().plan.recheck(seed)?,
                 Some(previous.id().to_owned()),
@@ -570,47 +619,66 @@ impl Editor {
         }
     }
 
-    /// The provider tiles. True in the frame in which another one was chosen.
-    pub fn provider_ui(&mut self, ui: &mut Ui, keys: &Connections) -> bool {
+    /// The provider tiles, all of them or only those that run a model. True in
+    /// the frame in which another one was chosen.
+    pub fn provider_ui(&mut self, ui: &mut Ui, keys: &Connections, all: bool) -> bool {
+        let here: &[Provider] = match all {
+            true => &[
+                Provider::Mock,
+                Provider::Ollama,
+                Provider::Compatible,
+                Provider::Manual,
+            ],
+            false => &[Provider::Ollama, Provider::Compatible],
+        };
+        let cloud = [
+            Provider::Anthropic,
+            Provider::Openai,
+            Provider::Gemini,
+            Provider::Openrouter,
+        ];
+        // Grouped by where the prompts go, which matters more than the brand.
+        self.tiles(
+            ui,
+            keys,
+            &[
+                (
+                    Icon::Cloud,
+                    t!("Cloud"),
+                    t!("may charge your account"),
+                    &cloud,
+                ),
+                (Icon::Computer, t!("On this computer"), "", here),
+            ],
+        )
+    }
+
+    /// The other two, which ask no model.
+    pub fn offline_ui(&mut self, ui: &mut Ui, keys: &Connections) -> bool {
+        let providers = [Provider::Mock, Provider::Manual];
+        self.tiles(
+            ui,
+            keys,
+            &[(Icon::Simulation, t!("Without a model"), "", &providers)],
+        )
+    }
+
+    fn tiles(&mut self, ui: &mut Ui, keys: &Connections, groups: &[Tiles]) -> bool {
         const GAP: f32 = 8.;
         let c = colors(ui);
-        let old = self.provider;
+        let old = (self.chosen, self.provider);
         let width = ui.available_width();
-        // Two full rows of four, or four rows of two. Never a lonely tile.
+        // Full rows of four, or rows of two. Never a lonely tile.
         let columns = if width >= 540. { 4 } else { 2 };
         let widths = shares(width, columns, GAP);
-        // Grouped by where the prompts go, which matters more than the brand.
-        for (icon, place, detail, providers) in [
-            (
-                Icon::Cloud,
-                t!("Cloud"),
-                t!("may charge your account"),
-                [
-                    Provider::Anthropic,
-                    Provider::Openai,
-                    Provider::Gemini,
-                    Provider::Openrouter,
-                ],
-            ),
-            (
-                Icon::Computer,
-                t!("On this computer"),
-                "",
-                [
-                    Provider::Mock,
-                    Provider::Ollama,
-                    Provider::Compatible,
-                    Provider::Manual,
-                ],
-            ),
-        ] {
+        for (icon, place, detail, providers) in groups {
             help::about(ui, Topic::Provider, |ui| {
                 line(ui, 20., |ui| {
                     ui.spacing_mut().item_spacing.x = 6.;
-                    icons::icon(ui, icon, 14., c.muted);
-                    caption(ui, place);
+                    icons::icon(ui, *icon, 14., c.muted);
+                    caption(ui, *place);
                     if !detail.is_empty() {
-                        small(ui, detail);
+                        small(ui, *detail);
                     }
                 });
             });
@@ -626,7 +694,7 @@ impl Editor {
                             let tile = Tile {
                                 id: group.with(name),
                                 width,
-                                selected: self.provider == provider,
+                                selected: self.chosen && self.provider == provider,
                                 mark: Some(provider.into()),
                                 name,
                                 detail: "",
@@ -637,8 +705,11 @@ impl Editor {
                                 Some((_, words)) => format!("{tip}\n{words}"),
                                 None => tip.to_owned(),
                             };
-                            if tile.on_hover_text(tip).clicked() && provider != old {
-                                self.choose(provider);
+                            if tile.on_hover_text(tip).clicked() {
+                                if provider != self.provider {
+                                    self.choose(provider);
+                                }
+                                self.chosen = true;
                             }
                         }
                     });
@@ -646,7 +717,7 @@ impl Editor {
             });
             ui.add_space(space::XS);
         }
-        old != self.provider
+        old != (self.chosen, self.provider)
     }
 
     /// What names the model where nothing is sent to one.
@@ -690,6 +761,7 @@ impl Editor {
 
     /// Choose a built-in benchmark, in place of a file if there was one.
     pub fn use_preset(&mut self, preset: Preset) {
+        self.table = false;
         if let Some(pack) = self.settings.pack.take() {
             self.clear_permissions();
             if let Some((settings, seed)) = self.built_in.take() {
@@ -703,9 +775,9 @@ impl Editor {
         self.settings.preset = preset;
     }
 
-    /// The built-in sizes and a place for the reader's own questions. Returns
-    /// where those should come from, once chosen.
-    pub fn benchmark_ui(&mut self, ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
+    /// The built-in sizes. One of them is in use unless there are questions of
+    /// one's own.
+    pub fn benchmark_ui(&mut self, ui: &mut Ui) {
         const GAP: f32 = 8.;
         // The extra tasks come back with a built-in size.
         let back = match (&self.settings.pack, &self.built_in) {
@@ -718,156 +790,104 @@ impl Editor {
             .count()
             * 2;
         let presets = [Preset::Quick, Preset::Standard, Preset::Thorough];
-        let nothing = (t!("Your own" as benchmark), t!("Choose one…" as benchmark));
-        let width = ui.available_width();
-        // Side by side if every name and what stands below it has room there.
-        let each = (width - 3. * GAP) / 4.;
-        let fits = |(name, detail): (&str, String)| {
-            text_width(ui, name, medium(size::BODY)) + 39. <= each
-                && text_width(ui, &detail, regular(size::SMALL)) + 22. <= each
-        };
-        let four = width >= 480.
-            && fits((nothing.0, nothing.1.into()))
-            && presets.iter().all(|p| fits(preset_label(*p, extras)));
-        let columns = if four { 4 } else { 2 };
-        let widths = shares(width, columns, GAP);
-        let own = self.settings.pack.as_ref().map(|pack| {
-            let detail = plural!(pack.families.len(), "1 question", "{n} questions");
-            (pack.name.clone(), detail)
-        });
-        let mut pick = None;
-        let mut preset = None;
-        let [quick, standard, thorough] = presets.map(Some);
-        let choices = [quick, standard, thorough, None];
-        let group = ui.scope_id().with("questions");
-        fixed(ui, group, |ui| {
-            for (row, choices) in choices.chunks(columns).enumerate() {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = GAP;
-                    for (i, (choice, &width)) in choices.iter().copied().zip(&widths).enumerate() {
-                        let (selected, name, detail) = match (choice, &own) {
-                            (Some(option), _) => {
-                                let (name, detail) = preset_label(option, extras);
-                                let selected = own.is_none() && self.settings.preset == option;
-                                (selected, name.to_owned(), detail)
-                            }
-                            (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                            (None, None) => (false, nothing.0.into(), nothing.1.into()),
-                        };
-                        let tile = Tile {
-                            id: group.with(row * columns + i),
-                            width,
-                            selected,
-                            mark: None,
-                            name: &name,
-                            detail: &detail,
-                            sign: None,
-                        }
-                        .show(ui);
-                        match choice {
-                            Some(option) if tile.clicked() => preset = Some(option),
-                            Some(_) => {}
-                            None => {
-                                let tile = tile.on_hover_text(t!("Ask your own questions."));
-                                egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
-                            }
-                        }
-                    }
-                });
+        let widths = shares(ui.available_width(), presets.len(), GAP);
+        let own = self.table || self.settings.pack.is_some();
+        let mut chosen = None;
+        help::named(
+            ui,
+            (t!("Built-in questions"), Topic::BenchmarkSize).into(),
+            16.,
+            |ui, name| caption(ui, name),
+        );
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = GAP;
+            for (preset, &width) in presets.into_iter().zip(&widths) {
+                let (name, detail) = preset_label(preset, extras);
+                let tile = Tile {
+                    id: ui.scope_id().with(name),
+                    width,
+                    selected: !own && self.settings.preset == preset,
+                    mark: None,
+                    name,
+                    detail: &detail,
+                    sign: None,
+                };
+                if tile.show(ui).clicked() {
+                    chosen = Some(preset);
+                }
             }
         });
-        if let Some(preset) = preset {
+        if let Some(preset) = chosen {
             self.use_preset(preset);
         }
-        match &self.settings.pack {
-            Some(pack) => {
-                let (benchmark, version) = (&pack.name, version_name(&pack.version));
-                hint(
-                    ui,
-                    if pack.fixed() {
-                        t!(
-                            "{benchmark} {version}. Choose a built-in size to stop using it.",
-                            benchmark,
-                            version
-                        )
-                    } else {
-                        t!(
-                            "{benchmark} {version}, with several versions of each question. Choose a built-in size to stop using it.",
-                            benchmark,
-                            version
-                        )
-                    },
-                );
-            }
-            None => hint(
-                ui,
-                t!("Larger benchmarks take longer and can detect smaller changes."),
-            ),
-        }
-        pick
+        hint(
+            ui,
+            t!("Larger sets take longer and can detect smaller changes."),
+        );
     }
 
-    pub fn advanced(&mut self, ui: &mut Ui, scheduling: bool, fixed: bool) {
+    /// What else decides the questions: extra tasks and a difficulty for the
+    /// built-in ones, how often each is asked, and which new ones are drawn.
+    pub fn plan_ui(&mut self, ui: &mut Ui, fixed: bool) {
         ui.spacing_mut().item_spacing.x = space::M;
-        if !scheduling {
-            if !self.paired && self.settings.pack.is_none() {
-                let name = (
-                    t!("Extra tasks · each adds two questions"),
-                    Topic::ExtraTasks,
-                );
-                help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
-                let row = ui.horizontal_wrapped(|ui| {
-                    tick(ui, &mut self.settings.writing, t!("Written rubric"));
-                    if tick(ui, &mut self.settings.code, t!("Rust submission")).changed() {
-                        self.execute = false;
-                    }
-                    tick(ui, &mut self.settings.repository, t!("Multi-file repair"));
-                });
-                row.response.about(ui, Topic::ExtraTasks);
-            }
-            ui.horizontal_wrapped(|ui| {
-                if !self.paired && self.settings.pack.is_none() {
-                    cell(ui, 140., (t!("Difficulty"), Topic::Difficulty), |ui| {
-                        let mixed = t!("Mixed" as difficulty);
-                        combo("level")
-                            .width(ui.available_width())
-                            .selected_text(
-                                self.settings
-                                    .difficulty
-                                    .map_or(mixed.into(), |x| x.to_string()),
-                            )
-                            .show_list(ui, |ui| {
-                                option(ui, &mut self.settings.difficulty, None, mixed);
-                                for i in 1..=3 {
-                                    option(
-                                        ui,
-                                        &mut self.settings.difficulty,
-                                        Some(i),
-                                        i.to_string(),
-                                    );
-                                }
-                                help::explains(ui, ui.min_rect(), Topic::Difficulty);
-                            });
-                    });
+        let built_in = !self.paired && !self.table && self.settings.pack.is_none();
+        if built_in {
+            let name = (
+                t!("Extra tasks · each adds two questions"),
+                Topic::ExtraTasks,
+            );
+            help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
+            let row = ui.horizontal_wrapped(|ui| {
+                tick(ui, &mut self.settings.writing, t!("Written rubric"));
+                if tick(ui, &mut self.settings.code, t!("Rust submission")).changed() {
+                    self.execute = false;
                 }
-                if !self.paired {
-                    cell(ui, 140., (t!("Attempts per task"), Topic::Attempts), |ui| {
-                        number(ui, &mut self.repeats, 1..=10, 1.);
-                    });
-                }
-                if !fixed {
-                    let label = if self.paired {
-                        t!("Fresh seed")
-                    } else {
-                        t!("Seed")
-                    };
-                    let valid = self.seeded();
-                    cell(ui, 200., (label, Topic::Seed), |ui| {
-                        setting(ui, &mut self.seed, t!("Automatic" as seed), valid);
-                    });
-                }
+                tick(ui, &mut self.settings.repository, t!("Multi-file repair"));
             });
+            row.response.about(ui, Topic::ExtraTasks);
         }
+        ui.horizontal_wrapped(|ui| {
+            if built_in {
+                cell(ui, 140., (t!("Difficulty"), Topic::Difficulty), |ui| {
+                    let mixed = t!("Mixed" as difficulty);
+                    combo("level")
+                        .width(ui.available_width())
+                        .selected_text(
+                            self.settings
+                                .difficulty
+                                .map_or(mixed.into(), |x| x.to_string()),
+                        )
+                        .show_list(ui, |ui| {
+                            option(ui, &mut self.settings.difficulty, None, mixed);
+                            for i in 1..=3 {
+                                option(ui, &mut self.settings.difficulty, Some(i), i.to_string());
+                            }
+                            help::explains(ui, ui.min_rect(), Topic::Difficulty);
+                        });
+                });
+            }
+            if !self.paired {
+                cell(ui, 140., (t!("Attempts per task"), Topic::Attempts), |ui| {
+                    number(ui, &mut self.repeats, 1..=10, 1.);
+                });
+            }
+            if !fixed {
+                let label = if self.paired {
+                    t!("Fresh seed")
+                } else {
+                    t!("Seed")
+                };
+                let valid = self.seeded();
+                cell(ui, 200., (label, Topic::Seed), |ui| {
+                    setting(ui, &mut self.seed, t!("Automatic" as seed), valid);
+                });
+            }
+        });
+    }
+
+    /// Where a server on this computer listens.
+    pub fn address_ui(&mut self, ui: &mut Ui) {
+        ui.spacing_mut().item_spacing.x = space::M;
         if self.provider.local() {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
@@ -912,7 +932,7 @@ impl Editor {
             let valid =
                 self.leak.is_none() && self.accepts(&self.system, |m, v| m.system_prompt = v);
             let name = (
-                t!("System prompt (optional, saved with the snapshot)"),
+                t!("System prompt (optional, saved with the check)"),
                 Topic::SystemPrompt,
             );
             field(ui, name, |ui| {
@@ -921,6 +941,12 @@ impl Editor {
                 });
             });
         }
+    }
+
+    /// Whether a limit was set that can end a run early.
+    pub fn limited(&self) -> bool {
+        let stop = self.provider == Provider::Openrouter && !self.stop_at.trim().is_empty();
+        stop || !self.max_requests.trim().is_empty()
     }
 
     /// The request cap is visible at authorization time, including on rechecks.
@@ -953,14 +979,14 @@ impl Editor {
             hint(
                 ui,
                 t!(
-                    "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried."
+                    "Verified after each call. The last call may exceed this amount. Missing charges stop the check, and nothing is retried."
                 ),
             );
             if self.paired && self.stop_at == self.inherited {
                 hint(
                     ui,
                     t!(
-                        "This amount comes from the baseline. In a schedule that is the balance left for its last run."
+                        "This amount comes from the earlier check. In a schedule that is the balance left for its last check."
                     ),
                 );
             }
@@ -998,14 +1024,20 @@ impl Editor {
         ui.checkbox(
             &mut self.consent,
             if schedule {
-                t!("I authorize sending prompts and paying for all runs in this schedule.")
+                t!("I authorize sending prompts and paying for all checks in this schedule.").into()
             } else {
-                t!("I authorize sending these prompts and paying for this run.")
+                t!(
+                    "I agree to send these questions to {provider} and to pay what it charges for the answers.",
+                    provider = provider_label(self.provider)
+                )
             },
         )
         .about(ui, Topic::Authorize);
     }
 }
+
+/// Providers under one name: its icon, what stands beside it, and which ones.
+type Tiles<'a> = (Icon, &'a str, &'a str, &'a [Provider]);
 
 /// Where the reader's own questions come from.
 pub enum Own {
@@ -1014,7 +1046,7 @@ pub enum Own {
     File,
 }
 
-fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
+pub fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     let mut chosen = None;
     // Two of the same name need room for what tells them apart.
     let twins = saved.iter().any(|s| s.apart.is_some());
@@ -1034,7 +1066,7 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
             });
         setting_divider(ui);
     }
-    if menu_item(ui, t!("Write a new benchmark"), "").clicked() {
+    if menu_item(ui, t!("Write your own questions"), "").clicked() {
         chosen = Some(Own::Write);
     }
     if menu_item(ui, t!("Choose a file…"), "").clicked() {

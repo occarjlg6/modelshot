@@ -24,7 +24,7 @@ fn every_language_is_found_by_its_code() {
 fn english_is_what_the_code_says() {
     speak_here(Language::English);
     let name = "gpt-5-mini";
-    assert_eq!(t!("New snapshot"), "New snapshot");
+    assert_eq!(t!("New check"), "New check");
     assert_eq!(t!("Open" as verb), "Open");
     assert_eq!(t!("Open {name}", name), "Open gpt-5-mini");
     assert_eq!(
@@ -158,6 +158,36 @@ fn a_message_is_recognized_by_its_words() {
         "Campo desconocido."
     );
     assert_eq!(messages::unmade("Something else.", &say), None);
+}
+
+#[test]
+fn the_window_has_its_own_words_in_english() {
+    speak_here(Language::English);
+    for (message, shown) in [
+        (
+            "invalid snapshot JSON",
+            "invalid JSON in the file of the check",
+        ),
+        (
+            "The run was stopped before this question.",
+            "The check was stopped before this question.",
+        ),
+        // Inside another one, which keeps its words.
+        (
+            r#"could not read "/a/snapshot.json". invalid snapshot JSON"#,
+            r#"could not read "/a/snapshot.json". invalid JSON in the file of the check"#,
+        ),
+        // As a sentence, the way a crate hands it over.
+        (
+            "Both snapshots hold the same answers.",
+            "Both checks hold the same answers.",
+        ),
+        // Nothing else changes, not even in the name of a file.
+        ("The output is empty.", "The output is empty."),
+        ("my snapshot of a benchmark", "my snapshot of a benchmark"),
+    ] {
+        assert_eq!(say(message), shown);
+    }
 }
 
 #[test]

@@ -60,7 +60,7 @@ const WRITTEN: [&str; 11] = [
     "Arrange ABCD from left to right.",
     "Question  ·  Order the letters ",
     "No clipboard. ",
-    "PARTIAL baseline. ",
+    "It is PARTIAL, ",
     "The schedule stopped. A long reason. ",
 ];
 

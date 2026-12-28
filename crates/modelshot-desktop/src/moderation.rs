@@ -103,7 +103,7 @@ impl Refusal {
                 ui,
                 match target {
                     Target::Version { .. } => t!(
-                        "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher."
+                        "Modelshot cannot undo this. A hidden question set comes back only as a new version from its publisher."
                     ),
                     Target::Rating { .. } => t!("Modelshot cannot undo this."),
                 },

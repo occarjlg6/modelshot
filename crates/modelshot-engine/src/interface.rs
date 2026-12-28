@@ -22,6 +22,16 @@ pub enum Theme {
     Dark,
 }
 
+/// Where the ways to the pages are.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Navigation {
+    /// In a menu at the top, which leaves the window to the page.
+    #[default]
+    Menu,
+    Sidebar,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Sidebar {
@@ -81,6 +91,9 @@ pub struct Interface {
     #[serde(deserialize_with = "or_default")]
     pub theme: Theme,
     #[serde(deserialize_with = "or_default")]
+    pub navigation: Navigation,
+    /// What the sidebar shows, when it is on the screen.
+    #[serde(deserialize_with = "or_default")]
     pub sidebar: Sidebar,
     #[serde(deserialize_with = "or_default")]
     pub start: Start,
@@ -134,6 +147,7 @@ impl Interface {
             language,
             text_size,
             theme,
+            navigation,
             sidebar,
             start,
             reduce_motion,
@@ -224,6 +238,7 @@ mod tests {
             language: Some("de".into()),
             text_size: Some(TextSize::Percent(150)),
             theme: Theme::Dark,
+            navigation: Navigation::Sidebar,
             sidebar: Sidebar::Compact,
             start: Start::Benchmarks,
             reduce_motion: true,
@@ -280,6 +295,7 @@ mod tests {
         assert_eq!(reset.language, None);
         assert_eq!(reset.text_size, None);
         assert_eq!(reset.theme, Theme::System);
+        assert_eq!(reset.navigation, Navigation::Menu);
         assert_eq!(reset.window, chosen.window);
         assert!(reset.tour_taken);
         fs::remove_dir_all(root).unwrap();

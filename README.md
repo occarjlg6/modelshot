@@ -2,15 +2,15 @@
 
 **Reproducible AI performance snapshots. Every score explained. Every regression inspectable.**
 
-Modelshot records the prompts, answers and grading evidence behind a model evaluation. Run the same challenges again, inspect what changed, and check performance on fresh examples separately. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider, share an export or publish a benchmark.
+Modelshot records the prompts, answers and grading evidence behind a model evaluation. Ask the same questions again another day, and see whether the model answers worse and on which ones. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider, share an export or publish a benchmark.
 
 [Install](docs/INSTALL.md) · [User guide](docs/USAGE.md) · [Providers and spending](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md) · [Project status](docs/PROJECT_STATUS.md)
 
 ## Try the offline preview
 
-Open **Benchmarks** to [author, preview and exchange reproducible problems](docs/BENCHMARK_PACKS.md). Try a fixed Replay collection, rotating families or the bundled 30-question BBEH selection. Use the mock provider for a completely offline run.
+Open **Menu → Question sets** to [write, preview and exchange your own questions](docs/BENCHMARK_PACKS.md), or try the bundled 30-question BBEH selection. Use the simulation for a completely offline check.
 
-If you have a review ZIP, [check the checksum and extract it](docs/INSTALL.md#from-a-review-package). The [first-run guide](START_HERE.txt) walks through the desktop example. Open **Modelshot.app** on macOS, **modelshot-desktop.exe** on Windows or **modelshot-desktop** on Linux. Choose **Run offline example**. The terminal client is included too.
+If you have a review ZIP, [check the checksum and extract it](docs/INSTALL.md#from-a-review-package). The [first-run guide](START_HERE.txt) walks through the desktop example. Open **Modelshot.app** on macOS, **modelshot-desktop.exe** on Windows or **modelshot-desktop** on Linux. Choose **See an example**. The terminal client is included too.
 
 From source, use a recent stable Rust toolchain and run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
 
@@ -44,9 +44,9 @@ modelshot share after.modelshot --baseline before.modelshot --out comparison.png
 
 To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
 
-Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application shows the same evidence, here for the offline example:
+Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application starts with the answer to the main question, here for the offline example. The scores, the test and the evidence are under **More**:
 
-![A simulated comparison of 25 questions. One answer is open with its question, the expected answer, both responses and the lost point](docs/images/comparison.png)
+![The result of the simulated example. The first line says It got worse, with 22 of 25 questions right before and 15 now. Below stand the questions that it got right before and gets wrong now](docs/images/comparison.png)
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
@@ -63,13 +63,13 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 cargo run --release --locked -p modelshot-desktop
 ```
 
-Choose **Take the tour** to see two simulated changes and what each part of the screen means. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
+Choose **See an example** for the result of two simulated checks, or **Take the tour** to have it explained. For your own, choose **Add a model**: pick the model, write your questions with their right answers, and check. The start page then shows whether each model got worse. The desktop and CLI share the same files. The app says check, question set and before where the terminal says snapshot, benchmark and baseline. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
 
-The window and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. English is the default. Choose another language on the welcome page or in **Settings**.
+The app and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. English is the default. Choose another language on the start page or in **Settings**.
 
-## Find benchmarks that others share
+## Find question sets that others share
 
-Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need an account, with your GitHub sign-in. See the [marketplace guide](docs/MARKETPLACE.md).
+Open **Menu → Marketplace** in the desktop app to search shared question sets, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need an account, with your GitHub sign-in. See the [marketplace guide](docs/MARKETPLACE.md).
 
 ## Explore the project
 

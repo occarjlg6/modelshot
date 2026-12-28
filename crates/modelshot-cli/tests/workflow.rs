@@ -2269,7 +2269,12 @@ fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
 fn the_manual_is_read_searched_and_saved_without_a_network() {
     let dir = Workspace::new();
     let list = dir.cli(&["manual"], true);
-    assert!(list.contains("Take a snapshot") && list.contains("Output token cap"));
+    assert!(list.contains("Check a model") && list.contains("Output token cap"));
+    // The words of the terminal lead to the page that explains both names.
+    for word in ["snapshot", "baseline", "benchmark"] {
+        let found = dir.cli(&["manual", word], true);
+        assert!(found.contains("Glossary"), "{found}");
+    }
     let section = dir.cli(&["manual", "output", "token", "cap"], true);
     assert!(section.contains("Output token cap") && section.contains("4,096"));
     assert!(!section.contains("**"), "{section}");

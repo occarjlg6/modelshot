@@ -44,7 +44,7 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
             frame(&mut app, &ctx, vec![]);
         }
         // Also from the form, behind which the example still lies.
-        if step.title == "New snapshot" {
+        if i + 1 == STEPS.len() {
             for _ in 0..i {
                 key(&mut app, &ctx, Key::ArrowLeft);
                 frame(&mut app, &ctx, vec![]);
@@ -76,7 +76,7 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
     assert!(app.current.is_none() && app.baseline.is_none());
     assert!(app.history.entries.is_empty() && !app.editor.paired);
     // The start now leads with the next thing to do.
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "Your models");
     assert!(visible(&mut app, &ctx).contains("Take the tour again"));
 }
 
@@ -102,7 +102,7 @@ fn leaving_the_tour_returns_to_what_was_open() {
     app.perform(Action::Tour).unwrap();
     frame(&mut app, &ctx, vec![]);
     assert_ne!(pinned(&app).map(str::to_owned), before.1);
-    app.turn(6);
+    app.turn(STEPS.len() - 1);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.page, Page::New);
     key(&mut app, &ctx, Key::Escape);
@@ -136,18 +136,18 @@ fn first_steps_lead_on_and_can_be_put_away() {
     )
     .unwrap();
     finish(&mut app, &ctx);
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("First steps\n1 of 4 done"), "{page}");
 
-    // The step opens the form. Sending it stays with the person.
-    click(&mut app, &ctx, "Recheck it");
-    assert_eq!(app.page, Page::New);
+    // The step opens the review. Sending it stays with the person.
+    click(&mut app, &ctx, "Check it again");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
     assert!(app.editor.paired && app.job.is_none());
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     finish(&mut app, &ctx);
     assert_eq!(app.page, Page::Compare);
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("First steps\n2 of 4 done"), "{page}");
     assert!(!page.contains("Ask the same questions again"), "{page}");
@@ -157,12 +157,12 @@ fn first_steps_lead_on_and_can_be_put_away() {
     let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
     app.import_benchmark(&pack).unwrap();
     click(&mut app, &ctx, "Add to library");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert!(visible(&mut app, &ctx).contains("2 of 4 done"));
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "Save question set");
+    click(&mut app, &ctx, "All checks");
     assert!(visible(&mut app, &ctx).contains("3 of 4 done"));
 
     click(&mut app, &ctx, "Hide");
@@ -189,10 +189,10 @@ fn a_schedule_without_a_baseline_offers_what_there_is() {
     let mut app = w.app();
     let ctx = test_context();
     click(&mut app, &ctx, "Schedule");
-    assert!(visible(&mut app, &ctx).contains("Take a snapshot first"));
+    assert!(visible(&mut app, &ctx).contains("Check a model first"));
     let (a, _) = saved(&mut app, 8);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Snapshot to repeat"), "{page}");
+    assert!(page.contains("Check to repeat"), "{page}");
     assert!(page.contains("All correct") && page.contains("Some incorrect"));
     assert!(!page.contains("perfect") && !page.contains("regressed"));
     // Two that would look the same say when they were taken.
@@ -218,17 +218,17 @@ fn looking_at_a_recheck_leaves_the_baseline_alone() {
     app.perform(Action::CompareWith(b)).unwrap();
     let first = pinned(&app).unwrap().to_owned();
     let latest = app.current.as_ref().unwrap().entry.id.clone();
-    for way_out in ["Snapshots", "Start new instead", "Schedule"] {
+    for way_out in ["All checks", "Start new instead", "Schedule"] {
         app.perform(Action::Recheck).unwrap();
         assert_eq!(pinned(&app), Some(latest.as_str()));
-        frame(&mut app, &ctx, vec![]);
+        to_the_form(&mut app, &ctx);
         click(&mut app, &ctx, way_out);
         assert_eq!(pinned(&app), Some(first.as_str()), "{way_out}");
         assert!(app.comparison.is_some());
     }
     // Once it runs, the two that belong together are compared.
     app.perform(Action::Recheck).unwrap();
-    click(&mut app, &ctx, "Capture snapshot");
+    click(&mut app, &ctx, "Check now");
     finish(&mut app, &ctx);
     assert_eq!(app.page, Page::Compare);
     assert_eq!(pinned(&app), Some(latest.as_str()));
@@ -260,7 +260,7 @@ fn a_recheck_that_brings_no_answers_keeps_the_baseline() {
     frame(&mut app, &ctx, vec![]);
     assert!(app.job.is_none());
     assert!(visible(&mut app, &ctx).contains("The disk is full."));
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert_eq!(pinned(&app), Some(first.as_str()));
 }
 
@@ -337,7 +337,7 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
     click(&mut app, &ctx, "Schedule");
     click(&mut app, &ctx, "Choose another");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Snapshot to repeat"), "{page}");
+    assert!(page.contains("Check to repeat"), "{page}");
     assert!(page.contains("Quick  ·  Simulation"), "{page}");
     click(&mut app, &ctx, "Keep the current one");
     assert!(visible(&mut app, &ctx).contains("Review schedule"));
@@ -345,7 +345,7 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
 
     // Leaving the page is a way out as well.
     click(&mut app, &ctx, "Choose another");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     click(&mut app, &ctx, "Schedule");
     assert!(visible(&mut app, &ctx).contains("Review schedule"));
 

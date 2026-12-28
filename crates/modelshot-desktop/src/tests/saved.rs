@@ -50,6 +50,7 @@ fn fill(app: &mut App, ctx: &Context, shown: &str, text: &str) {
 fn three_saved_models_switch_after_a_restart_and_leave_the_benchmark_alone() {
     let w = Workspace::new("three-models");
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     app.page = Page::New;
     // With a key the cursor goes straight to the identifier.
@@ -71,6 +72,7 @@ fn three_saved_models_switch_after_a_restart_and_leave_the_benchmark_alone() {
 
     // Another start of the application, with a benchmark of its own.
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     app.page = Page::New;
     app.editor.use_preset(Preset::Standard);
@@ -108,6 +110,27 @@ fn three_saved_models_switch_after_a_restart_and_leave_the_benchmark_alone() {
     assert!(!text.contains("consent") && !text.contains("77"), "{text}");
 }
 
+/// Where the column of the form ends, which begins with its title.
+fn column_end(output: &egui::FullOutput, size: Vec2) -> f32 {
+    let title = text_place(output, "Which model do you use?").unwrap();
+    (title.left() + FORM_WIDTH).min(size.x)
+}
+
+/// Go to a control with the keyboard, which brings it into view, and return
+/// where it stands then.
+fn tab_to(app: &mut App, ctx: &Context, name: &str) -> Pos2 {
+    for _ in 0..120 {
+        let output = frame(app, ctx, vec![]);
+        if let Some(spot) = text_place(&output, name).map(|r| r.center())
+            && forms::cursor_at(ctx, spot)
+        {
+            return spot;
+        }
+        key(app, ctx, egui::Key::Tab);
+    }
+    panic!("no way to {name:?} with the keyboard");
+}
+
 #[test]
 fn long_saved_models_stay_in_their_column_and_can_be_told_apart() {
     let w = Workspace::new("saved-long");
@@ -124,8 +147,8 @@ fn long_saved_models_stay_in_their_column_and_can_be_told_apart() {
     frame(&mut app, &ctx, vec![]);
     let output = frame(&mut app, &ctx, vec![]);
     let manage = text_place(&output, "Manage…").unwrap();
-    let summary = text_place(&output, "Review snapshot").unwrap();
-    assert!(manage.right() < summary.left(), "{manage:?} {summary:?}");
+    let end = column_end(&output, WINDOW);
+    assert!(manage.right() < end, "{manage:?} {end}");
     let list = Pos2::new(manage.left() - 120., manage.center().y);
     press_at(&mut app, &ctx, WINDOW, list);
     frame(&mut app, &ctx, vec![]);
@@ -242,7 +265,7 @@ fn a_dialog_opens_at_its_beginning_wherever_the_last_one_was_left() {
         .collect();
     keep(&mut app, &all, &[]);
     app.shell.dialog = Some(Dialog::Keys);
-    let first = "Open a snapshot file";
+    let first = "Open a check file";
     let fresh = place(&mut app, &ctx, first);
     app.open_shelf(Dialog::Models);
     let top = place(&mut app, &ctx, "model-0");
@@ -289,6 +312,7 @@ fn a_key_typed_as_a_name_is_refused_in_the_dialogs_too() {
 fn an_error_goes_away_once_the_same_thing_works() {
     let w = Workspace::new("old-error");
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     let path = app.home.saved_path();
     app.page = Page::New;
@@ -312,6 +336,7 @@ fn an_error_goes_away_once_the_same_thing_works() {
 fn a_key_is_never_kept_as_a_model_or_in_a_profile() {
     let w = Workspace::new("no-key");
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     let secret = "synthetic-key-for-tests-only";
     app.page = Page::New;
@@ -325,7 +350,6 @@ fn a_key_is_never_kept_as_a_model_or_in_a_profile() {
     app.editor.name = "example".into();
     app.connections.enter(Provider::Openai, secret);
     app.editor.system = format!("Use {secret}{secret}");
-    click(&mut app, &ctx, "Advanced settings");
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
     click(&mut app, &ctx, "Save as profile…");
     fill(&mut app, &ctx, "For example Single request", "Leaky");
@@ -372,6 +396,7 @@ fn running(key: &str) -> Timer {
 fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
     let w = Workspace::new("one-to-twelve");
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     app.perform(Action::Demo).unwrap();
     let before: Vec<_> = snapshot_files(&app);
@@ -391,7 +416,6 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
     app.editor.name = "example/model".into();
     app.editor.seed = "77".into();
     let plan = app.editor.preview(None).unwrap().clone();
-    click(&mut app, &ctx, "Advanced settings");
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
 
     app.editor.consent = true;
@@ -461,6 +485,7 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
 fn a_prompt_waits_for_its_provider_and_goes_to_another_only_on_request() {
     let w = Workspace::new("prompt-and-provider");
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     let mut app = w.app();
     keep(
         &mut app,
@@ -806,25 +831,25 @@ fn a_form_goes_along_when_its_profile_is_edited_renamed_or_deleted() {
         click(app, &ctx, "Save profile");
         app.shell.dialog = None;
     };
-    edit(&mut app, "7", "2");
-    assert_eq!(app.editor.request().max_requests, Some(2));
+    edit(&mut app, "7", "20");
+    assert_eq!(app.editor.request().max_requests, Some(20));
     assert!(app.editor.follows());
     edit(&mut app, "Daily", "Weekly");
     assert_eq!(app.editor.profile.as_ref().unwrap().name, "Weekly");
-    assert_eq!(app.editor.request().max_requests, Some(2));
+    assert_eq!(app.editor.request().max_requests, Some(20));
 
     // What was changed by hand stays, and the form says that it differs.
+    unfold(&ctx, steps::Step::Model);
     app.editor.temperature = "0.4".into();
-    edit(&mut app, "2", "3");
-    assert_eq!(app.editor.request().max_requests, Some(2));
-    click(&mut app, &ctx, "Advanced settings");
+    edit(&mut app, "20", "30");
+    assert_eq!(app.editor.request().max_requests, Some(20));
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
     assert!(visible(&mut app, &ctx).contains("Weekly, changed"));
 
     // Another window can change it as well.
     app.editor.use_profile(app.shelf.data.profile("Weekly"));
     assert!(!visible(&mut app, &ctx).contains("Weekly, changed"));
-    let weekly = capped("Weekly", 3);
+    let weekly = capped("Weekly", 30);
     let change = |s: &mut modelshot_engine::saved::Saved| {
         s.change_profile(&weekly, Some(capped("Weekly", 1)))
     };
@@ -1001,7 +1026,7 @@ fn the_sign_names_the_endpoint_and_not_the_maker_of_the_model() {
     }
     assert_eq!(Mark::recorded("later"), Mark::Icon(icons::Icon::Sheet));
 
-    // Every tile keeps its name, and the summary shows the sign of the choice.
+    // Every tile keeps its own sign and name, whatever model is chosen.
     let w = Workspace::new("signs");
     let ctx = test_context();
     let mut app = w.app();
@@ -1012,7 +1037,7 @@ fn the_sign_names_the_endpoint_and_not_the_maker_of_the_model() {
         app.editor.name = "anthropic/claude-example".into();
         frame(&mut app, &ctx, vec![]);
         let shown = texts(frame(&mut app, &ctx, vec![]));
-        assert_eq!(count(&shown, sign), 2, "{shown:?}");
+        assert_eq!(count(&shown, sign), 1, "{shown:?}");
         assert_eq!(count(&shown, "An"), 1);
         assert_eq!(count(&shown, name), 1);
     }
@@ -1158,13 +1183,14 @@ fn a_long_alias_stays_in_the_column_of_the_form() {
     let model = saved(Provider::Ollama, "assistant:70b", Some(alias));
     keep(&mut app, slice::from_ref(&model), &[]);
     app.navigate(Page::New);
+    unfold(&ctx, steps::Step::Model);
     app.editor.use_model(&model);
-    for size in [WINDOW, vec2(967., 679.), vec2(774., 544.)] {
+    for size in [1160., 967., 774.].map(|width| vec2(width, 1500.)) {
         frame_at(&mut app, &ctx, size, vec![]);
         let output = frame_at(&mut app, &ctx, size, vec![]);
-        let summary = text_place(&output, "Review snapshot").unwrap();
         let edit = text_place(&output, "Edit…").unwrap();
-        assert!(edit.right() < summary.left(), "{edit:?} {summary:?}");
+        let end = column_end(&output, size);
+        assert!(edit.right() < end, "{edit:?} {end}");
         let shown = texts(output);
         let line = shown.iter().find(|t| t.starts_with("Saved as Harbor"));
         assert!(line.is_some_and(|t| t.ends_with("2026")), "{shown:?}");
@@ -1279,11 +1305,11 @@ fn tab_goes_on_after_a_button_that_its_own_press_replaces() {
     let w = Workspace::new("save-model-tab");
     let mut app = w.app();
     let ctx = test_context();
+    unfold(&ctx, steps::Step::Model);
     app.navigate(Page::New);
     app.editor.provider = Provider::Openai;
     app.editor.name = "example-model".into();
-    let button = place(&mut app, &ctx, "Save this model");
-    forms::tab_until(&mut app, &ctx, button);
+    let button = tab_to(&mut app, &ctx, "Save this model");
     key(&mut app, &ctx, egui::Key::Enter);
     for _ in 0..3 {
         frame(&mut app, &ctx, vec![]);
@@ -1328,14 +1354,18 @@ fn a_replaced_button_keeps_its_place_in_both_directions() {
         let w = Workspace::new("save-model-back");
         let mut app = w.app();
         let ctx = test_context();
+        unfold(&ctx, steps::Step::Model);
         app.navigate(Page::New);
         app.editor.provider = Provider::Openai;
         app.editor.name = "example-model".into();
         let mut walk = Vec::new();
         let button = loop {
             walk.extend(press(&mut app, &ctx, egui::Key::Tab, false));
-            let spot = help::find(&mut app, &ctx, small, "Save this model");
-            if forms::cursor_at(&ctx, spot.center()) {
+            // It comes into view when the keyboard gets there.
+            let output = frame_at(&mut app, &ctx, small, vec![]);
+            if let Some(spot) = text_place(&output, "Save this model")
+                && forms::cursor_at(&ctx, spot.center())
+            {
                 break spot;
             }
             assert!(walk.len() < 80);

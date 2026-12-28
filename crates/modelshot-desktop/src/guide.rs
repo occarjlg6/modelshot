@@ -18,8 +18,8 @@ pub(super) enum Anchor {
     Answers,
     Evidence,
     Recheck,
+    More,
     Form,
-    Summary,
 }
 
 pub(super) struct Step {
@@ -30,35 +30,35 @@ pub(super) struct Step {
 pub(super) const STEPS: [Step; 8] = [
     Step {
         at: Anchor::Headline,
-        title: mark!("Comparison result"),
+        title: mark!("What a check says"),
     },
     Step {
         at: Anchor::Scores,
-        title: mark!("Replay and Fresh scores"),
+        title: mark!("Before and now"),
     },
     Step {
         at: Anchor::Certainty,
-        title: mark!("Interpreting score changes"),
+        title: mark!("Change or chance"),
     },
     Step {
         at: Anchor::Answers,
-        title: mark!("Changes by question"),
+        title: mark!("The questions behind it"),
     },
     Step {
         at: Anchor::Evidence,
-        title: mark!("Evidence for one answer"),
+        title: mark!("One question"),
     },
     Step {
         at: Anchor::Recheck,
-        title: mark!("Rechecks"),
+        title: mark!("Check again"),
+    },
+    Step {
+        at: Anchor::More,
+        title: mark!("Everything else"),
     },
     Step {
         at: Anchor::Form,
-        title: mark!("New snapshot"),
-    },
-    Step {
-        at: Anchor::Summary,
-        title: mark!("Review before sending"),
+        title: mark!("Add your model"),
     },
 ];
 
@@ -66,38 +66,35 @@ impl Step {
     fn text(&self) -> String {
         match self.at {
             Anchor::Headline => t!(
-                "This example compares two simulated snapshots of the same model: the baseline and a recheck a week later. A snapshot stores each question with the model’s answer and its score."
+                "A check asks a model your questions and grades its answers. This example has made-up answers to the same 25 questions, a week apart. The first line says whether the model got worse."
             )
             .into(),
             Anchor::Scores => t!(
-                "{replay} repeats the same questions. This example has only those. Many benchmarks also have {fresh}, with new questions of the same kind, so a memorized answer does not help.",
-                replay = t!("Replay"),
-                fresh = t!("Fresh")
+                "How many answers were right each time. “{before}” is the check that the later ones are compared with.",
+                before = t!("Before")
             ),
             Anchor::Certainty => t!(
-                "Models can give different answers to the same question, so scores move a little on their own. “{change}” means that the difference is larger than random variation usually explains. “{unclear}” means that it could be random variation. The test does not tell why a score changed. Recheck to confirm.",
-                change = t!("Change detected"),
+                "Models do not always answer the same, so a few answers change on their own. Modelshot says that a model got worse or better only when chance would rarely explain it. Otherwise it says “{unclear}”.",
                 unclear = t!("No clear change")
             ),
             Anchor::Answers => t!(
-                "Each square is one question. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
+                "First come the questions that the model got right before and gets wrong now. The ones that did not change are one click away."
             )
             .into(),
             Anchor::Evidence => t!(
-                "The question, the expected answer, both responses and the reason for each lost point."
+                "Click a question to read the right answer and what the model said each time."
             )
             .into(),
             Anchor::Recheck => t!(
-                "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} runs rechecks at an interval while Modelshot is open.",
-                recheck = t!("Recheck" as action),
-                schedule = t!("Schedule")
+                "{again} asks the same questions another day and compares the answers.",
+                again = t!("Check again")
             ),
-            Anchor::Form => t!(
-                "Select a provider, a model and a benchmark. Cloud providers require an API key and may charge your account."
+            Anchor::More => t!(
+                "Check every day, change the questions, try another model, share the result, or see the statistics and every answer."
             )
             .into(),
-            Anchor::Summary => t!(
-                "The summary shows the number of questions and their destination. Cloud runs require your authorization."
+            Anchor::Form => t!(
+                "Choose your model, write your questions and check. Cloud providers need an API key and may charge your account. Nothing is sent before you agree in the last step."
             )
             .into(),
         }
@@ -192,7 +189,7 @@ impl App {
     /// Open the simulated example and start pointing at things.
     pub(super) fn take_tour(&mut self) -> Result<()> {
         if self.job.as_ref().is_some_and(|job| !job.scheduled) {
-            return Err(t!("Wait until the current run has finished.").into());
+            return Err(t!("Wait until the current check has finished.").into());
         }
         // The form of a recheck is put away for the tour, and with it the
         // review of what it would ask.
@@ -228,17 +225,18 @@ impl App {
         match at {
             // Not `navigate`, which puts the reader's own baseline back. A step
             // back still needs the two runs of the example.
-            Anchor::Form | Anchor::Summary => {
+            Anchor::Form => {
                 self.page = Page::New;
+                self.editor.step = steps::Step::Model;
                 self.status = None;
-            }
-            Anchor::Evidence => {
-                self.page = Page::Compare;
-                self.reading.open(None, None);
             }
             _ => {
                 self.page = Page::Compare;
-                self.reading.tab = results::Tab::Overview;
+                self.reading.tab = results::Tab::Result;
+                self.reading.shown = Default::default();
+                if at == Anchor::Evidence {
+                    self.open_first_question();
+                }
             }
         }
     }
@@ -365,8 +363,8 @@ impl App {
                 self.end_tour(ctx, true);
                 self.status = Some((
                     t!(
-                        "Tour finished. You can start it again from {tools}.",
-                        tools = t!("Tools")
+                        "Tour finished. You can start it again from {settings}.",
+                        settings = t!("Settings")
                     ),
                     false,
                 ));
@@ -432,16 +430,16 @@ impl App {
                 t!("Take the tour"),
                 t!("Uses a simulated example."),
             ),
-            (true, t!("Take a snapshot"), ""),
+            (true, t!("Check a model"), ""),
             (
                 repeated,
-                t!("Recheck it"),
+                t!("Check it again"),
                 t!("Repeat the questions and compare the answers."),
             ),
             (
                 written,
                 t!("Write your own questions"),
-                t!("Create a benchmark with your own questions."),
+                t!("Create a question set of your own."),
             ),
         ];
         let done = steps.iter().filter(|(done, ..)| *done).count();
@@ -495,7 +493,7 @@ impl App {
             .history
             .entries
             .last()
-            .ok_or(mark!("Take a snapshot first."))?;
+            .ok_or(mark!("Check a model first."))?;
         let opened = Arc::new(Opened::load(newest.path.clone())?);
         self.set_current(opened);
         self.perform(Action::Recheck)

@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// What the fixtures call their models, benchmarks and snapshots. In the file
 /// each of them is `NAME`.
-const NAMES: [&str; 21] = [
+const NAMES: [&str; 23] = [
     "example-lab/",
     "example-large",
     "Main model",
@@ -32,8 +32,26 @@ const NAMES: [&str; 21] = [
     "Hard reasoning",
     "Problemas cotidianos",
     "Reading ",
+    "Fictional policy",
+    "Two hop retrieval",
 ];
-const TITLES: [&str; 3] = ["Seating and schedule", "Turn messy text", "Wide title"];
+/// What a question is called: its first words, or its skill.
+const TITLES: [&str; 14] = [
+    "Seating and schedule",
+    "Turn messy text",
+    "Wide title",
+    "Can this order be returned?",
+    "How much is due in total?",
+    "Integer reasoning",
+    "JSON constraints",
+    "Precedence",
+    "Read this ",
+    "Rust iterators",
+    "Sort these three messages.",
+    "When is the return due?",
+    "When will it arrive?",
+    "Which team handles this?",
+];
 
 fn stands_for_a_name(text: &str) -> bool {
     NAMES
@@ -75,7 +93,7 @@ fn called(node: &Node) -> String {
         }
     }
     let counted = matches!(node.role(), Role::Grid | Role::ListBox | Role::RadioButton)
-        || label.starts_with("Change snapshots");
+        || label.starts_with("Choose other checks");
     let label = match label.split_once(", ") {
         Some((first, _)) if counted => first,
         _ => label,
@@ -194,7 +212,7 @@ const MAKERS: [&str; 15] = [
 /// name it can have. A helper that makes buttons for others has none: its
 /// callers are makers too, and so is what a saved model or a file is called.
 /// While a button works it says so instead of its name, and cannot be used.
-const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
+const ELSEWHERE: [(&str, &str, &[&str]); 50] = [
     (
         "capture.rs",
         "checkbox(&mut self.start_now, now)",
@@ -240,7 +258,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
     ),
     ("community.rs", "secondary(ui, text)", &["Send the report"]),
     ("community.rs", "selectable_label(false, label)", &[]),
-    ("community.rs", "way_out(ui, &go)", &["Go to Benchmarks"]),
+    ("community.rs", "way_out(ui, &go)", &["Go to Question sets"]),
     ("connect.rs", "action(ui, text)", &[]),
     (
         "connect.rs",
@@ -253,6 +271,16 @@ const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
         &[],
     ),
     ("guide.rs", "primary(ui, name)", &["Finish", "Next"]),
+    (
+        "home.rs",
+        "link(ui, tour)",
+        &["Take the tour", "Take the tour again"],
+    ),
+    (
+        "home.rs",
+        "quiet(ui, &all)",
+        &["See all 9 checks", "See the only check"],
+    ),
     (
         "marketplace.rs",
         "companion(ui, text)",
@@ -273,6 +301,36 @@ const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
     ),
     // Its callers name the button, and `press` is a maker too.
     ("moderation.rs", "secondary(ui, text)", &[]),
+    (
+        "outcome.rs",
+        "link(ui, name)",
+        &[
+            "Why it counts as right",
+            "Why it counts as wrong",
+            "Why it has no grade",
+        ],
+    ),
+    (
+        "outcome.rs",
+        "quiet(ui, &name)",
+        &["Show 9 more", "Show less"],
+    ),
+    (
+        "outcome.rs",
+        "secondary(ui, &judge)",
+        &["Judge 1 answer", "Judge 2 answers"],
+    ),
+    (
+        "outcome.rs",
+        "secondary(ui, &name)",
+        &[
+            "Show the other answer",
+            "Show the other 9 answers",
+            "Show the other question",
+            "Show the other 9 questions",
+            "Show less",
+        ],
+    ),
     ("overlay.rs", "companion(ui, text)", &[]),
     (
         "overview.rs",
@@ -311,16 +369,34 @@ const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
         "selectable_label(language == chosen, language.name())",
         &["English", "Español"],
     ),
-    ("shell.rs", "companion(ui, text)", &["Stop after request"]),
+    ("shell.rs", "companion(ui, text)", &["Stop"]),
     (
         "shell.rs",
         "menu_item(ui, keys, &keys_label(ui, &SHOW_KEYS))",
         &["Keyboard shortcuts"],
     ),
+    // The pages of the menu, which are in the sidebar too.
+    (
+        "shell.rs",
+        "menu_item(ui, name, &keys_label(ui, keys))",
+        &["All checks", "Question sets", "Schedule", "Marketplace"],
+    ),
+    (
+        "shell.rs",
+        "menu_item(ui, search, &keys_label(ui, &JUMP))",
+        &["Search…"],
+    ),
+    ("shell.rs", "menu_item(ui, manual, HELP_KEY)", &["Manual"]),
+    ("shell.rs", "menu_item(ui, settings, &keys)", &["Settings"]),
     (
         "shell.rs",
         "menu_item(ui, open, &keys_label(ui, &OPEN_FILE))",
-        &["Open snapshot…"],
+        &["Open a check file…"],
+    ),
+    (
+        "steps.rs",
+        "quiet(ui, &name)",
+        &["Use 1 example question", "Use 9 example questions"],
     ),
     ("widgets.rs", "action(ui, text)", &[]),
     ("widgets.rs", "checkbox(on, text)", &[]),
@@ -333,7 +409,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
     (
         "writer.rs",
         "primary(ui, save)",
-        &["Save benchmark", "Save new version"],
+        &["Save question set", "Save new version"],
     ),
     (
         "writer.rs",

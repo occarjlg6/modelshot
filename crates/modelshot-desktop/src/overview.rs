@@ -82,40 +82,36 @@ impl Told for Moves {
                 "The one comparable question kept its score",
                 "All {n} comparable questions kept their score"
             ),
-            (0, _) if n == 1 => {
-                t!("The one comparable question scored higher than in the baseline").into()
+            (0, _) if n == 1 => t!("The one comparable question scored higher than before").into(),
+            _ if n == 1 && format > 0 => {
+                t!("The one comparable question scored lower than before, only for the format")
+                    .into()
             }
-            _ if n == 1 && format > 0 => t!(
-                "The one comparable question scored lower than in the baseline, only for the format"
-            )
-            .into(),
-            _ if n == 1 => {
-                t!("The one comparable question scored lower than in the baseline").into()
-            }
+            _ if n == 1 => t!("The one comparable question scored lower than before").into(),
             // Fresh questions are new in each snapshot and not counted here.
             _ if self.fresh => self.repeated(),
             (0, up) => plural!(
                 up,
-                "1 of {total} questions scored higher than in the baseline",
-                "{n} of {total} questions scored higher than in the baseline",
+                "1 of {total} questions scored higher than before",
+                "{n} of {total} questions scored higher than before",
                 total = n
             ),
             (down, _) if format == down => plural!(
                 down,
-                "1 of {total} questions scored lower than in the baseline, only for the format",
-                "{n} of {total} questions scored lower than in the baseline, only for the format",
+                "1 of {total} questions scored lower than before, only for the format",
+                "{n} of {total} questions scored lower than before, only for the format",
                 total = n
             ),
             (down, _) if format > 0 => t!(
-                "{down} of {total} questions scored lower than in the baseline, {format} only for the format",
+                "{down} of {total} questions scored lower than before, {format} only for the format",
                 down,
                 total = n,
                 format
             ),
             (down, _) => plural!(
                 down,
-                "1 of {total} questions scored lower than in the baseline",
-                "{n} of {total} questions scored lower than in the baseline",
+                "1 of {total} questions scored lower than before",
+                "{n} of {total} questions scored lower than before",
                 total = n
             ),
         }
@@ -126,26 +122,26 @@ impl Told for Moves {
         match self.lower {
             0 => plural!(
                 self.higher,
-                "1 of {total} repeated questions scored higher than in the baseline",
-                "{n} of {total} repeated questions scored higher than in the baseline",
+                "1 of {total} repeated questions scored higher than before",
+                "{n} of {total} repeated questions scored higher than before",
                 total
             ),
             down if format == down => plural!(
                 down,
-                "1 of {total} repeated questions scored lower than in the baseline, only for the format",
-                "{n} of {total} repeated questions scored lower than in the baseline, only for the format",
+                "1 of {total} repeated questions scored lower than before, only for the format",
+                "{n} of {total} repeated questions scored lower than before, only for the format",
                 total
             ),
             down if format > 0 => t!(
-                "{down} of {total} repeated questions scored lower than in the baseline, {format} only for the format",
+                "{down} of {total} repeated questions scored lower than before, {format} only for the format",
                 down,
                 total,
                 format
             ),
             down => plural!(
                 down,
-                "1 of {total} repeated questions scored lower than in the baseline",
-                "{n} of {total} repeated questions scored lower than in the baseline",
+                "1 of {total} repeated questions scored lower than before",
+                "{n} of {total} repeated questions scored lower than before",
                 total
             ),
         }
@@ -202,7 +198,7 @@ impl Told for Moves {
     fn outcome(&self) -> String {
         match (self.lower, self.higher) {
             _ if self.matched == 0 => {
-                t!("No repeated question was graded the same way in both snapshots.").into()
+                t!("No repeated question was graded the same way in both checks.").into()
             }
             (0, 0) => t!(
                 "The wording of the answers may still differ. Open any of them to compare the text."
@@ -262,7 +258,7 @@ impl App {
                 small(
                     ui,
                     t!(
-                        "Comparing two snapshots · Baseline: {baseline}  →  This snapshot: {this}",
+                        "Comparing two checks · Before: {baseline}  →  Now: {this}",
                         baseline = when(a.entry.time_ms),
                         this = when(b.entry.time_ms)
                     ),
@@ -276,11 +272,11 @@ impl App {
         }
         let mut warnings = Vec::new();
         if a.entry.id == b.entry.id {
-            warnings.push(t!("Both selections are the same snapshot."));
+            warnings.push(t!("Both selections are the same check."));
         }
         if a.entry.gaps() || b.entry.gaps() {
             warnings.push(t!(
-                "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them."
+                "Partial coverage. Scores and changes use only what both checks have graded. Missing answers may bias them."
             ));
         }
         if !warnings.is_empty() {
@@ -379,25 +375,25 @@ impl App {
             t!("No answer has a score yet").to_owned()
         } else if below > 0 {
             match coverage.graded {
-                1 => t!("The only graded answer fell below full credit").into(),
+                1 => t!("The only graded answer is wrong").into(),
                 graded => plural!(
                     below,
-                    "1 of {graded} answers fell below full credit",
-                    "{n} of {graded} answers fell below full credit",
+                    "1 of {graded} answers is wrong",
+                    "{n} of {graded} answers are wrong",
                     graded
                 ),
             }
         } else if coverage.partial() {
             plural!(
                 coverage.graded,
-                "The only graded answer earned full credit",
-                "All {n} graded answers earned full credit"
+                "The only graded answer is right",
+                "All {n} graded answers are right"
             )
         } else {
             plural!(
                 coverage.total,
-                "The only answer earned full credit",
-                "All {n} answers earned full credit"
+                "The only answer is right",
+                "All {n} answers are right"
             )
         };
         let sentence = if waiting > 0 && coverage.graded == 0 {
@@ -425,7 +421,7 @@ impl App {
             t!("Open one to see the question, the expected answer and the reason for every lost point.")
                 .into()
         } else {
-            t!("Recheck later to see whether the result holds.").into()
+            t!("Check again later to see whether the result holds.").into()
         };
         // Without a judgment the scores are not final, so it comes first.
         let next = match below {
@@ -589,7 +585,7 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
             small(
                 ui,
                 t!(
-                    "{graded}/{total} graded in each run",
+                    "{graded}/{total} graded in each check",
                     graded = coverage.graded,
                     total = coverage.total
                 ),
@@ -689,24 +685,24 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
     let [before, after] = [earlier.value, value].map(pct);
     // Fresh asks other questions of the same skills, so those are what match.
     let basis = match (score.track, shared) {
-        (Track::Replay, 0) => t!("No question is graded the same way in both runs").into(),
+        (Track::Replay, 0) => t!("No question is graded the same way in both checks").into(),
         (Track::Replay, _) if earlier.several => plural!(
             shared,
-            "{before} → {after} on the 1 attempt graded the same way in both runs",
-            "{before} → {after} on the {n} attempts graded the same way in both runs",
+            "{before} → {after} on the 1 attempt graded the same way in both checks",
+            "{before} → {after} on the {n} attempts graded the same way in both checks",
             before,
             after
         ),
         (Track::Replay, _) => plural!(
             shared,
-            "{before} → {after} on the 1 question graded the same way in both runs",
-            "{before} → {after} on the {n} questions graded the same way in both runs",
+            "{before} → {after} on the 1 question graded the same way in both checks",
+            "{before} → {after} on the {n} questions graded the same way in both checks",
             before,
             after
         ),
-        (Track::Fresh, 0) => t!("No skill is graded the same way in both runs").into(),
+        (Track::Fresh, 0) => t!("No skill is graded the same way in both checks").into(),
         (Track::Fresh, _) => t!(
-            "{before} → {after} on the skills graded the same way in both runs",
+            "{before} → {after} on the skills graded the same way in both checks",
             before,
             after
         ),
@@ -778,22 +774,20 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
     let (verdict, reason) = match certainty {
         Certainty::SameAnswers => (
             t!("No exact test"),
-            t!(
-                "Both snapshots hold the same answers, so a test would say nothing about the model."
-            )
-            .to_owned(),
+            t!("Both checks hold the same answers, so a test would say nothing about the model.")
+                .to_owned(),
         ),
         Certainty::SeveralAttempts => (
             t!("No exact test"),
-            t!("It needs a single attempt per question, and these runs have several.").to_owned(),
+            t!("It needs a single attempt per question, and these checks have several.").to_owned(),
         ),
         Certainty::NoPairs => (
             t!("No exact test"),
-            t!("No question was graded the same way in both runs.").to_owned(),
+            t!("No question was graded the same way in both checks.").to_owned(),
         ),
         Certainty::NoMoves => (
             t!("Nothing to test"),
-            t!("No answer moved between full credit and less.").to_owned(),
+            t!("No answer changed between right and wrong.").to_owned(),
         ),
         Certainty::Tested {
             lost,
@@ -844,28 +838,29 @@ fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
     small(ui, figures);
 }
 
-/// How many answers crossed full credit, and which way.
+/// How many answers went from right to wrong, and the other way. An answer is
+/// right with every point, which the engine calls full credit.
 fn moved(lost: usize, gained: usize) -> String {
     match (lost, gained) {
         (0, _) => plural!(
             gained,
-            "1 answer gained full credit, none lost it.",
-            "{n} answers gained full credit, none lost it."
+            "1 answer was wrong before and is right now, none the other way.",
+            "{n} answers were wrong before and are right now, none the other way."
         ),
         (_, 0) => plural!(
             lost,
-            "1 answer lost full credit, none gained it.",
-            "{n} answers lost full credit, none gained it."
+            "1 answer was right before and is wrong now, none the other way.",
+            "{n} answers were right before and are wrong now, none the other way."
         ),
         (_, 1) => plural!(
             lost,
-            "1 answer lost full credit, 1 gained it.",
-            "{n} answers lost full credit, 1 gained it."
+            "1 answer was right before and is wrong now, 1 the other way.",
+            "{n} answers were right before and are wrong now, 1 the other way."
         ),
         _ => plural!(
             lost,
-            "1 answer lost full credit, {gained} gained it.",
-            "{n} answers lost full credit, {gained} gained it.",
+            "1 answer was right before and is wrong now, {gained} the other way.",
+            "{n} answers were right before and are wrong now, {gained} the other way.",
             gained
         ),
     }
@@ -879,8 +874,8 @@ fn by_format(format: usize) -> String {
             " {}",
             plural!(
                 n,
-                "1 of those that lost it has the right content.",
-                "{n} of those that lost it have the right content."
+                "1 of those has the right content in another format.",
+                "{n} of those have the right content in another format."
             )
         ),
     }
@@ -888,7 +883,7 @@ fn by_format(format: usize) -> String {
 
 /// A probability as a count that a reader can picture, never rounded to
 /// certainty.
-fn by_chance(p: f64) -> String {
+pub(super) fn by_chance(p: f64) -> String {
     match p {
         _ if p >= 0.9995 => t!(
             "If the model performed the same as before, a difference at least this large would appear in every comparison."
@@ -923,12 +918,12 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
     ui.spacing_mut().item_spacing.y = 6.;
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
-        ui.label(words(t!("This run"), Weight::Semibold, size::BODY, c.ink));
+        ui.label(words(t!("This check"), Weight::Semibold, size::BODY, c.ink));
         help::sign(ui, Topic::Record);
     });
     let plan = &record.run().plan;
     let rows = [
-        (t!("Benchmark"), stats::benchmark(plan)),
+        (t!("Question set"), stats::benchmark(plan)),
         (
             t!("Questions"),
             if plan.repeats > 1 {
@@ -1014,13 +1009,13 @@ fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a
             true if several => (
                 t!("Changes by question"),
                 t!(
-                    "Each square is one answer. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
+                    "Each square is one answer. Arrows show whether it scored higher or lower than before. Select a square to open the answer."
                 ),
             ),
             true => (
                 t!("Changes by question"),
                 t!(
-                    "Each square is one question. Arrows show whether it scored higher or lower than in the baseline. Select a square to open the answer."
+                    "Each square is one question. Arrows show whether it scored higher or lower than before. Select a square to open the answer."
                 ),
             ),
             false => (t!("Every answer"), t!("Select one to open the answer.")),
@@ -1068,7 +1063,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
             .map(|w| say(w)),
     );
     notes.push(
-        t!("One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds.")
+        t!("One comparison cannot establish a lasting change in a model. Check again to see whether it holds.")
             .into(),
     );
     headed(ui, t!("Caveats"), Topic::Conclude);
@@ -1083,8 +1078,8 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
             0 => return,
             n => plural!(
                 n,
-                "1 setting differs between the two runs.",
-                "{n} settings differ between the two runs."
+                "1 setting differs between the two checks.",
+                "{n} settings differ between the two checks."
             ),
         };
         bulleted(ui, |ui| {
@@ -1142,6 +1137,34 @@ mod tests {
     use super::*;
     use modelshot_core::analysis::Content;
 
+    /// A sentence of the terminal in the words of the window.
+    fn ours(text: &str) -> String {
+        [
+            (" than in the baseline", " than before"),
+            ("both snapshots", "both checks"),
+            (
+                "1 answer lost full credit",
+                "1 answer was right before and is wrong now",
+            ),
+            ("lost full credit", "were right before and are wrong now"),
+            (
+                "1 answer gained full credit",
+                "1 answer was wrong before and is right now",
+            ),
+            ("gained full credit", "were wrong before and are right now"),
+            (" gained it", " the other way"),
+            ("none lost it", "none the other way"),
+            (
+                "moved between full credit and less",
+                "changed between right and wrong",
+            ),
+        ]
+        .iter()
+        .fold(text.to_owned(), |text, (theirs, ours)| {
+            text.replace(theirs, ours)
+        })
+    }
+
     /// The terminal prints the sentences of `told`. The window has its own,
     /// because they are translated and lead to its buttons.
     #[test]
@@ -1173,9 +1196,10 @@ mod tests {
                     }),
                 };
                 let told = told::comparison(&moves);
-                assert_eq!(moves.headline(), told.title, "{moves:?}");
-                assert!(moves.sentence().starts_with(&told.detail), "{moves:?}");
-                assert_eq!(moved(lower, higher), told::crossed(lower, higher));
+                assert_eq!(moves.headline(), ours(&told.title), "{moves:?}");
+                let detail = ours(&told.detail);
+                assert!(moves.sentence().starts_with(&detail), "{moves:?}");
+                assert_eq!(moved(lower, higher), ours(&told::crossed(lower, higher)));
             }
         }
     }

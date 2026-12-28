@@ -86,6 +86,7 @@ impl App {
         {
             let known = std::mem::replace(&mut self.history, history).pending;
             self.note_interrupted(&known);
+            self.board.forget();
             self.follower.snapshots = seen;
             self.follower.read = Some(at);
             self.follower.unopened = None;
@@ -98,7 +99,9 @@ impl App {
         // page has a baseline of its own, nothing changed on the screen yet.
         if self.follower.untold && self.status.is_none() && self.replaced.is_none() {
             self.follower.untold = false;
-            let text = t!("The baseline was changed in the terminal or in another window.");
+            let text = t!(
+                "The check that new ones are compared with was changed in the terminal or in another window."
+            );
             self.status = Some((text.into(), false));
         }
     }
@@ -241,6 +244,7 @@ impl App {
         // Looked at first, so that a later change is still news.
         let (at, seen) = (Instant::now(), self.home.see_snapshots());
         self.history = self.home.history(rebuild)?;
+        self.board.forget();
         self.follower.snapshots = seen;
         self.follower.read = Some(at);
         self.follower.unopened = None;

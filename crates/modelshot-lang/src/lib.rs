@@ -7,7 +7,7 @@
 //! ```
 //! use modelshot_lang::{plural, t};
 //! let model = "gpt-5-mini";
-//! assert_eq!(t!("New snapshot"), "New snapshot");
+//! assert_eq!(t!("New check"), "New check");
 //! assert_eq!(t!("Open {name}", name = model), "Open gpt-5-mini");
 //! assert_eq!(plural!(2, "1 answer", "{n} answers"), "2 answers");
 //! ```
@@ -21,7 +21,8 @@
 //! Only what a person reads on the screen belongs here. The crates that ask
 //! models, grade answers and write files know nothing of languages, so
 //! prompts, scores and saved evidence are the same in all of them. Their
-//! messages are English. [`say`] translates them when they are shown.
+//! messages are English. [`say`] translates them when they are shown, and
+//! gives a few of them other words in English too.
 mod figures;
 mod messages;
 mod texts;
