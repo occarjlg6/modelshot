@@ -21,7 +21,7 @@ The server of llama.cpp listens on port 9931 since its version 0.7.0, so it need
 
 ## Keys in the desktop application
 
-Choose a hosted provider in **New snapshot** and paste its key into **API key**, right below. **Get a key** opens the page of that provider where an account creates one. The key belongs to that provider alone and is only ever sent there. Modelshot refuses a key whose beginning names another provider. A key in the field takes precedence over the environment variable of the provider, and one that cannot be used never falls back to it.
+Choose a hosted provider in the first step of a new check and paste its key into **API key**, right below. **Get a key** opens the page of that provider where an account creates one. The key belongs to that provider alone and is only ever sent there. Modelshot refuses a key whose beginning names another provider. A key in the field takes precedence over the environment variable of the provider, and one that cannot be used never falls back to it.
 
 The key stays in memory while Modelshot is open, also when you change page or provider. **Remove key** forgets it. A running schedule keeps its own copy until the timer and any call on its way finish, and the form says so. Permission to send and pay is a separate choice on the review page. It is never kept, and a change of the key clears it.
 

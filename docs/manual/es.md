@@ -647,7 +647,7 @@ En la terminal: añade `--dry-run` a `modelshot snapshot`, `modelshot recheck` o
 
 Limita el número de solicitudes por comprobación, incluidos los reintentos. El coste no tiene un límite garantizado.
 
-Las preguntas que exceden el máximo quedan como **Límite alcanzado**, y la comprobación, como **Parcial**. Las repetidas se envían primero. Un máximo bajo puede excluir todas las nuevas. En una programación, el límite se aplica a cada comprobación.
+Las preguntas que exceden el máximo quedan como **Límite propio**, y la comprobación, como **Parcial**. Las repetidas se envían primero. Un máximo bajo puede excluir todas las nuevas. En una programación, el límite se aplica a cada comprobación.
 
 Las comprobaciones repetidas y programadas heredan el límite. Quítalo después de una prueba.
 
@@ -963,7 +963,7 @@ Solo se califican las respuestas completas. Las solicitudes fallidas nunca cuent
 | **Error del proveedor** | El proveedor ha devuelto un error. |
 | **Negativa a responder** | El modelo se ha negado a responder o un filtro ha bloqueado la respuesta. |
 | **Cortada** | Se ha alcanzado el [límite de tokens de salida](#output-token-cap) o se ha agotado el contexto del modelo. |
-| **Límite alcanzado** | Se ha alcanzado el [Máximo de solicitudes](#max-requests) o el [umbral de gasto comunicado](#stop-after-reported-usd). |
+| **Límite propio** | Se ha alcanzado el [Máximo de solicitudes](#max-requests) o el [umbral de gasto comunicado](#stop-after-reported-usd). |
 | **Cancelada** | Has detenido la comprobación antes de esta pregunta. |
 | **Interrumpida** | La comprobación ha terminado antes de guardar la respuesta. |
 | **No enviada** | La comprobación se ha detenido tras fallos anteriores. |
@@ -1229,7 +1229,7 @@ En la terminal: `modelshot marketplace list --search WORDS`, con `--topic NAME`,
 
 Consulta el autor, la licencia, las habilidades y una pregunta de ejemplo de la colección de preguntas compartida.
 
-- **Autor** muestra el nombre indicado al publicar. **Publicado por** identifica la cuenta de GitHub.
+- **Autor** muestra el nombre indicado al publicar. **Publicada por** identifica la cuenta de GitHub.
 - **Ver todas las preguntas** muestra también las respuestas esperadas. Revísalas antes de interpretar las puntuaciones.
 - **Autor anterior** indica el origen de una colección adaptada, cuya licencia sigue vigente.
 
@@ -1316,7 +1316,7 @@ En la terminal: `modelshot marketplace report` y `modelshot marketplace unreport
 Solo los moderadores pueden acceder a esta página para aprobar colecciones de preguntas y gestionar avisos.
 
 - **Pendientes de aprobación**: lee todas las preguntas para activar **Aprobar**. La aprobación solo cubre el archivo que has leído.
-- **Avisos**: **Ocultarlo…** retira la versión y cierra sus avisos. **Cerrar avisos** la mantiene pública.
+- **Avisos**: **Ocultarla…** retira la versión y cierra sus avisos. **Cerrar avisos** la mantiene pública.
 - **Cerrar cuenta…** oculta todo lo que ha publicado la cuenta y la bloquea.
 
 > Estas decisiones no se pueden deshacer. La persona afectada ve el motivo que escribas.

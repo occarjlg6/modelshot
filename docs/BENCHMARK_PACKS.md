@@ -1,27 +1,29 @@
-# Create, share and replay benchmarks
+# Write and share question sets
+
+A question set is a list of questions with their right answers, saved under a name. The terminal and the files call it a benchmark or a pack. For a first check you do not need one: type the questions in the [second step of a check](MANUAL.md#your-questions), and Modelshot saves them as a set.
 
 ## Desktop library
 
-1. Open **Benchmarks → New benchmark**. The first page asks how most answers are graded:
+1. Open **Menu → Question sets → New question set**. The first page asks how most answers are graded:
    - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads the final answer of the reply, as in “The answer is: 42”, also in bold or LaTeX. Capital letters, a final dot and the format of a number do not matter. Accents and extra words do. A unit that the question names can be left out, and an option can be given by its letter or its text.
    - **Written answers.** You write the criteria, and you or a judge model score each reply afterwards.
    - **JSON answers.** Every field is graded automatically.
 
    You can also edit an example or import questions from a spreadsheet.
 
-   ![The first page of a new benchmark asks how answers are graded and offers five ways to begin](images/new-benchmark.png)
+   ![The first page of a new question set asks how answers are graded and offers five ways to begin](images/new-benchmark.png)
 
-2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Test an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Go to problem** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
+2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Test an answer** shows what a reply would score. **Save question set** lists what is missing, and **Go to problem** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
 
-   ![A benchmark being written, with its name, the first question, the grading method, the correct answer and a field to test an answer](images/editor.png)
+   ![A question set being written, with its name, the first question, the grading method, the correct answer and a field to test an answer](images/editor.png)
 
-3. **More options** holds the version, the credits and license, and **Write several versions of each question**. With several versions, a snapshot repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a benchmark has Replay only. Each question has its own options for topic, skill, difficulty and grading.
-4. Saving writes an immutable copy to `benchmarks/`. **Edit** starts a new version and leaves the earlier one. Its checkboxes take only some of the questions. **Use in new snapshot** opens the form with the benchmark chosen, and **Your own** in that form lists all of them. Start with **Simulation** and **All correct** to check the workflow without spending money.
-5. **Share a copy → Export benchmark…** saves one file. Deliver it by a channel you choose. On another computer, **Import benchmark…** or dropping the file on the window (not in a Wayland session) checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another benchmark.
+3. **More options** holds the version, the credits and license, and **Write several versions of each question**. With several versions, a check repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a question set has Replay only. Each question has its own options for topic, skill, difficulty and grading.
+4. Saving writes an immutable copy to `benchmarks/`. **Edit** starts a new version and leaves the earlier one. Its checkboxes take only some of the questions. **Use in a new check** starts a check with these questions. Its second step can also choose another set of your library. Start with **Simulation** and **All correct** to try the workflow without spending money.
+5. **Share a copy → Export question set…** saves one file. Deliver it by a channel you choose. On another computer, **Import question set…** or dropping the file on the window (not in a Wayland session) checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another question set.
 
 ### Import from a spreadsheet
 
-Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer says which column is which, and is left out itself. A first column that only numbers the questions is left out too, and the page and the terminal say so. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer says which column is which, and is left out itself. A first column that only numbers the questions is left out too, and the page and the terminal say so. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the question set is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A question set holds up to 50 questions.
 
 ### Write one in a terminal
 
@@ -44,11 +46,11 @@ modelshot snapshot --pack Quiz --model mock:perfect
 
 The bundled [BIG-Bench Extra Hard selection](../examples/BBEH.md) exercises 30 fixed tasks. Its results describe this sample only. See the [reproduction script](../examples/build_bbeh.py) and separate upstream terms.
 
-Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A new benchmark defaults to private. Opening files does not run generators, contact providers or start a capture. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
+Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A new question set defaults to private. Opening files does not run generators, contact providers or start a check. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
 
 ## Marketplace
 
-**Marketplace** lists benchmarks that other people share, with a description and the first question of each. Downloads are verified and saved in the same library. See the [marketplace guide](MARKETPLACE.md).
+**Menu → Marketplace** lists question sets that other people share, with a description and the first question of each. Downloads are verified and saved in the same library. See the [marketplace guide](MARKETPLACE.md).
 
 ## Community format
 

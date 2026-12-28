@@ -2,6 +2,20 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Simpler screens
+
+The owner found snapshots hard to understand and the interface difficult, and chose a mockup of a simpler version. [ADR 074](DECISIONS.md#adr-074--show-the-answer-first-and-keep-the-method-one-click-away) has the decisions. No function was removed, and the engine, the files and the terminal commands are the same.
+
+- The app says check, question set, before and now, and right. The terminal and the files keep snapshot, benchmark, baseline and full credit.
+- The start page lists the models and says for each one whether it answers worse. **Menu** holds the other pages. The sidebar is a choice in **Settings → Navigation**.
+- A result begins with **It got worse**, **It got better** or **No clear change**, taken from the exact test, and the questions that moved. Statistics, evidence and configuration are under **More**.
+- A check has three steps: model, questions, check. A person can type or paste questions with their answers. The permission for a paid check is asked for in the last step and is never ticked in advance.
+- The manual, the tour, the five translations, the glossary and the guides follow the new screens.
+
+@@VERIFIED@@
+
+**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The home page, the marketplace pages and the pictures of the website still show the earlier words and screens. They should change before the next release, because publishing one deploys the website.
+
 ## Clearer comparisons
 
 A test user did not understand the result of the exact test, and the page did not say clearly that it compares two snapshots. [ADR 072](DECISIONS.md#adr-072--say-what-a-comparison-compares-and-what-its-test-found) has the decisions.

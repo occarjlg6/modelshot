@@ -583,3 +583,16 @@ The editor, the spreadsheet import and the terminal end a question with a short 
 3. **The grading rule stays the same.** 19,243 saved replies got the same grade with either line in their question.
 
 **How it was checked.** Free models answered nine invented questions with two values, without cost. One of them was asked 24 times with each line: with the former line it gave both values in 11 replies, with each new one in all 24. Three other models made this mistake once with the former line and never with the new ones. This is a small sample, and no paid model was asked. The built-in questions and the benchmarks of the marketplace have their own text and did not change.
+
+## ADR 074 — Show the answer first and keep the method one click away
+
+The owner found snapshots hard to understand and the interface difficult, and asked to hide the complexity without removing anything. The first screens asked a reader to know what a snapshot, a baseline, a recheck, Replay and full credit are before they said whether a model had got worse.
+
+1. **The app uses plain words.** A snapshot is a check, a recheck is **Check again**, the baseline is **Before** or the earlier check, and a benchmark is a question set. The terminal, the files, the exports and the shared image keep their words, because scripts and other people read them. The engine and the file format did not change. The price is two vocabularies: the user guide has a table with both, and a search for an old word still finds the page.
+2. **The start page lists models.** It answers "is it worse than before?" for each one. The list of all files is under **All checks**. The sidebar gave the same weight to six pages, so **Menu** holds them now, and **Settings → Navigation** brings the sidebar back.
+3. **A result begins with one sentence.** **It got worse**, **It got better** or **No clear change** follows the exact test, as ADR 071 decided, and never a difference in points. Right means full credit. The questions that moved come next. The scores, the map, the evidence and the configuration are the other tabs, reached under **More**. The sentence is about the answers. The help beside it says that settings, routing and chance can also move them.
+4. **A check has three steps.** Model, questions, check. A person can type questions with their answers in a table, and they are saved as a question set when the check starts. Everything with a good default waits under **More options**.
+5. **The permission did not become simpler.** The last step names the provider, the number of questions and what is known about the cost in full. The box is empty at every visit, **Check now** needs it, and a double click cannot pass from one step to the payment. Running code keeps its own permission.
+6. **One interface and not two.** A switch between a simple and an expert mode was rejected. Every page, manual section and test would exist twice, and a person in the simple mode would not learn that the rest exists. Each function has one place, and [PARITY.md](PARITY.md) still lists the command of each control.
+
+Files and saved settings keep working. The shortcuts of the pages moved by one, because the start page took the first place: Ctrl+2 opens **All checks** and Ctrl+5 the marketplace. `interface.json` has one new optional field, `navigation`.

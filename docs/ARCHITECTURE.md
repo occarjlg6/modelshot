@@ -63,16 +63,18 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-cli/src/reading.rs`, `history.rs`, `grading.rs`, `share.rs`, `planning.rs` | One result or two, the history and trends, reviews, reports, and the statistics to plan a comparison |
 | `modelshot-cli/src/marketplace.rs`, `account.rs` | Shared benchmarks, first without and then with an account. A test in `account.rs` compares it with the desktop |
 | `modelshot-cli/src/setup.rs`, `reference.rs` | Preparing this computer, and the reference of all commands |
-| `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
+| `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, menu, sidebar, shortcuts, search dialog, other dialogs and the list of all checks |
+| `modelshot-desktop/src/home.rs`, `outcome.rs` | The start page with one row for each model, and the first page of a result: the finding in one sentence and the questions behind it |
+| `modelshot-desktop/src/steps.rs` | The three steps of a check, and the table of questions that a person types |
 | `modelshot-desktop/src/keyboard.rs` | Which key a shortcut means on keyboards that type other characters. See [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) |
 | `modelshot-desktop/src/visits.rs` | Back and forward: what counts as a step, what it keeps, and the keys and mouse buttons |
-| `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
+| `modelshot-desktop/src/editor.rs`, `capture.rs` | Provider, model and question settings, planned prompts and the explicit review of requests and cost |
 | `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
 | `modelshot-desktop/src/find.rs` | Quick find: the text match, the table of settings and where they are, and the highlight on arrival |
 | `modelshot-desktop/src/connect.rs` | Provider keys of the session, the model list in the form, and the notices about the password store |
-| `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
+| `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, statistics, evidence and analysis |
 | `modelshot-desktop/src/share.rs` | The dialog with the image of a result, and copying or saving it |
-| `modelshot-desktop/src/library.rs`, `writer.rs` | The benchmark list, preview, import and export, and the pages that write one |
+| `modelshot-desktop/src/library.rs`, `writer.rs` | The list of question sets, preview, import and export, and the pages that write one |
 | `modelshot-desktop/src/follow.rs`, `files.rs` | Lists that follow the data folder, and the disk as the file dialog shows it |
 | `modelshot-desktop/src/guide.rs` | The tour and the first steps |
 | `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |

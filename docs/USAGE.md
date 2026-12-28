@@ -2,37 +2,45 @@
 
 [Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new. This guide walks through the main tasks. The [manual](MANUAL.md) explains every single option, and it is part of both programs.
 
-Everything the window does also works in a terminal. [This list](PARITY.md) names the command for each control of the window, and the [command reference](COMMANDS.md) describes every command and option. The [last sections](#terminal) of this guide are examples to copy.
+Everything the desktop app does also works in a terminal. [This list](PARITY.md) names the command for each control of the app, and the [command reference](COMMANDS.md) describes every command and option. The [last sections](#terminal) of this guide are examples to copy.
+
+The app uses plain words where the terminal and the files keep the older ones:
+
+| In the app | In the terminal and in the files |
+| --- | --- |
+| Check | Snapshot |
+| Check again | Recheck |
+| Before, earlier check | Baseline |
+| Question set | Benchmark |
+| Right | Full credit |
 
 ## Desktop
 
-Start `modelshot-desktop` and choose **Take the tour**.
+Start `modelshot-desktop` and choose **See an example** or **Take the tour**. Both work offline and require no account or API key.
 
-![Modelshot welcome screen. Take the tour is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
+![Modelshot start page. The question Does your AI model answer worse than before? stands above the buttons Add a model, See an example and Take the tour](images/desktop.png)
 
-In eight steps the tour points at the parts of a simulated comparison and of the form for your own snapshot. It works offline and requires no account or API key. Move with **Next** and **Previous** or the arrow keys, and leave with Escape. The tour is also under **Tools** and **Settings**.
+The example opens the result of two simulated checks. The first line says **It got worse**, with the number of right answers before and now. Below stand the questions that changed. Choose one to read the right answer and both responses. The example stays under `examples/`, separate from your own checks. The tour explains the same result and the three steps of a check in eight stops. Move with the arrow keys, and leave with Escape.
 
-![The second step of the tour. The page is dark except for the score of a comparison before and after, and a card beside them explains Replay and Fresh](images/tour.png)
+![The second step of the tour. The page is dark except for the first line of a result, and a card beside it explains the line](images/tour.png)
 
-To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **View 10 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
+After your first check, the start page is **Your models**, with one card for each model. **Menu**, at the top right, leads to everything else: search, **All checks**, **Question sets**, **Schedule**, **Marketplace**, the tour, the manual and the settings. If you prefer a sidebar that is always in view, choose it under **Settings → Navigation**.
 
-After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
-
-The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. In a wider one, the button beside the name, or Ctrl+B, collapses it. [**Search…**](#search) finds pages, settings, snapshots, answers and sections of the manual.
+What is needed less often is one click away: under **More options** in a check, and under **More** in a result.
 
 | Keys | Action |
 | --- | --- |
-| Ctrl or Cmd with **F** or **K** | Search pages, settings, snapshots, answers and actions |
-| Ctrl or Cmd with **N**, **O** | Start a new snapshot, open a snapshot file |
-| Ctrl or Cmd with **1**, **2**, **3**, **4** | Snapshots, Benchmarks, Schedule, Marketplace |
-| **1**, **2**, **3** | Overview, Answers and the last tab of an open result |
+| Ctrl or Cmd with **F** or **K** | Search pages, settings, checks, answers and actions |
+| Ctrl or Cmd with **N**, **O** | Start a new check, open a check file |
+| Ctrl or Cmd with **1**, **2**, **3**, **4**, **5** | Your models, All checks, Question sets, Schedule, Marketplace |
+| **1**, **2**, **3**, **4** | Result, Statistics, Answers and the last tab of an open check |
 | **Up** and **Down**, or **K** and **J** | Previous and next answer |
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
 | **Page Up**, **Page Down**, **Home**, **End** | Scroll a long page |
 | Ctrl with the mouse wheel | Larger or smaller text |
 | Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the default size |
 | Alt with **←**, **→**, on a Mac Cmd | Go back or forward, like the side buttons of the mouse |
-| Ctrl or Cmd with **B** | Collapse or expand the sidebar |
+| Ctrl or Cmd with **B** | Show the sidebar, or switch it between names and icons |
 | Ctrl or Cmd with **,** | Settings |
 | Ctrl or Cmd with **/** | Show every shortcut |
 | **F1** | Explain the control in use, or the page |
@@ -42,74 +50,81 @@ Tab moves a visible focus ring between controls. The shortcuts follow the charac
 
 ### Ask about an option
 
-Every option leads to the section of the [manual](MANUAL.md) that explains it. Choose the **?** beside its name, or hold Ctrl (Cmd on a Mac) and click the option itself. Holding Ctrl for a moment outlines everything that can be asked about. A click with Ctrl never activates a control, so it is safe on a permission or on the button that starts a run. **F1** does the same for the keyboard.
+Every option leads to the section of the [manual](MANUAL.md) that explains it. Choose the **?** beside its name, or hold Ctrl (Cmd on a Mac) and click the option itself. Holding Ctrl for a moment outlines everything that can be asked about. A click with Ctrl never activates a control, so it is safe on a permission or on the button that starts a check. **F1** does the same for the keyboard.
 
-The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Manual** in the sidebar opens the whole text to read or search. **Search…** (Ctrl+K) lists sections of it too, and takes a question or a message you copied. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, the name of a chapter prints all of it, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
+The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Menu → Manual** opens the whole text to read or search. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, the name of a chapter prints all of it, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
 
-![A new snapshot with Anthropic chosen. A click on API key with Ctrl opened the manual beside the form, at the section API key](images/manual.png)
+![The last step of a check with the manual open beside it, at the section that explains a limit](images/manual.png)
 
 ### Make it yours
 
-**Settings** holds the choices about the interface. They apply at once and are still there after a restart.
+**Settings** holds the choices about the interface: language, text size, theme, navigation, motion, startup page and window size. They apply at once and are still there after a restart. See [Settings page](MANUAL.md#settings-page).
 
-- **Language** changes the window and its manual to Spanish, French, German, Portuguese or Italian. Modelshot always starts in English. The welcome page has the same choice. Questions, prompts, snapshots, exports and the terminal stay as they are, so results remain comparable. See [the languages of the interface](TRANSLATION.md).
-- **Text size** goes from 80% to 200% and starts at 110%. **Automatic** chooses a size from the height of your display. Text, controls and spacing grow together, and the window grows when a page would no longer fit in it. On a display that is too small for that, the page scrolls.
-- **Theme** follows the system or stays light or dark. **Sidebar** can show icons only. **Reduce motion** stops fading and sliding.
-- **Startup page** opens Snapshots, New snapshot or Benchmarks. **Restore window size** opens with the last size, and maximized if you left it so. The width of the answer list is kept as well.
-- **Restore defaults** undoes these choices. It leaves snapshots, benchmarks and the defaults of a capture alone.
+- **Language** changes the app and its manual to Spanish, French, German, Portuguese or Italian. Modelshot always starts in English. The start page has the same choice. Questions, prompts, saved checks, exports and the terminal stay as they are, so results remain comparable. See [the languages of the interface](TRANSLATION.md).
+- **Text size** goes from 80% to 200% and starts at 110%. Text, controls and spacing grow together.
+- **Restore defaults** undoes these choices. It leaves checks, question sets and the defaults of a new check alone.
 
 They are saved in `interface.json` in the data folder. Permissions, keys and model names are never part of it.
 
-![The Settings page in the dark theme with language, text size, theme, sidebar, motion, startup page, window size and tour](images/settings.png)
+![The Settings page with language, text size, theme, navigation, motion, startup page and window size](images/settings.png)
 
-### Take a snapshot
+### Check a model
 
-1. Select **New snapshot**, a model and a benchmark. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. For a cloud provider, paste your key into **API key** and choose **Load models** to pick the identifier from the [models of your account](PROVIDERS.md#choose-from-the-models-of-a-provider). You can also type the exact identifier. **Quick** has six Replay questions and six Fresh questions. The panel beside the form counts the questions, shows how many repeat on every recheck and names where the prompts will go. **Advanced settings** holds optional generation controls, extra tasks, **Seed** and **Attempts per task**. A value that cannot be used gets a red outline, and the reason appears beside the button that continues. For built-in benchmarks, **Save defaults** inside Advanced settings remembers the provider, model, preset, repetitions, token cap, local server address and extra tasks. It never saves a key or a permission to send requests or run code. To switch between several models or sets of limits, [save them by name](#saved-models-and-settings-profiles).
-2. With a hosted or local endpoint, choose **Review snapshot**. This step works offline. It shows the most requests and output tokens the run can use and estimates the input. Check **Max requests** and the coverage notice. A cap of one allows at most one attempt. A blank cap allows the full plan including retries. Expand **Request details and questions** to check the settings and prompts. A request cap cannot guarantee a spending limit.
-3. For a hosted run, the **Authorize** panel shows the key from the form, or says that it uses the [provider environment variable](PROVIDERS.md#keys-in-the-environment). Only check the payment permission when ready. It is never checked for you. **Capture snapshot** stays disabled until the authorization is complete, and the line below it names what is missing. **Back** clears the consent and keeps the key. The key is forgotten when you close Modelshot, unless you ticked the box to [save it securely](PROVIDERS.md#remember-a-key-on-this-computer). The operating system may retain clipboard contents. Keep credentials out of model IDs and prompts.
-4. Choose **Capture snapshot**. With the offline simulation you can do this directly from the first form. **Stop after request** cancels remaining work, including retries and any wait that the provider asked for. An in-flight request may finish and incur a charge. Closing the window during a run asks first, then stops it and closes once the answer in progress is saved. If the result cannot be saved, for example because the disk is full, Modelshot keeps the answers that arrived and opens **Snapshots**, where **Recover offline** saves them once there is room. Closing the window with an unsaved benchmark, an unsaved review, a publication that is not sent yet or an active schedule asks first. If the interface itself fails during a run, the process waits up to two minutes for the request in flight, saves the answers so far and then ends.
+Choose **Add a model** or **New check**. A check has three steps, and nothing is sent before the last one.
 
-### Read and compare results
+1. **Model.** Choose a provider. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. For a cloud provider, paste your key into **API key** and choose **Load models** to pick the identifier from the [models of your account](PROVIDERS.md#choose-from-the-models-of-a-provider). You can also type the exact identifier.
+2. **Questions.** Write each question with its right answer, or paste two columns of a spreadsheet. **Use 25 example questions** fills the list to try it. **More options** has the built-in questions, the question sets of your library and the [editor](BENCHMARK_PACKS.md) for other kinds of answers.
+3. **Check.** The page says how many questions go to which provider and what is known about the cost. For a cloud provider, tick the box that agrees to send the questions and to pay for the answers. It is never ticked for you, and **Check now** stays disabled until then. **Back** clears it and keeps the key. The key is forgotten when you close Modelshot, unless you ticked the box to [save it securely](PROVIDERS.md#remember-a-key-on-this-computer).
 
-- **Snapshots** lists your local history with the benchmark of each run, both scores and their graded coverage. The search finds names of models, providers and benchmarks. Click a row to open it, or open an external file with the folder button, **Tools**, drag and drop (not in a Wayland session), or `modelshot-desktop before.modelshot`. The bookmark on a row or on an open result pins it as the baseline. A personal pin survives restart after file verification. **Recheck** pins the snapshot it repeats in the same way once the run has ended. If another baseline was pinned in the terminal meanwhile, that one stays pinned. Leaving the form without a run brings the earlier baseline back. A file from another folder is the baseline until the app closes and takes the place of the saved pin. The offline example leaves the saved pin alone. If the pinned file has gone, the next start says so once and forgets the pin. Pinning leaves your new-snapshot form alone.
-- **This snapshot** reads one run and **Compare** reads it against the baseline and gives the time of both. Both start on **Overview**. It states the result in one sentence, shows each score with its graded coverage and draws every answer as one sign in a map. Choose a sign to read that answer.
-- **Answers** keeps the list beside the evidence of the selected answer. The evidence holds the prompt, the expected answer, the original response, the criteria, response metadata and reviews. **Changed** holds changed scores, grading methods and availability. **Below full credit**, **Ungraded** and **All** give other views. Each filter shows its count. Search finds question IDs, categories and skills by the names on screen. Choosing a sign or a button on **Overview** clears it. Drag the line beside the list to change its width, or reach it with Tab and press the left and right arrow keys. **Review answer** opens a dialog that saves an explained override in a new child snapshot, and the list goes on with the next answer. No verdict is chosen beforehand. Escape closes the dialog only while nothing is written in it. A review changes the grading method of its answer, so a comparison with the original leaves that answer out and says so. Answers that only a person can score are marked **To judge**. The overview says how many wait, and its main action leads to them.
-- **Details** contains the file path, configuration, per-skill results and **Regrade offline**. In a comparison this tab becomes **Analysis** and shows intervals, exact tests, warnings and configuration differences for every task group.
-- **Exact test** reports **Change detected** if p is at or below 0.05, and **No clear change** if it is not. It tells how often a difference at least this large would appear if the model performed the same as before. This is not the probability that the model changed. A lower score on one run alone cannot establish lasting degradation.
-- **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. Opening its form does not change your baseline. Only a finished recheck is compared with the snapshot it repeats. To compare two other files, choose the names at the top of a comparison and pick either snapshot from its list, or a file from elsewhere with the folder button. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
-- Missing answers stay outside the scores and are never shown as wrong. An incomplete run leads with its count, such as **4/6 graded**, and gives the score of the graded answers below it. A comparison with gaps leads with the change. Both of its scores use only what the two runs have graded, so the earlier one can differ from the score on its own page, which is then shown too. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
-- **Share** makes an image of the result for a post, from one run or from a comparison. **Copy image** puts it on the clipboard, **Save image…** makes a PNG file and **Copy text** says the same in words. It shows scores, counts and settings. It never shows a question or an answer, and nothing is uploaded. The name of a benchmark that you wrote or changed stays out until you tick a box. On Linux, paste before you close Modelshot.
+**More options** in the last step holds what most checks do not need: the most requests and tokens that the check can use, **Max requests**, the generation settings, the seed, the attempts for each question and the full prompts. A cap on requests cannot guarantee a spending limit. **Save defaults** remembers the provider, the model and the limits for later checks. It never saves a key or a permission.
+
+**Stop** cancels the remaining work, including retries. A request in flight may finish and incur a charge. Closing the window during a check asks first, then stops it and closes once the answer in progress is saved. If the result cannot be saved, for example because the disk is full, Modelshot keeps the answers that arrived and opens **All checks**, where **Recover offline** saves them once there is room.
+
+### Read a result
+
+- **The first line** says **It got worse**, **It got better** or **No clear change**. Only the [exact test](MANUAL.md#interpreting-score-changes) decides which. It speaks of the answers of these two checks and not of the cause. Without an earlier check, the line counts the right answers.
+- **The questions** that were right before and are wrong now come first. Choose one to see the right answer beside what the model said before and now. The rest of the questions are one click away.
+- **Check again** asks the same questions another day. It opens on the last step with the same model and settings. Only a finished check is compared with the one it repeats.
+- Missing answers stay outside the counts and are never shown as wrong. An incomplete check carries a **Partial** tag, and simulated results a **Simulated** tag.
+
+**More** holds the rest:
+
+- **Check every day** starts a schedule from this check, **Change the questions** starts a new check with these ones to edit, and **Try another model** asks another model the same ones.
+- **Statistics** shows each score with its graded coverage, the test, the interval and every answer as one sign in a map. **All answers** keeps the list beside the evidence of one answer: the prompt, the response, the criteria, the metadata and the reviews. **Review answer** saves an explained grade in a new file. **Technical details** has the file path, the configuration, the results by skill, the warnings and **Regrade offline**.
+- **Share an image** makes a picture of the result for a post. It shows scores, counts and settings, never a question or an answer, and nothing is uploaded. The name of a question set that you wrote stays out until you tick a box. On Linux, paste before you close Modelshot.
 
   ![The dialog Share an image. The preview shows a simulated comparison with the score before and after, one sign for every repeated question, the interval and the version](images/share.png)
 
-- **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. The suggested name holds the UTC time to the millisecond, such as `modelshot-2026-12-18T20-57-21.512Z.html`. A second report from the same moment gets `-2` at the end. You can type another name. An existing file is never replaced, whoever chose the name.
+- **Export a report** writes an HTML or JSON file of one check or of the comparison. **Aggregate only** omits source text, identities, configuration and billing. An existing file is never replaced.
+
+Images and reports use the words of the terminal, because others read them beside its output.
+
+**All checks** lists everything you have saved, also from the terminal. The bookmark on a row makes that check the one that later checks are compared with. It survives a restart after the file has been verified. Open an external file with the folder button, drag and drop (not in a Wayland session) or `modelshot-desktop before.modelshot`. To compare two other files, open **Statistics** and choose the names at the top. Checks that asked different questions cannot be paired, and a table then lists what differs.
 
 ### Saved models and settings profiles
 
-Both live under **New snapshot** and **Schedule**, on this computer only. The terminal has the same lists under `modelshot saved`. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
+The first step of a check offers the models you saved, and **More options** in the last step the profiles. **Settings** manages both, on this computer only. The terminal has the same lists under `modelshot saved`. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
 
-- **Save this model**, below the identifier, keeps the exact identifier with its provider. Give it an **Alias** if the identifier is hard to recognize. **Choose a saved model** then lists every saved model by provider. The choice changes the provider and the identifier and leaves the benchmark, the seed and the limits alone. As with any change of model, the temporary key and the permission are cleared. A reasoning effort is left out where the provider does not take one. **Manage…** edits and deletes. **Undo** brings back the entry deleted last.
-- **Settings profile**, inside **Advanced settings**, applies a set of limits and generation settings under one name: output tokens, request cap, temperature, top p, timeout, retries and reasoning effort. **Save as profile…** starts from the form. **Manage…** creates, duplicates, edits and deletes. A field left empty in a profile keeps the default, which is the provider's own for the temperature, top p and the reasoning effort. A system prompt is only saved when you tick **Include a system prompt**. After an edit, a form that uses the profile takes the new values. After a deletion it keeps the ones it has.
-- The dialog previews what a run would request with the chosen model. The form then names every limit that the profile raised or removed, every setting the provider does not take, and a request cap that covers only part of the plan. A setting that is not taken is left out and never sent in another form. A provider can still ignore a setting. The **Details** tab of a snapshot therefore lists **Requested** apart from **Returned**.
-- The form remembers the identifier, the address and the system prompt that you typed for each provider until the app closes, and brings them back when you return to it. A system prompt is never carried to another provider by itself. The form says so and offers **Send it here too**.
-- Editing or deleting an entry never changes a snapshot. Each one keeps the settings it was taken with.
+- **Save this model** keeps the exact identifier with its provider, under an **Alias** if you like. The choice leaves the questions, the seed and the limits alone and clears the temporary key and the permission.
+- **Settings profile** applies a set of limits and generation settings under one name: output tokens, request cap, temperature, top p, timeout, retries and reasoning effort. A field left empty keeps the default. A system prompt is only saved when you tick **Include a system prompt**.
+- The form names every limit that the profile raised or removed, every setting the provider does not take, and a request cap that covers only part of the plan. A setting that is not taken is left out and never sent in another form. A provider can still ignore a setting, so the **Details** of a check list **Requested** apart from **Returned**.
+- Editing or deleting an entry never changes a saved check. Each one keeps the settings it was made with.
 
 The letters beside a provider, such as **An** for Anthropic, are a sign of this application and not a logo. They name the service that receives the prompts, so a Claude model reached through OpenRouter shows **OR**. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
 
-### Find anything
+### Search
 
-**Ctrl+F** and **Ctrl+K** open the same search on every page. With two letters or more it finds pages, actions, settings, saved models and profiles, snapshots, benchmarks and the answers of the open snapshot. Answers match by question, expected answer, response, category, skill or ID. In a comparison the search reads both answers to each repeated question. The Fresh questions of the later run are found too and open under **This snapshot**. **Up**, **Down** and **Enter** choose.
+**Ctrl+F** and **Ctrl+K** open the same search on every page. With two letters or more it finds pages, actions, settings, saved models and profiles, checks, question sets, sections of the manual and the answers of the open check. **Up**, **Down** and **Enter** choose.
 
-The result opens where it is. Folded parts unfold, the page scrolls to the match and a highlight stays for one second before it fades. If a setting does not exist in the current form, such as a temporary key for a simulation, the search says why and leads to the choice that brings it up. Searching never changes a setting and never sends anything.
+The result opens where it is. Folded parts unfold, the page scrolls to the match and a highlight stays for one second before it fades. If a setting does not exist in the current form, the search says why and leads to the choice that brings it up. Searching never changes a setting and never sends anything.
 
 ### Other tasks
 
-- **Benchmarks** lets you [write, import and share your own questions](BENCHMARK_PACKS.md). You can also paste them from a spreadsheet. Leaving an unsaved draft asks before it is lost.
-- **Marketplace** lists benchmarks that other people share. It is read from the internet only when you open it. Search, read the questions and download one into your library. A marketplace with accounts also lets you publish, rate and report. The [marketplace guide](MARKETPLACE.md) shows every step in the app and in the terminal.
-- **Schedule** sets automatic rechecks. Choose one of your snapshots to repeat, an interval and the number of runs. **Choose another** returns to the list of snapshots. A simulation can only be repeated by a simulation, so the first snapshot with your model comes before its schedule. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open, because closing it ends the schedule. Scheduled results enter Snapshots without changing the open page. While a run is in progress, the sidebar counts its answers. How the last schedule ended stays on this page until you start another. Stopping a run that you started by hand leaves the schedule active.
-- **Closing the window** asks first when a benchmark, a judgment, a publication, a run or a schedule would be lost with it. After a moment to read the question, closing it once more confirms. During a run it closes as soon as the request in progress ends, or at once with **Close now**. On a Mac, **Quit** and Cmd+Q end the application without this question. An unsaved benchmark opens again the next time you start Modelshot without a file.
-- **Show in folder**, in the message after a report, an image, a benchmark or an answer sheet was saved, opens the folder that holds the file.
-- **Tools** contains **Open snapshot…**, **Take the tour**, **Run offline example**, **Rebuild index**, the theme, the shortcut list and **About Modelshot** with the version, the license of Modelshot, a link to its source code and the license of the bundled typeface.
+- **Question sets** is where you [write, import and share your own questions](BENCHMARK_PACKS.md). Leaving an unsaved draft asks before it is lost.
+- **Marketplace** lists question sets that other people share. It is read from the internet only when you open it. A marketplace with accounts also lets you publish, rate and report. The [marketplace guide](MARKETPLACE.md) shows every step in the app and in the terminal.
+- **Schedule** repeats a check by itself. Choose the check, an interval and the number of checks. A simulation can only be repeated by a simulation. **Review schedule** summarizes the whole session before one approval. Keep Modelshot open, because closing it ends the schedule. The bar at the top counts the answers of a scheduled check, and the open page does not change.
+- **Closing the window** asks first when a question set, a judgment, a publication, a check or a schedule would be lost with it. During a check it closes as soon as the request in progress ends, or at once with **Close now**. On a Mac, **Quit** and Cmd+Q end the application without this question. An unsaved question set opens again the next time you start Modelshot without a file.
+- **Show in folder**, in the message after a file was saved, opens the folder that holds it.
 
 ## Local storage
 
