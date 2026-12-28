@@ -235,8 +235,8 @@ impl Sheet {
 
     /// Put copied lines in place of the empty ones from `at` on.
     fn paste(&mut self, at: usize, found: Vec<Row>) {
-        let mut at = at.min(self.lines.len());
-        for row in found {
+        let first = at.min(self.lines.len());
+        for (at, row) in (first..).zip(found) {
             if self.lines.get(at).is_none_or(|line| !line.blank()) {
                 let key = self.next;
                 self.next += 1;
@@ -249,7 +249,6 @@ impl Sheet {
             let line = &mut self.lines[at];
             line.ask = row.question;
             line.answer = row.answer;
-            at += 1;
         }
     }
 

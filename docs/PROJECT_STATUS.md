@@ -12,7 +12,7 @@ The owner found snapshots hard to understand and the interface difficult, and ch
 - A check has three steps: model, questions, check. A person can type or paste questions with their answers. The permission for a paid check is asked for in the last step and is never ticked in advance.
 - The manual, the tour, the five translations, the glossary and the guides follow the new screens.
 
-@@VERIFIED@@
+**Local verification.** On Linux, 1,103 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 17 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations, and the new screens were not tried on Windows or macOS.
 
 **Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The home page, the marketplace pages and the pictures of the website still show the earlier words and screens. They should change before the next release, because publishing one deploys the website.
 

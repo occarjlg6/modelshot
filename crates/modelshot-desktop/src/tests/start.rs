@@ -20,7 +20,7 @@ pub fn plan(app: &mut App, count: usize) -> Plan {
 /// A saved check of a model that answers the first `right` questions, misses
 /// the ones after them and leaves the last `silent` ones without an answer.
 pub fn check(app: &mut App, plan: &Plan, model: &str, right: usize, silent: usize) -> Record {
-    let count = plan.requests() as usize;
+    let count = plan.requests();
     let answer = |n: usize| match n {
         n if n >= count - silent => None,
         n if n < right => Some(format!("The answer is: {}", (n + 1) * 7)),
