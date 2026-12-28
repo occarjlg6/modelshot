@@ -22,7 +22,7 @@ Start `modelshot-desktop` and choose **See an example** or **Take the tour**. Bo
 
 The example opens the result of two simulated checks. The first line says **It got worse**, with the number of right answers before and now. Below stand the questions that changed. Choose one to read the right answer and both responses. The example stays under `examples/`, separate from your own checks. The tour explains the same result and the three steps of a check in eight stops. Move with the arrow keys, and leave with Escape.
 
-![The second step of the tour. The page is dark except for the first line of a result, and a card beside it explains the line](images/tour.png)
+![The second step of the tour. The page is dark except for the right answers before and now, and a card explains them](images/tour.png)
 
 After your first check, the start page is **Your models**, with one card for each model. **Menu**, at the top right, leads to everything else: search, **All checks**, **Question sets**, **Schedule**, **Marketplace**, the tour, the manual and the settings. If you prefer a sidebar that is always in view, choose it under **Settings → Navigation**.
 
@@ -54,7 +54,7 @@ Every option leads to the section of the [manual](MANUAL.md) that explains it. C
 
 The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Menu → Manual** opens the whole text to read or search. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, the name of a chapter prints all of it, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
 
-![The last step of a check with the manual open beside it, at the section that explains a limit](images/manual.png)
+![The last step of a check with the manual open beside it, at the section about the permission. The box is still empty](images/manual.png)
 
 ### Make it yours
 

@@ -44,9 +44,9 @@ modelshot share after.modelshot --baseline before.modelshot --out comparison.png
 
 To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
 
-Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application shows the same evidence, here for the offline example:
+Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application starts with the answer to the main question, here for the offline example. The scores, the test and the evidence are under **More**:
 
-![A simulated comparison of 25 questions. One answer is open with its question, the expected answer, both responses and the lost point](docs/images/comparison.png)
+![The result of the simulated example. The first line says It got worse, with 22 of 25 questions right before and 15 now. Below stand the questions that it got right before and gets wrong now](docs/images/comparison.png)
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.

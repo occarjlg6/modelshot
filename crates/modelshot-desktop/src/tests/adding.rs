@@ -299,4 +299,13 @@ fn questions_that_were_only_typed_are_not_lost_with_the_window() {
     app.navigate(Page::Home);
     app.navigate(Page::New);
     assert_eq!(typed(&app), [pair("What is 2 + 2?", "")]);
+    // A Mac can end the program without that question. They come back as a set
+    // that is being written.
+    app.leave_draft();
+    let again = App::from_home(app.home.clone(), None).unwrap();
+    let draft = again.library.draft.as_ref().unwrap();
+    assert_eq!(
+        draft.content.questions[0].versions[0].prompt,
+        "What is 2 + 2?"
+    );
 }
