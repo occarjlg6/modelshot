@@ -334,7 +334,7 @@ fn whose(whose: Whose) -> Cow<'static, str> {
 }
 
 /// What to do about a gap.
-fn lacking(problem: &Problem) -> String {
+pub(super) fn lacking(problem: &Problem) -> String {
     match problem {
         Problem::File(detail) => sentence(detail),
         other => say(&other.to_string()).into_owned(),

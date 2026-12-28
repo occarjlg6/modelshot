@@ -5,9 +5,10 @@
 //! setting: they are given again for every run.
 use super::*;
 use crate::icons::Icon;
+use crate::overlay::Dialog;
 use crate::shell::{Edges, page_bar, scroll_page};
 use eframe::egui::{self, Ui};
-use modelshot_engine::interface::{Interface, Sidebar, TextSize, Theme};
+use modelshot_engine::interface::{Interface, Navigation, Sidebar, TextSize, Theme};
 use modelshot_lang::Language;
 
 const WIDTH: f32 = 720.;
@@ -97,6 +98,7 @@ impl App {
             self.appearance(ui);
             self.opening(ui);
             self.getting_started(ui);
+            self.kept(ui);
             self.files(ui);
         });
     }
@@ -157,23 +159,41 @@ impl App {
             setting_divider(ui);
             setting(
                 ui,
-                (t!("Sidebar"), Topic::Sidebar),
-                &t!(
-                    "{automatic} shows the names while the window has room for them.",
-                    automatic = t!("Automatic" as setting)
-                ),
+                (t!("Navigation"), Topic::Navigation),
+                t!("The sidebar also lists the latest checks."),
                 |ui| {
                     segmented(
                         ui,
-                        &mut interface.sidebar,
+                        &mut interface.navigation,
                         &[
-                            (Sidebar::Automatic, t!("Automatic" as setting).into()),
-                            (Sidebar::Compact, t!("Icons only").into()),
+                            (Navigation::Menu, t!("Menu").into()),
+                            (Navigation::Sidebar, t!("Sidebar").into()),
                         ],
                     );
                 },
             );
             setting_divider(ui);
+            if interface.navigation == Navigation::Sidebar {
+                setting(
+                    ui,
+                    (t!("Sidebar"), Topic::Sidebar),
+                    &t!(
+                        "{automatic} shows the names while the window has room for them.",
+                        automatic = t!("Automatic" as setting)
+                    ),
+                    |ui| {
+                        segmented(
+                            ui,
+                            &mut interface.sidebar,
+                            &[
+                                (Sidebar::Automatic, t!("Automatic" as setting).into()),
+                                (Sidebar::Compact, t!("Icons only").into()),
+                            ],
+                        );
+                    },
+                );
+                setting_divider(ui);
+            }
             setting(
                 ui,
                 (t!("Reduce motion"), Topic::Motion),
@@ -198,8 +218,8 @@ impl App {
                         ui,
                         &mut interface.start,
                         &[
-                            (Start::Snapshots, t!("Snapshots").into()),
-                            (Start::New, t!("New snapshot").into()),
+                            (Start::Snapshots, t!("Your models").into()),
+                            (Start::New, t!("Add a model").into()),
                             (Start::Benchmarks, t!("Benchmarks").into()),
                         ],
                     );
@@ -222,6 +242,7 @@ impl App {
     fn getting_started(&mut self, ui: &mut Ui) {
         section(ui, t!("Getting started"));
         let mut tour = false;
+        let mut dialog = None;
         let interface = &mut self.interface;
         card(ui, |ui| {
             setting(
@@ -244,15 +265,73 @@ impl App {
                     interface.steps_hidden = !show;
                 },
             );
+            setting_divider(ui);
+            setting(
+                ui,
+                (t!("Keyboard shortcuts"), Topic::Keys),
+                t!("Every key that does something."),
+                |ui| {
+                    if secondary(ui, t!("Show shortcuts")).clicked() {
+                        dialog = Some(Dialog::Keys);
+                    }
+                },
+            );
+            setting_divider(ui);
+            setting(
+                ui,
+                (t!("About Modelshot"), Topic::Tools),
+                t!("The version, the license and the source code."),
+                |ui| {
+                    if secondary(ui, t!("Show version")).clicked() {
+                        dialog = Some(Dialog::About);
+                    }
+                },
+            );
         });
         if tour {
             self.action = Some(Action::Tour);
+        }
+        if dialog.is_some() {
+            self.shell.dialog = dialog;
+        }
+    }
+
+    /// What was saved to fill in a form.
+    fn kept(&mut self, ui: &mut Ui) {
+        section(ui, t!("Saved for later"));
+        let mut dialog = None;
+        card(ui, |ui| {
+            setting(
+                ui,
+                (t!("Saved models"), Topic::SavedModels),
+                t!("Models that a form can fill in by itself."),
+                |ui| {
+                    if secondary(ui, t!("Manage models…")).clicked() {
+                        dialog = Some(Dialog::Models);
+                    }
+                },
+            );
+            setting_divider(ui);
+            setting(
+                ui,
+                (t!("Settings profiles"), Topic::Profiles),
+                t!("Limits and request settings under one name."),
+                |ui| {
+                    if secondary(ui, t!("Manage profiles…")).clicked() {
+                        dialog = Some(Dialog::Profiles);
+                    }
+                },
+            );
+        });
+        if let Some(dialog) = dialog {
+            self.open_shelf(dialog);
         }
     }
 
     fn files(&mut self, ui: &mut Ui) {
         section(ui, t!("Your files"));
         let mut copied = false;
+        let mut rebuild = false;
         let folder = self.home.0.display().to_string();
         card(ui, |ui| {
             setting(
@@ -269,7 +348,17 @@ impl App {
             selectable(ui, |ui| {
                 ui.add(egui::Label::new(mono(&folder, colors(ui).secondary)).wrap())
             });
+            setting_divider(ui);
+            setting(
+                ui,
+                (t!("Rebuild index"), Topic::RebuildIndex),
+                t!("Read every snapshot file again and rebuild the history list."),
+                |ui| rebuild = secondary(ui, t!("Rebuild")).clicked(),
+            );
         });
+        if rebuild {
+            self.action = Some(Action::Refresh);
+        }
         if copied {
             self.status = Some((t!("Path copied.").into(), false));
         }

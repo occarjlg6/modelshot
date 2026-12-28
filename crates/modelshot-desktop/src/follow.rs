@@ -86,6 +86,7 @@ impl App {
         {
             let known = std::mem::replace(&mut self.history, history).pending;
             self.note_interrupted(&known);
+            self.board.forget();
             self.follower.snapshots = seen;
             self.follower.read = Some(at);
             self.follower.unopened = None;
@@ -241,6 +242,7 @@ impl App {
         // Looked at first, so that a later change is still news.
         let (at, seen) = (Instant::now(), self.home.see_snapshots());
         self.history = self.home.history(rebuild)?;
+        self.board.forget();
         self.follower.snapshots = seen;
         self.follower.read = Some(at);
         self.follower.unopened = None;

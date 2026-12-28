@@ -6,6 +6,7 @@ use crate::brands::Mark;
 use crate::editor::{effort, provider_label, setting, shown};
 use crate::icons::{self, Icon};
 use crate::overlay::Dialog;
+use crate::steps::{self, Step};
 use eframe::egui::{self, Align, Id, Layout, Ui};
 use modelshot_core::{
     bench::Plan,
@@ -633,8 +634,12 @@ impl App {
             if used {
                 // Show what it did. The choice and its notices are folded away
                 // in a form that was not opened for them.
-                let form = (self.page == Page::Schedule, self.editor.paired);
-                unfold(ui.ctx(), disclosure_id(("advanced-settings", form)));
+                let scheduling = self.page == Page::Schedule;
+                let options = match self.editor.paired {
+                    true => disclosure_id(("advanced-settings", scheduling)),
+                    false => steps::more_id(Step::Model),
+                };
+                unfold(ui.ctx(), options);
                 find::point_at(ui.ctx(), t!("Settings profile"));
             }
         }
@@ -780,7 +785,11 @@ impl App {
     fn show_form(&mut self) {
         self.shell.dialog = None;
         match self.page.form() {
-            Page::New => self.page = Page::New,
+            Page::New => {
+                self.page = Page::New;
+                self.editor.straight = false;
+                self.editor.step = Step::Model;
+            }
             Page::Schedule if self.schedule_gap().is_none() => self.page = Page::Schedule,
             _ => self.navigate(Page::New),
         }

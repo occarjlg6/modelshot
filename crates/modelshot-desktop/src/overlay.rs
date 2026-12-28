@@ -298,6 +298,7 @@ impl App {
             }));
         }
         let mut found: Vec<Choice> = [
+            (Icon::Computer, t!("Your models"), Page::Home),
             (Icon::Plus, t!("New snapshot"), Page::New),
             (Icon::Snapshots, t!("Snapshots"), Page::Snapshots),
             (Icon::Compare, t!("Compare snapshots"), Page::Compare),
@@ -399,7 +400,9 @@ impl App {
                 Choice::new(t!("Appearance"), Icon::Theme, name, Target::Theme(theme))
             }),
         );
-        let sidebar = if self.rail(ctx) {
+        let sidebar = if self.menu() {
+            t!("Show the sidebar")
+        } else if self.rail(ctx) {
             t!("Expand sidebar")
         } else {
             t!("Collapse sidebar")
@@ -656,6 +659,9 @@ impl App {
                 (_, false) => t!("Your benchmark “{name}” is not saved yet.", name),
                 (_, true) => t!("Your changes to “{name}” are not saved yet.", name),
             });
+        }
+        if self.own_form().sheet.unsaved() {
+            facts.push(t!("The questions that you typed are not saved yet.").to_owned());
         }
         let by_hand = |job: &&Job| !job.scheduled && !job.stopping();
         if self.job.as_ref().is_some_and(|job| by_hand(&job)) {

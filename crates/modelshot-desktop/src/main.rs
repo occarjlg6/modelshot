@@ -15,12 +15,14 @@ mod folder;
 mod follow;
 mod guide;
 mod help;
+mod home;
 mod icons;
 mod keyboard;
 mod library;
 mod map;
 mod marketplace;
 mod moderation;
+mod outcome;
 mod overlay;
 mod overview;
 mod pages;
@@ -32,6 +34,7 @@ mod settings;
 mod share;
 mod shell;
 mod stats;
+mod steps;
 mod style;
 #[cfg(test)]
 mod tests;
@@ -182,7 +185,7 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             }
             install(&cc.egui_ctx);
             if check_window {
-                // The check below expects a light page beside a tinted sidebar.
+                // The check below expects a light page under a tinted bar.
                 cc.egui_ctx.set_theme(egui::Theme::Light);
             }
             let app = match check_window {
@@ -202,20 +205,20 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
         }),
     )?;
     if check_window && outcome.try_recv() != Ok(true) {
-        return Err(same!("The renderer did not draw the navigation bar and main panel.").into());
+        return Err(same!("The renderer did not draw the top bar and the page.").into());
     }
     Ok(())
 }
 
-// The first rendered frame must contain the tinted navigation sidebar beside
-// a lighter work area. Compare the two medians on one empty row, with loose
-// thresholds so the check also works on scaled and color-managed displays.
+// The first rendered frame must contain the tinted bar above a lighter work
+// area. Compare the medians of two empty rows, with loose thresholds so the
+// check also works on scaled and color-managed displays.
 fn window_visible(frame: &egui::ColorImage) -> bool {
     let [width, height] = frame.resolution();
     if width < 200 || height < 150 {
         return false;
     }
-    let row = &frame.pixels()[(height * 3 / 4) * width..][..width];
+    let row = |y: usize| &frame.pixels()[y * width..][..width];
     let median = |pixels: &[egui::Color32]| {
         let mut levels = pixels
             .iter()
@@ -224,13 +227,16 @@ fn window_visible(frame: &egui::ColorImage) -> bool {
         levels.sort_unstable();
         levels[levels.len() / 2]
     };
-    let sidebar = median(&row[2..(width / 20).clamp(8, 40)]);
-    let work = median(&row[width / 2..]);
-    sidebar > 3 * 150 && work > 3 * 200 && work >= sidebar + 3 * 4
+    let bar = median(row(4));
+    let work = median(row(height * 3 / 4));
+    bar > 3 * 150 && work > 3 * 200 && work >= bar + 3 * 4
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 enum Page {
+    /// The models, each with what its newest check says.
+    Home,
+    /// Every saved check.
     Snapshots,
     New,
     Library,
@@ -304,6 +310,8 @@ impl Opened {
 
 enum Action {
     Open(PathBuf),
+    /// Open a check with the one that it is compared with.
+    Result(PathBuf),
     CompareWith(PathBuf),
     Pin(PathBuf),
     Unpin,
@@ -444,6 +452,7 @@ struct App {
     interface: Interface,
     window: window::Keeper,
     history: History,
+    board: home::Board,
     follower: follow::Follower,
     editor: Editor,
     connections: connect::Connections,
@@ -528,6 +537,7 @@ impl App {
             home,
             window: window::Keeper::new(interface.clone()),
             history,
+            board: Default::default(),
             follower,
             editor,
             connections,
@@ -538,7 +548,7 @@ impl App {
             market: Default::default(),
             preferences_issue,
             page: match interface.start {
-                Start::Snapshots => Page::Snapshots,
+                Start::Snapshots => Page::Home,
                 Start::New => Page::New,
                 Start::Benchmarks => Page::Library,
             },
@@ -1097,6 +1107,7 @@ impl App {
             }
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
+                self.ask_these();
             }
             Picker::Picture => {
                 self.status = None;
@@ -1153,6 +1164,7 @@ impl App {
                 let note = self.editor.seed_note(&plan);
                 manual::prepare(&path, plan, parent)?;
                 self.editor.renew();
+                self.keep_questions()?;
                 let saved = t!(
                     "Answer sheet saved. Keep the .private.json companion local and share only individual prompts."
                 );
@@ -1236,6 +1248,7 @@ impl App {
         self.status = None;
         match action {
             Action::Open(path) => self.set_current(Arc::new(Opened::load(path)?)),
+            Action::Result(path) => self.show_result(Arc::new(Opened::load(path)?)),
             Action::CompareWith(path) => {
                 self.set_current(Arc::new(Opened::load(path)?));
                 self.page = Page::Compare;
@@ -1380,16 +1393,14 @@ impl App {
             Action::Tour => self.take_tour()?,
             Action::Share => self.share()?,
             Action::Recheck => {
-                let base = self.current.clone().ok_or(t!("Choose a snapshot."))?;
-                let record = base.study().ok_or(t!("Use a v2 record to recheck."))?;
-                self.edit_recheck(record);
-                // It is the baseline of this form. Only the run makes it the
-                // baseline of the application.
-                let before = self.baseline.replace(base);
-                self.replaced.get_or_insert(before);
-                self.page = Page::New;
-                self.go_on();
-                self.update_comparison();
+                let current = self.current.clone().ok_or(t!("Choose a snapshot."))?;
+                let base = self.repeats(&current);
+                self.recheck(base)?;
+                if self.complete() {
+                    // Nothing has to be filled in, so only the review is left.
+                    self.editor.straight = true;
+                    self.page = Page::Confirm { schedule: false };
+                }
             }
             Action::Capture => {
                 if self.job.is_some() {
@@ -1415,6 +1426,7 @@ impl App {
                 if !note.is_empty() {
                     self.status = Some((note, false));
                 }
+                self.keep_questions()?;
             }
             Action::Arm => {
                 let opened = self
@@ -1805,7 +1817,7 @@ impl App {
         }
         self.type_ahead(ui.ctx());
         self.tab_goes_on(ui.ctx());
-        if matches!(self.page, Page::New | Page::Schedule) {
+        if matches!(self.page.form(), Page::New | Page::Schedule) {
             let system = &self.editor.system;
             let held = self
                 .free_of_keys(|key| key.check(system))
@@ -1904,7 +1916,7 @@ impl App {
         // Neither network nor sandbox permission carries over to another operation.
         if self.page != previous_page {
             // The example is read with its own baseline until it is left.
-            if matches!(self.page, Page::Snapshots | Page::Library) {
+            if matches!(self.page, Page::Home | Page::Snapshots | Page::Library) {
                 self.restore_draft();
             }
             self.editor.clear_permissions();

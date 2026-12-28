@@ -521,6 +521,17 @@ impl App {
                 }
             }
         }
+        // Questions typed into the form of a new check come back as a set that
+        // is being written.
+        let sheet = &self.own_form().sheet;
+        if sheet.unsaved() {
+            let (draft, _) = sheet.draft(self.library.saved());
+            let all = format!("{:?}", draft.content);
+            if self.free_of_keys(|key| key.check(&all)).is_ok() {
+                // There is no window left to tell of a failure.
+                let _ = self.home.leave_draft(&draft, None);
+            }
+        }
     }
 
     /// Go on with a benchmark that the last window had to leave.
@@ -573,7 +584,22 @@ impl App {
         });
     }
 
-    fn keep_pack(&mut self, pack: &Pack) -> Result<()> {
+    /// Open a finished set in the editor.
+    pub(super) fn edit_pack(&mut self, pack: Pack) {
+        self.status = None;
+        self.page = Page::Library;
+        self.shell.book.leave_page();
+        self.library.leave();
+        if let Some(draft) = self.library.draft.as_mut().filter(|d| d.changed()) {
+            // Back at the unfinished one, with the question on screen.
+            draft.ask();
+            return;
+        }
+        let saved = self.taken_versions();
+        self.library.draft = Some(Draft::edit(pack).beside(saved).into());
+    }
+
+    pub(super) fn keep_pack(&mut self, pack: &Pack) -> Result<()> {
         self.guard_pack(pack)?;
         self.home.add_pack(pack)?;
         self.library.reread();
@@ -717,15 +743,7 @@ impl App {
             return Ok(());
         }
         if edit {
-            self.status = None;
-            if let Some(draft) = self.library.draft.as_mut().filter(|d| d.changed()) {
-                // Back at the unfinished one, with the question on screen.
-                draft.ask();
-                self.library.review = None;
-                return Ok(());
-            }
-            let saved = self.taken_versions();
-            self.library.draft = Some(Draft::edit(Arc::unwrap_or_clone(pack)).beside(saved).into());
+            self.edit_pack(Arc::unwrap_or_clone(pack));
             return Ok(());
         }
         let done = if save {
@@ -734,7 +752,7 @@ impl App {
             self.guard_pack(&pack).map(|()| {
                 self.status = None;
                 self.editor.use_pack((*pack).clone());
-                self.page = Page::New;
+                self.ask_these();
             })
         } else {
             Ok(())
@@ -902,6 +920,7 @@ impl App {
         if let Some(preset) = preset {
             self.navigate(Page::New);
             self.editor.use_preset(preset);
+            self.ask_these();
         }
         if let Some(path) = open {
             let pack = modelshot_engine::load_pack(&path)?;

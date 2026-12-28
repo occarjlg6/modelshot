@@ -6,6 +6,7 @@
 //! authorizes a run.
 use super::*;
 use crate::overlay::Dialog;
+use crate::steps::{self, Step};
 use eframe::egui::{
     self, Align, Context, Id, Order, Rect, Stroke, StrokeKind, Ui, epaint::RectShape,
     layers::ShapeIdx, style::ScrollAnimation, vec2,
@@ -209,11 +210,11 @@ pub fn settle(ctx: &Context) {
 pub enum At {
     /// The choice of a model, in every form.
     Model,
-    /// The benchmark of a new snapshot.
+    /// The questions of a new check.
     Benchmark,
-    /// Its choices under Advanced settings.
+    /// What else decides them, under More options.
     Extra,
-    /// What shapes every request, under Advanced settings in every form.
+    /// What shapes every request, under the options of every form.
     Request,
     /// The review before a run.
     Review,
@@ -281,8 +282,8 @@ pub static PLACES: &[Place] = &[
     ),
     place(
         At::Benchmark,
-        mark!("Benchmark"),
-        mark!("quick standard thorough own file questions preset"),
+        mark!("Questions"),
+        mark!("benchmark quick standard thorough own file preset"),
     ),
     place(
         At::Extra,
@@ -389,6 +390,11 @@ pub static PLACES: &[Place] = &[
     place(At::Interface, mark!("Theme"), mark!("appearance colors")),
     place(
         At::Interface,
+        mark!("Navigation"),
+        mark!("menu sidebar pages top"),
+    ),
+    place(
+        At::Interface,
         mark!("Sidebar"),
         mark!("compact icons names"),
     ),
@@ -416,6 +422,11 @@ pub static PLACES: &[Place] = &[
     ),
     place(
         At::Interface,
+        mark!("Rebuild index"),
+        mark!("list refresh files damaged"),
+    ),
+    place(
+        At::Interface,
         mark!("Restore defaults"),
         mark!("reset interface preferences"),
     ),
@@ -430,7 +441,12 @@ pub static PLACES: &[Place] = &[
         mark!("Share"),
         mark!("image picture post copy clipboard png reddit social"),
     ),
-    place(At::Results, mark!("Overview"), mark!("score result")),
+    place(At::Results, mark!("Result"), mark!("worse better score")),
+    place(
+        At::Results,
+        mark!("Statistics"),
+        mark!("score overview chance interval"),
+    ),
     place(At::Results, mark!("Answers"), mark!("evidence responses")),
     labelled(
         At::Results,
@@ -480,11 +496,11 @@ impl Place {
     /// The page and the part of it, as the list shows them.
     fn location(&self) -> String {
         let page = match self.at {
-            At::Model | At::Benchmark => t!("New snapshot"),
+            At::Model | At::Benchmark => t!("Add a model"),
             At::Extra | At::Request => {
-                return format!("{}, {}", t!("New snapshot"), t!("Advanced settings"));
+                return format!("{}, {}", t!("Add a model"), t!("More options"));
             }
-            At::Review => t!("Review snapshot"),
+            At::Review => t!("Check" as step),
             At::Schedule => t!("Schedule"),
             At::Library => t!("Benchmarks"),
             At::Interface => t!("Settings"),
@@ -506,6 +522,27 @@ fn gap(reason: impl Into<String>, label: &'static str) -> Option<Gap> {
         reason: reason.into(),
         label,
     })
+}
+
+/// The step of a new check that has the control with this label, and whether it
+/// waits there under More options.
+fn step_of(label: &str) -> (Step, bool) {
+    match label {
+        same!("What do you want to ask it?") => (Step::Questions, false),
+        same!("Built-in questions")
+        | same!("Written rubric")
+        | same!("Rust submission")
+        | same!("Multi-file repair")
+        | same!("Difficulty")
+        | same!("Attempts per task")
+        | same!("Seed") => (Step::Questions, true),
+        same!("Which model do you use?")
+        | same!("Model identifier")
+        | same!("Model name")
+        | same!("Simulated responses")
+        | same!("API key") => (Step::Model, false),
+        _ => (Step::Model, true),
+    }
 }
 
 /// One answer with the searched text, and a line of it to recognize it by.
@@ -681,10 +718,16 @@ impl App {
             )
         };
         let repeats = t!("A recheck repeats the questions of its baseline.");
-        let own = form.settings.pack.as_ref();
+        let typed = !form.paired && form.table;
+        let own = form.settings.pack.as_ref().filter(|_| !typed);
         let scheduled = page == Page::Confirm { schedule: true };
         let base = self.baseline.as_deref().and_then(Opened::study);
+        let options = matches!(place.at, At::Model | At::Request | At::Review);
         match (place.at, place.name) {
+            (At::Model, same!("Provider")) => None,
+            (_, name) if !form.chosen && (options || name == same!("Save defaults")) => {
+                gap(t!("Choose where your model runs first."), mark!("Model"))
+            }
             (At::Model, same!("Model identifier")) if provider == Provider::Mock => gap(
                 t!("{provider} needs no model.", provider = who),
                 mark!("Model"),
@@ -704,19 +747,22 @@ impl App {
                     let pack = repeated.and_then(|settings| settings.pack.as_ref());
                     (pack, mark!("Questions to repeat"))
                 } else {
-                    (own, mark!("Benchmark"))
+                    (own, mark!("Built-in questions"))
                 };
-                pack.filter(|pack| pack.fixed())
-                    .and_then(|_| gap(t!("Fixed questions use no seed."), label))
+                (typed || pack.is_some_and(|pack| pack.fixed()))
+                    .then(|| gap(t!("Fixed questions use no seed."), label))
+                    .flatten()
             }
             (At::Extra, _) if form.paired => gap(repeats, mark!("Questions to repeat")),
             (At::Extra, same!("Attempts per task")) => None,
-            (At::Extra, _) if own.is_some() => {
-                gap(t!("Only for the built-in benchmarks."), mark!("Benchmark"))
-            }
             (At::Extra, same!("Save defaults")) if self.preferences_issue => {
                 gap(t!("Reset the damaged preferences first."), mark!("Model"))
             }
+            (At::Extra, same!("Save defaults")) if form.settings.pack.is_none() => None,
+            (At::Extra, _) if typed || own.is_some() => gap(
+                t!("Only for the built-in questions."),
+                mark!("Built-in questions"),
+            ),
             (At::Request, same!("Server address on this computer")) if !provider.local() => {
                 gap(t!("Only for a server on this computer."), mark!("Model"))
             }
@@ -753,7 +799,14 @@ impl App {
             (At::Review, _) if form.refusal().is_some() => {
                 gap(t!("Correct the settings first."), mark!("Model identifier"))
             }
+            (At::Review, _) if typed && !scheduled && !form.sheet.whole(self.library.saved()) => {
+                gap(t!("Write your questions first."), mark!("Questions"))
+            }
             (At::Schedule, _) => self.schedule_gap(),
+            (At::Interface, same!("Sidebar")) if self.menu() => gap(
+                t!("Choose the sidebar under Navigation first."),
+                mark!("Navigation"),
+            ),
             // The label is translated already, which `said` leaves as it is.
             (At::Library, _) if let Some(draft) = &self.library.draft => {
                 gap(say(crate::library::OPEN_DRAFT), draft.save_label())
@@ -792,29 +845,46 @@ impl App {
                 self.navigate(page);
             }
             self.page = page;
+            if page == Page::New {
+                self.editor.straight = false;
+            } else if page == (Page::Confirm { schedule: false }) && !self.editor.paired {
+                self.go_to_check();
+            }
         }
         self.shell.book.leave_page();
         self.library.leave();
         self.status = missing.as_ref().map(|gap| (gap.reason.clone(), false));
-        let form = (page == Page::Schedule, self.editor.paired);
+        let scheduling = page == Page::Schedule;
+        let steps = page == Page::New && !self.editor.paired;
         let label = missing.as_ref().map_or(place.label, |gap| gap.label);
         let label = match (label, self.editor.paired) {
             (same!("Model"), true) => mark!("Model to ask"),
+            (same!("Model"), false) => mark!("Which model do you use?"),
+            (same!("Questions"), false) => mark!("What do you want to ask it?"),
             (same!("Seed"), true) => mark!("Fresh seed"),
             (same!("Model identifier"), _) if self.editor.provider == Provider::Manual => {
                 mark!("Model name")
             }
             (label, _) => label,
         };
-        if matches!(
+        let named = matches!(
             label,
             same!("Model identifier") | same!("Model name") | same!("Simulated responses")
-        ) {
-            unfold(ctx, disclosure_id(("change-model", form)));
-        }
+        );
         let seed = matches!(label, same!("Seed") | same!("Fresh seed"));
-        if missing.is_none() && matches!(place.at, At::Extra | At::Request) || seed {
-            unfold(ctx, disclosure_id(("advanced-settings", form)));
+        let extra = missing.is_none() && matches!(place.at, At::Extra | At::Request) || seed;
+        if steps {
+            let (step, folded) = step_of(label);
+            self.editor.step = step;
+            if folded {
+                unfold(ctx, steps::more_id(step));
+            }
+        } else if page == (Page::Confirm { schedule: false }) {
+            unfold(ctx, steps::review_more_id());
+        } else if named {
+            unfold(ctx, disclosure_id(("change-model", scheduling)));
+        } else if extra {
+            unfold(ctx, disclosure_id(("advanced-settings", scheduling)));
         }
         let name = match label {
             "" => self.last_tab().into(),

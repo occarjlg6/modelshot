@@ -52,6 +52,8 @@ topics! {
     Closing "closing-modelshot",
     Asking "contextual-help",
 
+    Home "your-models",
+    Menu "menu",
     Snapshots "snapshots-page",
     Welcome "quickstart",
     OpenFile "open-a-snapshot-file",
@@ -61,6 +63,7 @@ topics! {
     FileProblems "interrupted-damaged-and-duplicate-files",
 
     NewSnapshot "new-snapshot",
+    OwnQuestions "your-questions",
     Provider "provider",
     ApiKey "api-key",
     RememberKey "remember-a-key",
@@ -103,6 +106,7 @@ topics! {
     FirstRun "first-run",
     ActiveSchedule "active-schedule",
 
+    Result "result",
     Results "results-page",
     Compare "compare-two-snapshots",
     ReplayScore "replay-score",
@@ -161,6 +165,7 @@ topics! {
     Language "language",
     TextSize "text-size",
     Theme "theme",
+    Navigation "navigation",
     Sidebar "sidebar",
     Motion "reduce-motion",
     FirstPage "startup-page",

@@ -6,7 +6,6 @@
 use crate::editor::model_name;
 use crate::icons::{self, Icon};
 use crate::style::*;
-use crate::widgets::*;
 use eframe::egui::{
     self, Align2, Color32, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui,
     emath::GuiRounding, pos2, vec2,
@@ -30,63 +29,6 @@ pub fn logo(ui: &mut Ui, side: f32) {
         .map(|(x, y)| r.min + vec2(x * unit, y * unit))
         .collect();
     p.add(Shape::line(path, Stroke::new(2.6 * unit, DEEP)));
-}
-
-/// Two sheets of answers, the second with two of them changed. It shows what
-/// a comparison looks like without inventing any score.
-pub fn illustration(ui: &mut Ui, width: f32) {
-    const COLUMNS: usize = 5;
-    const ANSWERS: usize = 3 * COLUMNS;
-    const CHANGED: [usize; 2] = [7, 13];
-    let c = colors(ui);
-    let unit = width / 420.;
-    let (r, _) = ui.allocate_exact_size(vec2(width, 228. * unit), Sense::hover());
-    let p = ui.painter().clone();
-    let sheet = vec2(212., 160.) * unit;
-    let panel = |min: egui::Pos2, title: &str| {
-        let rect = Rect::from_min_size(min, sheet);
-        p.add(
-            egui::Shadow {
-                offset: [0, 8],
-                blur: 26,
-                spread: 0,
-                color: c.shadow.gamma_multiply(0.6),
-            }
-            .as_shape(rect, 13),
-        );
-        p.rect(
-            rect,
-            13,
-            c.raised,
-            Stroke::new(1.0_f32, c.line_strong),
-            StrokeKind::Inside,
-        );
-        p.text(
-            rect.min + vec2(17., 15.) * unit,
-            Align2::LEFT_TOP,
-            title,
-            medium(size::SMALL),
-            c.secondary,
-        );
-        rect
-    };
-    let slot = |rect: Rect, i: usize| {
-        let at = vec2((i % COLUMNS) as f32, (i / COLUMNS) as f32) * 37. * unit;
-        Rect::from_min_size(rect.min + vec2(17., 38.) * unit + at, vec2(30., 30.) * unit)
-    };
-    let before = panel(r.min + vec2(4., 6.) * unit, t!("Before"));
-    for i in 0..ANSWERS {
-        Sign::Full.paint(&p, slot(before, i), c);
-    }
-    let after = panel(r.min + vec2(194., 58.) * unit, t!("After"));
-    for i in 0..ANSWERS {
-        let sign = if CHANGED.contains(&i) {
-            Sign::Lower
-        } else {
-            Sign::Full
-        };
-        sign.paint(&p, slot(after, i), c);
-    }
 }
 
 /// A score from 0 to 100%. With a baseline it marks the earlier value and

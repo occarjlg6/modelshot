@@ -10,7 +10,7 @@
 //! before a run is no stop. It counts as its form, so a run is always reviewed
 //! anew.
 use super::*;
-use crate::{book, community, library, results::Tab, shell::Part};
+use crate::{book, community, library, results::Tab, shell::Part, steps::Step};
 use eframe::egui::{Context, Id, Key, KeyboardShortcut, Modifiers, PointerButton, Popup};
 use modelshot_core::listing::Entry as Item;
 use modelshot_engine::view::Filter;
@@ -41,9 +41,12 @@ struct Read {
 
 /// A screen, as far as going back to it is a step.
 enum Spot {
-    /// One that keeps everything itself, such as the form of a new snapshot.
+    /// One that keeps everything itself, such as the settings.
     Page(Page),
-    /// The form that repeats this snapshot.
+    /// A step of the form for a new check.
+    New(Step),
+    /// The form that repeats this snapshot, or its review where that was opened
+    /// without the form.
     Recheck(Arc<Opened>),
     Results(Read),
     Library(library::Visit),
@@ -80,6 +83,7 @@ impl Stop {
     fn is(&self, now: &Self) -> bool {
         match (&self.spot, &now.spot) {
             (Spot::Page(a), Spot::Page(b)) => a == b,
+            (Spot::New(a), Spot::New(b)) => a == b,
             (Spot::Recheck(a), Spot::Recheck(b)) => same(Some(a), Some(b)),
             (Spot::Results(a), Spot::Results(b)) => {
                 (a.comparing, a.tab) == (b.comparing, b.tab)
@@ -336,6 +340,7 @@ impl App {
     fn under(&self) -> Stop {
         let spot = match (self.page.form(), &self.baseline) {
             (Page::New, Some(base)) if self.editor.paired => Spot::Recheck(base.clone()),
+            (Page::New, _) => Spot::New(self.editor.step),
             (Page::Inspect | Page::Compare, _) => Spot::Results(Read {
                 open: self.current.clone(),
                 example: self.example(),
@@ -385,9 +390,10 @@ impl App {
         shown && !stop.is(&self.stop())
     }
 
-    /// The review of a run. The way back from it is its form.
+    /// The review of a run. The way back from it is its form, if there was one.
     fn in_review(&self) -> bool {
-        self.page != self.page.form() && !self.shell.book.is_page()
+        let straight = self.editor.paired && self.editor.straight;
+        self.page != self.page.form() && !straight && !self.shell.book.is_page()
     }
 
     fn next_stop(&self, way: Way) -> Option<usize> {
@@ -507,13 +513,20 @@ impl App {
                     self.take_up(form);
                 }
             }
-            Spot::Recheck(base) => {
+            Spot::New(step) => {
                 self.page = Page::New;
+                self.editor.step = step;
+            }
+            Spot::Recheck(base) => {
                 match (self.visits.take(stop.form, &base), base.study()) {
                     (Some(form), _) => self.take_up(form),
                     (None, Some(record)) => self.edit_recheck(record),
                     (None, None) => {}
                 }
+                self.page = match self.editor.straight {
+                    true => Page::Confirm { schedule: false },
+                    false => Page::New,
+                };
                 let before = self.baseline.replace(base);
                 self.replaced.get_or_insert(before);
                 self.update_comparison();

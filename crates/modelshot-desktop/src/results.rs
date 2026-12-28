@@ -1,6 +1,7 @@
-//! The results workspace: one header with the identity and actions of what
-//! is open, and three ways to read it. Overview answers what changed and how
-//! sure that is, Answers holds the evidence, and the last tab the numbers.
+//! The results workspace. The first tab has the finding and the questions, with
+//! a header of its own (`outcome.rs`). The others share one header with the
+//! identity and actions of what is open: Statistics has the scores and how sure
+//! they are, Answers holds the evidence, and the last tab the numbers.
 //!
 //! All numbers come from `modelshot_core::analysis`. Nothing here computes a
 //! score.
@@ -19,7 +20,8 @@ use modelshot_engine::view::{Filter, Row, View};
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Tab {
     #[default]
-    Overview,
+    Result,
+    Statistics,
     Answers,
     Details,
 }
@@ -34,6 +36,10 @@ pub(super) struct Reading {
     pub selected: Option<(String, u8)>,
     /// Bring the selection into view in the list on the next frame.
     pub reveal: bool,
+    /// What is open in the list of questions of the result.
+    pub shown: outcome::Shown,
+    /// Whether there is a check before the one on the screen to compare with.
+    pub earlier: Option<bool>,
     /// The panel with both snapshots of a comparison is open.
     pub choosing: bool,
     /// Whether the header has room for the names and times of both snapshots.
@@ -49,6 +55,8 @@ impl Reading {
     pub fn restart(&mut self) {
         self.filter = None;
         self.selected = None;
+        self.shown = Default::default();
+        self.earlier = None;
         self.view = None;
         self.difference = None;
         self.second_look = None;
@@ -176,6 +184,10 @@ impl App {
         let comparing = self.page == Page::Compare;
         let ready = !comparing || self.comparison.is_some();
         let view = if ready { self.view() } else { None };
+        if let Some(view) = view.as_ref().filter(|_| self.reading.tab == Tab::Result) {
+            self.outcome_page(ui, &current, view);
+            return;
+        }
         // The header and every tab share the same edges at any width.
         let mut area = ui.available_rect_before_wrap();
         let edge = inset(area.width() - 2. * PAGE_MARGIN, RESULTS_WIDTH);
@@ -213,7 +225,9 @@ impl App {
         self.tab_keys(ui);
         let salt = (self.reading.tab as u8, view.key.clone());
         match self.reading.tab {
-            Tab::Overview => {
+            // Its page was drawn above.
+            Tab::Result => {}
+            Tab::Statistics => {
                 shell::scroll_page(ui, salt, RESULTS_WIDTH, |ui| self.overview(ui, &view));
             }
             Tab::Answers => {
@@ -238,16 +252,17 @@ impl App {
             || egui::Popup::is_any_open(ctx)
     }
 
-    /// 1, 2 and 3 open the tabs unless something is being typed.
-    fn tab_keys(&mut self, ui: &Ui) {
+    /// 1 to 4 open the tabs unless something is being typed.
+    pub(super) fn tab_keys(&mut self, ui: &Ui) {
         let ctx = ui.ctx();
         if self.occupied(ctx) || ctx.text_edit_focused() {
             return;
         }
         for (key, tab) in [
-            (egui::Key::Num1, Tab::Overview),
-            (egui::Key::Num2, Tab::Answers),
-            (egui::Key::Num3, Tab::Details),
+            (egui::Key::Num1, Tab::Result),
+            (egui::Key::Num2, Tab::Statistics),
+            (egui::Key::Num3, Tab::Answers),
+            (egui::Key::Num4, Tab::Details),
         ] {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
                 self.reading.tab = tab;
@@ -301,7 +316,8 @@ impl App {
                             t!("Details")
                         };
                         let choices = [
-                            (Tab::Overview, t!("Overview"), None),
+                            (Tab::Result, t!("Result"), None),
+                            (Tab::Statistics, t!("Statistics"), None),
                             (Tab::Answers, t!("Answers"), listed),
                             (Tab::Details, last, None),
                         ];
@@ -567,7 +583,7 @@ impl App {
     }
 
     /// What goes into a report. True when the reader wants to save it.
-    fn export_controls(&self, ui: &mut Ui, (redact, history): &mut (bool, bool)) -> bool {
+    pub(super) fn export_controls(&self, ui: &mut Ui, (redact, history): &mut (bool, bool)) -> bool {
         let comparison = self.page == Page::Compare;
         ui.spacing_mut().item_spacing.y = 9.;
         let name = if comparison {

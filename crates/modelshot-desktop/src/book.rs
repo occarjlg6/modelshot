@@ -246,7 +246,8 @@ impl App {
             return Shape::Page;
         }
         let around = 2. * SHEET_MARGIN;
-        let room = window - RAIL_WIDTH - PAGE_LEAST - around;
+        let side = if self.menu() { 0. } else { RAIL_WIDTH };
+        let room = window - side - PAGE_LEAST - around;
         let wide = room.clamp(PANEL_LEAST, PANEL_MOST);
         if above || room < PANEL_LEAST && !running {
             Shape::Floating(wide.min(window - 2. * SHEET_MARGIN))

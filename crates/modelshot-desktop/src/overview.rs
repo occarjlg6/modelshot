@@ -888,7 +888,7 @@ fn by_format(format: usize) -> String {
 
 /// A probability as a count that a reader can picture, never rounded to
 /// certainty.
-fn by_chance(p: f64) -> String {
+pub(super) fn by_chance(p: f64) -> String {
     match p {
         _ if p >= 0.9995 => t!(
             "If the model performed the same as before, a difference at least this large would appear in every comparison."
