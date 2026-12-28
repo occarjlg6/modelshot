@@ -1,6 +1,6 @@
 {
   "site": {
-    "description": "Run repeatable benchmarks against AI models and compare the results over time, question by question. Desktop app and command line for Linux, macOS and Windows.",
+    "description": "Modelshot asks an AI model the same questions over time and shows whether it answers worse than before, question by question. Desktop app and command line for Linux, macOS and Windows.",
     "skip": "Skip to content",
     "menu": "Menu",
     "docs": "Docs",
@@ -19,50 +19,50 @@
     "hintLink": "Read in English"
   },
   "home": {
-    "title": "Modelshot · Repeatable benchmarks for AI models",
-    "heading": "Does your AI model still pass the same tests?",
-    "lead": "Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.",
+    "title": "Modelshot · Find out if your AI model got worse",
+    "heading": "Does your AI model answer worse than before?",
+    "lead": "Ask it your questions today. Ask them again another day and see whether it got worse, and on which ones.",
     "download": "Download Modelshot",
     "docs": "Quickstart",
     "systems": "Linux, macOS and Windows. No account required.",
     "soon": "Modelshot is currently available as source code only.",
     "drawing": {
-      "label": "Diagram of a comparison: 25 questions, a first snapshot, a second snapshot and the 10 answers whose scores changed (8 lower, 2 higher).",
+      "label": "Diagram of a check that was repeated: 25 questions, 22 right answers before, 15 right answers now and the 9 questions that changed (8 are wrong now and 1 is right now).",
       "questions": "25 questions",
-      "questionsText": "Identical in both runs",
-      "first": "First snapshot",
-      "firstText": "All answers saved",
-      "second": "Second snapshot",
-      "secondText": "Same questions, run later",
-      "change": "Changes",
-      "changeText": "8 scored lower, 2 higher"
+      "questionsText": "The same both times",
+      "first": "Before",
+      "firstText": "22 right answers",
+      "second": "Now",
+      "secondText": "15 right answers",
+      "change": "What changed",
+      "changeText": "8 wrong now, 1 right now"
     },
-    "window": "Modelshot comparing two snapshots: 8 of 25 repeated questions scored lower and 2 scored higher.",
-    "windowNote": "Simulated data: 25 questions about the messages of an online shop, run twice.",
+    "window": "The result of a check in Modelshot. It got worse: before, the model got 22 of 25 questions right, and now it gets 15. Below stand the questions that it gets wrong now.",
+    "windowNote": "Simulated data: 25 questions about the messages of an online shop, asked twice.",
     "simulated": "Simulated data.",
     "answers": {
-      "heading": "Compare answers side by side",
-      "text": "Each changed question shows the prompt, the expected answer, both responses and the reason for every point gained or lost.",
+      "heading": "Read what the model said",
+      "text": "Every question keeps its right answer, both responses and the reason for each point gained or lost.",
       "link": "Answers and scoring evidence",
-      "picture": "The list of changed answers, with one question open. The two responses differ in one value."
+      "picture": "The answers that changed, with one question open. The two responses differ in one value."
     },
     "sure": {
-      "heading": "Interpret score changes",
-      "text": "Models can answer differently under identical settings. Modelshot applies an exact test to the repeated questions and marks the result as inconclusive when random variation cannot be ruled out.",
+      "heading": "Tell a change from chance",
+      "text": "A model can answer differently under identical settings. Modelshot only says that it got better or worse if an exact test finds that chance alone is unlikely. Otherwise it says that there is no clear change.",
       "link": "Statistical method",
-      "picture": "The analysis, with the score change of each question type and the uncertainty range of the total."
+      "picture": "The statistics of the result, with both scores, the exact test and one square for each question."
     },
     "review": {
-      "heading": "Review requests before sending",
-      "text": "Before each run, Modelshot shows the destination and the maximum number of requests. Questions go to a cloud provider only after you authorize the run.",
+      "heading": "Decide before anything is sent",
+      "text": "The last step shows where the questions go, the maximum number of requests and what is known about the cost. A cloud provider receives them only after you give permission.",
       "link": "Review and limits",
-      "picture": "The review page of a snapshot, with the number of requests, the tokens and the pending authorization."
+      "picture": "The last step of a check, with the number of requests, the tokens, the note about the cost and the empty permission box."
     },
     "own": {
-      "heading": "Write your own benchmarks",
-      "text": "Use the built-in questions, download a benchmark from the marketplace or create one for your own use case.",
-      "link": "Create a benchmark",
-      "picture": "The start page of a new benchmark, with the available grading methods."
+      "heading": "Ask your own questions",
+      "text": "Write each question with its right answer, or paste two columns of a spreadsheet. The built-in questions and the marketplace are there if you have none yet.",
+      "link": "How to write questions",
+      "picture": "The second step of a check, with six questions and their right answers."
     },
     "models": {
       "heading": "Supported providers",
@@ -82,20 +82,20 @@
       "link": "Compare providers"
     },
     "market": {
-      "heading": "Benchmark marketplace",
-      "text": "Free benchmarks for code reading, planning, data extraction and more. Every question and expected answer can be inspected before a run.",
-      "link": "Browse all benchmarks"
+      "heading": "Questions from the community",
+      "text": "Free question sets for code reading, planning, data extraction and more. You can read every question and its right answer before you use them.",
+      "link": "Browse all question sets"
     },
     "terminal": {
       "heading": "Command line",
-      "text": "The modelshot command uses the same files as the desktop app. Run rechecks from a script and get a non-zero exit code when a score drops.",
+      "text": "The modelshot command uses the same files as the desktop app. Repeat a check from a script and get a non-zero exit code when the model got worse. In the commands, a check is a snapshot and a question set is a benchmark.",
       "link": "Command line documentation",
-      "comment": "Repeat a benchmark and fail if a repeated question scores lower (simulated data)"
+      "comment": "Repeat a check and fail if the model got worse (simulated data)"
     },
     "private": {
       "heading": "Data and privacy",
       "files": "Local files",
-      "filesText": "Snapshots and benchmarks are ordinary files on your computer. Copy, move or delete them at any time.",
+      "filesText": "Checks and question sets are ordinary files on your computer. Copy, move or delete them at any time.",
       "account": "No telemetry",
       "accountText": "Modelshot collects no usage data and requires no account. Your questions are sent only to the provider you select.",
       "code": "Open source",
@@ -217,10 +217,10 @@
     "hint": "Try “check again” or “API key”."
   },
   "market": {
-    "title": "Benchmark marketplace",
-    "description": "Free benchmarks shared by the Modelshot community. Browse them by topic and language and run them against any supported model.",
-    "lead": "Free benchmarks shared by the community. Run them in Modelshot against any supported model.",
-    "search": "Search benchmarks",
+    "title": "Question set marketplace",
+    "description": "Free question sets shared by the Modelshot community. Browse them by topic and language and ask them to any supported model.",
+    "lead": "Free question sets shared by the community. Ask them to any supported model in Modelshot.",
+    "search": "Search question sets",
     "searchButton": "Search",
     "language": "Question language",
     "allLanguages": "All languages",
@@ -261,9 +261,9 @@
       "vida-diaria": "Everyday life"
     },
     "clear": "Clear filters",
-    "one": "1 benchmark",
-    "many": "{count} benchmarks",
-    "none": "No benchmarks match your search.",
+    "one": "1 question set",
+    "many": "{count} question sets",
+    "none": "No question sets match your search.",
     "offline": "The marketplace server is unavailable. This is the list bundled with Modelshot, without download counts or ratings.",
     "legend": {
       "lately": "Downloads in the last 30 days",
@@ -287,23 +287,23 @@
     "ratings1": "1 rating",
     "unrated": "No ratings yet",
     "publish": {
-      "heading": "Publish a benchmark",
-      "text": "Create a benchmark in Modelshot and publish it from the app. We review your first benchmark before it goes live.",
-      "link": "Create a benchmark",
+      "heading": "Publish a question set",
+      "text": "Write a question set in Modelshot and publish it from the app. We review your first one before it goes live.",
+      "link": "Write a question set",
       "guide": "Publishing guide"
     },
     "item": {
-      "back": "All benchmarks",
+      "back": "All question sets",
       "get": "Download in Modelshot",
       "getText": "Open Marketplace in the app and search for {name}, or use the command line:",
-      "command": "Command to download the benchmark",
+      "command": "Command to download the question set",
       "install": "Requires Modelshot. {link}",
       "installLink": "Download",
       "installSoon": "Requires Modelshot, currently available as source code only. {link}",
       "installSoonLink": "Build from source",
       "questions": "Questions",
       "fixed": "Fixed set",
-      "rotating": "Some vary with each recheck",
+      "rotating": "Some vary with each check",
       "sample": "Sample question",
       "planLabel": "{easy} easy, {medium} medium and {hard} hard questions",
       "easy": "Easy",
@@ -328,7 +328,7 @@
       "versions": "Versions",
       "ratings": "Ratings",
       "rate": "Rate it in the app, under Marketplace.",
-      "report": "To report a problem with this benchmark, open it in the app under Marketplace or write to {contact}.",
+      "report": "To report a problem with this question set, open it in the app under Marketplace or write to {contact}.",
       "deleted": "Deleted account",
       "stars": "{count} of 5 stars"
     },

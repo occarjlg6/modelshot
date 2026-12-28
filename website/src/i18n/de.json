@@ -1,6 +1,6 @@
 {
   "site": {
-    "description": "Führen Sie wiederholbare Benchmarks mit KI-Modellen aus und vergleichen Sie die Ergebnisse im Zeitverlauf, Frage für Frage. Desktop-App und Befehlszeile für Linux, macOS und Windows.",
+    "description": "Modelshot stellt einem KI-Modell im Lauf der Zeit dieselben Fragen und zeigt Frage für Frage, ob es schlechter antwortet als vorher. Desktop-App und Befehlszeile für Linux, macOS und Windows.",
     "skip": "Zum Inhalt springen",
     "menu": "Menü",
     "docs": "Doku",
@@ -19,50 +19,50 @@
     "hintLink": "Auf Deutsch lesen"
   },
   "home": {
-    "title": "Modelshot · Wiederholbare Benchmarks für KI-Modelle",
-    "heading": "Besteht Ihr KI‑Modell noch dieselben Tests?",
-    "lead": "Speichern Sie die Ergebnisse eines Benchmarks und wiederholen Sie den Test später. Im direkten Vergleich sehen Sie, bei welchen Fragen Ihr Modell Punkte gewonnen oder verloren hat.",
+    "title": "Modelshot · Ist Ihr KI-Modell schlechter geworden?",
+    "heading": "Antwortet Ihr KI-Modell schlechter als vorher?",
+    "lead": "Stellen Sie ihm heute Ihre Fragen. Wiederholen Sie sie an einem anderen Tag und sehen Sie, ob es schlechter geworden ist und bei welchen.",
     "download": "Modelshot herunterladen",
     "docs": "Schnellstart",
     "systems": "Linux, macOS und Windows. Kein Konto erforderlich.",
     "soon": "Modelshot ist derzeit nur als Quellcode verfügbar.",
     "drawing": {
-      "label": "Schema eines Vergleichs: 25 Fragen, ein erster Snapshot, ein zweiter Snapshot und die 10 Antworten mit geändertem Score (8 niedriger, 2 höher).",
+      "label": "Schema eines wiederholten Tests: 25 Fragen, vorher 22 richtige Antworten, jetzt 15 richtige Antworten und die 9 Fragen, die sich geändert haben (8 sind jetzt falsch, 1 ist jetzt richtig).",
       "questions": "25 Fragen",
-      "questionsText": "Beide Male identisch",
-      "first": "Erster Snapshot",
-      "firstText": "Alle Antworten gespeichert",
-      "second": "Zweiter Snapshot",
-      "secondText": "Dieselben Fragen, später",
+      "questionsText": "Beide Male dieselben",
+      "first": "Vorher",
+      "firstText": "22 richtige Antworten",
+      "second": "Jetzt",
+      "secondText": "15 richtige Antworten",
       "change": "Änderungen",
-      "changeText": "8 Scores niedriger, 2 höher"
+      "changeText": "8 jetzt falsch, 1 jetzt richtig"
     },
-    "window": "Modelshot vergleicht zwei Snapshots: Bei 8 von 25 wiederholten Fragen ist der Score gesunken, bei 2 gestiegen.",
+    "window": "Das Ergebnis eines Tests in Modelshot. Das Modell ist schlechter geworden: Vorher waren 22 von 25 Fragen richtig beantwortet, jetzt sind es 15. Darunter stehen die Fragen, deren Antworten jetzt falsch sind.",
     "windowNote": "Simulierte Daten: 25 Fragen zum Posteingang eines Onlineshops, zweimal gestellt.",
     "simulated": "Simulierte Daten.",
     "answers": {
-      "heading": "Antworten direkt vergleichen",
-      "text": "Zu jeder geänderten Frage sehen Sie den Prompt, die erwartete Antwort, beide Antworten des Modells und den Grund für jeden gewonnenen oder verlorenen Punkt.",
+      "heading": "Nachlesen, was das Modell gesagt hat",
+      "text": "Zu jeder Frage sehen Sie die richtige Antwort, beide Antworten des Modells und den Grund für jeden gewonnenen oder verlorenen Punkt.",
       "link": "Antworten und Belege",
-      "picture": "Die Liste der geänderten Antworten. Eine Frage ist geöffnet, und die beiden Antworten unterscheiden sich in einem Wert."
+      "picture": "Die geänderten Antworten. Eine Frage ist geöffnet, und die beiden Antworten unterscheiden sich in einem Wert."
     },
     "sure": {
-      "heading": "Punktänderungen einordnen",
-      "text": "Ein Modell kann bei gleichen Einstellungen unterschiedlich antworten. Modelshot wendet einen exakten Test auf die wiederholten Fragen an und kennzeichnet das Ergebnis als nicht eindeutig, wenn sich Zufall nicht ausschließen lässt.",
+      "heading": "Änderung oder Zufall?",
+      "text": "Ein Modell kann bei gleichen Einstellungen unterschiedlich antworten. Modelshot nennt es nur dann besser oder schlechter, wenn Zufall nach einem exakten Test unwahrscheinlich ist. Sonst meldet es keine eindeutige Änderung.",
       "link": "Statistische Methode",
-      "picture": "Die Analyse mit der Änderung des Scores je Fragenart und dem Unsicherheitsbereich des Gesamtwerts."
+      "picture": "Die Statistik des Ergebnisses mit beiden Scores, dem exakten Test und einem Quadrat für jede Frage."
     },
     "review": {
-      "heading": "Anfragen vor dem Senden prüfen",
-      "text": "Vor jedem Durchlauf zeigt Modelshot das Ziel und die maximale Zahl der Anfragen. Fragen gehen erst dann an einen Cloud-Anbieter, wenn Sie den Durchlauf autorisieren.",
+      "heading": "Entscheiden, bevor etwas gesendet wird",
+      "text": "Der letzte Schritt zeigt, wohin die Fragen gehen, wie viele Anfragen es höchstens sind und was über die Kosten bekannt ist. Ein Cloud-Anbieter erhält sie erst, wenn Sie es erlauben.",
       "link": "Prüfung und Limits",
-      "picture": "Die Prüfung eines Snapshots mit der Zahl der Anfragen, den Token und der ausstehenden Autorisierung."
+      "picture": "Der letzte Schritt eines Tests mit der Zahl der Anfragen, den Token, dem Hinweis zu den Kosten und dem leeren Feld für die Erlaubnis."
     },
     "own": {
-      "heading": "Eigene Benchmarks erstellen",
-      "text": "Verwenden Sie die integrierten Fragen, laden Sie einen Benchmark vom Marktplatz herunter oder erstellen Sie einen für Ihren Anwendungsfall.",
-      "link": "Benchmark erstellen",
-      "picture": "Die Startseite eines neuen Benchmarks mit den verfügbaren Bewertungsmethoden."
+      "heading": "Eigene Fragen stellen",
+      "text": "Schreiben Sie jede Frage mit ihrer richtigen Antwort, oder fügen Sie zwei Spalten einer Tabelle ein. Wenn Sie noch keine haben, nehmen Sie die integrierten Fragen oder welche vom Marktplatz.",
+      "link": "So schreiben Sie Fragen",
+      "picture": "Der zweite Schritt eines Tests mit sechs Fragen und ihren richtigen Antworten."
     },
     "models": {
       "heading": "Unterstützte Anbieter",
@@ -82,20 +82,20 @@
       "link": "Anbieter vergleichen"
     },
     "market": {
-      "heading": "Marktplatz für Benchmarks",
-      "text": "Kostenlose Benchmarks, unter anderem zu Codeverständnis, Planung und Datenextraktion. Alle Fragen und erwarteten Antworten lassen sich vor dem Ausführen einsehen.",
-      "link": "Alle Benchmarks ansehen"
+      "heading": "Fragen aus der Community",
+      "text": "Kostenlose Fragenkataloge, unter anderem zu Codeverständnis, Planung und Datenextraktion. Sie können jede Frage und ihre richtige Antwort lesen, bevor Sie sie verwenden.",
+      "link": "Alle Fragenkataloge ansehen"
     },
     "terminal": {
       "heading": "Befehlszeile",
-      "text": "Der Befehl modelshot verwendet dieselben Dateien wie die Desktop-App. Wiederholen Sie Benchmarks per Skript. Bei gesunkener Punktzahl ist der Exit-Code ungleich null.",
+      "text": "Der Befehl modelshot verwendet dieselben Dateien wie die Desktop-App. Wiederholen Sie einen Test per Skript. Ist das Modell schlechter geworden, ist der Exit-Code ungleich null. In den Befehlen heißt ein Test snapshot und ein Fragenkatalog benchmark.",
       "link": "Dokumentation zur Befehlszeile",
-      "comment": "Benchmark wiederholen und bei niedrigerer Punktzahl mit Fehler enden (simulierte Daten)"
+      "comment": "Test wiederholen und mit Fehler enden, wenn das Modell schlechter geworden ist (simulierte Daten)"
     },
     "private": {
       "heading": "Daten und Datenschutz",
       "files": "Lokale Dateien",
-      "filesText": "Snapshots und Benchmarks sind normale Dateien auf Ihrem Computer. Sie können sie kopieren, verschieben oder löschen.",
+      "filesText": "Tests und Fragenkataloge sind normale Dateien auf Ihrem Computer. Sie können sie kopieren, verschieben oder löschen.",
       "account": "Keine Telemetrie",
       "accountText": "Modelshot erhebt keine Nutzungsdaten und erfordert kein Konto. Ihre Fragen gehen nur an den ausgewählten Anbieter.",
       "code": "Open Source",
@@ -217,10 +217,10 @@
     "hint": "Zum Beispiel „erneut testen“ oder „API-Schlüssel“."
   },
   "market": {
-    "title": "Marktplatz für Benchmarks",
-    "description": "Kostenlose Benchmarks der Modelshot-Community. Filtern Sie nach Thema und Sprache und führen Sie sie mit jedem unterstützten Modell aus.",
-    "lead": "Kostenlose Benchmarks der Community. Führen Sie sie in Modelshot mit jedem unterstützten Modell aus.",
-    "search": "Benchmarks durchsuchen",
+    "title": "Marktplatz für Fragenkataloge",
+    "description": "Kostenlose Fragenkataloge der Modelshot-Community. Filtern Sie nach Thema und Sprache und stellen Sie die Fragen jedem unterstützten Modell.",
+    "lead": "Kostenlose Fragenkataloge der Community. Stellen Sie die Fragen in Modelshot jedem unterstützten Modell.",
+    "search": "Fragenkataloge durchsuchen",
     "searchButton": "Suchen",
     "language": "Sprache der Fragen",
     "allLanguages": "Alle Sprachen",
@@ -261,9 +261,9 @@
       "vida-diaria": "Alltag"
     },
     "clear": "Filter zurücksetzen",
-    "one": "1 Benchmark",
-    "many": "{count} Benchmarks",
-    "none": "Keine passenden Benchmarks gefunden.",
+    "one": "1 Fragenkatalog",
+    "many": "{count} Fragenkataloge",
+    "none": "Keine passenden Fragenkataloge gefunden.",
     "offline": "Der Marktplatz-Server ist nicht erreichbar. Angezeigt wird die in Modelshot enthaltene Liste, ohne Downloadzahlen und Bewertungen.",
     "legend": {
       "lately": "Downloads der letzten 30 Tage",
@@ -287,23 +287,23 @@
     "ratings1": "1 Bewertung",
     "unrated": "Noch keine Bewertungen",
     "publish": {
-      "heading": "Benchmark veröffentlichen",
-      "text": "Erstellen Sie einen Benchmark in Modelshot und veröffentlichen Sie ihn aus der App. Wir prüfen Ihren ersten Beitrag vor der Veröffentlichung.",
-      "link": "Benchmark erstellen",
+      "heading": "Fragenkatalog veröffentlichen",
+      "text": "Schreiben Sie einen Fragenkatalog in Modelshot und veröffentlichen Sie ihn aus der App. Wir prüfen Ihren ersten Beitrag vor der Veröffentlichung.",
+      "link": "Fragenkatalog schreiben",
       "guide": "Anleitung zum Veröffentlichen"
     },
     "item": {
-      "back": "Alle Benchmarks",
+      "back": "Alle Fragenkataloge",
       "get": "In Modelshot herunterladen",
       "getText": "Öffnen Sie „Marketplace“ in der App und suchen Sie nach „{name}“, oder verwenden Sie die Befehlszeile:",
-      "command": "Befehl zum Herunterladen des Benchmarks",
+      "command": "Befehl zum Herunterladen des Fragenkatalogs",
       "install": "Erfordert Modelshot. {link}",
       "installLink": "Herunterladen",
       "installSoon": "Erfordert Modelshot, das derzeit nur als Quellcode verfügbar ist. {link}",
       "installSoonLink": "Aus dem Quellcode kompilieren",
       "questions": "Fragen",
       "fixed": "Immer dieselben",
-      "rotating": "Teilweise neu bei jedem Testlauf",
+      "rotating": "Teilweise neu bei jedem Test",
       "sample": "Beispielfrage",
       "planLabel": "Fragen: {easy} leicht, {medium} mittel und {hard} schwer",
       "easy": "Leicht",
@@ -328,7 +328,7 @@
       "versions": "Versionen",
       "ratings": "Bewertungen",
       "rate": "Bewerten können Sie ihn in der App unter „Marketplace“.",
-      "report": "Probleme mit diesem Benchmark melden Sie in der App unter „Marketplace“ oder an {contact}.",
+      "report": "Probleme mit diesem Fragenkatalog melden Sie in der App unter „Marketplace“ oder an {contact}.",
       "deleted": "Gelöschtes Konto",
       "stars": "{count} von 5 Sternen"
     },

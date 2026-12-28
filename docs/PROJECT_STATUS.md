@@ -11,10 +11,12 @@ The owner found snapshots hard to understand and the interface difficult, and ch
 - A result begins with **It got worse**, **It got better** or **No clear change**, taken from the exact test, and the questions that moved. Statistics, evidence and configuration are under **More**.
 - A check has three steps: model, questions, check. A person can type or paste questions with their answers. The permission for a paid check is asked for in the last step and is never ticked in advance.
 - The manual, the tour, the five translations, the glossary and the guides follow the new screens.
+- The home page and the marketplace pages of the website say the same words in the six languages, with new pictures, a new drawing and a new picture for shared links. They are not online: the website has not been deployed since.
+- The window says in plain words what is known about the cost with each provider. The terminal keeps the names of the fields that OpenRouter returns.
 
 **Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations, and the new screens were not tried on Windows or macOS.
 
-**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The home page, the marketplace pages and the pictures of the website still show the earlier words and screens. They should change before the next release, because publishing one deploys the website.
+**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. Then decide on the next release: publishing one also deploys the website. The terms and the privacy notice of the marketplace still say benchmark, because the text of a legal page is a separate decision.
 
 ## Clearer comparisons
 

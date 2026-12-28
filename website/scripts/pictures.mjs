@@ -35,7 +35,8 @@ for (const [i, size] of list.entries()) {
 writeFileSync(out('favicon.ico'), Buffer.concat([head, ...list.map((s) => sizes[s])]));
 
 const page = await browser.newPage({ bypassCSP: true, viewport: { width: 1200, height: 630 }, colorScheme: 'light', locale: 'en-US', reducedMotion: 'reduce' });
-await page.goto(process.argv[2]);
+// The server can load the page again after a change, which would undo the styles.
+await page.goto(process.argv[2], { waitUntil: 'networkidle' });
 await page.addStyleTag({ content: `
   .window, .actions, .under { display: none !important; }
   /* Hidden and not removed, because the logo takes its colors from it. */
