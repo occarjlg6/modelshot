@@ -276,7 +276,7 @@ impl App {
                 self.action = Some(Action::Tour);
             }
             ui.add_space(space::M);
-            if overview::link(ui, t!("Open a snapshot file…"))
+            if overview::link(ui, t!("Open a check file…"))
                 .about(ui, Topic::OpenFile)
                 .clicked()
             {

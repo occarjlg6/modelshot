@@ -6,8 +6,8 @@ use super::*;
 use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::interface::Sidebar;
-use steps::Step;
 use std::{collections::HashMap, path::Path};
+use steps::Step;
 
 mod book;
 mod languages;
@@ -255,11 +255,15 @@ fn usual() -> Vec<Screen> {
             app.page = Page::New;
             hosted(app);
         }),
-        screen("new, more options", "Which model do you use?", |_, app, ctx| {
-            app.page = Page::New;
-            hosted(app);
-            unfold(ctx, Step::Model);
-        }),
+        screen(
+            "new, more options",
+            "Which model do you use?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                hosted(app);
+                unfold(ctx, Step::Model);
+            },
+        ),
         screen("new, questions", "Continue", |_, app, _| {
             app.page = Page::New;
             hosted(app);
@@ -280,7 +284,8 @@ fn usual() -> Vec<Screen> {
             app.page = Page::New;
             hosted(app);
             app.editor.step = Step::Questions;
-            app.editor.use_pack(modelshot_engine::example::pack().unwrap());
+            app.editor
+                .use_pack(modelshot_engine::example::pack().unwrap());
         }),
         screen(
             "new, questions, more options",
@@ -294,7 +299,8 @@ fn usual() -> Vec<Screen> {
             },
         ),
         screen("check", "Check now", |_, app, _| {
-            app.editor.use_pack(modelshot_engine::example::pack().unwrap());
+            app.editor
+                .use_pack(modelshot_engine::example::pack().unwrap());
             app.page = Page::Confirm { schedule: false };
         }),
         screen("check, manual", "Import answers…", |_, app, _| {
@@ -320,12 +326,12 @@ fn usual() -> Vec<Screen> {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Schedule;
         }),
-        screen("schedule, empty", "Take a snapshot first", |_, app, _| {
+        screen("schedule, empty", "Check a model first", |_, app, _| {
             app.history.entries.clear();
             app.baseline = None;
             app.page = Page::Schedule;
         }),
-        screen("schedule, choose", "Snapshot to repeat", |_, app, _| {
+        screen("schedule, choose", "Check to repeat", |_, app, _| {
             app.baseline = None;
             app.page = Page::Schedule;
         }),
@@ -354,7 +360,7 @@ fn usual() -> Vec<Screen> {
             app.edit_recheck(base.study().unwrap());
             app.page = Page::Confirm { schedule: true };
         }),
-        screen("run", "Stop after request", |_, app, _| {
+        screen("run", "Stop", |_, app, _| {
             app.editor.name = LONG_NAME.into();
             job(app, false);
         }),
@@ -362,10 +368,10 @@ fn usual() -> Vec<Screen> {
             open(app, &f.pair[0]);
             job(app, true);
         }),
-        screen("benchmarks", "New benchmark", |_, app, _| {
+        screen("benchmarks", "New question set", |_, app, _| {
             app.page = Page::Library;
         }),
-        screen("benchmark", "Use in new snapshot", |_, app, ctx| {
+        screen("benchmark", "Use in a new check", |_, app, ctx| {
             app.page = Page::Library;
             click(app, ctx, "BIG-Bench Extra Hard");
         }),
@@ -379,7 +385,7 @@ fn usual() -> Vec<Screen> {
         screen("new benchmark", "Grading method", |_, app, _| {
             app.write_benchmark();
         }),
-        screen("benchmark draft", "Save benchmark", |_, app, ctx| {
+        screen("benchmark draft", "Save question set", |_, app, ctx| {
             app.write_benchmark();
             click(app, ctx, "Short answers");
         }),
@@ -694,7 +700,7 @@ fn a_list_of_long_names_stays_in_the_window_with_every_date() {
             found.unwrap_or_else(|| panic!("no {wanted:?} at {size}"))
         };
         let closed = settle(&mut app, &ctx, size);
-        let picker = find(&closed, "Select a saved snapshot").center();
+        let picker = find(&closed, "Select a saved check").center();
         let count = |output: &FullOutput| {
             let dates = output.shapes.iter().filter(|s| match &s.shape {
                 Shape::Text(t) => {
@@ -723,7 +729,7 @@ fn a_list_of_long_names_stays_in_the_window_with_every_date() {
 fn the_list_of_own_benchmarks_has_room_for_what_tells_them_apart() {
     let ctx = test_context();
     let w = Workspace::new("twins");
-    let screen = menu("own benchmarks", "Write a new benchmark", |_, _, _| {});
+    let screen = menu("own benchmarks", "Write your own questions", |_, _, _| {});
     let mut pack = states::pack();
     pack.name = "house-rules-for-every-department-of-the-company".into();
     let long = "Somebody with a long name and many credits";

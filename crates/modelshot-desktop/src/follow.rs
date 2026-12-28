@@ -99,7 +99,9 @@ impl App {
         // page has a baseline of its own, nothing changed on the screen yet.
         if self.follower.untold && self.status.is_none() && self.replaced.is_none() {
             self.follower.untold = false;
-            let text = t!("The baseline was changed in the terminal or in another window.");
+            let text = t!(
+                "The check that new ones are compared with was changed in the terminal or in another window."
+            );
             self.status = Some((text.into(), false));
         }
     }

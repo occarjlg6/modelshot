@@ -609,7 +609,7 @@ impl Editor {
             ))?
         };
         if self.paired {
-            let previous = old.ok_or(mark!("Choose a baseline first."))?;
+            let previous = old.ok_or(mark!("Choose an earlier check first."))?;
             Ok((
                 previous.run().plan.recheck(seed)?,
                 Some(previous.id().to_owned()),
@@ -831,63 +831,58 @@ impl Editor {
     pub fn plan_ui(&mut self, ui: &mut Ui, fixed: bool) {
         ui.spacing_mut().item_spacing.x = space::M;
         let built_in = !self.paired && !self.table && self.settings.pack.is_none();
-            if built_in {
-                let name = (
-                    t!("Extra tasks · each adds two questions"),
-                    Topic::ExtraTasks,
-                );
-                help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
-                let row = ui.horizontal_wrapped(|ui| {
-                    tick(ui, &mut self.settings.writing, t!("Written rubric"));
-                    if tick(ui, &mut self.settings.code, t!("Rust submission")).changed() {
-                        self.execute = false;
-                    }
-                    tick(ui, &mut self.settings.repository, t!("Multi-file repair"));
-                });
-                row.response.about(ui, Topic::ExtraTasks);
-            }
-            ui.horizontal_wrapped(|ui| {
-                if built_in {
-                    cell(ui, 140., (t!("Difficulty"), Topic::Difficulty), |ui| {
-                        let mixed = t!("Mixed" as difficulty);
-                        combo("level")
-                            .width(ui.available_width())
-                            .selected_text(
-                                self.settings
-                                    .difficulty
-                                    .map_or(mixed.into(), |x| x.to_string()),
-                            )
-                            .show_list(ui, |ui| {
-                                option(ui, &mut self.settings.difficulty, None, mixed);
-                                for i in 1..=3 {
-                                    option(
-                                        ui,
-                                        &mut self.settings.difficulty,
-                                        Some(i),
-                                        i.to_string(),
-                                    );
-                                }
-                                help::explains(ui, ui.min_rect(), Topic::Difficulty);
-                            });
-                    });
+        if built_in {
+            let name = (
+                t!("Extra tasks · each adds two questions"),
+                Topic::ExtraTasks,
+            );
+            help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
+            let row = ui.horizontal_wrapped(|ui| {
+                tick(ui, &mut self.settings.writing, t!("Written rubric"));
+                if tick(ui, &mut self.settings.code, t!("Rust submission")).changed() {
+                    self.execute = false;
                 }
-                if !self.paired {
-                    cell(ui, 140., (t!("Attempts per task"), Topic::Attempts), |ui| {
-                        number(ui, &mut self.repeats, 1..=10, 1.);
-                    });
-                }
-                if !fixed {
-                    let label = if self.paired {
-                        t!("Fresh seed")
-                    } else {
-                        t!("Seed")
-                    };
-                    let valid = self.seeded();
-                    cell(ui, 200., (label, Topic::Seed), |ui| {
-                        setting(ui, &mut self.seed, t!("Automatic" as seed), valid);
-                    });
-                }
+                tick(ui, &mut self.settings.repository, t!("Multi-file repair"));
             });
+            row.response.about(ui, Topic::ExtraTasks);
+        }
+        ui.horizontal_wrapped(|ui| {
+            if built_in {
+                cell(ui, 140., (t!("Difficulty"), Topic::Difficulty), |ui| {
+                    let mixed = t!("Mixed" as difficulty);
+                    combo("level")
+                        .width(ui.available_width())
+                        .selected_text(
+                            self.settings
+                                .difficulty
+                                .map_or(mixed.into(), |x| x.to_string()),
+                        )
+                        .show_list(ui, |ui| {
+                            option(ui, &mut self.settings.difficulty, None, mixed);
+                            for i in 1..=3 {
+                                option(ui, &mut self.settings.difficulty, Some(i), i.to_string());
+                            }
+                            help::explains(ui, ui.min_rect(), Topic::Difficulty);
+                        });
+                });
+            }
+            if !self.paired {
+                cell(ui, 140., (t!("Attempts per task"), Topic::Attempts), |ui| {
+                    number(ui, &mut self.repeats, 1..=10, 1.);
+                });
+            }
+            if !fixed {
+                let label = if self.paired {
+                    t!("Fresh seed")
+                } else {
+                    t!("Seed")
+                };
+                let valid = self.seeded();
+                cell(ui, 200., (label, Topic::Seed), |ui| {
+                    setting(ui, &mut self.seed, t!("Automatic" as seed), valid);
+                });
+            }
+        });
     }
 
     /// Where a server on this computer listens.
@@ -937,7 +932,7 @@ impl Editor {
             let valid =
                 self.leak.is_none() && self.accepts(&self.system, |m, v| m.system_prompt = v);
             let name = (
-                t!("System prompt (optional, saved with the snapshot)"),
+                t!("System prompt (optional, saved with the check)"),
                 Topic::SystemPrompt,
             );
             field(ui, name, |ui| {
@@ -984,14 +979,14 @@ impl Editor {
             hint(
                 ui,
                 t!(
-                    "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried."
+                    "Verified after each call. The last call may exceed this amount. Missing charges stop the check, and nothing is retried."
                 ),
             );
             if self.paired && self.stop_at == self.inherited {
                 hint(
                     ui,
                     t!(
-                        "This amount comes from the baseline. In a schedule that is the balance left for its last run."
+                        "This amount comes from the earlier check. In a schedule that is the balance left for its last check."
                     ),
                 );
             }
@@ -1029,7 +1024,7 @@ impl Editor {
         ui.checkbox(
             &mut self.consent,
             if schedule {
-                t!("I authorize sending prompts and paying for all runs in this schedule.").into()
+                t!("I authorize sending prompts and paying for all checks in this schedule.").into()
             } else {
                 t!(
                     "I agree to send these questions to {provider} and to pay what it charges for the answers.",
@@ -1071,7 +1066,7 @@ pub fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
             });
         setting_divider(ui);
     }
-    if menu_item(ui, t!("Write a new benchmark"), "").clicked() {
+    if menu_item(ui, t!("Write your own questions"), "").clicked() {
         chosen = Some(Own::Write);
     }
     if menu_item(ui, t!("Choose a file…"), "").clicked() {

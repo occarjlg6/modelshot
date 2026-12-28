@@ -78,7 +78,9 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
     click(&mut app, &ctx, "All correct → Some incorrect");
     let panel = visible(&mut app, &ctx);
     assert!(
-        panel.contains("Baseline\n") && panel.contains("This snapshot\n"),
+        ["Before", "Now"]
+            .iter()
+            .all(|role| panel.lines().any(|line| line == *role)),
         "{panel}"
     );
     // The list opens and the panel stays behind it.
@@ -145,7 +147,7 @@ fn a_list_under_the_title_is_in_front_of_its_panel_every_time() {
     // A press that becomes no click brings the panel to the front, too.
     tap(&mut app, opener);
     let entry = places(&mut app, &ctx, "Some incorrect  ·  Quick")[0];
-    let title = place(&mut app, &ctx, "Baseline");
+    let title = place(&mut app, &ctx, "Before");
     assert_eq!(ctx.layer_id_at(title), Some(panel));
     button_at(&mut app, &ctx, WINDOW, title, true);
     for step in 1..5 {
@@ -262,7 +264,7 @@ fn saving_a_review_says_so_and_goes_on_with_the_next_answer() {
 
     review(&mut app, &waiting[0], true);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Review saved in a new snapshot."), "{page}");
+    assert!(page.contains("Review saved in a new check."), "{page}");
     assert_eq!(app.reading.tab, Tab::Answers);
     // The reviewed answer has a grade now, so the next one is on screen.
     assert_eq!(selected(&app), waiting[1]);
@@ -370,7 +372,7 @@ fn a_pair_without_a_common_grade_explains_the_missing_test() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("No comparable Replay scores"), "{page}");
     assert!(
-        page.contains("No question was graded the same way in both runs."),
+        page.contains("No question was graded the same way in both checks."),
         "{page}"
     );
 }
@@ -563,7 +565,7 @@ fn enter_on_an_export_button_leaves_the_choice_of_the_name() {
     statistics(&mut app);
     let folder = app.home.exports().unwrap();
     click(&mut app, &ctx, "Export report");
-    let button = place(&mut app, &ctx, "Export snapshot HTML…");
+    let button = place(&mut app, &ctx, "Export check HTML…");
     // Tab until the keyboard is on the button.
     for _ in 0..60 {
         key(&mut app, &ctx, egui::Key::Tab);
@@ -626,7 +628,7 @@ fn the_open_snapshot_returns_as_it_was_left() {
     let (a, b) = modelshot_engine::simulated(17).unwrap();
     open_pair(&mut app, &a, &b);
     let name = crate::model_name(&app.current.as_ref().unwrap().entry).to_owned();
-    for (view, tab) in [(Page::Compare, "Compare"), (Page::Inspect, "This snapshot")] {
+    for (view, tab) in [(Page::Compare, "Compare"), (Page::Inspect, "This check")] {
         click(&mut app, &ctx, tab);
         assert_eq!(app.page, view);
         frame(&mut app, &ctx, vec![]);

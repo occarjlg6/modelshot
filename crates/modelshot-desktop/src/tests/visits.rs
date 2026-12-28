@@ -195,7 +195,7 @@ fn the_keys_leave_a_text_field_alone_and_the_mouse_does_not_need_to() {
             assert_eq!(ctx.memory(|m| m.focused()), field);
         }
         back(&mut app, &ctx);
-        assert_eq!(app.page, Page::Snapshots);
+        assert_eq!(app.page, Page::Home);
         forward(&mut app, &ctx);
         assert_eq!(app.editor.name, "two words");
     }
@@ -499,7 +499,7 @@ fn a_draft_is_never_dropped_for_the_page_before_it() {
     assert!(app.library.draft.is_none());
     assert!(visible(&mut app, &ctx).contains("Grading method"));
     back(&mut app, &ctx);
-    assert!(visible(&mut app, &ctx).contains("Import benchmark…"));
+    assert!(visible(&mut app, &ctx).contains("Import question set…"));
     forward(&mut app, &ctx);
     forward(&mut app, &ctx);
     assert_eq!(draft(&mut app).number(), number);
@@ -526,12 +526,12 @@ fn a_saved_draft_is_no_stop_any_more() {
     frame(&mut app, &ctx, vec![]);
     go(&mut app, &ctx, Page::Settings);
     back(&mut app, &ctx);
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     frame(&mut app, &ctx, vec![]);
     assert!(app.library.review.is_some(), "{:?}", app.status);
     back(&mut app, &ctx);
     assert!(app.library.draft.is_none() && app.library.review.is_none());
-    assert!(visible(&mut app, &ctx).contains("Import benchmark…"));
+    assert!(visible(&mut app, &ctx).contains("Import question set…"));
     forward(&mut app, &ctx);
     assert_eq!(app.library.review.as_ref().unwrap().name, "Mine");
 }
@@ -985,7 +985,7 @@ fn a_benchmark_leads_to_its_list_after_a_look_at_its_editor() {
     click(&mut app, &ctx, "Back");
     frame(&mut app, &ctx, vec![]);
     assert!(app.library.review.is_none());
-    assert!(visible(&mut app, &ctx).contains("Import benchmark…"));
+    assert!(visible(&mut app, &ctx).contains("Import question set…"));
 }
 
 #[test]
@@ -1247,6 +1247,6 @@ fn very_large_text_comes_back_where_it_was_read() {
     // A page that is opened for the first time begins at its top.
     open(&mut app, Page::Schedule);
     let page = lines(&mut app);
-    let title = |(text, y): &(String, i32)| text == "Schedule rechecks" && (0..60).contains(y);
+    let title = |(text, y): &(String, i32)| text == "Schedule checks" && (0..60).contains(y);
     assert!(page.iter().any(title), "{page:?}");
 }

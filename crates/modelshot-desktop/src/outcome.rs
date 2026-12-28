@@ -341,16 +341,8 @@ impl Group {
                 "1 question it still gets right",
                 "{n} questions it still gets right"
             ),
-            Self::Wrong => plural!(
-                n,
-                "1 question it gets wrong",
-                "{n} questions it gets wrong"
-            ),
-            Self::Right => plural!(
-                n,
-                "1 question it gets right",
-                "{n} questions it gets right"
-            ),
+            Self::Wrong => plural!(n, "1 question it gets wrong", "{n} questions it gets wrong"),
+            Self::Right => plural!(n, "1 question it gets right", "{n} questions it gets right"),
             Self::Uncounted => plural!(
                 n,
                 "1 question that is not counted",
@@ -405,7 +397,9 @@ impl App {
     /// Open the form that asks the questions of a check again. It is the
     /// baseline of this form. Only the run makes it the one of the application.
     pub(super) fn recheck(&mut self, base: Arc<Opened>) -> Result<()> {
-        let record = base.study().ok_or(t!("Use a v2 record to recheck."))?;
+        let record = base
+            .study()
+            .ok_or(t!("Choose a check in the current format to repeat it."))?;
         self.edit_recheck(record);
         let before = self.baseline.replace(base);
         self.replaced.get_or_insert(before);
@@ -753,7 +747,9 @@ impl App {
             let judge = plural!(outcome.waiting, "Judge 1 answer", "Judge {n} answers");
             let mut go = false;
             callout_with(ui, Tone::Warn, &text, |ui| {
-                go = secondary(ui, &judge).about(ui, Topic::HumanReview).clicked();
+                go = secondary(ui, &judge)
+                    .about(ui, Topic::HumanReview)
+                    .clicked();
             });
             if go {
                 self.read(Some(Filter::Waiting), None);

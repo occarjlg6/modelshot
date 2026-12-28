@@ -31,7 +31,7 @@ Im Terminal: `modelshot demo`.
 
 Der Rundgang führt in acht Schritten durch einen simulierten Vergleich und sendet keine Anfragen.
 
-Starten Sie den Rundgang auf der Willkommensseite, im Menü **Extras** oder auf der [Seite „Einstellungen“](#settings-page). Mit den Pfeiltasten wechseln Sie den Schritt, mit Esc beenden Sie den Rundgang. Anschließend stellt Modelshot den geöffneten Snapshot, Ihre Formulareingaben und die [Vergleichsbasis](#baseline) wieder her.
+Starten Sie den Rundgang auf der Willkommensseite, im Menü **Extras** oder auf der [Seite „Einstellungen“](#settings-page). Mit den Pfeiltasten wechseln Sie den Schritt, mit Esc beenden Sie den Rundgang. Anschließend stellt Modelshot den geöffneten Snapshot, Ihre Formulareingaben und die [Vergleichsbasis](#earlier-check) wieder her.
 
 Die beiden Beispieldateien liegen unter `examples` im [Datenordner](#data-folder) und erscheinen nicht in Ihrer Liste der Snapshots.
 
@@ -107,8 +107,8 @@ Begriffe mit einer besonderen Bedeutung in Modelshot.
 | Begriff | Bedeutung |
 | --- | --- |
 | Snapshot | Ein gespeicherter Durchlauf: Fragen, Antworten, Einstellungen und Bewertungen |
-| [Vergleichsbasis](#baseline) | Der festgelegte Snapshot, mit dem andere verglichen werden |
-| [Erneuter Test](#recheck) | Ein neuer Durchlauf mit den wiederholten Fragen eines gespeicherten Snapshots |
+| [Vergleichsbasis](#earlier-check) | Der festgelegte Snapshot, mit dem andere verglichen werden |
+| [Erneuter Test](#check-again) | Ein neuer Durchlauf mit den wiederholten Fragen eines gespeicherten Snapshots |
 | [Wiederholte Fragen](#replay-score) | Fragen, die bei jedem erneuten Test wortgleich sind |
 | [Neue Fragen](#fresh-score) | Fragen, die für jeden Durchlauf neu erzeugt oder ausgewählt werden |
 | Volle Punktzahl | Alle Punkte einer Frage |
@@ -128,8 +128,8 @@ Begriffe mit einer besonderen Bedeutung in Modelshot.
 Zeigt die gespeicherten Snapshots mit ihren Scores für wiederholte und neue Fragen. Zuerst kommt die Vergleichsbasis, dann die neuesten.
 
 - Bei **4/6 bewertet** gehen nur vier der sechs vorgesehenen Antworten in den Score ein. Ein Strich kennzeichnet eine leere Gruppe.
-- Das Lesezeichen legt eine [Vergleichsbasis](#baseline) fest. Alle anderen Zeilen bieten dann **Mit der Basis vergleichen** an.
-- Das Ordnersymbol [öffnet eine Datei](#open-a-snapshot-file) aus einem anderen Ordner.
+- Das Lesezeichen legt eine [Vergleichsbasis](#earlier-check) fest. Alle anderen Zeilen bieten dann **Mit der Basis vergleichen** an.
+- Das Ordnersymbol [öffnet eine Datei](#open-a-check-file) aus einem anderen Ordner.
 
 Unter **Details** finden Sie im Feld **Datei** den Pfad zur Snapshot-Datei. Löschen Sie die Datei, um den Snapshot zu entfernen. Modelshot kann ihn anschließend nicht wiederherstellen.
 
@@ -161,7 +161,7 @@ Im Terminal: `modelshot trend` oder `modelshot trend SNAPSHOT` für eine andere 
 
 Dieser Snapshot dient als Grundlage für Vergleiche und als Vorgabe für neue Zeitpläne. Die Datei bleibt unverändert.
 
-Wählen Sie das Lesezeichen unter **Snapshots** oder über einem geöffneten Snapshot. Wer das Modell über einen Snapshot [erneut testet](#recheck), legt diesen damit als Vergleichsbasis fest. Laufende Zeitpläne behalten ihre ursprüngliche Vergleichsbasis.
+Wählen Sie das Lesezeichen unter **Snapshots** oder über einem geöffneten Snapshot. Wer das Modell über einen Snapshot [erneut testet](#check-again), legt diesen damit als Vergleichsbasis fest. Laufende Zeitpläne behalten ihre ursprüngliche Vergleichsbasis.
 
 - Eine unvollständige Vergleichsbasis kann jeden Vergleich verzerren. Verwenden Sie besser eine vollständige.
 - Eine Datei außerhalb des Datenordners bleibt nur bis zum Schließen von Modelshot festgelegt.
@@ -202,13 +202,13 @@ Im Terminal: `modelshot history` zeigt diese Dateien und `modelshot recover FILE
 Führt einen Benchmark mit einem Modell aus und speichert das Ergebnis. Voreingestellt ist eine Simulation, offline und kostenlos.
 
 1. Wählen Sie einen [Anbieter](#provider) und ein [Modell](#model-identifier).
-2. Wählen Sie einen [Benchmark](#benchmark-size).
+2. Wählen Sie einen [Benchmark](#question-set-size).
 3. Passen Sie bei Bedarf die [erweiterten Einstellungen](#advanced-settings) an.
 4. Wählen Sie **Plan prüfen** und kontrollieren Sie die [Limits](#review-requests), bevor Sie den Durchlauf starten. Simulationen starten sofort mit **Snapshot erstellen**.
 
 Setzen Sie [Max. Anfragen](#max-requests) beim ersten Test eines Cloud-Modells auf 2. Modelshot sendet einschließlich Retries höchstens zwei Anfragen. Beide können in Rechnung gestellt werden. Der Snapshot ist **Unvollständig**.
 
-Für einen Vergleich mit einem früheren Ergebnis wählen Sie [Erneut testen](#recheck). Ein neuer Snapshot enthält in der Regel andere Fragen.
+Für einen Vergleich mit einem früheren Ergebnis wählen Sie [Erneut testen](#check-again). Ein neuer Snapshot enthält in der Regel andere Fragen.
 
 Im Terminal: `modelshot snapshot`.
 
@@ -581,7 +581,7 @@ Bewertet Antworten, die Sie anderswo sammeln, zum Beispiel in einer Chat-App.
 
 Bei `null` erhält die Antwort den Status **Fehlt** und bleibt unbewertet. Eine leere Zeichenkette zählt als falsche Antwort. Lassen Sie alle übrigen Felder und die Reihenfolge unverändert. Pro Antwort sind bis zu 32 KiB zulässig.
 
-Manuelle Importe lassen sich nicht planen. [Erneut testen](#recheck) bereitet einen neuen Bogen vor.
+Manuelle Importe lassen sich nicht planen. [Erneut testen](#check-again) bereitet einen neuen Bogen vor.
 
 Im Terminal: `modelshot prepare --out FILE` und `modelshot import FILE --model NAME`.
 
@@ -668,7 +668,7 @@ Führt den Benchmark eines Snapshots erneut aus und vergleicht beide Ergebnisse.
 2. Um Modelle zu vergleichen, wählen Sie **Modell ändern**. Andernfalls behalten Sie Modell und Einstellungen bei.
 3. Prüfen Sie die übernommenen Limits und starten Sie. Durchläufe in der Cloud brauchen eine neue Autorisierung.
 
-Der ursprüngliche Snapshot wird zur [Vergleichsbasis](#baseline). Für einen gültigen Vergleich müssen Benchmark, Schwierigkeit, Zusatzaufgaben und Anzahl der Versuche übereinstimmen.
+Der ursprüngliche Snapshot wird zur [Vergleichsbasis](#earlier-check). Für einen gültigen Vergleich müssen Benchmark, Schwierigkeit, Zusatzaufgaben und Anzahl der Versuche übereinstimmen.
 
 Ein echter Durchlauf und eine Simulation lassen sich nicht vergleichen.
 
@@ -679,7 +679,7 @@ Im Terminal: `modelshot recheck SNAPSHOT`.
 Testet das Modell in festen Abständen erneut, solange Modelshot geöffnet ist. Für jeden Durchlauf speichert Modelshot einen Snapshot.
 
 1. Wählen Sie unter **Zu wiederholender Snapshot** die Vergleichsbasis.
-2. Legen Sie das [Intervall](#interval), die [Anzahl der Durchläufe](#number-of-runs) und den [ersten Durchlauf](#first-run) fest.
+2. Legen Sie das [Intervall](#interval), die [Anzahl der Durchläufe](#number-of-checks) und den [ersten Durchlauf](#first-check) fest.
 3. Wählen Sie **Zeitplan prüfen**. Kontrollieren Sie die Limits und wählen Sie anschließend **Zeitplan starten**.
 
 Eine Autorisierung gilt für alle Durchläufe. Der Schlüssel bleibt bis zum Ende des Zeitplans im Arbeitsspeicher.
@@ -742,7 +742,7 @@ Zeigt einen Snapshot oder den Vergleich zweier Snapshots. Die Kopfzeile nennt Mo
 - **Antworten** (Taste 2): jede Frage mit Antwort und Bewertung.
 - **Details** oder **Analyse** (Taste 3): Einstellungen und Scores nach Gruppe.
 
-Wechseln Sie oben zwischen **Dieser Snapshot** und **Vergleichen**. Das Lesezeichen legt den offenen Snapshot als [Vergleichsbasis](#baseline) fest. **Teilen** erstellt ein [Bild](#share-an-image) und **Bericht exportieren** eine [Datei](#export-a-report).
+Wechseln Sie oben zwischen **Dieser Snapshot** und **Vergleichen**. Das Lesezeichen legt den offenen Snapshot als [Vergleichsbasis](#earlier-check) fest. **Teilen** erstellt ein [Bild](#share-an-image) und **Bericht exportieren** eine [Datei](#export-a-report).
 
 Im Terminal: `modelshot inspect SNAPSHOT` oder `modelshot compare BASELINE LATEST`.
 
@@ -750,7 +750,7 @@ Im Terminal: `modelshot inspect SNAPSHOT` oder `modelshot compare BASELINE LATES
 
 Vergleicht einen Snapshot mit einem früheren desselben Benchmarks. Modell und Anfrageeinstellungen dürfen abweichen.
 
-Wählen Sie **Vergleichen** und legen Sie unter **Vergleichsbasis** und **Dieser Snapshot** die beiden Snapshots fest. Modelshot übernimmt die gewählte Vergleichsbasis für weitere Vergleiche. Unter dem Modellnamen steht der Zeitpunkt beider Snapshots. Nach einem [erneuten Test](#recheck) öffnet sich der Vergleich automatisch.
+Wählen Sie **Vergleichen** und legen Sie unter **Vergleichsbasis** und **Dieser Snapshot** die beiden Snapshots fest. Modelshot übernimmt die gewählte Vergleichsbasis für weitere Vergleiche. Unter dem Modellnamen steht der Zeitpunkt beider Snapshots. Nach einem [erneuten Test](#check-again) öffnet sich der Vergleich automatisch.
 
 Passen die beiden nicht zusammen, markiert eine Tabelle alles, was nicht übereinstimmt, mit **Weicht ab**:
 
@@ -1025,7 +1025,7 @@ Im Terminal: `modelshot compare BASELINE LATEST --details`.
 
 Nennt, was einen Vergleich verzerren kann: fehlende Bewertungen, abweichende Einstellungen und mehrfach vorkommende neue Fragen.
 
-Bevor Sie eine Änderung melden, prüfen Sie den Anteil bewerteter Antworten, die abweichenden Einstellungen und die geänderten Antworten. Führen Sie später einen [erneuten Test](#recheck) durch, um zu sehen, ob sie bestehen bleibt.
+Bevor Sie eine Änderung melden, prüfen Sie den Anteil bewerteter Antworten, die abweichenden Einstellungen und die geänderten Antworten. Führen Sie später einen [erneuten Test](#check-again) durch, um zu sehen, ob sie bestehen bleibt.
 
 | Hinweis | Bedeutung |
 | --- | --- |
@@ -1080,7 +1080,7 @@ Im Terminal: `modelshot share SNAPSHOT`, mit `--baseline BASELINE` für einen Ve
 
 Hier finden Sie die verfügbaren Benchmark-Größen, Ihre Bibliothek und ein öffentliches Beispiel.
 
-Wählen Sie einen Benchmark, um seine Fragen zu sehen. **Neuer Benchmark** öffnet den [Editor](#new-benchmark), **Benchmark importieren…** eine [Datei](#import-a-benchmark) und **Marketplace durchsuchen** zeigt [geteilte Benchmarks](#marketplace-page).
+Wählen Sie einen Benchmark, um seine Fragen zu sehen. **Neuer Benchmark** öffnet den [Editor](#new-question-set), **Benchmark importieren…** eine [Datei](#import-a-question-set) und **Marketplace durchsuchen** zeigt [geteilte Benchmarks](#marketplace-page).
 
 Im Terminal: `modelshot benchmark list`.
 
@@ -1098,7 +1098,7 @@ Im Terminal: `modelshot benchmark list` und `modelshot benchmark add FILE`.
 
 | Datei | Ergebnis |
 | --- | --- |
-| `.modelshot-pack` | Öffnet eine [Vorschau](#preview-a-benchmark). **Zur Bibliothek hinzufügen** speichert eine Kopie. Limit: 4 MiB. |
+| `.modelshot-pack` | Öffnet eine [Vorschau](#preview-a-question-set). **Zur Bibliothek hinzufügen** speichert eine Kopie. Limit: 4 MiB. |
 | `.csv`, `.tsv`, `.txt` | [Importiert die Zeilen](#import-from-a-spreadsheet) als Fragen. Limit: 1 MiB. |
 | `.xlsx`, `.ods`, `.numbers` | Nicht unterstützt. Speichern Sie die Tabelle zuerst als CSV. |
 
@@ -1125,7 +1125,7 @@ Im Terminal: `modelshot snapshot --pack example`.
 
 Zeigt Fragen, erwartete Antworten, Bewertungsarten und Herkunftsangaben. Es wird nichts gesendet.
 
-**In neuem Snapshot verwenden** wählt den Benchmark für einen Durchlauf und **Bearbeiten** öffnet eine Kopie im [Editor](#benchmark-editor). **Quelle und Prüfung** zeigt Herkunft und Prüfsumme.
+**In neuem Snapshot verwenden** wählt den Benchmark für einen Durchlauf und **Bearbeiten** öffnet eine Kopie im [Editor](#question-set-editor). **Quelle und Prüfung** zeigt Herkunft und Prüfsumme.
 
 Wenn Sie nur bestimmte Fragen stellen möchten, wählen Sie **Bearbeiten**, deaktivieren Sie die übrigen Fragen und klicken Sie auf **Neue Version speichern**.
 
@@ -1181,7 +1181,7 @@ Vergleicht die Datei mit der Liste und speichert sie in Ihrer Bibliothek.
 
 Wählen Sie **Herunterladen** und dann **In neuem Snapshot verwenden**. Der Benchmark funktioniert danach auch offline. Eine neue Version wird neben der bisherigen gespeichert. Nur Snapshots derselben Version sind vergleichbar.
 
-Weicht die Datei von der Liste ab, wird nichts gespeichert. Wählen Sie **Aktualisieren** und versuchen Sie es erneut. Weicht sie weiterhin ab, [melden Sie den Benchmark](#report-a-shared-benchmark).
+Weicht die Datei von der Liste ab, wird nichts gespeichert. Wählen Sie **Aktualisieren** und versuchen Sie es erneut. Weicht sie weiterhin ab, [melden Sie den Benchmark](#report-a-shared-question-set).
 
 Im Terminal: `modelshot marketplace get NAME`.
 
@@ -1286,7 +1286,7 @@ Erstellen und bearbeiten Sie auf diesem Computer bis zu 50 Fragen pro Benchmark.
 1. Verwenden Sie im Feld **Name** nur Buchstaben von A bis Z, Ziffern, Bindestriche, Unterstriche und Punkte.
 2. Schreiben Sie jede [Frage mit ihrer Antwort](#question-and-answer) und wählen Sie eine [Bewertungsart](#grading-method).
 3. Testen Sie Antworten mit [Antwort ausprobieren](#test-an-answer).
-4. Wählen Sie [Benchmark speichern](#save-a-benchmark).
+4. Wählen Sie [Benchmark speichern](#save-a-question-set).
 
 Der [exakte Test](#interpreting-score-changes) kann den Schwellenwert erst ab sechs vergleichbaren wiederholten Fragen erreichen. Für das Intervall sind mindestens 12 erforderlich. Die Anzahl allein genügt in beiden Fällen nicht.
 
@@ -1430,7 +1430,7 @@ Im Terminal: `modelshot benchmark check FILE` und `modelshot benchmark save FILE
 
 Sprache, Darstellung und Startverhalten der App. Änderungen gelten sofort und wirken sich nicht auf Snapshots oder Anfragen aus.
 
-Die Einstellungen eines Durchlaufs finden Sie unter [Neuer Snapshot](#new-snapshot). Mit [Als Standard speichern](#save-defaults) bleiben sie erhalten.
+Die Einstellungen eines Durchlaufs finden Sie unter [Neuer Snapshot](#new-check). Mit [Als Standard speichern](#save-defaults) bleiben sie erhalten.
 
 Im Terminal: `modelshot config` zeigt oder ändert die Standardwerte für Durchläufe. Die Einstellungen dieser Seite gelten nur für die App.
 
@@ -1722,7 +1722,7 @@ Erstellen Berichte und Bilder, zeigen die Liste der Snapshots und stellen unterb
 | `export SNAPSHOT` | Schreibt einen [Bericht](#export-a-report) als HTML oder JSON. `--redact` lässt Texte und Namen weg. |
 | `share SNAPSHOT` | Erstellt ein [Bild](#share-an-image). `--copy` legt es in die Zwischenablage. |
 | `history` | Zeigt die Liste der Snapshots. `--json` gibt vollständige IDs und Pfade aus. |
-| `baseline` | Legt die [Vergleichsbasis](#baseline) fest |
+| `baseline` | Legt die [Vergleichsbasis](#earlier-check) fest |
 | `trend` | Zeigt, wie sich der Score einer Reihe entwickelt hat |
 | `recover` | Speichert die Antworten eines [unterbrochenen Durchlaufs](#interrupted-damaged-and-duplicate-files), ohne etwas zu senden |
 
@@ -1768,11 +1768,11 @@ Hier können Sie Benchmarks suchen, herunterladen, veröffentlichen und bewerten
 
 | Befehl | Zweck |
 | --- | --- |
-| `marketplace list`, `show`, `get` | Liste und Details ansehen und [herunterladen](#download-a-shared-benchmark). Ein Konto ist nicht nötig. |
+| `marketplace list`, `show`, `get` | Liste und Details ansehen und [herunterladen](#download-a-shared-question-set). Ein Konto ist nicht nötig. |
 | `marketplace login`, `logout`, `account` | [Anmelden](#sign-in-to-a-marketplace), abmelden und Konto anzeigen |
-| `marketplace prepare`, `publish`, `withdraw` | Eine Version [veröffentlichen](#publish-a-benchmark) oder zurückziehen |
-| `marketplace ratings`, `rate`, `unrate` | [Bewertungen](#rate-a-shared-benchmark) lesen, abgeben und löschen |
-| `marketplace report`, `unreport` | Eine [Meldung](#report-a-shared-benchmark) senden und löschen |
+| `marketplace prepare`, `publish`, `withdraw` | Eine Version [veröffentlichen](#publish-a-question-set) oder zurückziehen |
+| `marketplace ratings`, `rate`, `unrate` | [Bewertungen](#rate-a-shared-question-set) lesen, abgeben und löschen |
+| `marketplace report`, `unreport` | Eine [Meldung](#report-a-shared-question-set) senden und löschen |
 | `marketplace delete-account` | Löscht das Konto und alles, was es veröffentlicht hat |
 | `marketplace accept`, `index` | Führen eine Liste in einem Ordner |
 | `marketplace moderate` | Für die Moderation: `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` und `close-account` |
@@ -1881,7 +1881,7 @@ Die Meldung unter der Schaltfläche oder im Terminal nennt, was fehlt. Es wurde 
 | **OpenAI war nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.** | Setzen Sie hinter einem Proxy `HTTPS_PROXY`, zum Beispiel auf `http://proxy.example:8080`. Proxy-Skripte werden nicht unterstützt. |
 | **Dateien auf diesem Datenträger können nicht gesperrt werden, sodass zwei Programme dieselbe Datei gleichzeitig ändern könnten.** | Verschieben Sie den [Datenordner](#data-folder) auf einen lokalen Datenträger. |
 | **Zugangsdaten eines Anbieters** | Entfernen Sie den API-Schlüssel aus der Frage, dem Namen oder dem System-Prompt. |
-| **Vergleichsbasis und Modell müssen beide echt oder beide simuliert sein.** | Wählen Sie ein anderes Modell oder eine andere [Vergleichsbasis](#baseline). |
+| **Vergleichsbasis und Modell müssen beide echt oder beide simuliert sein.** | Wählen Sie ein anderes Modell oder eine andere [Vergleichsbasis](#earlier-check). |
 | **the key in OPENAI_API_KEY cannot be used** | Korrigieren oder entfernen Sie die Variable. Ein anderer Schlüssel wird nicht versucht. |
 | **remote access requires explicit --allow-remote** | Mit `--allow-remote` erlauben Sie den Versand der Anfragen und eine mögliche Abrechnung durch den Anbieter. |
 | **a simulation sends no requests** | Wählen Sie ein echtes Modell oder entfernen Sie die Einstellung. |
@@ -1904,7 +1904,7 @@ Fehlgeschlagene Anfragen bleiben unbewertet. Öffnen Sie eine unbewertete Antwor
 | **Abgeschnitten** | Erhöhen Sie [Max. Ausgabe-Token](#output-token-cap). Ist der Kontext des Modells voll, vergrößern Sie ihn: bis zu 12.000 Token für **Schnell** und 40.000 für die anderen Umfänge und für Stufe 3. |
 | **Verworfen** | Die Antwort enthielt Ihren Schlüssel. Ersetzen Sie ihn und überprüfen Sie den Server. |
 
-Der Durchlauf stoppt nach drei gleichen Fehlern in Folge und sofort, wenn der Schlüssel abgelehnt wird. Empfangene Antworten bleiben erhalten. Ist das Problem behoben, führen Sie einen [erneuten Test](#recheck) durch oder erstellen Sie einen neuen Snapshot.
+Der Durchlauf stoppt nach drei gleichen Fehlern in Folge und sofort, wenn der Schlüssel abgelehnt wird. Empfangene Antworten bleiben erhalten. Ist das Problem behoben, führen Sie einen [erneuten Test](#check-again) durch oder erstellen Sie einen neuen Snapshot.
 
 > Abgelaufene oder gestoppte Anfragen wurden möglicherweise in Rechnung gestellt. Sehen Sie in Ihrem Konto nach, bevor Sie einen Durchlauf wiederholen.
 

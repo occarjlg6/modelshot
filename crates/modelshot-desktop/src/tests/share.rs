@@ -333,7 +333,7 @@ fn the_name_of_an_own_benchmark_goes_in_only_when_it_is_ticked() {
     click(&mut app, &ctx, "Share");
     let facts = |app: &App| app.sharing.as_ref().unwrap().said_in_words();
     assert!(facts(&app).contains("A custom benchmark, name not shown"));
-    click(&mut app, &ctx, "Show the name of the benchmark");
+    click(&mut app, &ctx, "Show the name of the question set");
     assert!(
         facts(&app).contains("Everyday-questions"),
         "{}",

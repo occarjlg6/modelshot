@@ -246,7 +246,7 @@ impl App {
             edges,
             |ui| {
                 let (name, topic) = if scheduling {
-                    (t!("Schedule rechecks"), Topic::Schedule)
+                    (t!("Schedule checks"), Topic::Schedule)
                 } else if self.editor.other {
                     (t!("Try another model"), Topic::Recheck)
                 } else {
@@ -263,7 +263,7 @@ impl App {
                     leave = quiet(ui, t!("Start new instead" as snapshot))
                         .about(ui, Topic::NewSnapshot)
                         .on_hover_text(t!(
-                            "Leave the recheck and return to your own new snapshot form."
+                            "Leave this check and return to the one you were preparing."
                         ))
                         .clicked();
                 }
@@ -318,14 +318,14 @@ impl App {
             empty(
                 ui,
                 Icon::Schedule,
-                t!("Take a snapshot first"),
+                t!("Check a model first"),
                 t!(
-                    "A schedule asks the questions of a saved snapshot again, and shows which answers changed."
+                    "A schedule asks the questions of a saved check again, and shows which answers changed."
                 ),
             );
             ui.add_space(space::M);
             ui.vertical_centered(|ui| {
-                if primary(ui, t!("New snapshot")).clicked() {
+                if primary(ui, t!("New check")).clicked() {
                     self.navigate(Page::New);
                 }
                 ui.add_space(space::XS);
@@ -341,11 +341,11 @@ impl App {
                 ui,
                 Tone::Neutral,
                 t!(
-                    "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
+                    "The chosen check comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
                 ),
             );
         }
-        heading(ui, t!("Snapshot to repeat"));
+        heading(ui, t!("Check to repeat"));
         small(
             ui,
             t!("Its questions are asked again, and the answers are compared with it."),
@@ -421,8 +421,9 @@ impl App {
             small(
                 ui,
                 t!(
-                    "To repeat an older one, pin it in {snapshots}.",
-                    snapshots = t!("Snapshots")
+                    "To repeat an older one, choose “{pin}” beside it in {snapshots}.",
+                    pin = t!("Compare later checks with this one"),
+                    snapshots = t!("All checks")
                 ),
             );
         }
@@ -473,17 +474,17 @@ impl App {
             hint(
                 ui,
                 if same && bare {
-                    t!("The same model as the baseline, without its system prompt.")
+                    t!("The same model as in the earlier check, without its system prompt.")
                 } else if same {
-                    t!("The same model as the baseline.")
+                    t!("The same model as in the earlier check.")
                 } else if self.mixed(base) {
-                    t!("Not the model of the baseline.")
+                    t!("Not the model of the earlier check.")
                 } else if bare {
                     t!(
-                        "Not the model of the baseline, and without its system prompt. The result will compare two models."
+                        "Not the model of the earlier check, and without its system prompt. The result will compare two models."
                     )
                 } else {
-                    t!("Not the model of the baseline. The result will compare two models.")
+                    t!("Not the model of the earlier check. The result will compare two models.")
                 },
             );
             if self.editor.other {
@@ -578,13 +579,13 @@ impl App {
                     });
                 });
             });
-            cell(ui, 104., (t!("Runs"), Topic::Runs), |ui| {
+            cell(ui, 104., (t!("Checks"), Topic::Runs), |ui| {
                 number(ui, &mut self.count, 1..=100_000, 1.);
             });
             let now = t!("Start now");
             // With the box in front of it.
             let width = 110_f32.max(text_width(ui, now, medium(size::BODY)) + 26.);
-            cell(ui, width, (t!("First run"), Topic::FirstRun), |ui| {
+            cell(ui, width, (t!("First check"), Topic::FirstRun), |ui| {
                 ui.checkbox(&mut self.start_now, now);
             });
         });
@@ -592,7 +593,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Runs only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed run starts after it wakes up, and the others are skipped."
+                    "Works only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed check starts after it wakes up, and the others are skipped."
                 ),
             );
         } else {
@@ -642,7 +643,7 @@ impl App {
             callout(
                 ui,
                 Tone::Warn,
-                t!("A simulation cannot be compared with a real run."),
+                t!("A simulation cannot be compared with a real check."),
             );
         }
         // An answer sheet has questions of its own, whatever this form says.
@@ -662,7 +663,7 @@ impl App {
             return;
         }
         if provider == Provider::Mock {
-            let text = t!("The baseline has real answers. A simulation cannot repeat it.");
+            let text = t!("The earlier check has real answers. A simulation cannot repeat it.");
             callout(ui, Tone::Warn, text);
             return;
         }
@@ -671,15 +672,15 @@ impl App {
             ui,
             Tone::Warn,
             &if provider == Provider::Compatible {
-                t!("The baseline is a simulation. Take one snapshot with your local server first, then schedule it.").to_owned()
+                t!("The earlier check is a simulation. Check your local server once first, then schedule it.").to_owned()
             } else {
                 t!(
-                    "The baseline is a simulation. Take one snapshot with {provider} first, then schedule it.",
+                    "The earlier check is a simulation. Check {provider} once first, then schedule it.",
                     provider = editor::provider_label(provider)
                 )
             },
             |ui| {
-                go = secondary(ui, t!("Take that snapshot"))
+                go = secondary(ui, t!("Prepare that check"))
                     .about(ui, Topic::NewSnapshot)
                     .clicked();
             },
@@ -716,7 +717,9 @@ impl App {
             callout(
                 ui,
                 Tone::Neutral,
-                t!("Manual imports cannot run on a schedule. Choose another provider."),
+                t!(
+                    "Answers that you import yourself cannot be on a schedule. Choose another provider."
+                ),
             );
             return;
         }
@@ -737,7 +740,7 @@ impl App {
             Some(t!("Correct the interval to continue."))
         } else if scheduling && self.mixed(base) {
             Some(t!(
-                "The baseline and the model must both be real or both simulated."
+                "The earlier check and the model must both be real or both simulated."
             ))
         } else {
             None
@@ -794,7 +797,7 @@ impl App {
                 };
             }
             if simulated {
-                t!("Next: review the plan. Simulated runs send nothing.")
+                t!("Next: review the plan. A simulation sends nothing.")
             } else {
                 t!("Next: review requests and limits. No question is sent yet.")
             }
@@ -837,9 +840,9 @@ impl App {
             small(
                 ui,
                 if running {
-                    t!("This run")
+                    t!("This check")
                 } else {
-                    t!("Next run")
+                    t!("Next check")
                 },
             );
             ui.label(words(
@@ -869,8 +872,8 @@ impl App {
                 ui,
                 plural!(
                     planned,
-                    "{done} of 1 run started, {one_every_6_hours}",
-                    "{done} of {n} runs started, {one_every_6_hours}",
+                    "{done} of 1 check started, {one_every_6_hours}",
+                    "{done} of {n} checks started, {one_every_6_hours}",
                     done,
                     one_every_6_hours = typed_frequency(&self.every)
                 ),
@@ -918,7 +921,7 @@ impl App {
                 ui,
                 t!(
                     "Keep Modelshot open, because closing it ends the schedule. Results are saved to {snapshots} without changing the page you are on.",
-                    snapshots = t!("Snapshots")
+                    snapshots = t!("All checks")
                 ),
             );
         });
@@ -936,10 +939,10 @@ impl App {
     ) -> Result<(Model, &'a Plan)> {
         let model = self.editor.model()?;
         let plan = if schedule {
-            let previous = base.ok_or(mark!("Choose a baseline first."))?;
+            let previous = base.ok_or(mark!("Choose an earlier check first."))?;
             if previous.run().simulated != (model.provider == Provider::Mock) {
                 return Err(mark!(
-                    "Choose a provider matching the simulation type of the baseline."
+                    "Choose a provider matching the simulation type of the earlier check."
                 )
                 .into());
             }
@@ -1225,14 +1228,14 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             true,
             plural!(
                 replay,
-                "1 repeats on every recheck",
-                "{n} repeat on every recheck"
+                "1 repeated in every check",
+                "{n} repeated in every check"
             ),
         ),
         (
             fresh,
             false,
-            plural!(fresh, "1 new on every recheck", "{n} new on every recheck"),
+            plural!(fresh, "1 new in every check", "{n} new in every check"),
         ),
     ] {
         if count == 0 {
@@ -1439,8 +1442,8 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     ui.label(words(
         plural!(
             runs,
-            "1 run, {one_every_6_hours}",
-            "{n} runs, {one_every_6_hours}",
+            "1 check, {one_every_6_hours}",
+            "{n} checks, {one_every_6_hours}",
             one_every_6_hours = frequency(every)
         ),
         Weight::Medium,
@@ -1454,11 +1457,11 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     small(
         ui,
         match (now, last) {
-            (true, None) => t!("First run now.").to_owned(),
-            (true, Some(last)) => t!("First run now, last one {in_3_days}.", in_3_days = last),
-            (false, None) => t!("First run {in_6_hours}.", in_6_hours = first),
+            (true, None) => t!("First check now.").to_owned(),
+            (true, Some(last)) => t!("First check now, last one {in_3_days}.", in_3_days = last),
+            (false, None) => t!("First check {in_6_hours}.", in_6_hours = first),
             (false, Some(last)) => t!(
-                "First run {in_6_hours}, last one {in_3_days}.",
+                "First check {in_6_hours}, last one {in_3_days}.",
                 in_6_hours = first,
                 in_3_days = last
             ),
@@ -1513,7 +1516,7 @@ pub(super) fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
                 )
             } else {
                 t!(
-                    "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+                    "This question set includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
                 )
             },
         );
@@ -1525,13 +1528,18 @@ pub(super) fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
 }
 
 /// The numbers this decision rests on, before anything is authorized.
-pub(super) fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) -> Result<()> {
+pub(super) fn review_amounts(
+    ui: &mut Ui,
+    plan: &Plan,
+    model: &Model,
+    runs: Option<&Runs>,
+) -> Result<()> {
     // The number stands above its unit in larger letters.
     let unit = |n: u64, one: &str, other: &str| if n == 1 { one } else { other }.to_owned();
     let every = |runs: &Runs| {
         (
             whole(runs.count),
-            unit(runs.count.into(), t!("run" as unit), t!("runs" as unit)),
+            unit(runs.count.into(), t!("check" as unit), t!("checks" as unit)),
             runs.when.clone(),
         )
     };
@@ -1545,9 +1553,9 @@ pub(super) fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Opti
                 t!("answers" as unit),
             ),
             if runs.is_some() {
-                t!("in every run")
+                t!("in every check")
             } else {
-                t!("in this run")
+                t!("in this check")
             }
             .into(),
         ));
@@ -1572,15 +1580,15 @@ pub(super) fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Opti
                     at_most(requests),
                     plural!(
                         plan.tasks.len(),
-                        "{requests} per run, 1 question each",
-                        "{requests} per run, {n} questions each",
+                        "{requests} per check, 1 question each",
+                        "{requests} per check, {n} questions each",
                         requests = whole(e.max_requests)
                     ),
                 ),
                 (
                     output,
                     t!("output tokens at most").into(),
-                    t!("in every run").into(),
+                    t!("in every check").into(),
                 ),
             ]
         }
@@ -1602,7 +1610,7 @@ pub(super) fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Opti
             (
                 output,
                 t!("output tokens at most").into(),
-                t!("in this run").into(),
+                t!("in this check").into(),
             ),
             (
                 format!("≈{}", whole(e.estimated_input_tokens)),
@@ -1690,7 +1698,7 @@ pub(super) fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: 
 
 pub(super) fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
     let name = if schedule {
-        t!("Benchmark details")
+        t!("Question set details")
     } else {
         t!("Review questions" as action)
     };
@@ -1707,7 +1715,7 @@ fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
     if schedule {
         hint(
             ui,
-            t!("Replay questions repeat. Fresh questions are selected at run time."),
+            t!("Replay questions repeat. Fresh questions are chosen when the check starts."),
         );
         if let Some(pack) = &plan.settings.pack {
             let mut n = 0;

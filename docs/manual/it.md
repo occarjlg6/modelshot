@@ -31,7 +31,7 @@ Nel terminale: `modelshot demo`.
 
 Il tour illustra un confronto simulato in otto passaggi, senza inviare richieste.
 
-Avvialo dalla pagina di benvenuto, da **Strumenti** o dalla [pagina Impostazioni](#settings-page). Avanza con i tasti freccia ed esci con Esc. Alla fine vengono ripristinati lo snapshot aperto, il modulo e lo [snapshot di riferimento](#baseline).
+Avvialo dalla pagina di benvenuto, da **Strumenti** o dalla [pagina Impostazioni](#settings-page). Avanza con i tasti freccia ed esci con Esc. Alla fine vengono ripristinati lo snapshot aperto, il modulo e lo [snapshot di riferimento](#earlier-check).
 
 I due file di esempio vengono salvati in `examples`, nella [cartella dei dati](#data-folder), e non compaiono nell’elenco degli snapshot.
 
@@ -107,8 +107,8 @@ Termini che in Modelshot hanno un significato specifico.
 | Termine | Significato |
 | --- | --- |
 | Snapshot | Un’esecuzione salvata: domande, risposte, impostazioni e valutazioni |
-| [Riferimento](#baseline) | Lo snapshot fissato con cui vengono confrontati gli altri |
-| [Nuovo test](#recheck) | Una nuova esecuzione con le domande ripetute di uno snapshot salvato |
+| [Riferimento](#earlier-check) | Lo snapshot fissato con cui vengono confrontati gli altri |
+| [Nuovo test](#check-again) | Una nuova esecuzione con le domande ripetute di uno snapshot salvato |
 | [Ripetute](#replay-score) | Domande riproposte parola per parola in ogni test |
 | [Nuove](#fresh-score) | Domande generate o scelte di nuovo a ogni esecuzione |
 | Punteggio pieno | Tutti i punti di una domanda |
@@ -128,8 +128,8 @@ Termini che in Modelshot hanno un significato specifico.
 Elenca gli snapshot salvati con i punteggi delle domande ripetute e nuove. In cima c’è quello di riferimento, poi i più recenti.
 
 - Un punteggio con un’etichetta come **4/6 valutate** è incompleto e considera solo le risposte valutate. Un trattino indica che non ci sono domande di quel gruppo.
-- Il segnalibro imposta uno snapshot come [riferimento](#baseline). Le altre righe offrono allora **Confronta con il riferimento**.
-- L’icona della cartella [apre un file](#open-a-snapshot-file) di un’altra cartella.
+- Il segnalibro imposta uno snapshot come [riferimento](#earlier-check). Le altre righe offrono allora **Confronta con il riferimento**.
+- L’icona della cartella [apre un file](#open-a-check-file) di un’altra cartella.
 
 Per eliminare uno snapshot, eliminane il file. **Dettagli** mostra il percorso alla voce **File**. Modelshot non può ripristinare i file eliminati.
 
@@ -161,7 +161,7 @@ Nel terminale: `modelshot trend`, oppure `modelshot trend SNAPSHOT` per un’alt
 
 Questo snapshot serve da riferimento per i confronti ed è preselezionato nelle nuove pianificazioni. Impostarlo non modifica il file.
 
-Seleziona il segnalibro in **Snapshot** o sopra uno snapshot aperto. Anche [ripetere il test](#recheck) di uno snapshot lo imposta come riferimento. Una pianificazione attiva mantiene quello con cui è iniziata.
+Seleziona il segnalibro in **Snapshot** o sopra uno snapshot aperto. Anche [ripetere il test](#check-again) di uno snapshot lo imposta come riferimento. Una pianificazione attiva mantiene quello con cui è iniziata.
 
 - Un riferimento incompleto può falsare ogni confronto. Meglio sceglierne uno completo.
 - Un file esterno alla cartella dei dati resta il riferimento solo finché non chiudi Modelshot.
@@ -202,13 +202,13 @@ Nel terminale: `modelshot history` elenca questi file e `modelshot recover FILE`
 Esegue un benchmark su un modello e salva il risultato. Per impostazione predefinita usa una simulazione offline e gratuita.
 
 1. Scegli un [provider](#provider) e un [modello](#model-identifier).
-2. Scegli un [benchmark](#benchmark-size).
+2. Scegli un [benchmark](#question-set-size).
 3. Se serve, modifica le [impostazioni avanzate](#advanced-settings).
 4. Seleziona **Rivedi snapshot**, controlla i [limiti](#review-requests) e avvia. Le simulazioni partono direttamente con **Crea snapshot**.
 
 Per la prima prova di un modello nel cloud, imposta [Max richieste](#max-requests) su 2. L’esecuzione invia al massimo due richieste, che possono essere addebitate, e lo snapshot risulta **Incompleto**.
 
-Per confrontare con un risultato precedente usa invece [Ripeti il test](#recheck). Se crei un nuovo snapshot, le domande cambiano.
+Per confrontare con un risultato precedente usa invece [Ripeti il test](#check-again). Se crei un nuovo snapshot, le domande cambiano.
 
 Nel terminale: `modelshot snapshot`.
 
@@ -581,7 +581,7 @@ Valuta risposte raccolte altrove, per esempio in un’app di chat.
 
 Se lasci il valore `null`, la risposta risulta **Mancante** e non è valutata. Una stringa vuota conta come sbagliata. Non modificare gli altri campi né l’ordine. Il limite è di 32 KiB per risposta.
 
-Le risposte importate non si possono pianificare. [Ripeti il test](#recheck) prepara un nuovo foglio.
+Le risposte importate non si possono pianificare. [Ripeti il test](#check-again) prepara un nuovo foglio.
 
 Nel terminale: `modelshot prepare --out FILE` e `modelshot import FILE --model NAME`.
 
@@ -668,7 +668,7 @@ Esegue di nuovo il benchmark di uno snapshot e confronta i due risultati. Le dom
 2. Per confrontare modelli diversi, seleziona **Cambia modello**. Altrimenti lascia invariati il modello e le impostazioni.
 3. Controlla i limiti ereditati e avvia. Le esecuzioni nel cloud richiedono una nuova autorizzazione.
 
-Lo snapshot originale diventa il [riferimento](#baseline). Per consentire il confronto, Modelshot mantiene il benchmark, la difficoltà, le domande aggiuntive e il numero di prove.
+Lo snapshot originale diventa il [riferimento](#earlier-check). Per consentire il confronto, Modelshot mantiene il benchmark, la difficoltà, le domande aggiuntive e il numero di prove.
 
 Un’esecuzione reale non si può confrontare con una simulazione.
 
@@ -679,7 +679,7 @@ Nel terminale: `modelshot recheck SNAPSHOT`.
 Ripete uno snapshot a intervalli fissi finché Modelshot è aperto. Ogni esecuzione salva uno snapshot.
 
 1. In **Snapshot da ripetere** scegli lo snapshot di riferimento.
-2. Imposta l’[intervallo](#interval), il [numero di esecuzioni](#number-of-runs) e la [prima esecuzione](#first-run).
+2. Imposta l’[intervallo](#interval), il [numero di esecuzioni](#number-of-checks) e la [prima esecuzione](#first-check).
 3. Seleziona **Rivedi pianificazione**, controlla i limiti e seleziona **Avvia pianificazione**.
 
 Una sola autorizzazione vale per tutte le esecuzioni. La chiave resta in memoria fino alla fine della pianificazione.
@@ -742,7 +742,7 @@ Mostra uno snapshot o il confronto tra due. L’intestazione indica il modello, 
 - **Risposte** (tasto 2): ogni domanda con la risposta e la valutazione.
 - **Dettagli** o **Analisi** (tasto 3): impostazioni e punteggi per gruppo.
 
-Passa da **Questo snapshot** a **Confronta** in cima alla pagina. Il segnalibro imposta lo snapshot aperto come [riferimento](#baseline). **Condividi** crea un’[immagine](#share-an-image) ed **Esporta report** un [file](#export-a-report).
+Passa da **Questo snapshot** a **Confronta** in cima alla pagina. Il segnalibro imposta lo snapshot aperto come [riferimento](#earlier-check). **Condividi** crea un’[immagine](#share-an-image) ed **Esporta report** un [file](#export-a-report).
 
 Nel terminale: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATEST`.
 
@@ -750,7 +750,7 @@ Nel terminale: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATEST
 
 Confronta uno snapshot con uno precedente dello stesso benchmark. Il modello e le impostazioni delle richieste possono essere diversi.
 
-Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Questo snapshot**. Quello scelto qui come riferimento resta impostato. Sotto il nome del modello compare l’ora di entrambi. Al termine di un [nuovo test](#recheck) il confronto si apre automaticamente.
+Seleziona **Confronta**, poi scegli gli snapshot in **Riferimento** e **Questo snapshot**. Quello scelto qui come riferimento resta impostato. Sotto il nome del modello compare l’ora di entrambi. Al termine di un [nuovo test](#check-again) il confronto si apre automaticamente.
 
 Se i due snapshot non sono confrontabili, una tabella segna con **Diverso** ciò che non coincide:
 
@@ -1025,7 +1025,7 @@ Nel terminale: `modelshot compare BASELINE LATEST --details`.
 
 Elenca ciò che può falsare un confronto: valutazioni mancanti, impostazioni diverse e domande del gruppo delle nuove presenti in entrambi gli snapshot.
 
-Prima di riferire una variazione, controlla la copertura, le impostazioni diverse e le risposte cambiate. Poi [ripeti il test](#recheck) in un altro momento per vedere se persiste.
+Prima di riferire una variazione, controlla la copertura, le impostazioni diverse e le risposte cambiate. Poi [ripeti il test](#check-again) in un altro momento per vedere se persiste.
 
 | Avviso | Significato |
 | --- | --- |
@@ -1080,7 +1080,7 @@ Nel terminale: `modelshot share SNAPSHOT`, con `--baseline BASELINE` per un conf
 
 Mostra i benchmark integrati nelle varie dimensioni, la tua libreria e un esempio pubblico.
 
-Seleziona un benchmark per vederne le domande. **Nuovo benchmark** apre l’[editor](#new-benchmark), **Importa benchmark…** apre un [file](#import-a-benchmark) e **Esplora il marketplace** elenca i [benchmark condivisi](#marketplace-page).
+Seleziona un benchmark per vederne le domande. **Nuovo benchmark** apre l’[editor](#new-question-set), **Importa benchmark…** apre un [file](#import-a-question-set) e **Esplora il marketplace** elenca i [benchmark condivisi](#marketplace-page).
 
 Nel terminale: `modelshot benchmark list`.
 
@@ -1098,7 +1098,7 @@ Apre un file di benchmark o una tabella di domande. Modelshot verifica il file p
 
 | File | Risultato |
 | --- | --- |
-| `.modelshot-pack` | Apre un’[anteprima](#preview-a-benchmark). **Aggiungi alla libreria** ne salva una copia. Limite: 4 MiB. |
+| `.modelshot-pack` | Apre un’[anteprima](#preview-a-question-set). **Aggiungi alla libreria** ne salva una copia. Limite: 4 MiB. |
 | `.csv`, `.tsv`, `.txt` | [Importa le righe](#import-from-a-spreadsheet) come domande. Limite: 1 MiB. |
 | `.xlsx`, `.ods`, `.numbers` | Non supportati. Salva prima la tabella come CSV. |
 
@@ -1125,7 +1125,7 @@ Nel terminale: `modelshot snapshot --pack example`.
 
 Mostra le domande, le risposte attese, i metodi di valutazione e i riconoscimenti. Non viene inviato nulla.
 
-**Usa in nuovo snapshot** sceglie il benchmark per un’esecuzione e **Modifica** ne apre una copia nell’[editor](#benchmark-editor). **Fonte e verifica** mostra l’origine e il checksum.
+**Usa in nuovo snapshot** sceglie il benchmark per un’esecuzione e **Modifica** ne apre una copia nell’[editor](#question-set-editor). **Fonte e verifica** mostra l’origine e il checksum.
 
 Per eseguire solo alcune domande, seleziona **Modifica**, deseleziona le altre e seleziona **Salva nuova versione**.
 
@@ -1181,7 +1181,7 @@ Confronta il file con l’elenco e lo salva nella tua libreria.
 
 Seleziona **Scarica** e poi **Usa in nuovo snapshot**. Da quel momento il benchmark funziona anche offline. Una nuova versione viene salvata accanto alla precedente. Si possono confrontare solo snapshot della stessa versione.
 
-Se il file non corrisponde all’elenco, non viene salvato nulla. Seleziona **Aggiorna** e riprova. Se continua a non corrispondere, [segnala il benchmark](#report-a-shared-benchmark).
+Se il file non corrisponde all’elenco, non viene salvato nulla. Seleziona **Aggiorna** e riprova. Se continua a non corrispondere, [segnala il benchmark](#report-a-shared-question-set).
 
 Nel terminale: `modelshot marketplace get NAME`.
 
@@ -1286,7 +1286,7 @@ Permette di scrivere e modificare domande su questo computer. Un benchmark ne co
 1. Inserisci un **Nome** con lettere dalla A alla Z, cifre, trattini, trattini bassi o punti.
 2. Scrivi ogni [domanda con la risposta](#question-and-answer) e scegli un [metodo di valutazione](#grading-method).
 3. Controlla risposte di esempio in [Prova una risposta](#test-an-answer).
-4. Seleziona [Salva benchmark](#save-a-benchmark).
+4. Seleziona [Salva benchmark](#save-a-question-set).
 
 Perché il [test esatto](#interpreting-score-changes) possa raggiungere la soglia servono almeno sei domande ripetute confrontabili. Per l’intervallo ne servono almeno 12. Questi minimi da soli non bastano.
 
@@ -1430,7 +1430,7 @@ Nel terminale: `modelshot benchmark check FILE` e `modelshot benchmark save FILE
 
 Lingua, aspetto e avvio dell’app. Le modifiche hanno effetto subito e non influiscono su snapshot né richieste.
 
-Le impostazioni di un’esecuzione si trovano in [Nuovo snapshot](#new-snapshot). Per conservarle usa [Ricorda scelte](#save-defaults).
+Le impostazioni di un’esecuzione si trovano in [Nuovo snapshot](#new-check). Per conservarle usa [Ricorda scelte](#save-defaults).
 
 Nel terminale: `modelshot config` contiene i valori predefiniti di un’esecuzione. Le impostazioni di questa pagina valgono solo per l’app.
 
@@ -1722,7 +1722,7 @@ Creano report e immagini, elencano gli snapshot e recuperano le esecuzioni inter
 | `export SNAPSHOT` | Crea un [report](#export-a-report) HTML o JSON. `--redact` omette testi e nomi. |
 | `share SNAPSHOT` | Crea un’[immagine](#share-an-image). `--copy` la copia negli appunti. |
 | `history` | Elenca gli snapshot. `--json` mostra ID e percorsi completi. |
-| `baseline` | Imposta il [riferimento](#baseline) |
+| `baseline` | Imposta il [riferimento](#earlier-check) |
 | `trend` | Mostra l’andamento del punteggio di una serie |
 | `recover` | Salva le risposte di un’[esecuzione interrotta](#interrupted-damaged-and-duplicate-files), senza inviare nulla |
 
@@ -1768,11 +1768,11 @@ Servono a trovare, scaricare, pubblicare e valutare benchmark condivisi, o a ten
 
 | Comando | Uso |
 | --- | --- |
-| `marketplace list`, `show`, `get` | Consultare l’elenco, leggere i dettagli e [scaricare](#download-a-shared-benchmark). Non serve un account. |
+| `marketplace list`, `show`, `get` | Consultare l’elenco, leggere i dettagli e [scaricare](#download-a-shared-question-set). Non serve un account. |
 | `marketplace login`, `logout`, `account` | [Accedere](#sign-in-to-a-marketplace), disconnettersi e vedere il proprio account |
-| `marketplace prepare`, `publish`, `withdraw` | [Pubblicare](#publish-a-benchmark) una versione o ritirarla |
-| `marketplace ratings`, `rate`, `unrate` | Leggere, inviare ed eliminare [valutazioni](#rate-a-shared-benchmark) |
-| `marketplace report`, `unreport` | Inviare ed eliminare una [segnalazione](#report-a-shared-benchmark) |
+| `marketplace prepare`, `publish`, `withdraw` | [Pubblicare](#publish-a-question-set) una versione o ritirarla |
+| `marketplace ratings`, `rate`, `unrate` | Leggere, inviare ed eliminare [valutazioni](#rate-a-shared-question-set) |
+| `marketplace report`, `unreport` | Inviare ed eliminare una [segnalazione](#report-a-shared-question-set) |
 | `marketplace delete-account` | Elimina l’account e tutto ciò che ha pubblicato |
 | `marketplace accept`, `index` | Gestiscono un elenco in una cartella |
 | `marketplace moderate` | Per i moderatori: `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` e `close-account` |
@@ -1881,7 +1881,7 @@ Il messaggio sotto il pulsante o nel terminale indica che cosa manca. Non è sta
 | **Impossibile raggiungere OpenAI. Verifica la connessione a Internet e riprova.** | Se usi un proxy, imposta `HTTPS_PROXY`, per esempio su `http://proxy.example:8080`. Gli script proxy non sono supportati. |
 | **I file su questo disco non possono essere bloccati, quindi due programmi potrebbero modificarne uno nello stesso momento.** | Sposta la [cartella dei dati](#data-folder) su un disco locale. |
 | **I dati contengono una credenziale del provider** | Rimuovi la chiave API dalla domanda, dal nome o dal prompt di sistema. |
-| **Il riferimento e il modello devono essere entrambi reali o entrambi simulati.** | Scegli un altro modello o un altro [riferimento](#baseline). |
+| **Il riferimento e il modello devono essere entrambi reali o entrambi simulati.** | Scegli un altro modello o un altro [riferimento](#earlier-check). |
 | **the key in OPENAI_API_KEY cannot be used** | Correggi o rimuovi la variabile. Non viene provata un’altra chiave. |
 | **remote access requires explicit --allow-remote** | Aggiungi `--allow-remote` per autorizzare le richieste e il loro costo. |
 | **a simulation sends no requests** | Scegli un modello reale o rimuovi l’impostazione. |
@@ -1904,7 +1904,7 @@ Una richiesta non riuscita lascia la domanda senza valutazione. Apri una rispost
 | **Troncata** | Aumenta il [limite di token di output](#output-token-cap). Se il contesto è esaurito, scegli un modello con una finestra di contesto più ampia: fino a 12.000 token per **Rapido** e 40.000 per le altre dimensioni e per il livello 3. |
 | **Scartata** | La risposta conteneva la tua chiave. Sostituiscila e controlla il server. |
 
-Un’esecuzione termina dopo tre errori uguali di seguito, e subito se la chiave viene rifiutata. Le risposte ricevute restano. Risolto il problema, [ripeti il test](#recheck) o crea un nuovo snapshot.
+Un’esecuzione termina dopo tre errori uguali di seguito, e subito se la chiave viene rifiutata. Le risposte ricevute restano. Risolto il problema, [ripeti il test](#check-again) o crea un nuovo snapshot.
 
 > Le richieste arrestate o scadute possono essere state addebitate. Controlla il tuo account prima di ripetere un’esecuzione.
 

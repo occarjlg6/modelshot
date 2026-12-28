@@ -273,7 +273,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     own(&app);
     app.library.reread();
     app.market.desk.session = Some(session("ada"));
-    click(&mut app, &ctx, "Publish a benchmark");
+    click(&mut app, &ctx, "Publish a question set");
     market::wait(&mut app, &ctx);
     click(&mut app, &ctx, "Choose one from your library");
     click(&mut app, &ctx, "my-sql-1");
@@ -326,7 +326,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     // Nor does a confirmation outlast the page.
     app.market.desk.form.as_mut().unwrap().confirm("2026-12-22");
     click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Publish a benchmark");
+    click(&mut app, &ctx, "Publish a question set");
     app.market.desk.settle();
     click(&mut app, &ctx, "Publish");
     market::wait(&mut app, &ctx);
@@ -476,7 +476,7 @@ fn a_double_click_does_not_press_what_the_next_page_has_there() {
     app.market.desk.leave_page();
 
     // "Publish" is shorter and stands at the same end.
-    let at = places(&mut app, &ctx, "Publish a benchmark")[0] + vec2(50., 0.);
+    let at = places(&mut app, &ctx, "Publish a question set")[0] + vec2(50., 0.);
     press_at(&mut app, &ctx, WINDOW, at);
     // The page is there before the second click comes.
     frame(&mut app, &ctx, vec![]);
@@ -502,7 +502,7 @@ fn a_double_click_does_not_press_what_the_next_page_has_there() {
 
     // Whoever is signed out reads first what the marketplace learns.
     app.market.desk.leave_page();
-    let at = places(&mut app, &ctx, "Publish a benchmark")[0] + vec2(50., 0.);
+    let at = places(&mut app, &ctx, "Publish a question set")[0] + vec2(50., 0.);
     press_at(&mut app, &ctx, WINDOW, at);
     frame(&mut app, &ctx, vec![]);
     press_at(&mut app, &ctx, WINDOW, at);
@@ -1002,7 +1002,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
         ),
         "GET listings/read-sql@1.json" => (200, file.into()),
         "POST moderation" if title.load(Ordering::Relaxed) => {
-            let text = "Another benchmark already has this title. Choose another one.";
+            let text = "Another question set already has this title. Choose another one.";
             (409, json!({ "error": text, "code": "title-taken" }).to_string())
         }
         "POST moderation" => (200, "{}".into()),

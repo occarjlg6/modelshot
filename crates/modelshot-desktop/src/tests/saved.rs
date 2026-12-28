@@ -265,7 +265,7 @@ fn a_dialog_opens_at_its_beginning_wherever_the_last_one_was_left() {
         .collect();
     keep(&mut app, &all, &[]);
     app.shell.dialog = Some(Dialog::Keys);
-    let first = "Open a snapshot file";
+    let first = "Open a check file";
     let fresh = place(&mut app, &ctx, first);
     app.open_shelf(Dialog::Models);
     let top = place(&mut app, &ctx, "model-0");
@@ -1354,7 +1354,7 @@ fn a_replaced_button_keeps_its_place_in_both_directions() {
         let w = Workspace::new("save-model-back");
         let mut app = w.app();
         let ctx = test_context();
-    unfold(&ctx, steps::Step::Model);
+        unfold(&ctx, steps::Step::Model);
         app.navigate(Page::New);
         app.editor.provider = Provider::Openai;
         app.editor.name = "example-model".into();

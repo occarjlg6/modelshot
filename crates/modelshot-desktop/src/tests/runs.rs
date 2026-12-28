@@ -61,7 +61,7 @@ fn a_recheck_that_is_left_brings_the_earlier_baseline_back() {
     let [first, second] = pair(&mut app);
     app.perform(Action::Pin(first)).unwrap();
     let pinned = baseline(&app).unwrap().to_owned();
-    for leave in ["Start new instead", "Snapshots", "Schedule"] {
+    for leave in ["Start new instead", "All checks", "Schedule"] {
         app.perform(Action::Open(second.clone())).unwrap();
         app.perform(Action::Recheck).unwrap();
         // Pressed twice, it still returns to what was there first.
@@ -123,7 +123,7 @@ fn a_run_made_by_hand_neither_stops_nor_fails_the_schedule() {
     arm(&mut app, first);
 
     let end = pretend(&mut app, false);
-    click(&mut app, &ctx, "Stop after request");
+    click(&mut app, &ctx, "Stop");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Stopping…"), "{page}");
     // A simulation sends nothing, so nothing is in flight or billed.
@@ -198,7 +198,7 @@ fn a_program_that_was_not_run_says_whether_it_was_allowed() {
     frame_at(&mut app, &ctx, TALL, vec![]);
     let page = texts(frame_at(&mut app, &ctx, TALL, vec![])).join("\n");
     assert!(
-        page.contains("Running code was not allowed for this run"),
+        page.contains("Running code was not allowed for this check"),
         "{page}"
     );
     assert!(!page.contains("backend"), "{page}");
@@ -247,7 +247,7 @@ fn a_recheck_with_a_simulation_and_a_real_model_promises_no_comparison() {
     app.editor.name = "llama".into();
     let page = visible(&mut app, &ctx);
     assert!(
-        page.contains("A simulation cannot be compared with a real run."),
+        page.contains("A simulation cannot be compared with a real check."),
         "{page}"
     );
     assert!(!page.contains("will compare"), "{page}");
@@ -352,10 +352,10 @@ fn the_example_gives_the_pinned_baseline_back() {
     // The example keeps its own baseline while it is read.
     assert!(page.contains("Was 91.7%"), "{page}");
     assert_ne!(baseline(&app), Some(pinned.as_str()));
-    click(&mut app, &ctx, "This snapshot");
+    click(&mut app, &ctx, "This check");
     click(&mut app, &ctx, "Compare");
     assert_ne!(baseline(&app), Some(pinned.as_str()));
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert_eq!(baseline(&app), Some(pinned.as_str()));
 
     // Without a pin of your own, that of the example does not stay behind.
@@ -366,7 +366,7 @@ fn the_example_gives_the_pinned_baseline_back() {
         visible(&mut app, &ctx);
         assert!(app.comparison.is_some() && baseline(&app).is_some());
     }
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert_eq!(baseline(&app), None);
 }
 
@@ -502,8 +502,8 @@ fn a_run_that_cannot_be_saved_leads_to_the_answers_it_kept() {
     assert_eq!(app.page, Page::Snapshots);
     assert_eq!(app.history.pending, [kept.as_path()]);
     for text in [
-        "No space left on device. The run was not saved",
-        "A run was interrupted",
+        "No space left on device. The answers were not saved",
+        "A check was interrupted",
         "Recover offline",
     ] {
         assert!(page.contains(text), "{text} in {page}");
@@ -528,8 +528,8 @@ fn a_run_that_cannot_be_saved_leads_to_the_answers_it_kept() {
     app.navigate(Page::Snapshots);
     app.perform(Action::Recover(kept)).unwrap();
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("This run is no longer waiting."), "{page}");
-    assert!(!page.contains("A run was interrupted"), "{page}");
+    assert!(page.contains("This check is no longer waiting."), "{page}");
+    assert!(!page.contains("A check was interrupted"), "{page}");
 }
 
 #[test]

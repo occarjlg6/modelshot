@@ -301,12 +301,12 @@ fn usual_name(names: &[(String, String)]) -> String {
 
 /// The identifier of "More options" on a step.
 pub(super) fn more_id(step: Step) -> Id {
-    disclosure_id(("more options", step))
+    disclosure_id((same!("more options"), step))
 }
 
 /// The same on the review.
 pub(super) fn review_more_id() -> Id {
-    disclosure_id("more options of the review")
+    disclosure_id(same!("more options of the review"))
 }
 
 /// The button that leads to the next step. A double click on the one before it
@@ -393,7 +393,7 @@ impl App {
     pub(super) fn steps_page(&mut self, ui: &mut Ui) {
         self.steps_bar(ui);
         // Another step begins at its top.
-        let salt = ("add a model", self.editor.step, self.shell.forms);
+        let salt = (same!("add a model"), self.editor.step, self.shell.forms);
         let form = |ui: &mut Ui, contents: &mut dyn FnMut(&mut Ui)| {
             ui.add_space(space::XS);
             guide::around(ui, Anchor::Form, contents);
@@ -452,7 +452,7 @@ impl App {
         ui.add_space(space::XS);
         disclosure(
             ui,
-            ("more options", Step::Model),
+            (same!("more options"), Step::Model),
             (t!("More options"), Topic::Advanced),
             |ui| {
                 chosen |= self.editor.offline_ui(ui, &self.connections);
@@ -495,8 +495,9 @@ impl App {
             return;
         }
         ui.add_space(space::XS);
-        let kept =
-            t!("Keeps the model, server address, benchmark, extra tasks, attempts and token cap.");
+        let kept = t!(
+            "Keeps the model, server address, question set, extra tasks, attempts and token cap."
+        );
         let part = ui.vertical(|ui| {
             let mut beside = false;
             ui.horizontal(|ui| {
@@ -548,7 +549,7 @@ impl App {
         ui.add_space(space::XS);
         disclosure(
             ui,
-            ("more options", Step::Questions),
+            (same!("more options"), Step::Questions),
             (t!("More options"), Topic::Advanced),
             |ui| {
                 let sized = |ui: &mut Ui| self.editor.benchmark_ui(ui);
@@ -684,7 +685,13 @@ impl App {
                 let number = (i + 1).to_string();
                 let at = rect.left_center();
                 let painter = ui.painter();
-                painter.text(at, Align2::LEFT_CENTER, number, medium(size::SMALL), c.muted);
+                painter.text(
+                    at,
+                    Align2::LEFT_CENTER,
+                    number,
+                    medium(size::SMALL),
+                    c.muted,
+                );
                 let (example, right) = match i {
                     0 => (t!("How much VAT is in 121 euros at 21%?"), "21"),
                     _ => ("", ""),
@@ -762,7 +769,10 @@ impl App {
                     least = TESTABLE
                 )
             } else if ready < MOST {
-                t!("{count} With few questions only large drops are noticed.", count)
+                t!(
+                    "{count} With few questions only large drops are noticed.",
+                    count
+                )
             } else {
                 count
             };
@@ -1087,7 +1097,7 @@ impl App {
             callout(
                 ui,
                 Tone::Warn,
-                t!("A simulation cannot be compared with a real run."),
+                t!("A simulation cannot be compared with a real check."),
             );
         }
         if provider.remote() {
@@ -1151,9 +1161,14 @@ impl App {
         let open = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(seen, || limited));
         let open = sends && open;
         let limits = |app: &mut Self, ui: &mut Ui| {
-            help::named(ui, (t!("Limits"), Topic::MaxRequests).into(), 20., |ui, t| {
-                heading(ui, t);
-            });
+            help::named(
+                ui,
+                (t!("Limits"), Topic::MaxRequests).into(),
+                20.,
+                |ui, t| {
+                    heading(ui, t);
+                },
+            );
             fixed(ui, Id::unique("limits"), |ui| app.editor.limits(ui));
             hint(
                 ui,
@@ -1168,7 +1183,7 @@ impl App {
         }
         disclosure(
             ui,
-            "more options of the review",
+            same!("more options of the review"),
             (t!("More options"), Topic::RequestDetails),
             |ui| {
                 if sends && !open {
@@ -1234,7 +1249,11 @@ fn own_sets(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
 fn step_name(ui: &mut Ui, number: usize, name: &str, here: bool, done: bool) -> egui::Response {
     let c = colors(ui);
     let ink = if here { c.ink } else { c.secondary };
-    let weight = if here { semibold(size::BODY) } else { medium(size::BODY) };
+    let weight = if here {
+        semibold(size::BODY)
+    } else {
+        medium(size::BODY)
+    };
     let text = figures(ui, name, &weight, ink);
     let size = vec2(text.size().x + 27., 26.);
     let (rect, response) = ui.allocate_exact_size(size + vec2(8., 0.), Sense::click());
@@ -1258,7 +1277,13 @@ fn step_name(ui: &mut Ui, number: usize, name: &str, here: bool, done: bool) -> 
         icons::paint_at(painter, badge, 11., Icon::Check, on);
     } else {
         let number = number.to_string();
-        painter.text(badge, Align2::CENTER_CENTER, number, semibold(size::TINY), on);
+        painter.text(
+            badge,
+            Align2::CENTER_CENTER,
+            number,
+            semibold(size::TINY),
+            on,
+        );
     }
     let at = pos2(rect.left() + 27., rect.center().y - text.size().y / 2.);
     painter.galley(at, text, ink);

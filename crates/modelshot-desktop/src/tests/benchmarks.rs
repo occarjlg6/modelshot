@@ -15,21 +15,21 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     let w = Workspace::new("write-benchmark");
     let mut app = w.app();
     let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "Question sets");
+    click(&mut app, &ctx, "New question set");
     click(&mut app, &ctx, "Short answers");
     // Nothing is marked as wrong before it was tried.
     let page = visible(&mut app, &ctx);
     assert!(!page.contains("to fix before saving"), "{page}");
 
     // Saving leads from one gap to the next with the keyboard in it.
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     let page = visible(&mut app, &ctx);
     assert!(
         page.contains("3 problems to fix before saving. Name:"),
         "{page}"
     );
-    assert!(page.contains("Give the benchmark a name."), "{page}");
+    assert!(page.contains("Give the question set a name."), "{page}");
     type_in(&mut app, &ctx, "Historia de España");
     assert!(visible(&mut app, &ctx).contains("It will be shown as “Historia-de-Espana”."));
     for text in ["¿Quién pintó Las meninas?", "Velázquez"] {
@@ -47,11 +47,11 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     assert_eq!(draft(&app).content.questions.len(), 2);
     let asked = &draft(&app).content.questions[1].versions[0].prompt;
     assert_eq!(asked, "¿En qué año acabó la guerra civil?");
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     frame(&mut app, &ctx, vec![]);
     type_in(&mut app, &ctx, "1939");
 
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     assert!(app.library.draft.is_none());
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Saved to your library."), "{page}");
@@ -86,7 +86,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     assert!(list.contains("v1 · 2 questions") && list.contains("v2 · 2 questions"));
 
     // The form of a new snapshot offers it by name.
-    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "New check");
     click(&mut app, &ctx, "Continue");
     click(&mut app, &ctx, "Other questions…");
     click(&mut app, &ctx, "Historia-de-Espana");
@@ -500,7 +500,7 @@ fn an_unfinished_draft_survives_the_edit_of_another_benchmark() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     let saved = app.home.library().unwrap().remove(0);
     app.write_benchmark();
     click(&mut app, &ctx, "Short answers");
@@ -523,8 +523,8 @@ fn a_correction_reaches_the_form_that_used_the_benchmark() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
-    click(&mut app, &ctx, "Use in new snapshot");
+    click(&mut app, &ctx, "Save question set");
+    click(&mut app, &ctx, "Use in a new check");
     let used = |app: &App| app.editor.settings.pack.as_ref().unwrap().version.clone();
     assert_eq!(used(&app), "1");
     let saved = app.home.library().unwrap().remove(0);
@@ -539,7 +539,7 @@ fn a_correction_reaches_the_form_that_used_the_benchmark() {
     );
     click(&mut app, &ctx, "Select all");
     click(&mut app, &ctx, "Save new version");
-    assert!(visible(&mut app, &ctx).contains("New snapshot uses this version now."));
+    assert!(visible(&mut app, &ctx).contains("New check uses this version now."));
     assert_eq!(used(&app), "2");
 }
 
@@ -573,7 +573,7 @@ fn a_notice_that_comes_or_goes_does_not_take_the_cursor_away() {
     content.questions[0].versions[0].prompt = "Capital of France?".into();
     content.questions[0].versions[0].reference = "Paris".into();
     // Only the name is missing, so its first letter ends the notice.
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     frame(&mut app, &ctx, vec![]);
     assert!(visible(&mut app, &ctx).contains("1 problem to fix before saving"));
     for letter in ["C", "a", "p"] {
@@ -596,8 +596,8 @@ fn a_save_that_fails_forgets_nothing() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
-    click(&mut app, &ctx, "Use in new snapshot");
+    click(&mut app, &ctx, "Save question set");
+    click(&mut app, &ctx, "Use in a new check");
     app.write_benchmark();
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Everyday-questions");
@@ -612,10 +612,7 @@ fn a_save_that_fails_forgets_nothing() {
     fs::rename(&aside, &folder).unwrap();
     click(&mut app, &ctx, "Save new version");
     let page = visible(&mut app, &ctx);
-    assert!(
-        page.contains("New snapshot uses this version now."),
-        "{page}"
-    );
+    assert!(page.contains("New check uses this version now."), "{page}");
     let used = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!(used.version, "2");
 }
@@ -660,7 +657,7 @@ fn a_double_click_on_save_stays_on_the_page_of_the_benchmark() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    let save = place(&mut app, &ctx, "Save benchmark");
+    let save = place(&mut app, &ctx, "Save question set");
     press_at(&mut app, &ctx, WINDOW, save);
     frame(&mut app, &ctx, vec![]);
     press_again(&mut app, &ctx, WINDOW, save);
@@ -696,7 +693,7 @@ fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
     // Its list was read before that, as with a second window.
     app.saved_benchmarks();
     app.home.add_pack(&other).unwrap();
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     let page = visible(&mut app, &ctx);
     let taken = "Your library already has this version. Write another one.";
     assert!(page.contains(taken), "{page}");
@@ -723,7 +720,7 @@ fn an_error_of_the_library_leaves_with_the_next_try() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     click(&mut app, &ctx, "Back");
     let file = app.home.library().unwrap().remove(0);
     let away = file.with_extension("away");
@@ -738,7 +735,7 @@ fn an_error_of_the_library_leaves_with_the_next_try() {
     for (way, found) in [
         ("Everyday-questions", true),
         (library::EXAMPLE, true),
-        ("New benchmark", false),
+        ("New question set", false),
     ] {
         fs::rename(&file, &away).unwrap();
         click(&mut app, &ctx, "Everyday-questions");
@@ -788,14 +785,14 @@ fn questions_of_a_file_wait_like_pasted_ones_and_another_file_may_replace_them()
     app.dropped(w.0.join("one.csv")).unwrap();
     click(&mut app, &ctx, "Back");
     assert!(visible(&mut app, &ctx).contains(waiting));
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     assert!(app.home.library().unwrap().is_empty());
     app.dropped(file("two.csv", "Capital of Cuba?;Havana"))
         .unwrap();
     assert!(visible(&mut app, &ctx).contains("1 question found"));
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard");
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     assert_eq!(app.home.library().unwrap().len(), 1);
 }
 
@@ -806,7 +803,7 @@ fn the_list_stays_where_it_is_while_its_marks_change() {
     let ctx = test_context();
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Save question set");
     click(&mut app, &ctx, "Edit");
     let first = draft(&app).content.questions[0].versions[0].prompt.clone();
     let first = first.lines().next().unwrap().to_owned();
@@ -863,7 +860,7 @@ fn the_page_stays_in_its_place_when_nothing_is_missing_any_more() {
     let w = Workspace::new("nothing-missing");
     let mut app = w.app();
     let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     click(&mut app, &ctx, library::EXAMPLE);
     click(&mut app, &ctx, "Edit");
     click(&mut app, &ctx, "Clear selection");
@@ -940,7 +937,7 @@ fn a_pasted_reply_of_several_lines_is_graded_as_it_came() {
     let reply = "The Seine crosses three large cities.\n\nParis";
     frame(&mut app, &ctx, vec![Input::Paste(reply.into())]);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Correct. Full credit."), "{page}");
+    assert!(page.contains("Correct. Every point."), "{page}");
     let question = &app.library.draft.as_ref().unwrap().content.questions[0];
     assert_eq!(question.trial, reply);
 }
@@ -953,7 +950,7 @@ fn a_new_question_comes_into_view_from_the_end_of_the_page() {
     let ctx = Context::default();
     install(&ctx);
     app.navigate(Page::Library);
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     click(&mut app, &ctx, "Short answers");
     click(&mut app, &ctx, "More options");
     let size = vec2(1160., 600.);

@@ -275,12 +275,12 @@ impl App {
             kept.extend(library::own_benchmarks().into_iter().map(|name| Choice {
                 detail: if name == library::EXAMPLE {
                     // Its file and its results use the short name.
-                    format!("{}  ·  {}", same!("BBEH"), t!("Benchmark"))
+                    format!("{}  ·  {}", same!("BBEH"), t!("Question set"))
                 } else {
-                    t!("Benchmark").into()
+                    t!("Question set").into()
                 },
                 ..Choice::new(
-                    t!("Benchmarks"),
+                    t!("Question sets"),
                     Icon::Benchmarks,
                     name,
                     Target::Entry(None, name.into()),
@@ -290,7 +290,7 @@ impl App {
             kept.extend(all.iter().map(|saved| Choice {
                 detail: library::detail(saved),
                 ..Choice::new(
-                    t!("Benchmarks"),
+                    t!("Question sets"),
                     Icon::Benchmarks,
                     &saved.name,
                     Target::Benchmark(saved.path.clone()),
@@ -299,17 +299,22 @@ impl App {
         }
         let mut found: Vec<Choice> = [
             (Icon::Computer, t!("Your models"), Page::Home),
-            (Icon::Plus, t!("New snapshot"), Page::New),
-            (Icon::Snapshots, t!("Snapshots"), Page::Snapshots),
-            (Icon::Compare, t!("Compare snapshots"), Page::Compare),
-            (Icon::Benchmarks, t!("Benchmarks"), Page::Library),
+            (Icon::Plus, t!("New check"), Page::New),
+            (Icon::Snapshots, t!("All checks"), Page::Snapshots),
+            (Icon::Compare, t!("Compare two checks"), Page::Compare),
+            (Icon::Benchmarks, t!("Question sets"), Page::Library),
             (Icon::Schedule, t!("Schedule"), Page::Schedule),
             (Icon::Market, t!("Marketplace"), Page::Marketplace),
             (Icon::Settings, t!("Settings"), Page::Settings),
         ]
         .into_iter()
         .map(|(icon, name, page)| Choice {
+            // With the names that the files and the terminal use.
             also: match page {
+                Page::New => t!("snapshot model"),
+                Page::Snapshots => t!("snapshots history saved"),
+                Page::Compare => t!("snapshots baseline difference"),
+                Page::Library => t!("benchmarks"),
                 Page::Schedule => t!("schedule plan repeat"),
                 _ => "",
             },
@@ -340,7 +345,7 @@ impl App {
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
             detail: format!("{}  ·  {}", editor::asked(entry), ago(entry.time_ms, now)),
             ..Choice::new(
-                t!("Saved snapshots"),
+                t!("Saved checks"),
                 Mark::recorded(&entry.provider),
                 model_name(entry),
                 Target::Act(Action::Open(entry.path.clone())),
@@ -358,13 +363,24 @@ impl App {
             let target = Target::NewBenchmark;
             found.push(Choice {
                 detail,
-                ..Choice::new(actions, Icon::Plus, t!("New benchmark"), target)
+                also: t!("benchmarks"),
+                ..Choice::new(actions, Icon::Plus, t!("New question set"), target)
             });
         }
         found.extend(
             [
-                (Icon::Folder, t!("Open snapshot…"), "", open),
-                (Icon::Folder, t!("Import benchmark…"), "", import),
+                (
+                    Icon::Folder,
+                    t!("Open a check file…"),
+                    t!("snapshots"),
+                    open,
+                ),
+                (
+                    Icon::Folder,
+                    t!("Import question set…"),
+                    t!("benchmarks"),
+                    import,
+                ),
                 (Icon::Info, t!("Take the tour"), "", Action::Tour),
                 (
                     Icon::Simulation,
@@ -374,8 +390,8 @@ impl App {
                 ),
                 (Icon::Recheck, t!("Rebuild index"), "", Action::Refresh),
             ]
-            .map(|(icon, name, place, action)| Choice {
-                detail: place.into(),
+            .map(|(icon, name, also, action)| Choice {
+                also,
                 ..Choice::new(actions, icon, name, Target::Act(action))
             }),
         );
@@ -467,9 +483,9 @@ impl App {
             };
         }
         let group = if jump.answers.more {
-            t!("Answers in the open snapshot, the first 50")
+            t!("Answers in the open check, the first 50")
         } else {
-            t!("Answers in the open snapshot")
+            t!("Answers in the open check")
         };
         let hits = jump.answers.hits.iter().enumerate();
         choices.extend(hits.map(|(i, hit)| Choice {
@@ -537,7 +553,7 @@ impl App {
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
                         .hint_text(t!(
-                            "Search pages, settings, snapshots, benchmarks and answers"
+                            "Search pages, settings, checks, question sets and answers"
                         ))
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
@@ -655,8 +671,8 @@ impl App {
         if let Some(draft) = self.library.draft.as_ref().filter(|draft| draft.changed()) {
             let name = short(draft.content.name.trim(), 40);
             facts.push(match (name.is_empty(), draft.existing) {
-                (true, _) => t!("The benchmark you are writing is not saved yet.").to_owned(),
-                (_, false) => t!("Your benchmark “{name}” is not saved yet.", name),
+                (true, _) => t!("The question set you are writing is not saved yet.").to_owned(),
+                (_, false) => t!("Your question set “{name}” is not saved yet.", name),
                 (_, true) => t!("Your changes to “{name}” are not saved yet.", name),
             });
         }
@@ -666,23 +682,23 @@ impl App {
         let by_hand = |job: &&Job| !job.scheduled && !job.stopping();
         if self.job.as_ref().is_some_and(|job| by_hand(&job)) {
             facts.push(
-                t!("This stops the run. The answers that have arrived are saved.").to_owned(),
+                t!("This stops the check. The answers that have arrived are saved.").to_owned(),
             );
         }
         if let Some(timer) = &self.timer {
             let left = self.count.saturating_sub(timer.clock.count());
             facts.push(match (timer.clock.running(), left) {
-                (true, 0) => t!("This ends the schedule and the run it is making.").to_owned(),
+                (true, 0) => t!("This ends the schedule and the check in progress.").to_owned(),
                 (true, n) => plural!(
                     n,
-                    "This ends the schedule and the run it is making. 1 run is left.",
-                    "This ends the schedule and the run it is making. {n} runs are left."
+                    "This ends the schedule and the check in progress. 1 more is left.",
+                    "This ends the schedule and the check in progress. {n} more are left."
                 ),
                 (false, 0) => t!("This ends the schedule.").to_owned(),
                 (false, n) => plural!(
                     n,
-                    "This ends the schedule. 1 run is left.",
-                    "This ends the schedule. {n} runs are left."
+                    "This ends the schedule. 1 check is left.",
+                    "This ends the schedule. {n} checks are left."
                 ),
             });
         }
@@ -847,7 +863,7 @@ impl App {
                     |ui| {
                         hint(
                             ui,
-                            t!("Saving creates a new snapshot. The original verdict is preserved."),
+                            t!("Saving creates a new check. The original verdict is preserved."),
                         );
                     },
                     |ui| {
@@ -997,13 +1013,13 @@ fn keys(ui: &mut Ui) {
         (
             t!("Anywhere"),
             vec![
-                (t!("New snapshot"), combined(&NEW_SNAPSHOT)),
+                (t!("New check"), combined(&NEW_SNAPSHOT)),
                 (t!("Search everything"), either(&FIND, &JUMP)),
-                (t!("Snapshots"), combined(&GO_SNAPSHOTS)),
-                (t!("Benchmarks"), combined(&GO_BENCHMARKS)),
+                (t!("All checks"), combined(&GO_SNAPSHOTS)),
+                (t!("Question sets"), combined(&GO_BENCHMARKS)),
                 (t!("Schedule"), combined(&GO_SCHEDULE)),
                 (t!("Marketplace"), combined(&GO_MARKETPLACE)),
-                (t!("Open a snapshot file"), combined(&OPEN_FILE)),
+                (t!("Open a check file"), combined(&OPEN_FILE)),
                 (t!("Go back"), combined(&visits::keys(ui.ctx(), Way::Back))),
                 (
                     t!("Go forward"),
@@ -1154,7 +1170,7 @@ fn about(ui: &mut Ui) {
             ui.spacing_mut().item_spacing.y = 2.;
             let version = env!("CARGO_PKG_VERSION");
             heading(ui, t!("Version {version}", version));
-            hint(ui, t!("Snapshots are saved on this computer."));
+            hint(ui, t!("Checks are saved on this computer."));
         });
     });
     ui.add_space(space::S);

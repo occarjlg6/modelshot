@@ -166,14 +166,13 @@ impl App {
                     empty(
                         ui,
                         Icon::Snapshots,
-                        t!("No snapshot is open"),
+                        t!("No check is open"),
                         &t!(
-                            "Choose one in {snapshots}, or open a snapshot file from {tools}.",
-                            snapshots = t!("Snapshots"),
-                            tools = t!("Tools")
+                            "Choose one in {snapshots}. You can also open a file there.",
+                            snapshots = t!("All checks")
                         ),
                     );
-                    let show = |ui: &mut Ui| way_out(ui, t!("Show snapshots"));
+                    let show = |ui: &mut Ui| way_out(ui, t!("Show checks"));
                     if help::about(ui, Topic::Snapshots, show) {
                         self.navigate(Page::Snapshots);
                     }
@@ -339,7 +338,7 @@ impl App {
                             ui,
                             &mut self.page,
                             &[
-                                (Page::Inspect, t!("This snapshot").into()),
+                                (Page::Inspect, t!("This check").into()),
                                 (Page::Compare, t!("Compare" as action).into()),
                             ],
                         );
@@ -376,7 +375,7 @@ impl App {
             tags.push((t!("Partial" as snapshot), Tone::Warn, meaning));
         } else if entries.clone().any(|o| o.entry.partial()) {
             let meaning = t!(
-                "Put together from an interrupted run, with every answer graded. Trends leave it out."
+                "Put together from an interrupted check, with every answer graded. Trends leave it out."
             );
             tags.push((t!("Recovered" as snapshot), Tone::Neutral, meaning));
         }
@@ -394,23 +393,23 @@ impl App {
                 };
                 let times = vec![
                     t!(
-                        "Comparing two snapshots · Baseline: {baseline}  →  This snapshot: {this}",
+                        "Comparing two checks · Before: {baseline}  →  Now: {this}",
                         baseline = when(a.time_ms),
                         this = when(b.time_ms)
                     ),
                     t!(
-                        "Baseline: {baseline}  →  This snapshot: {this}",
+                        "Before: {baseline}  →  Now: {this}",
                         baseline = when(a.time_ms),
                         this = when(b.time_ms)
                     ),
                     t!(
-                        "Baseline: {baseline}  →  This snapshot: {this}",
+                        "Before: {baseline}  →  Now: {this}",
                         baseline = when_short(a.time_ms),
                         this = when_short(b.time_ms)
                     ),
                     between(a.time_ms, b.time_ms),
-                    t!("Compared with the baseline").into(),
-                    t!("Two snapshots").into(),
+                    t!("Compared with the earlier check").into(),
+                    t!("Two checks").into(),
                 ];
                 (name, times)
             }
@@ -482,11 +481,11 @@ impl App {
             let of = |entry: &Entry| format!("{}  ·  {}", model_name(entry), utc(entry.time_ms));
             response.on_hover_text(format!(
                 "{}  {}\n{}  {}\n{}",
-                t!("Baseline"),
+                t!("Before"),
                 of(&base.entry),
-                t!("This snapshot"),
+                t!("Now" as check),
                 of(&current.entry),
-                t!("Select other snapshots.")
+                t!("Choose other checks.")
             ));
         } else {
             response.on_hover_text(format!("{name}\n{}", utc(current.entry.time_ms)));
@@ -517,7 +516,7 @@ impl App {
                 .show(ui)
                 .about(ui, Topic::Recheck)
                 .on_hover_text(t!(
-                    "Ask the same questions again and compare the answers with this snapshot."
+                    "Ask the same questions again and compare the answers with this check."
                 ));
             guide::mark(ui, Anchor::Recheck, recheck.rect);
             if recheck.clicked() {
@@ -569,11 +568,11 @@ impl App {
             toggle_icon(
                 ui,
                 Icon::BaselineSet,
-                t!("This snapshot is the baseline. New comparisons start from it."),
+                t!("Later checks are compared with this one."),
                 true,
             )
             .about(ui, Topic::Baseline);
-        } else if icon_button(ui, Icon::Baseline, t!("Pin this snapshot as the baseline"))
+        } else if icon_button(ui, Icon::Baseline, t!("Compare later checks with this one"))
             .about(ui, Topic::Baseline)
             .clicked()
         {
@@ -583,13 +582,17 @@ impl App {
     }
 
     /// What goes into a report. True when the reader wants to save it.
-    pub(super) fn export_controls(&self, ui: &mut Ui, (redact, history): &mut (bool, bool)) -> bool {
+    pub(super) fn export_controls(
+        &self,
+        ui: &mut Ui,
+        (redact, history): &mut (bool, bool),
+    ) -> bool {
         let comparison = self.page == Page::Compare;
         ui.spacing_mut().item_spacing.y = 9.;
         let name = if comparison {
             t!("Comparison report")
         } else {
-            t!("Snapshot report")
+            t!("Check report")
         };
         headed(ui, name, Topic::Export);
         segmented(
@@ -629,14 +632,14 @@ impl App {
                 hint(
                     ui,
                     if points > 1 {
-                        t!("History adds trend values only. It does not add other snapshots’ answers.")
+                        t!("History adds trend values only. It does not add the answers of other checks.")
                     } else {
-                        t!("There is no history to add yet. It needs two complete snapshots of the same questions and settings. One with a review does not count.")
+                        t!("There is no history to add yet. It needs two complete checks of the same questions and settings. One with a review does not count.")
                     },
                 );
             });
         }
-        disclosure(ui, "export-selection", t!("Selected snapshots"), |ui| {
+        disclosure(ui, "export-selection", t!("Selected checks"), |ui| {
             let chosen = |ui: &mut Ui, role: &str, opened: &Opened| {
                 let c = colors(ui);
                 let entry = &opened.entry;
@@ -654,16 +657,16 @@ impl App {
             if let Some(current) = &self.current {
                 if comparison && let Some(base) = &self.baseline {
                     chosen(ui, t!("Before"), base);
-                    chosen(ui, t!("After"), current);
+                    chosen(ui, t!("Now" as check), current);
                 } else {
-                    chosen(ui, t!("Snapshot"), current);
+                    chosen(ui, t!("This check"), current);
                 }
             }
         });
         let text = if comparison {
             t!("Export comparison HTML…")
         } else {
-            t!("Export snapshot HTML…")
+            t!("Export check HTML…")
         };
         let wanted = Push::new(Look::Primary, text)
             .height(CONTROL + 2.)
@@ -683,8 +686,8 @@ impl App {
         let mut action = None;
         ui.spacing_mut().item_spacing.y = 6.;
         for (i, (role, item)) in [
-            (t!("Baseline"), &self.baseline),
-            (t!("This snapshot"), &self.current),
+            (t!("Before"), &self.baseline),
+            (t!("Now" as check), &self.current),
         ]
         .into_iter()
         .enumerate()
@@ -750,11 +753,11 @@ impl App {
                         .width(room)
                         .height(320.)
                         .truncate()
-                        .selected_text(chosen.unwrap_or(t!("Select a saved snapshot").into_atoms()))
+                        .selected_text(chosen.unwrap_or(t!("Select a saved check").into_atoms()))
                         .show_list(ui, |ui| {
                             let entries = &self.history.entries;
                             if entries.is_empty() {
-                                hint(ui, t!("No saved snapshots yet."));
+                                hint(ui, t!("No saved checks yet."));
                             }
                             // As wide as the longest name while the window has
                             // the room. After that the names are shortened.
@@ -793,7 +796,7 @@ impl App {
                     });
                 }
                 let name = if i == 0 {
-                    t!("Choose baseline file…")
+                    t!("Choose the file of the earlier check…")
                 } else {
                     t!("Choose latest file…")
                 };
@@ -823,13 +826,13 @@ impl App {
     fn choose_page(&mut self, ui: &mut Ui) {
         ui.add_space(space::S);
         line(ui, 32., |ui| {
-            headline(ui, t!("Compare snapshots"));
+            headline(ui, t!("Compare two checks"));
             help::sign(ui, Topic::Compare);
         });
         hint(
             ui,
             t!(
-                "Choose two snapshots of the same benchmark. Recheck a saved snapshot to repeat its questions."
+                "Choose two checks with the same questions. To repeat the questions of a saved one, open it and check again."
             ),
         );
         ui.add_space(space::S);
@@ -856,7 +859,7 @@ impl App {
                 callout(
                     ui,
                     Tone::Warn,
-                    t!("These snapshots cannot be paired, because they did not ask the same questions in the same way."),
+                    t!("These checks cannot be paired, because they did not ask the same questions in the same way."),
                 );
                 if let (Some(a), Some(b)) = (a.study(), b.study()) {
                     ui.add_space(space::S);
@@ -881,15 +884,15 @@ impl App {
             ui,
             plural!(
                 earned,
-                "1 of {total} answers earned full credit",
-                "{n} of {total} answers earned full credit",
+                "1 of {total} answers is right",
+                "{n} of {total} answers are right",
                 total = answers.len()
             ),
         );
         hint(
             ui,
             t!(
-                "Written by the first version of Modelshot. It has no {replay} and {fresh} scores, and it can be read and exported but not rechecked.",
+                "Written by the first version of Modelshot. It has no {replay} and {fresh} scores, and it can be read and exported but not repeated.",
                 replay = t!("Replay"),
                 fresh = t!("Fresh")
             ),
@@ -998,7 +1001,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
             left.simulated == right.simulated,
         ),
         (
-            t!("Benchmark"),
+            t!("Question set"),
             questions(p),
             questions(q),
             p.settings == q.settings && p.generator == q.generator,
@@ -1049,7 +1052,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     row(
         ui,
         26.,
-        [role(""), role(t!("Baseline")), role(t!("This snapshot"))],
+        [role(""), role(t!("Before")), role(t!("Now" as check))],
     );
     for (name, before, after, same) in rows {
         divider(ui);
@@ -1124,7 +1127,7 @@ fn nameplate(
             WidgetInfo::labeled(
                 Role::Button,
                 true,
-                t!("Change snapshots, {model}", model = name),
+                t!("Choose other checks, {model}", model = name),
             )
         });
     }

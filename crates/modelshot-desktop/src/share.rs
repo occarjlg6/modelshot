@@ -104,7 +104,7 @@ impl Sharing {
 impl App {
     /// The snapshots of the page in front: both on Compare, otherwise one.
     pub(super) fn share(&mut self) -> Result<()> {
-        let latest = self.current.clone().ok_or(t!("Open a snapshot."))?;
+        let latest = self.current.clone().ok_or(t!("Open a check."))?;
         let before = self
             .baseline
             .clone()
@@ -153,8 +153,12 @@ impl App {
         ui.add_space(space::S);
         let before = (sharing.dark, sharing.named);
         if sharing.latest.study().is_some_and(|r| named(&r.run().plan)) {
-            tick(ui, &mut sharing.named, t!("Show the name of the benchmark"))
-                .about(ui, Topic::Share);
+            tick(
+                ui,
+                &mut sharing.named,
+                t!("Show the name of the question set"),
+            )
+            .about(ui, Topic::Share);
         }
         let mut wanted = None;
         egui::Sides::new().height(CONTROL).show(
@@ -318,7 +322,7 @@ const COPIED: &str = if cfg!(target_os = "linux") {
 };
 
 fn study(opened: &Opened) -> Result<&Record> {
-    Ok(opened
-        .study()
-        .ok_or(t!("A snapshot of the first version has no image to share."))?)
+    Ok(opened.study().ok_or(t!(
+        "A check from the first version of Modelshot has no image to share."
+    ))?)
 }

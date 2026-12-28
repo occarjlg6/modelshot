@@ -25,11 +25,11 @@ pub(super) fn screens() -> Vec<Screen> {
         }),
         manual_screen("manual, beside a comparison", |f, app, _| {
             compare(app, &f.pair);
-            app.shell.book.read(place("authorize-a-run"));
+            app.shell.book.read(place("authorize-a-check"));
         }),
         manual_screen("manual, after a link", |_, app, _| {
             app.shell.book.read(place("timeout"));
-            app.shell.book.read(place("number-of-runs"));
+            app.shell.book.read(place("number-of-checks"));
         }),
         manual_screen("manual, contents", |_, app, _| {
             app.shell.book.read(place("seed"));
@@ -46,7 +46,7 @@ pub(super) fn screens() -> Vec<Screen> {
         manual_screen("manual, beside a run", |_, app, _| {
             app.editor.name = LONG_NAME.into();
             job(app, false);
-            app.shell.book.read(place("run-progress"));
+            app.shell.book.read(place("check-progress"));
         }),
         screen("manual, as a page", "Save as PDF…", |_, app, _| {
             app.shell.book.open_page();

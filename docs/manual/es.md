@@ -31,7 +31,7 @@ En la terminal: `modelshot demo`.
 
 La visita consta de ocho pasos y usa una comparación simulada. No se envían solicitudes.
 
-Iníciala desde la página de bienvenida, desde **Herramientas** o desde la [página de ajustes](#settings-page). Avanza con las teclas de flecha y sal con Esc. Al terminar, se restauran la instantánea, el formulario y la [referencia](#baseline).
+Iníciala desde la página de bienvenida, desde **Herramientas** o desde la [página de ajustes](#settings-page). Avanza con las teclas de flecha y sal con Esc. Al terminar, se restauran la instantánea, el formulario y la [referencia](#earlier-check).
 
 Los dos archivos de ejemplo se guardan en `examples`, dentro de la [carpeta de datos](#data-folder), y no aparecen en tu lista de instantáneas.
 
@@ -107,8 +107,8 @@ Términos con un significado propio en Modelshot.
 | Término | Significado |
 | --- | --- |
 | Instantánea | Una ejecución guardada: preguntas, respuestas, ajustes y calificaciones |
-| [Referencia](#baseline) | La instantánea fijada con la que se comparan las demás |
-| [Comprobación](#recheck) | Una nueva ejecución con las preguntas repetidas de una instantánea guardada |
+| [Referencia](#earlier-check) | La instantánea fijada con la que se comparan las demás |
+| [Comprobación](#check-again) | Una nueva ejecución con las preguntas repetidas de una instantánea guardada |
 | [Repetidas](#replay-score) | Preguntas que se repiten palabra por palabra en cada comprobación |
 | [Nuevas](#fresh-score) | Preguntas que se generan o eligen de nuevo en cada ejecución |
 | Puntuación máxima | Todos los puntos de una pregunta |
@@ -128,8 +128,8 @@ Términos con un significado propio en Modelshot.
 Consulta las puntuaciones de las preguntas repetidas y nuevas. La lista muestra primero la referencia y después las instantáneas más recientes.
 
 - **4/6 calificadas** indica que la puntuación solo incluye cuatro de las seis respuestas previstas. Un guion indica que no hay preguntas de ese grupo.
-- El marcador fija una [referencia](#baseline). Las demás filas ofrecen entonces **Comparar con la referencia**.
-- El icono de carpeta [abre un archivo](#open-a-snapshot-file) guardado en otra ubicación.
+- El marcador fija una [referencia](#earlier-check). Las demás filas ofrecen entonces **Comparar con la referencia**.
+- El icono de carpeta [abre un archivo](#open-a-check-file) guardado en otra ubicación.
 
 Para eliminar una instantánea, borra su archivo. En **Detalles** encontrarás la ruta, junto a **Archivo**. Modelshot no puede restaurar archivos borrados.
 
@@ -161,7 +161,7 @@ En la terminal: `modelshot trend`, o `modelshot trend SNAPSHOT` para otra serie.
 
 La referencia es la instantánea con la que se comparan las demás. Se usa de forma predeterminada al programar ejecuciones. Fijarla no modifica el archivo.
 
-Selecciona el marcador en **Instantáneas** o en la parte superior de una instantánea abierta. Al [volver a comprobar](#recheck) una instantánea, se fija como referencia. Las programaciones en curso conservan la referencia inicial.
+Selecciona el marcador en **Instantáneas** o en la parte superior de una instantánea abierta. Al [volver a comprobar](#check-again) una instantánea, se fija como referencia. Las programaciones en curso conservan la referencia inicial.
 
 - Una referencia parcial puede sesgar todas las comparaciones. Es preferible una completa.
 - Si el archivo está fuera de la carpeta de datos, la referencia solo se mantiene hasta que cierres Modelshot.
@@ -202,13 +202,13 @@ En la terminal: `modelshot history` muestra estos archivos y `modelshot recover 
 Ejecuta un benchmark con un modelo y guarda el resultado. La opción predeterminada es una simulación gratuita y sin conexión.
 
 1. Elige un [proveedor](#provider) y un [modelo](#model-identifier).
-2. Elige un [benchmark](#benchmark-size).
+2. Elige un [benchmark](#question-set-size).
 3. Cambia los [ajustes avanzados](#advanced-settings) si lo necesitas.
 4. Selecciona **Revisar instantánea**, comprueba los [límites](#review-requests) e inicia la ejecución. Las simulaciones empiezan directamente con **Crear instantánea**.
 
 Para probar por primera vez un modelo en la nube, fija el [Máximo de solicitudes](#max-requests) en 2. Se envían como máximo dos solicitudes, que el proveedor puede facturar. La instantánea se marca como **Parcial**.
 
-Para comparar con un resultado anterior, usa [Volver a comprobar](#recheck). Una instantánea nueva puede incluir otras preguntas.
+Para comparar con un resultado anterior, usa [Volver a comprobar](#check-again). Una instantánea nueva puede incluir otras preguntas.
 
 En la terminal: `modelshot snapshot`.
 
@@ -581,7 +581,7 @@ Importa y califica las respuestas obtenidas fuera de Modelshot, por ejemplo, en 
 
 Si dejas `null`, la pregunta se marca como **Sin respuesta** y queda sin calificar. Una cadena vacía cuenta como respuesta incorrecta. Respeta el orden y los demás campos. Cada respuesta admite hasta 32 KiB.
 
-Este método no se puede programar. [Volver a comprobar](#recheck) prepara una hoja nueva.
+Este método no se puede programar. [Volver a comprobar](#check-again) prepara una hoja nueva.
 
 En la terminal: `modelshot prepare --out FILE` y `modelshot import FILE --model NAME`.
 
@@ -668,7 +668,7 @@ Ejecuta de nuevo el benchmark de una instantánea y compara los dos resultados. 
 2. Para comparar modelos, selecciona **Cambiar modelo**. Si no, mantén el modelo y sus ajustes.
 3. Comprueba los límites heredados e inicia la ejecución. Las ejecuciones en la nube necesitan una autorización nueva.
 
-La instantánea original se fija como [referencia](#baseline). Para que los resultados sean comparables, se mantienen el benchmark, la dificultad, las tareas adicionales y el número de intentos.
+La instantánea original se fija como [referencia](#earlier-check). Para que los resultados sean comparables, se mantienen el benchmark, la dificultad, las tareas adicionales y el número de intentos.
 
 Una ejecución real no se puede comparar con una simulación.
 
@@ -679,7 +679,7 @@ En la terminal: `modelshot recheck SNAPSHOT`.
 Modelshot ejecuta el benchmark a intervalos fijos mientras la aplicación está abierta. Cada ejecución genera una instantánea.
 
 1. En **Instantánea que repetir**, elige la referencia.
-2. Define el [intervalo](#interval), el [número de ejecuciones](#number-of-runs) y la [primera ejecución](#first-run).
+2. Define el [intervalo](#interval), el [número de ejecuciones](#number-of-checks) y la [primera ejecución](#first-check).
 3. Selecciona **Revisar programación**, comprueba los límites y selecciona **Iniciar programación**.
 
 Una sola autorización cubre todas las ejecuciones. La clave se mantiene en memoria hasta que termina la programación.
@@ -742,7 +742,7 @@ Muestra una instantánea o la comparación de dos. La cabecera indica el modelo,
 - **Respuestas** (tecla 2): cada pregunta con su respuesta y su calificación.
 - **Detalles** o **Análisis** (tecla 3): ajustes y puntuaciones por grupo.
 
-Cambia entre **Esta instantánea** y **Comparar** en la parte superior. El marcador fija la instantánea abierta como [referencia](#baseline). **Compartir** crea una [imagen](#share-an-image) y **Exportar informe**, un [archivo](#export-a-report).
+Cambia entre **Esta instantánea** y **Comparar** en la parte superior. El marcador fija la instantánea abierta como [referencia](#earlier-check). **Compartir** crea una [imagen](#share-an-image) y **Exportar informe**, un [archivo](#export-a-report).
 
 En la terminal: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATEST`.
 
@@ -750,7 +750,7 @@ En la terminal: `modelshot inspect SNAPSHOT` o `modelshot compare BASELINE LATES
 
 Compara una instantánea con otra anterior del mismo benchmark. El modelo y los ajustes de las solicitudes pueden ser distintos.
 
-Selecciona **Comparar** y elige las instantáneas en **Referencia** y **Esta instantánea**. La referencia que elijas aquí queda fijada. Debajo del nombre del modelo aparece la hora de las dos. Tras cada [comprobación](#recheck), la comparación se abre automáticamente.
+Selecciona **Comparar** y elige las instantáneas en **Referencia** y **Esta instantánea**. La referencia que elijas aquí queda fijada. Debajo del nombre del modelo aparece la hora de las dos. Tras cada [comprobación](#check-again), la comparación se abre automáticamente.
 
 Si las instantáneas no son comparables, la tabla marca cada discrepancia con **Diferente**.
 
@@ -1025,7 +1025,7 @@ En la terminal: `modelshot compare BASELINE LATEST --details`.
 
 La falta de calificaciones, las diferencias de configuración y las coincidencias entre preguntas nuevas pueden sesgar la comparación.
 
-Revisa la cobertura, los ajustes que difieren y las respuestas que han cambiado. Más adelante, [vuelve a comprobar](#recheck) la instantánea para ver si el cambio se mantiene.
+Revisa la cobertura, los ajustes que difieren y las respuestas que han cambiado. Más adelante, [vuelve a comprobar](#check-again) la instantánea para ver si el cambio se mantiene.
 
 | Advertencia | Significado |
 | --- | --- |
@@ -1080,7 +1080,7 @@ En la terminal: `modelshot share SNAPSHOT`, con `--baseline BASELINE` para una c
 
 Muestra los tamaños integrados, tu biblioteca y un ejemplo público.
 
-Selecciona un benchmark para ver sus preguntas. **Nuevo benchmark** abre el [editor](#new-benchmark), **Importar benchmark…** abre un [archivo](#import-a-benchmark) y **Explorar el marketplace** muestra los [benchmarks compartidos](#marketplace-page).
+Selecciona un benchmark para ver sus preguntas. **Nuevo benchmark** abre el [editor](#new-question-set), **Importar benchmark…** abre un [archivo](#import-a-question-set) y **Explorar el marketplace** muestra los [benchmarks compartidos](#marketplace-page).
 
 En la terminal: `modelshot benchmark list`.
 
@@ -1098,7 +1098,7 @@ Importa un archivo de benchmark o una tabla de preguntas. Modelshot verifica el 
 
 | Archivo | Resultado |
 | --- | --- |
-| `.modelshot-pack` | Abre una [vista previa](#preview-a-benchmark). **Añadir a la biblioteca** guarda una copia. Límite: 4 MiB. |
+| `.modelshot-pack` | Abre una [vista previa](#preview-a-question-set). **Añadir a la biblioteca** guarda una copia. Límite: 4 MiB. |
 | `.csv`, `.tsv`, `.txt` | [Importa las filas](#import-from-a-spreadsheet) como preguntas. Límite: 1 MiB. |
 | `.xlsx`, `.ods`, `.numbers` | No compatibles. Guarda antes la tabla como CSV. |
 
@@ -1125,7 +1125,7 @@ En la terminal: `modelshot snapshot --pack example`.
 
 Muestra las preguntas, las respuestas esperadas, los métodos de calificación y los créditos. No se envía nada.
 
-Selecciona **Usar en nueva instantánea** para ejecutar el benchmark o **Editar** para abrir una copia en el [editor](#benchmark-editor). En **Fuente y verificación** puedes consultar el origen y la suma de verificación.
+Selecciona **Usar en nueva instantánea** para ejecutar el benchmark o **Editar** para abrir una copia en el [editor](#question-set-editor). En **Fuente y verificación** puedes consultar el origen y la suma de verificación.
 
 Para ejecutar solo algunas preguntas, selecciona **Editar**, desmarca las demás y selecciona **Guardar como versión nueva**.
 
@@ -1181,7 +1181,7 @@ Modelshot verifica que el archivo coincida con la entrada del marketplace antes 
 
 Selecciona **Descargar** y después **Usar en nueva instantánea**. Una vez descargado, puedes usarlo sin conexión. Las versiones nuevas se guardan junto a las anteriores. Solo se pueden comparar instantáneas de la misma versión.
 
-Si el archivo no coincide con la lista, no se guarda nada. Selecciona **Actualizar** e inténtalo de nuevo. Si sigue sin coincidir, [avisa del problema](#report-a-shared-benchmark).
+Si el archivo no coincide con la lista, no se guarda nada. Selecciona **Actualizar** e inténtalo de nuevo. Si sigue sin coincidir, [avisa del problema](#report-a-shared-question-set).
 
 En la terminal: `modelshot marketplace get NAME`.
 
@@ -1286,7 +1286,7 @@ Crea y modifica benchmarks de hasta 50 preguntas en este ordenador.
 1. Escribe un **Nombre** con letras de la A a la Z, cifras, guiones, guiones bajos o puntos.
 2. Escribe cada [pregunta con su respuesta](#question-and-answer) y elige un [Método de calificación](#grading-method).
 3. Comprueba cómo se califican las respuestas de ejemplo en [Probar una respuesta](#test-an-answer).
-4. Selecciona [Guardar benchmark](#save-a-benchmark).
+4. Selecciona [Guardar benchmark](#save-a-question-set).
 
 Para que la [prueba exacta](#interpreting-score-changes) pueda alcanzar el umbral hacen falta al menos seis preguntas repetidas comparables. El intervalo requiere al menos 12. Son condiciones necesarias, pero no suficientes.
 
@@ -1430,7 +1430,7 @@ En la terminal: `modelshot benchmark check FILE` y `modelshot benchmark save FIL
 
 Cambia el idioma, el aspecto y el inicio de la aplicación. Los cambios se aplican de inmediato sin afectar a las instantáneas ni a las solicitudes.
 
-Los ajustes de una ejecución están en [Nueva instantánea](#new-snapshot). Para conservarlos, usa [Guardar como predeterminado](#save-defaults).
+Los ajustes de una ejecución están en [Nueva instantánea](#new-check). Para conservarlos, usa [Guardar como predeterminado](#save-defaults).
 
 En la terminal: `modelshot config` muestra o cambia los valores predeterminados de las ejecuciones. Los ajustes de esta página solo afectan a la interfaz.
 
@@ -1722,7 +1722,7 @@ Crean informes e imágenes, muestran la lista de instantáneas y recuperan ejecu
 | `export SNAPSHOT` | Crea un [informe](#export-a-report) en HTML o JSON. `--redact` omite textos y nombres. |
 | `share SNAPSHOT` | Crea una [imagen](#share-an-image). `--copy` la copia al portapapeles. |
 | `history` | Muestra la lista de instantáneas. `--json` incluye los ID y las rutas completas. |
-| `baseline` | Fija la [referencia](#baseline) |
+| `baseline` | Fija la [referencia](#earlier-check) |
 | `trend` | Muestra cómo ha variado la puntuación de una serie |
 | `recover` | Guarda las respuestas de una [ejecución interrumpida](#interrupted-damaged-and-duplicate-files), sin enviar nada |
 
@@ -1768,11 +1768,11 @@ Permiten buscar, descargar, publicar y valorar benchmarks compartidos, o mantene
 
 | Comando | Uso |
 | --- | --- |
-| `marketplace list`, `show`, `get` | Consultar la lista, leer los detalles y [descargar](#download-a-shared-benchmark). No hace falta cuenta. |
+| `marketplace list`, `show`, `get` | Consultar la lista, leer los detalles y [descargar](#download-a-shared-question-set). No hace falta cuenta. |
 | `marketplace login`, `logout`, `account` | [Iniciar sesión](#sign-in-to-a-marketplace), cerrarla y ver tu cuenta |
-| `marketplace prepare`, `publish`, `withdraw` | [Publicar](#publish-a-benchmark) una versión o retirarla |
-| `marketplace ratings`, `rate`, `unrate` | Leer, enviar y eliminar [valoraciones](#rate-a-shared-benchmark) |
-| `marketplace report`, `unreport` | Enviar y eliminar un [aviso](#report-a-shared-benchmark) |
+| `marketplace prepare`, `publish`, `withdraw` | [Publicar](#publish-a-question-set) una versión o retirarla |
+| `marketplace ratings`, `rate`, `unrate` | Leer, enviar y eliminar [valoraciones](#rate-a-shared-question-set) |
+| `marketplace report`, `unreport` | Enviar y eliminar un [aviso](#report-a-shared-question-set) |
 | `marketplace delete-account` | Eliminar la cuenta y todas sus publicaciones |
 | `marketplace accept`, `index` | Mantener un catálogo en una carpeta |
 | `marketplace moderate` | Para moderadores: `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` y `close-account` |
@@ -1881,7 +1881,7 @@ El mensaje que aparece debajo del botón o en la terminal indica qué falta. No 
 | **No se ha podido conectar con OpenAI. Comprueba la conexión a internet y vuelve a intentarlo.** | Si usas un proxy, asigna su dirección a `HTTPS_PROXY`, por ejemplo, `http://proxy.example:8080`. No se admiten scripts de configuración de proxy. |
 | **Los archivos de este disco no se pueden bloquear, así que dos programas podrían cambiar el mismo a la vez.** | Mueve la [carpeta de datos](#data-folder) a un disco local. |
 | **No se usan ni se guardan datos que contienen una credencial de proveedor** | Quita la clave de API de la pregunta, del nombre o del prompt del sistema. |
-| **La referencia y el modelo deben ser los dos reales o los dos simulados.** | Elige otro modelo u otra [referencia](#baseline). |
+| **La referencia y el modelo deben ser los dos reales o los dos simulados.** | Elige otro modelo u otra [referencia](#earlier-check). |
 | **the key in OPENAI_API_KEY cannot be used** | Corrige o elimina la variable. Un valor no válido impide usar otra clave. |
 | **remote access requires explicit --allow-remote** | Añade `--allow-remote` para autorizar el envío de solicitudes y los posibles cargos. |
 | **a simulation sends no requests** | Elige un modelo real o quita el ajuste. |
@@ -1904,7 +1904,7 @@ Las preguntas cuya solicitud ha fallado quedan sin calificar. Abre la respuesta 
 | **Cortada** | Aumenta el [Límite de tokens de salida](#output-token-cap). Si se ha agotado el contexto del modelo, elige otro con una ventana de contexto mayor. Calcula hasta 12.000 tokens para **Rápido** y 40.000 para los demás tamaños y para el nivel 3. |
 | **Descartada** | La respuesta contenía tu clave. Revócala, crea otra y revisa el servidor. |
 
-La ejecución se detiene tras tres fallos consecutivos del mismo tipo o de inmediato si el proveedor rechaza la clave. Las respuestas recibidas se conservan. Tras resolver el problema, [vuelve a comprobar](#recheck) la instantánea o crea otra.
+La ejecución se detiene tras tres fallos consecutivos del mismo tipo o de inmediato si el proveedor rechaza la clave. Las respuestas recibidas se conservan. Tras resolver el problema, [vuelve a comprobar](#check-again) la instantánea o crea otra.
 
 > Las solicitudes interrumpidas o con el tiempo agotado pueden haberse facturado. Consulta tu cuenta antes de repetir la ejecución.
 

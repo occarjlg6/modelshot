@@ -315,7 +315,7 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
     assert_eq!(app.page, Page::Settings);
     click(&mut app, &ctx, "Dark");
     click(&mut app, &ctx, "Icons only");
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     app.interface.text_size = Some(TextSize::Percent(150));
     click(&mut app, &ctx, "Automatic");
     let changed = app.interface.clone();
@@ -639,7 +639,7 @@ fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
         (
             |app, ctx| {
                 app.navigate(Page::Snapshots);
-                click(app, ctx, "Search snapshots");
+                click(app, ctx, "Search checks");
             },
             |app| app.search.clone(),
         ),

@@ -220,7 +220,7 @@ impl App {
                         &[
                             (Start::Snapshots, t!("Your models").into()),
                             (Start::New, t!("Add a model").into()),
-                            (Start::Benchmarks, t!("Benchmarks").into()),
+                            (Start::Benchmarks, t!("Question sets").into()),
                         ],
                     );
                 },
@@ -256,8 +256,8 @@ impl App {
                 ui,
                 (t!("First steps"), Topic::FirstSteps),
                 &t!(
-                    "Shown on {snapshots} up to the fifth snapshot.",
-                    snapshots = t!("Snapshots")
+                    "Shown in {snapshots} up to the fifth check.",
+                    snapshots = t!("All checks")
                 ),
                 |ui| {
                     let mut show = !interface.steps_hidden;
@@ -337,7 +337,7 @@ impl App {
             setting(
                 ui,
                 (t!("Data folder"), Topic::DataFolder),
-                t!("Snapshots, benchmarks and settings stay here, on this computer."),
+                t!("Checks, question sets and settings stay here, on this computer."),
                 |ui| {
                     if secondary(ui, t!("Copy path")).clicked() {
                         ui.ctx().copy_text(folder.clone());
@@ -352,7 +352,7 @@ impl App {
             setting(
                 ui,
                 (t!("Rebuild index"), Topic::RebuildIndex),
-                t!("Read every snapshot file again and rebuild the history list."),
+                t!("Read the file of every check again and rebuild the history list."),
                 |ui| rebuild = secondary(ui, t!("Rebuild")).clicked(),
             );
         });

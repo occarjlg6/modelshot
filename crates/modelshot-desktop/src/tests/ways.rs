@@ -195,7 +195,11 @@ impl Walk {
                 return;
             }
             (_, Some(_)) => &["Back", "Discard draft"],
-            _ => &["New benchmark", "Edit an example", "BIG-Bench Extra Hard"],
+            _ => &[
+                "New question set",
+                "Edit an example",
+                "BIG-Bench Extra Hard",
+            ],
         };
         let choice = *self.dice.pick(choices);
         self.press(choice);

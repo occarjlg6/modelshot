@@ -471,21 +471,18 @@ fn searches() -> Vec<Screen> {
         ),
         screen(
             "found, a schedule without a baseline",
-            "Snapshot to repeat",
+            "Check to repeat",
             |_, app, ctx| {
-                led(app, ctx, "First run");
+                led(app, ctx, "First check");
             },
         ),
-        screen(
-            "found, on the review page",
-            "Check now",
-            |_, app, ctx| {
-                hosted(app);
-                app.editor.use_pack(modelshot_engine::example::pack().unwrap());
-                led(app, ctx, "Max requests");
-            },
-        ),
-        screen("found, a benchmark", "New benchmark", |_, app, ctx| {
+        screen("found, on the review page", "Check now", |_, app, ctx| {
+            hosted(app);
+            app.editor
+                .use_pack(modelshot_engine::example::pack().unwrap());
+            led(app, ctx, "Max requests");
+        }),
+        screen("found, a benchmark", "New question set", |_, app, ctx| {
             app.go_to_entry(ctx, None, "Thorough");
         }),
         dialog("found, a saved model", "Saved models", |_, app, ctx| {
@@ -600,13 +597,17 @@ fn saved_things() -> Vec<Screen> {
                 app.editor.name = "example-lab/model".into();
             },
         ),
-        screen("new, changed profile", "Which model do you use?", |_, app, ctx| {
-            app.page = Page::New;
-            hosted(app);
-            follow(app, &LONG_NAME[..60]);
-            app.editor.temperature = "1.5".into();
-            unfold(ctx, Step::Model);
-        }),
+        screen(
+            "new, changed profile",
+            "Which model do you use?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                hosted(app);
+                follow(app, &LONG_NAME[..60]);
+                app.editor.temperature = "1.5".into();
+                unfold(ctx, Step::Model);
+            },
+        ),
         screen("schedule, profile", "Review schedule", |f, app, ctx| {
             paid_schedule(f, app);
             app.page = Page::Schedule;
@@ -779,11 +780,15 @@ fn forms_and_plans() -> Vec<Screen> {
                 unfold(ctx, Step::Model);
             },
         ),
-        screen("new, hosted, advanced", "Which model do you use?", |_, app, ctx| {
-            app.page = Page::New;
-            hosted(app);
-            unfold(ctx, Step::Model);
-        }),
+        screen(
+            "new, hosted, advanced",
+            "Which model do you use?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                hosted(app);
+                unfold(ctx, Step::Model);
+            },
+        ),
         menu("new, list of models", "example-one", |_, app, ctx| {
             app.page = Page::New;
             keyed(app);
@@ -817,16 +822,12 @@ fn forms_and_plans() -> Vec<Screen> {
             let answer = Err(Trouble::Key.into());
             app.connections.answer(Provider::Openrouter, answer);
         }),
-        screen(
-            "new, key of another provider",
-            "Continue",
-            |_, app, _| {
-                app.page = Page::New;
-                hosted(app);
-                app.connections
-                    .enter(Provider::Openrouter, "sk-ant-synthetic");
-            },
-        ),
+        screen("new, key of another provider", "Continue", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.connections
+                .enter(Provider::Openrouter, "sk-ant-synthetic");
+        }),
         screen("new, no list", "Continue", |_, app, _| {
             app.page = Page::New;
             keyed(app);
@@ -843,52 +844,36 @@ fn forms_and_plans() -> Vec<Screen> {
             keyed(app);
             app.connections.keep(Provider::Openrouter, State::Saved);
         }),
-        screen(
-            "new, saved key in plain text",
-            "Continue",
-            |_, app, _| {
-                app.page = Page::New;
-                keyed(app);
-                app.connections.keep(Provider::Openrouter, State::Readable);
-            },
-        ),
+        screen("new, saved key in plain text", "Continue", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Readable);
+        }),
         screen("new, earlier saved key", "Continue", |_, app, _| {
             app.page = Page::New;
             keyed(app);
             app.connections.keep(Provider::Openrouter, State::Earlier);
         }),
-        screen(
-            "new, saved key not in use",
-            "Continue",
-            |_, app, _| {
-                app.page = Page::New;
-                hosted(app);
-                app.connections.keep(Provider::Openrouter, State::Undeleted);
-            },
-        ),
-        screen(
-            "review, saved key not deleted",
-            "Check now",
-            |_, app, _| {
-                keyed(app);
-                app.page = Page::Confirm { schedule: false };
-                app.connections.keep(Provider::Openrouter, State::Undeleted);
-            },
-        ),
+        screen("new, saved key not in use", "Continue", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.connections.keep(Provider::Openrouter, State::Undeleted);
+        }),
+        screen("review, saved key not deleted", "Check now", |_, app, _| {
+            keyed(app);
+            app.page = Page::Confirm { schedule: false };
+            app.connections.keep(Provider::Openrouter, State::Undeleted);
+        }),
         screen("new, locked store", "Continue", |_, app, _| {
             app.page = Page::New;
             hosted(app);
             app.connections.keep(Provider::Openrouter, State::Locked);
         }),
-        screen(
-            "new, store without a password",
-            "Continue",
-            |_, app, _| {
-                app.page = Page::New;
-                keyed(app);
-                app.connections.keep(Provider::Openrouter, State::Refused);
-            },
-        ),
+        screen("new, store without a password", "Continue", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Refused);
+        }),
         screen("new, no password store", "Continue", |_, app, _| {
             app.page = Page::New;
             keyed(app);
@@ -899,20 +884,16 @@ fn forms_and_plans() -> Vec<Screen> {
             app.page = Page::Confirm { schedule: false };
             app.connections.keep(Provider::Openrouter, State::Readable);
         }),
-        screen(
-            "new, keys of the environment",
-            "Continue",
-            |_, app, _| {
-                app.page = Page::New;
-                hosted(app);
-                app.connections.environment = vec![
-                    Provider::Anthropic,
-                    Provider::Openai,
-                    Provider::Gemini,
-                    Provider::Openrouter,
-                ];
-            },
-        ),
+        screen("new, keys of the environment", "Continue", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.connections.environment = vec![
+                Provider::Anthropic,
+                Provider::Openai,
+                Provider::Gemini,
+                Provider::Openrouter,
+            ];
+        }),
         screen(
             "review, key of the environment",
             "Check now",
@@ -933,39 +914,43 @@ fn forms_and_plans() -> Vec<Screen> {
             let answer = Err(Trouble::Key.into());
             app.connections.answer(Provider::Openrouter, answer);
         }),
+        screen("review, key of a schedule", "Check now", |f, app, _| {
+            keyed(app);
+            let model = hosted_model();
+            let day = Duration::from_secs(86_400);
+            app.timer = Some(Timer {
+                clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                key: app.connections.key(Provider::Openrouter).unwrap(),
+                model,
+                permissions: Permissions::default(),
+                base: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
+            });
+            app.page = Page::Confirm { schedule: false };
+        }),
         screen(
-            "review, key of a schedule",
-            "Check now",
-            |f, app, _| {
-                keyed(app);
-                let model = hosted_model();
-                let day = Duration::from_secs(86_400);
-                app.timer = Some(Timer {
-                    clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
-                    key: app.connections.key(Provider::Openrouter).unwrap(),
-                    model,
-                    permissions: Permissions::default(),
-                    base: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
-                });
-                app.page = Page::Confirm { schedule: false };
+            "new, wrong settings",
+            "Which model do you use?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                local(app);
+                app.editor.endpoint = "https://example.com".into();
+                app.editor.temperature = "hot".into();
+                app.editor.top_p = "3".into();
+                unfold(ctx, Step::Model);
             },
         ),
-        screen("new, wrong settings", "Which model do you use?", |_, app, ctx| {
-            app.page = Page::New;
-            local(app);
-            app.editor.endpoint = "https://example.com".into();
-            app.editor.temperature = "hot".into();
-            app.editor.top_p = "3".into();
-            unfold(ctx, Step::Model);
-        }),
-        screen("new, wrong seed", "What do you want to ask it?", |_, app, ctx| {
-            app.page = Page::New;
-            hosted(app);
-            app.editor.step = Step::Questions;
-            app.editor.use_preset(Preset::Quick);
-            app.editor.seed = "tomorrow".into();
-            unfold(ctx, Step::Questions);
-        }),
+        screen(
+            "new, wrong seed",
+            "What do you want to ask it?",
+            |_, app, ctx| {
+                app.page = Page::New;
+                hosted(app);
+                app.editor.step = Step::Questions;
+                app.editor.use_preset(Preset::Quick);
+                app.editor.seed = "tomorrow".into();
+                unfold(ctx, Step::Questions);
+            },
+        ),
         screen("new, own benchmark", "Continue", |_, app, ctx| {
             app.page = Page::New;
             hosted(app);
@@ -1065,18 +1050,18 @@ fn forms_and_plans() -> Vec<Screen> {
         }),
         screen(
             "schedule, first version pinned",
-            "Snapshot to repeat",
+            "Check to repeat",
             |f, app, _| {
                 app.perform(Action::Pin(f.first_version.clone())).unwrap();
                 app.page = Page::Schedule;
             },
         ),
-        screen("run, 100 answers", "Stop after request", |_, app, _| {
+        screen("run, 100 answers", "Stop", |_, app, _| {
             job(app, false);
             let job = app.job.as_mut().unwrap();
             (job.progress, job.total) = (37, 100);
         }),
-        screen("run, 1000 answers", "Stop after request", |_, app, _| {
+        screen("run, 1000 answers", "Stop", |_, app, _| {
             job(app, false);
             let job = app.job.as_mut().unwrap();
             (job.progress, job.total) = (612, 1000);
@@ -1098,7 +1083,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen(
             "every kind of grading",
-            "Use in new snapshot",
+            "Use in a new check",
             |_, app, ctx| {
                 app.page = Page::Library;
                 app.library.preview(pack(), crate::library::Origin::File);
@@ -1134,15 +1119,19 @@ fn lists_and_menus() -> Vec<Screen> {
             press(app, ctx, "Written answers");
             press(app, ctx, "Add criterion");
             press(app, ctx, "Add question");
-            press(app, ctx, "Save benchmark");
+            press(app, ctx, "Save question set");
         }),
-        screen("draft, an answer tried", "Save benchmark", |_, app, ctx| {
-            app.write_benchmark();
-            press(app, ctx, "Edit an example");
-            let draft = app.library.draft.as_mut().unwrap();
-            draft.content.name = "Preguntas de cada día, para el año que viene".into();
-            draft.content.questions[0].trial = "It takes 90 minutes".into();
-        }),
+        screen(
+            "draft, an answer tried",
+            "Save question set",
+            |_, app, ctx| {
+                app.write_benchmark();
+                press(app, ctx, "Edit an example");
+                let draft = app.library.draft.as_mut().unwrap();
+                draft.content.name = "Preguntas de cada día, para el año que viene".into();
+                draft.content.questions[0].trial = "It takes 90 minutes".into();
+            },
+        ),
         screen("draft, leaving", "Keep editing", |_, app, ctx| {
             app.write_benchmark();
             press(app, ctx, "Edit an example");
@@ -1179,7 +1168,7 @@ fn lists_and_menus() -> Vec<Screen> {
             let row = Input::Paste("Capital of France?\tParis".into());
             frame(app, ctx, vec![row]);
             press(app, ctx, "Back");
-            press(app, ctx, "Save benchmark");
+            press(app, ctx, "Save question set");
         }),
         screen("draft, long topics", "Save new version", |_, app, ctx| {
             let mut pack = pack();
@@ -1195,7 +1184,7 @@ fn lists_and_menus() -> Vec<Screen> {
             app.library.review = Some(pack.into());
             press(app, ctx, "Edit");
         }),
-        screen("benchmarks, saved ones", "New benchmark", |_, app, _| {
+        screen("benchmarks, saved ones", "New question set", |_, app, _| {
             let mut pack = pack();
             for name in ["Second", LONG_NAME_LABEL] {
                 pack.name = name.into();
@@ -1301,7 +1290,7 @@ fn lists_and_menus() -> Vec<Screen> {
                 app.market.desk.gone = true;
             },
         ),
-        screen("account", "Publish a benchmark", |_, app, ctx| {
+        screen("account", "Publish a question set", |_, app, ctx| {
             community::crowded(app, View::Account);
             press(app, ctx, "Delete your account");
             press(app, ctx, "Delete my account…");
@@ -1318,7 +1307,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen(
             "publish, nothing to choose",
-            "Go to Benchmarks",
+            "Go to Question sets",
             |_, app, _| {
                 community::crowded(app, View::Publish);
                 // Other screens have saved some.
@@ -1410,10 +1399,10 @@ fn lists_and_menus() -> Vec<Screen> {
             |f, app, ctx| {
                 compare(app, &f.pair);
                 press(app, ctx, "Export report");
-                press(app, ctx, "Selected snapshots");
+                press(app, ctx, "Selected checks");
             },
         ),
-        menu("other snapshots to compare", "Baseline", |f, app, ctx| {
+        menu("other snapshots to compare", "Before", |f, app, ctx| {
             compare(app, &f.named);
             settle(app, ctx, WINDOW);
             // The name in the header opens the two pickers.

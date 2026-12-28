@@ -58,9 +58,9 @@ fn meant(key: Key, place: Option<Key>, held: &Modifiers) -> Key {
         // the Czech Republic or Thailand, and still have the digit printed on
         // them. The other digits have no shortcut, so their signs keep theirs,
         // such as the minus of a French keyboard.
-        Some(
-            digit @ (Key::Num0 | Key::Num1 | Key::Num2 | Key::Num3 | Key::Num4 | Key::Num5),
-        ) => digit,
+        Some(digit @ (Key::Num0 | Key::Num1 | Key::Num2 | Key::Num3 | Key::Num4 | Key::Num5)) => {
+            digit
+        }
         // Cyrillic keyboards have the slash printed here and type a period.
         // Without Ctrl it stays one, or the file dialog would take the first
         // letter of a search like ".json" for its own shortcut.

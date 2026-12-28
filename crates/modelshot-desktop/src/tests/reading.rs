@@ -285,10 +285,10 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     // Words of an option lead to the option. Nothing starts.
     let shown = jump(&mut app, "start schedule");
-    assert!(shown.contains("First run"), "{shown}");
+    assert!(shown.contains("First check"), "{shown}");
     assert_eq!(app.page, Page::Schedule);
     assert!(app.job.is_none() && app.timer.is_none());
-    for query in ["capture", "authorize", "delete"] {
+    for query in ["pay", "authorize", "delete"] {
         let shown = jump(&mut app, query);
         // At most the manual says something about it.
         let (_, found) = shown.split_once(&format!("{query}\n")).unwrap();
@@ -312,10 +312,10 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         visible(&mut app, &ctx)
     };
     key(&mut app, &ctx, Key::Escape);
-    assert!(shown.contains("Import benchmark…"), "{shown}");
+    assert!(shown.contains("Import question set…"), "{shown}");
     // Whatever the Tools menu offers is found here under the same name.
     let offered = [
-        "Open snapshot…",
+        "Open a check file…",
         "Take the tour",
         "Run offline example",
         "Rebuild index",
@@ -364,10 +364,7 @@ fn one_answer_is_not_written_as_many() {
     }
     statistics(&mut app);
     let overview = visible(&mut app, &ctx);
-    for text in [
-        "The only graded answer fell below full credit",
-        "1 of 2 has no grade.",
-    ] {
+    for text in ["The only graded answer is wrong", "1 of 2 has no grade."] {
         assert!(overview.contains(text), "missing {text:?} in {overview}");
     }
 }
@@ -383,7 +380,7 @@ fn missing_answers_are_explained_and_never_called_wrong() {
     statistics(&mut app);
     let overview = visible(&mut app, &ctx);
     for text in [
-        "All 8 graded answers earned full credit",
+        "All 8 graded answers are right",
         "4 of 12 have no grade. Scores exclude missing and ungraded answers.",
         "Partial",
     ] {
@@ -397,7 +394,7 @@ fn missing_answers_are_explained_and_never_called_wrong() {
     );
     assert!(answer.contains("No response") && answer.contains("No grade"));
     assert!(
-        !answer.contains("Below full credit") && !answer.contains("0.0%"),
+        !answer.contains("Wrong") && !answer.contains("0.0%"),
         "{answer}"
     );
 }
@@ -437,7 +434,7 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
     assert!(app.comparison.is_none());
     let shown = visible(&mut app, &ctx);
     for text in [
-        "These snapshots cannot be paired",
+        "These checks cannot be paired",
         "Quick, 12 questions",
         "Standard, 50 questions",
         "Differs",
@@ -486,10 +483,10 @@ fn a_search_without_results_offers_the_way_back() {
     app.perform(Action::Refresh).unwrap();
     app.navigate(Page::Snapshots);
     app.search = "no such model".into();
-    assert!(visible(&mut app, &ctx).contains("No matching snapshots"));
+    assert!(visible(&mut app, &ctx).contains("No matching checks"));
     click(&mut app, &ctx, "Clear search");
     assert!(app.search.is_empty());
-    assert!(!visible(&mut app, &ctx).contains("No matching snapshots"));
+    assert!(!visible(&mut app, &ctx).contains("No matching checks"));
 
     app.picked(Picker::Open, path).unwrap();
     app.reading
@@ -517,13 +514,16 @@ fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     app.navigate(Page::Snapshots);
     visible(&mut app, &ctx);
     let shown = visible(&mut app, &ctx);
-    for text in ["1 saved on this computer", "Baseline, from another folder"] {
+    for text in [
+        "1 saved on this computer",
+        "Later checks are compared with this one, from another folder",
+    ] {
         assert!(shown.contains(text), "missing {text:?} in {shown}");
     }
     app.perform(Action::Pin(path)).unwrap();
     app.navigate(Page::Snapshots);
     let shown = visible(&mut app, &ctx);
-    assert!(shown.lines().any(|line| line == "Baseline"), "{shown}");
+    assert!(shown.lines().any(|line| line == "Before"), "{shown}");
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn a_point_of_the_score_history_shows_both_scores_and_opens_its_run() {
         s.interaction.tooltip_delay = 0.;
         s.interaction.show_tooltips_only_when_still = false;
     });
-    assert!(visible(&mut app, &ctx).contains("3 comparable snapshots"));
+    assert!(visible(&mut app, &ctx).contains("3 comparable checks"));
     let output = frame(&mut app, &ctx, vec![]);
     let text = |wanted: &str| {
         let found = output.shapes.iter().find_map(|s| match &s.shape {
@@ -598,7 +598,7 @@ fn first_version_snapshots_stay_readable() {
     app.perform(Action::Open(path)).unwrap();
     let shown = visible(&mut app, &ctx);
     for text in [
-        "answers earned full credit",
+        "1 of 3 answers is right",
         "Written by the first version of Modelshot.",
         "Question",
         "Expected answer",
@@ -607,7 +607,7 @@ fn first_version_snapshots_stay_readable() {
     ] {
         assert!(shown.contains(text), "missing {text:?} in {shown}");
     }
-    assert!(!shown.contains("Recheck"), "{shown}");
+    assert!(!shown.contains("Repeated check"), "{shown}");
 }
 
 /// Answers by hand to a benchmark with this content.
@@ -615,8 +615,8 @@ fn answered(app: &mut App, ctx: &Context, content: draft::Content, answers: &[&s
     app.write_benchmark();
     click(app, ctx, "Written answers");
     app.library.draft.as_mut().unwrap().content = content;
-    click(app, ctx, "Save benchmark");
-    click(app, ctx, "Use in new snapshot");
+    click(app, ctx, "Save question set");
+    click(app, ctx, "Use in a new check");
     app.editor.repeats = 1;
     let plan = app.editor.plan(None).unwrap().0;
     assert_eq!(plan.requests(), answers.len());
@@ -653,10 +653,7 @@ fn a_judgment_comes_before_the_answers_that_lost_points() {
     );
     statistics(&mut app);
     let page = visible(&mut app, &ctx);
-    assert!(
-        page.contains("The only graded answer fell below full credit"),
-        "{page}"
-    );
+    assert!(page.contains("The only graded answer is wrong"), "{page}");
     let sentence = "1 answer waits for your judgment. Scores leave it out until then.";
     assert!(page.contains(sentence), "{page}");
     click(&mut app, &ctx, "Judge 1 answer");
@@ -676,8 +673,8 @@ fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
     content.name = "Essays".into();
     content.questions[0].versions[0].prompt = "Explain the tides.".into();
     content.questions[0].criteria = vec!["Names the moon".into()];
-    click(&mut app, &ctx, "Save benchmark");
-    click(&mut app, &ctx, "Use in new snapshot");
+    click(&mut app, &ctx, "Save question set");
+    click(&mut app, &ctx, "Use in a new check");
     let plan = app.editor.plan(None).unwrap().0;
     let count = plan.requests();
     let capture = Capture {
@@ -715,6 +712,7 @@ fn a_report_opened_as_a_snapshot_is_not_called_invalid_json() {
     let path = w.0.join("report.json");
     fs::write(&path, r#"{"kind": "report", "scores": [1, 2]}"#).unwrap();
     let error = app.perform(Action::Open(path)).unwrap_err().to_string();
-    let wanted = "Could not open report.json. The file is not a snapshot, or it is damaged.";
+    let wanted =
+        "Could not open report.json. The file is not a check of Modelshot, or it is damaged.";
     assert_eq!(error, wanted);
 }

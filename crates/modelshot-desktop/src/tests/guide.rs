@@ -136,18 +136,18 @@ fn first_steps_lead_on_and_can_be_put_away() {
     )
     .unwrap();
     finish(&mut app, &ctx);
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("First steps\n1 of 4 done"), "{page}");
 
     // The step opens the review. Sending it stays with the person.
-    click(&mut app, &ctx, "Recheck it");
+    click(&mut app, &ctx, "Check it again");
     assert_eq!(app.page, Page::Confirm { schedule: false });
     assert!(app.editor.paired && app.job.is_none());
     click(&mut app, &ctx, "Check now");
     finish(&mut app, &ctx);
     assert_eq!(app.page, Page::Compare);
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("First steps\n2 of 4 done"), "{page}");
     assert!(!page.contains("Ask the same questions again"), "{page}");
@@ -157,12 +157,12 @@ fn first_steps_lead_on_and_can_be_put_away() {
     let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
     app.import_benchmark(&pack).unwrap();
     click(&mut app, &ctx, "Add to library");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert!(visible(&mut app, &ctx).contains("2 of 4 done"));
     app.write_benchmark();
     click(&mut app, &ctx, "Edit an example");
-    click(&mut app, &ctx, "Save benchmark");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "Save question set");
+    click(&mut app, &ctx, "All checks");
     assert!(visible(&mut app, &ctx).contains("3 of 4 done"));
 
     click(&mut app, &ctx, "Hide");
@@ -189,10 +189,10 @@ fn a_schedule_without_a_baseline_offers_what_there_is() {
     let mut app = w.app();
     let ctx = test_context();
     click(&mut app, &ctx, "Schedule");
-    assert!(visible(&mut app, &ctx).contains("Take a snapshot first"));
+    assert!(visible(&mut app, &ctx).contains("Check a model first"));
     let (a, _) = saved(&mut app, 8);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Snapshot to repeat"), "{page}");
+    assert!(page.contains("Check to repeat"), "{page}");
     assert!(page.contains("All correct") && page.contains("Some incorrect"));
     assert!(!page.contains("perfect") && !page.contains("regressed"));
     // Two that would look the same say when they were taken.
@@ -218,7 +218,7 @@ fn looking_at_a_recheck_leaves_the_baseline_alone() {
     app.perform(Action::CompareWith(b)).unwrap();
     let first = pinned(&app).unwrap().to_owned();
     let latest = app.current.as_ref().unwrap().entry.id.clone();
-    for way_out in ["Snapshots", "Start new instead", "Schedule"] {
+    for way_out in ["All checks", "Start new instead", "Schedule"] {
         app.perform(Action::Recheck).unwrap();
         assert_eq!(pinned(&app), Some(latest.as_str()));
         to_the_form(&mut app, &ctx);
@@ -260,7 +260,7 @@ fn a_recheck_that_brings_no_answers_keeps_the_baseline() {
     frame(&mut app, &ctx, vec![]);
     assert!(app.job.is_none());
     assert!(visible(&mut app, &ctx).contains("The disk is full."));
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     assert_eq!(pinned(&app), Some(first.as_str()));
 }
 
@@ -337,7 +337,7 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
     click(&mut app, &ctx, "Schedule");
     click(&mut app, &ctx, "Choose another");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Snapshot to repeat"), "{page}");
+    assert!(page.contains("Check to repeat"), "{page}");
     assert!(page.contains("Quick  ·  Simulation"), "{page}");
     click(&mut app, &ctx, "Keep the current one");
     assert!(visible(&mut app, &ctx).contains("Review schedule"));
@@ -345,7 +345,7 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
 
     // Leaving the page is a way out as well.
     click(&mut app, &ctx, "Choose another");
-    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "All checks");
     click(&mut app, &ctx, "Schedule");
     assert!(visible(&mut app, &ctx).contains("Review schedule"));
 

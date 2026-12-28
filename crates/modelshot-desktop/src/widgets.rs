@@ -917,8 +917,8 @@ impl Drawn for Sign {
         match self {
             Self::Lower => t!("Scored lower" as answer),
             Self::Higher => t!("Scored higher" as answer),
-            Self::Full => t!("Full credit"),
-            Self::Below => t!("Below full credit"),
+            Self::Full => t!("Right" as answer),
+            Self::Below => t!("Wrong" as answer),
             Self::Format => t!("Format-only" as answer),
             Self::Ungraded => t!("Ungraded" as answer),
             Self::Lost => t!("Lost its grade"),

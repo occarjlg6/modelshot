@@ -140,16 +140,16 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
     let page = visible(&mut app, &ctx);
     for text in [
         format!(
-            "{} → {} on the 4 questions graded the same way in both runs",
+            "{} → {} on the 4 questions graded the same way in both checks",
             pct(replay.before),
             pct(replay.after)
         ),
         // Fresh asks other questions of the same skills.
-        "on the skills graded the same way in both runs".into(),
+        "on the skills graded the same way in both checks".into(),
         points(replay.effect.unwrap()),
         "6/6 graded before, 4/6 after".into(),
         format!("Every graded answer: {} → 100.0%", pct(before.replay)),
-        "Scores and changes use only what both runs have graded.".into(),
+        "Scores and changes use only what both checks have graded.".into(),
     ] {
         assert!(page.contains(&text), "missing {text:?} in {page}");
     }
@@ -158,7 +158,7 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
     frame(&mut app, &ctx, vec![]);
     let output = frame_at(&mut app, &ctx, vec2(WINDOW.x, 2000.), vec![]);
     let analysis = texts(output).join("\n");
-    let why = "so they can differ from the score of each snapshot.";
+    let why = "so they can differ from the score of each one.";
     assert!(analysis.contains(why), "{analysis}");
 }
 
@@ -198,7 +198,7 @@ fn a_comparison_of_some_attempts_counts_them_and_not_their_questions() {
     statistics(&mut app);
     let page = visible(&mut app, &ctx);
     for text in [
-        "on the 11 attempts graded the same way in both runs",
+        "on the 11 attempts graded the same way in both checks",
         "12/12 graded before, 12/12 after",
         "Every graded answer: ",
     ] {

@@ -137,7 +137,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
     let back = page_bar_back(
         ui,
         Edges::column(ui, START_WIDTH),
-        (t!("New benchmark"), Topic::NewBenchmark),
+        (t!("New question set"), Topic::NewBenchmark),
         |_| {},
     );
     scroll_page(ui, "begin", START_WIDTH, |ui| {
@@ -503,7 +503,7 @@ impl Writing {
         if self.draft.existing {
             t!("Save new version")
         } else {
-            t!("Save benchmark")
+            t!("Save question set")
         }
     }
 
@@ -547,9 +547,9 @@ impl Writing {
         let mut outcome = Outcome::Stay;
         let edges = Edges::column(ui, WIDTH);
         let name = if self.draft.existing {
-            t!("Edit benchmark")
+            t!("Edit question set")
         } else {
-            t!("New benchmark")
+            t!("New question set")
         };
         let save = self.save_label();
         let back = page_bar_back(ui, edges, (name, Topic::Editor), |ui| {
@@ -646,10 +646,10 @@ impl Writing {
             ui,
             if self.draft.content.rotating {
                 t!(
-                    "Each snapshot repeats one version of every question and adds another that changes."
+                    "Each check repeats one version of every question and adds another that changes."
                 )
             } else {
-                t!("Each snapshot asks every question again, so you can compare the answers.")
+                t!("Each check asks every question again, so you can compare the answers.")
             },
         );
         let count = self.draft.content.questions.len();
@@ -781,7 +781,7 @@ impl Writing {
     fn adding(&mut self, ui: &mut Ui) {
         ui.add_space(space::XS);
         if self.draft.content.questions.len() >= QUESTIONS {
-            hint(ui, t!("A benchmark holds up to 50 questions."));
+            hint(ui, t!("A question set holds up to 50 questions."));
             return;
         }
         ui.horizontal(|ui| {
@@ -834,7 +834,7 @@ impl Writing {
                 small(
                     ui,
                     t!(
-                        "Each snapshot also asks a version that changes, which shows whether the score holds for different wording."
+                        "Each check also asks a version that changes, which shows whether the score holds for different wording."
                     ),
                 );
             });
@@ -1028,8 +1028,8 @@ impl Writing {
                     Tone::Warn,
                     &plural!(
                         room,
-                        "A benchmark holds up to 50 questions. The first one is added.",
-                        "A benchmark holds up to 50 questions. The first {n} are added."
+                        "A question set holds up to 50 questions. The first one is added.",
+                        "A question set holds up to 50 questions. The first {n} are added."
                     ),
                 );
             }
@@ -1273,7 +1273,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             ui.add(given);
         });
         match q.try_out() {
-            Some(Ok(())) => verdict(ui, Icon::Check, Tone::Good, t!("Correct. Full credit.")),
+            Some(Ok(())) => verdict(ui, Icon::Check, Tone::Good, t!("Correct. Every point.")),
             Some(Err(why)) => verdict(ui, Icon::Cross, Tone::Bad, &shortfall(&why)),
             None => {}
         }

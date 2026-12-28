@@ -355,7 +355,7 @@ impl App {
                         .icon(Icon::Plus)
                         .show(ui)
                         .on_hover_text(t!(
-                            "Keep it on this computer for later runs. No key is saved."
+                            "Keep it on this computer for later checks. No key is saved."
                         ))
                         .clicked();
                 });
@@ -499,7 +499,7 @@ impl App {
         }
         hint(
             ui,
-            t!("Exact identifiers for later runs. Keys and permissions are never saved."),
+            t!("Exact identifiers for later checks. Keys and permissions are never saved."),
         );
         let cursor = std::mem::take(&mut self.shelf.undoing);
         let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
@@ -510,7 +510,7 @@ impl App {
                 t!("No saved models yet"),
                 &t!(
                     "Enter a model in {new_snapshot} and choose {save_this_model}.",
-                    new_snapshot = t!("New snapshot"),
+                    new_snapshot = t!("New check"),
                     save_this_model = t!("Save this model")
                 ),
             );
@@ -553,7 +553,7 @@ impl App {
         }
         hint(
             ui,
-            t!("Settings for any model and benchmark. Keys and permissions are never saved."),
+            t!("Settings for any model and question set. Keys and permissions are never saved."),
         );
         let cursor = std::mem::take(&mut self.shelf.undoing);
         let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
@@ -1000,7 +1000,7 @@ fn profile_detail(
         small(
             ui,
             t!(
-                "A provider can ignore or change a setting. Each snapshot keeps what was requested apart from what the provider reported."
+                "A provider can ignore or change a setting. Each check keeps what was requested apart from what the provider reported."
             ),
         );
     } else {
@@ -1110,7 +1110,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                     small(
                         ui,
                         t!(
-                            "It is sent with every request that uses this profile and saved in each snapshot. Never put a key in it."
+                            "It is sent with every request that uses this profile and saved in each check. Never put a key in it."
                         ),
                     );
                 } else if !form.system.is_empty() {

@@ -10,7 +10,7 @@ fn a_built_in_benchmark_opens_the_form_with_that_choice() {
     let mut app = w.app();
     let ctx = test_context();
     app.editor.consent = true;
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     click(&mut app, &ctx, "Standard");
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.settings.preset, Preset::Standard);
@@ -24,26 +24,26 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     let w = Workspace::new("section");
     let mut app = w.app();
     let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     click(&mut app, &ctx, "BIG-Bench Extra Hard");
-    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
+    assert!(visible(&mut app, &ctx).contains("Use in a new check"));
     // Coming back from elsewhere finds the preview as it was left.
     click(&mut app, &ctx, "Schedule");
-    click(&mut app, &ctx, "Benchmarks");
-    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
+    assert!(visible(&mut app, &ctx).contains("Use in a new check"));
+    click(&mut app, &ctx, "Question sets");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
     // Choosing how to begin is not a draft yet.
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     assert!(!visible(&mut app, &ctx).contains("Your library"));
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
-    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "New question set");
     click(&mut app, &ctx, "Short answers");
     for _ in 0..2 {
-        click(&mut app, &ctx, "Benchmarks");
+        click(&mut app, &ctx, "Question sets");
         let page = visible(&mut app, &ctx);
         assert!(page.contains("Add question") && !page.contains("Your library"));
     }
@@ -163,7 +163,7 @@ fn human_review_shows_the_answer_beside_the_form() {
         response.lines().next().unwrap(),
         "Expected answer",
         task.reference.lines().next().unwrap(),
-        "Saving creates a new snapshot. The original verdict is preserved.",
+        "Saving creates a new check. The original verdict is preserved.",
     ] {
         assert!(dialog.contains(text), "missing {text:?} in {dialog}");
     }
@@ -324,13 +324,13 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     app.edit_recheck(base.study().unwrap());
     app.editor.provider = Provider::Ollama;
     app.editor.name = "local-model".into();
-    const MIXED: &str = "A simulation cannot be compared with a real run.";
+    const MIXED: &str = "A simulation cannot be compared with a real check.";
 
     app.page = Page::Schedule;
     let form = visible(&mut app, &ctx);
-    let advice = "Take one snapshot with Ollama first, then schedule it.";
+    let advice = "Check Ollama once first, then schedule it.";
     assert!(form.contains(advice), "{form}");
-    assert!(form.contains("The baseline and the model must both be real or both simulated."));
+    assert!(form.contains("The earlier check and the model must both be real or both simulated."));
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(app.timer.is_none() && app.job.is_none());
@@ -347,7 +347,7 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     let asked = base.study().unwrap().run().plan.clone();
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-model".into();
-    click(&mut app, &ctx, "Take that snapshot");
+    click(&mut app, &ctx, "Prepare that check");
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.provider, Provider::Ollama);
     assert_eq!(app.editor.name, "my-model");
@@ -383,7 +383,7 @@ fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
     click(&mut app, &ctx, "Schedule");
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-model".into();
-    click(&mut app, &ctx, "Take that snapshot");
+    click(&mut app, &ctx, "Prepare that check");
     let pack = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!((pack.name.as_str(), app.editor.repeats), ("Mine", 2));
     let form = visible(&mut app, &ctx);
@@ -422,7 +422,7 @@ fn the_tools_menu_switches_the_theme() {
     click(&mut app, &ctx, "Tools");
     let menu = visible(&mut app, &ctx);
     for text in [
-        "Open snapshot…",
+        "Open a check file…",
         "Rebuild index",
         "Appearance",
         "About Modelshot",
@@ -460,7 +460,7 @@ fn the_file_dialog_uses_the_colors_of_the_theme() {
         assert_eq!(count(canvas), 0, "{theme:?}");
         assert!(count(c.raised) >= 2, "{theme:?}");
         let shown = texts(output);
-        assert!(shown.iter().any(|s| s == "Open snapshot"), "{shown:?}");
+        assert!(shown.iter().any(|s| s == "Open check"), "{shown:?}");
     }
 }
 
@@ -760,8 +760,8 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
     let title = "All correct → Some incorrect";
     let (first, second) = ("All correct  ·  Quick", "Some incorrect  ·  Quick");
     for (list, entry) in [
-        ("Select a saved snapshot", first),
-        ("Select a saved snapshot", second),
+        ("Select a saved check", first),
+        ("Select a saved check", second),
     ] {
         tab_to(&mut app, &ctx, list);
         choose_with_keys(&mut app, &ctx, entry, 0);
@@ -808,7 +808,7 @@ fn snapshots_of_the_same_second_are_told_apart_by_their_ids() {
         }
         // The list of a comparison opens, and the one of a schedule is there.
         app.navigate(Page::Compare);
-        tab_to(&mut app, &ctx, "Select a saved snapshot");
+        tab_to(&mut app, &ctx, "Select a saved check");
         key(&mut app, &ctx, egui::Key::Enter);
         let chooser = visible(&mut app, &ctx);
         key(&mut app, &ctx, egui::Key::Escape);

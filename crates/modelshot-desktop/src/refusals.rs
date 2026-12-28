@@ -45,15 +45,15 @@ fn refused(refusal: &Refusal) -> String {
         "no-address" => t!("There is nothing at this address.").into(),
         "no-reason" => t!("Choose what is wrong.").into(),
         "no-room" => t!(
-            "Your benchmarks take up the {most} MB that an account has. Withdraw an old version first.",
+            "Your question sets take up the {most} MB that an account has. Withdraw an old version first.",
             most = part("most")
         ),
         "no-stars" => t!("Choose from 1 to 5 stars.").into(),
-        "not-found" => t!("This benchmark is not published here, or it was removed.").into(),
+        "not-found" => t!("This question set is not published here, or it was removed.").into(),
         "not-yours" => t!("You have not published this version.").into(),
-        "own" => t!("You cannot rate your own benchmark.").into(),
+        "own" => t!("You cannot rate your own question set.").into(),
         "queue-full" => t!(
-            "You have {most} benchmarks that wait for approval. Wait for an answer first.",
+            "You have {most} question sets that wait for approval. Wait for an answer first.",
             most = part("most")
         ),
         "reported" => t!(
@@ -67,7 +67,7 @@ fn refused(refusal: &Refusal) -> String {
         "terms" => t!("The terms have changed. Read and accept them, then publish again.").into(),
         "text-too-long" => t!("Write at most {most} characters.", most = part("most")),
         "text-too-short" => t!("Write at least {least} characters.", least = part("least")),
-        "title-taken" => t!("Another benchmark already has this title. Choose another one.").into(),
+        "title-taken" => t!("Another question set already has this title. Choose another one.").into(),
         "too-many" => t!("Too many requests. Try again in a minute.").into(),
         "too-many-lines" => t!("Write at most {most} lines.", most = part("most")),
         "too-new" => t!(
@@ -75,7 +75,7 @@ fn refused(refusal: &Refusal) -> String {
             days = part("days")
         ),
         "unfit" => t!(
-            "This benchmark cannot be published: {reason}.",
+            "This question set cannot be published: {reason}.",
             // A sentence of its own, inside of another one.
             reason = say(part("reason")).trim_end_matches('.')
         ),
@@ -122,7 +122,9 @@ mod tests {
             let parts: BTreeMap<_, _> = names
                 .map(|(name, _)| (name.to_owned(), format!("<{name}>")))
                 .collect();
-            let expected = parts.iter().fold(text.clone(), |text, (name, value)| {
+            // The server speaks of benchmarks, as its files do.
+            let ours = text.replace("benchmark", "question set");
+            let expected = parts.iter().fold(ours, |text, (name, value)| {
                 text.replace(&format!("{{{name}}}"), value)
             });
             let refusal = Refusal {

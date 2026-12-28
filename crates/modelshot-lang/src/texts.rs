@@ -69,3 +69,12 @@ pub fn of(language: Language) -> Option<&'static Texts> {
         LazyLock::new(|| Language::ALL.map(|language| serde_json::from_str(file(language)?).ok()));
     READ[language as usize].as_ref()
 }
+
+/// What the window says in English instead of a message of another crate. The
+/// files and the command line speak of a snapshot, a benchmark and a run, and
+/// the window calls them a check and a question set.
+pub fn reworded() -> Option<&'static Texts> {
+    static READ: LazyLock<Option<Texts>> =
+        LazyLock::new(|| serde_json::from_str(include_str!("../texts/en.json")).ok());
+    READ.as_ref()
+}

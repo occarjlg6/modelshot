@@ -84,9 +84,10 @@ fn asking_about_permission_or_the_start_of_a_run_gives_and_starts_nothing() {
     let mut app = w.app();
     let ctx = test_context();
     paid_review(&mut app);
-    let consent = "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
+    let consent =
+        "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
     ask(&mut app, &ctx, consent);
-    assert_eq!(section(&app), "Authorize a run");
+    assert_eq!(section(&app), "Authorize a check");
     assert!(!app.editor.consent && app.job.is_none());
     assert_eq!(app.page, Page::Confirm { schedule: false });
     assert_eq!(app.connections.entered().count(), 1);
@@ -118,14 +119,14 @@ fn asking_about_a_choice_does_not_choose_it() {
         ("OpenRouter", "Provider"),
         ("Some incorrect", "Simulated responses"),
         ("More options", "Advanced settings"),
-        ("Continue", "New snapshot"),
-        ("Snapshots", "Snapshots page"),
+        ("Continue", "New check"),
+        ("All checks", "All checks"),
     ];
     asked(&mut app, &first);
     assert_eq!(app.editor.step, steps::Step::Model);
     app.editor.step = steps::Step::Questions;
     click(&mut app, &ctx, "More options");
-    asked(&mut app, &[("Thorough", "Benchmark size")]);
+    asked(&mut app, &[("Thorough", "Question set size")]);
     assert_eq!(app.editor.settings.preset, Default::default());
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.provider, Provider::Mock);
@@ -165,11 +166,12 @@ fn f1_explains_the_control_in_use_or_the_page() {
     let mut app = w.app();
     let ctx = test_context();
     for (page, expected) in [
-        (Page::Home, "Your models"),
-        (Page::Snapshots, "Snapshots page"),
-        (Page::New, "New snapshot"),
+        // Without a check it is the page that says what Modelshot does.
+        (Page::Home, "Quickstart"),
+        (Page::Snapshots, "All checks"),
+        (Page::New, "New check"),
         (Page::Schedule, "Schedule"),
-        (Page::Library, "Benchmarks page"),
+        (Page::Library, "Question sets page"),
     ] {
         app.page = page;
         frame(&mut app, &ctx, vec![]);
@@ -183,11 +185,11 @@ fn f1_explains_the_control_in_use_or_the_page() {
     app.write_benchmark();
     find(&mut app, &ctx, WINDOW, "Edit an example");
     key(&mut app, &ctx, Key::F1);
-    assert_eq!(section(&app), "New benchmark");
+    assert_eq!(section(&app), "New question set");
     app.shell.book.close();
     click(&mut app, &ctx, "Edit an example");
     // A click on nothing takes the keyboard away from the name.
-    let title = find(&mut app, &ctx, WINDOW, "New benchmark");
+    let title = find(&mut app, &ctx, WINDOW, "New question set");
     press_at(
         &mut app,
         &ctx,
@@ -196,7 +198,7 @@ fn f1_explains_the_control_in_use_or_the_page() {
     );
     assert_eq!(ctx.memory(|m| m.focused()), None);
     key(&mut app, &ctx, Key::F1);
-    assert_eq!(section(&app), "Benchmark editor");
+    assert_eq!(section(&app), "Question set editor");
     app.shell.book.close();
     app.library.draft = None;
     // The control that the keyboard is on.
@@ -326,7 +328,7 @@ fn a_search_opens_its_best_match_with_enter() {
     press_at(&mut app, &ctx, WINDOW, field.center());
     frame(&mut app, &ctx, vec![Input::Text("output token cap".into())]);
     let shown = visible(&mut app, &ctx);
-    assert!(shown.contains("Output token cap") && shown.contains("Take a snapshot"));
+    assert!(shown.contains("Output token cap") && shown.contains("Check a model"));
     key(&mut app, &ctx, Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(section(&app), "Output token cap");
@@ -352,7 +354,7 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     assert!(app.editor.consent && app.connections.entered().count() == 1);
     // Going to a page closes the book, like turning to something else.
     click(&mut app, &ctx, "Manual");
-    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Question sets");
     assert_eq!(app.page, Page::Library);
     assert!(!app.shell.book.is_open());
 }
@@ -378,7 +380,7 @@ fn a_run_goes_on_beside_the_manual_with_its_stop_button() {
         press_at(&mut app, &ctx, size, manual);
         assert!(app.shell.book.is_open(), "{size}");
         assert!(matches!(app.book_shape(size.x), Room::Docked(_)));
-        find(&mut app, &ctx, size, "Stop after request");
+        find(&mut app, &ctx, size, "Stop");
         press_at(&mut app, &ctx, size, manual);
         assert!(!app.shell.book.is_open(), "{size}");
     }
@@ -581,13 +583,13 @@ fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
     // The two snapshots of a comparison are chosen in lists as well.
     built_in_pair(&mut app);
     click(&mut app, &ctx, "All correct → Some incorrect");
-    let list = find(&mut app, &ctx, WINDOW, "Baseline");
+    let list = find(&mut app, &ctx, WINDOW, "Before");
     let below = list.left_bottom() + vec2(60., 22.);
     press_at(&mut app, &ctx, WINDOW, below);
     let pinned = app.baseline.as_ref().unwrap().entry.id.clone();
     let entry = find(&mut app, &ctx, WINDOW, "Some incorrect  ·  Quick");
     ask_at(&mut app, &ctx, WINDOW, entry.center());
-    assert_eq!(section(&app), "Compare two snapshots");
+    assert_eq!(section(&app), "Compare two checks");
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, pinned);
 }
 
@@ -618,7 +620,7 @@ fn the_lists_of_the_marketplace_explain_their_entries_too() {
         key(app, &ctx, Key::Escape);
         frame_at(app, &ctx, tall, vec![]);
     };
-    let publish = "Publish a benchmark";
+    let publish = "Publish a question set";
     let file = app.home.library().unwrap();
     let file = crate::community::told_apart(&file[0], &file);
     asked(&mut app, &label(&pack), &file, publish);
@@ -634,13 +636,13 @@ fn the_lists_of_the_marketplace_explain_their_entries_too() {
         &mut app,
         "Newest first",
         "Most downloaded, all time",
-        "Find a shared benchmark",
+        "Find a shared question set",
     );
     app.market.open = Some(entry);
     let more = find(&mut app, &ctx, tall, "Report a problem");
     press_at(&mut app, &ctx, tall, more.center());
     let [first, second] = [0, 1].map(|i| modelshot_engine::account::REASONS[i].1);
-    asked(&mut app, first, second, "Report a shared benchmark");
+    asked(&mut app, first, second, "Report a shared question set");
 }
 
 #[test]
@@ -686,7 +688,8 @@ fn closing_the_manual_presses_nothing_on_the_page_below() {
     let mut app = w.app();
     let ctx = test_context();
     paid_review(&mut app);
-    let consent = "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
+    let consent =
+        "I agree to send these questions to Anthropic and to pay what it charges for the answers.";
     assert!(reaches(&mut app, &ctx, SMALL, consent));
     let area = find(&mut app, &ctx, SMALL, consent);
     let used = ctx.memory(|m| m.focused());
@@ -960,7 +963,7 @@ fn f1_leaves_a_part_of_a_page_where_it_was() {
     };
     let places = |app: &mut App| {
         let output = frame_at(app, &ctx, size, vec![]);
-        ["Model", "Simulation", "Benchmark"].map(|text| text_place(&output, text))
+        ["Model", "Simulation", "Question set"].map(|text| text_place(&output, text))
     };
     let before = places(&mut app);
     assert!(before.iter().any(Option::is_some), "{before:?}");

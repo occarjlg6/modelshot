@@ -248,7 +248,9 @@ enum Page {
     Compare,
     Schedule,
     Settings,
-    Confirm { schedule: bool },
+    Confirm {
+        schedule: bool,
+    },
 }
 
 impl Page {
@@ -275,15 +277,15 @@ impl Opened {
                 match &e {
                     // It can be good JSON, such as a report.
                     modelshot_engine::Error::Json(_) => {
-                        t!("The file is not a snapshot, or it is damaged.").into()
+                        t!("The file is not a check of Modelshot, or it is damaged.").into()
                     }
                     _ => sentence(&e.to_string()),
                 }
             } else {
                 t!(
-                    "There is no such file. If the list still shows it, choose {rebuild_index} in {tools}.",
+                    "There is no such file. If the list still shows it, choose {rebuild_index} in {settings}.",
                     rebuild_index = t!("Rebuild index"),
-                    tools = t!("Tools")
+                    settings = t!("Settings")
                 )
             };
             t!(
@@ -409,7 +411,7 @@ impl Drop for Job {
         };
         self.cancel.store(true, Ordering::Release);
         say(same!(
-            "Stopped by an error during a capture. Waiting for the request in flight."
+            "Stopped by an error during a check. Waiting for the request in flight."
         ));
         let limit = Instant::now() + IN_FLIGHT;
         let result = loop {
@@ -426,7 +428,7 @@ impl Drop for Job {
                 path.display()
             )),
             Err(e) => say(&format!(
-                same!("{} Recover the earlier answers in Snapshots."),
+                same!("{} Recover the earlier answers in “All checks”."),
                 e
             )),
         }
@@ -599,8 +601,8 @@ impl App {
                 pinned = None;
                 app.status = Some((
                     t!(
-                        "The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in {snapshots}.",
-                        snapshots = t!("Snapshots")
+                        "The check that new ones are compared with is missing or changed, so none is chosen now. Choose another in {snapshots}.",
+                        snapshots = t!("All checks")
                     ),
                     true,
                 ));
@@ -675,10 +677,10 @@ impl App {
         scheduled: bool,
     ) -> Result<()> {
         if self.job.is_some() {
-            return Err(t!("A run is already in progress.").into());
+            return Err(t!("A check is already in progress.").into());
         }
         if capture.model.provider.remote() && !permissions.allow_remote {
-            return Err(t!("Enable provider access explicitly for this run.").into());
+            return Err(t!("Enable provider access explicitly for this check.").into());
         }
         // The engine only knows the key of this run and those of the environment.
         self.free_of_keys(|key| key.check(&(&capture.model, &capture.plan, &capture.answers)))?;
@@ -740,7 +742,7 @@ impl App {
                     }
                     Ok(Event::Done(result)) => break Some(result),
                     Err(mpsc::TryRecvError::Disconnected) => {
-                        break Some(Err(t!("The run ended unexpectedly.").into()));
+                        break Some(Err(t!("The check ended unexpectedly.").into()));
                     }
                     Err(mpsc::TryRecvError::Empty) => break None,
                 }
@@ -824,9 +826,9 @@ impl App {
                         let text = move || {
                             plural!(
                                 runs,
-                                "The schedule is complete. Its run is saved in {snapshots}.",
-                                "The schedule is complete. Its {n} runs are saved in {snapshots}.",
-                                snapshots = t!("Snapshots")
+                                "The schedule is complete. Its check is saved in {snapshots}.",
+                                "The schedule is complete. Its {n} checks are saved in {snapshots}.",
+                                snapshots = t!("All checks")
                             )
                         };
                         self.end_schedule(Box::new(text), false);
@@ -872,23 +874,23 @@ impl App {
         if stopped {
             let text = match (scheduled, failed) {
                 (true, _) if self.timer.is_some() => t!(
-                    "The schedule you stopped has ended. Its last run is saved in {snapshots}.",
-                    snapshots = t!("Snapshots")
+                    "The schedule you stopped has ended. Its last check is saved in {snapshots}.",
+                    snapshots = t!("All checks")
                 ),
                 (false, true) => t!(
-                    "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+                    "Stopped before an answer arrived. The check lists every question as unanswered."
                 )
                 .into(),
                 (false, false) => {
-                    t!("Stopped. The answers that arrived are saved in this snapshot.").into()
+                    t!("Stopped. The answers that arrived are saved in this check.").into()
                 }
                 (true, true) => t!(
-                    "Schedule stopped. Its last run is saved in {snapshots}, but no answer had arrived.",
-                    snapshots = t!("Snapshots")
+                    "Schedule stopped. Its last check is saved in {snapshots}, but no answer had arrived.",
+                    snapshots = t!("All checks")
                 ),
                 (true, false) => t!(
-                    "Schedule stopped. The answers of its last run are saved in {snapshots}.",
-                    snapshots = t!("Snapshots")
+                    "Schedule stopped. The answers of its last check are saved in {snapshots}.",
+                    snapshots = t!("All checks")
                 ),
             };
             self.status = Some((text, false));
@@ -899,7 +901,7 @@ impl App {
                 t!(
                     "{reason} The evidence is saved in {snapshots}.",
                     reason = say(&why),
-                    snapshots = t!("Snapshots")
+                    snapshots = t!("All checks")
                 )
             };
             if scheduled && self.timer.is_none() {
@@ -925,10 +927,10 @@ impl App {
             self.navigate(Page::Snapshots);
         }
         t!(
-            "{reason} The run was not saved as a snapshot. Solve the problem and choose {recover_offline} in {snapshots} to save the answers that are kept.",
+            "{reason} The answers were not saved as a check. Solve the problem and choose {recover_offline} in {snapshots} to save the ones that are kept.",
             reason = sentence(why),
             recover_offline = t!("Recover offline"),
-            snapshots = t!("Snapshots")
+            snapshots = t!("All checks")
         )
         .into()
     }
@@ -945,7 +947,10 @@ impl App {
         {
             ctx.request_repaint_after(Duration::from_secs(1));
             if timer.clock.start(Instant::now()) {
-                let base = timer.base.study().ok_or(t!("Select a v2 baseline."))?;
+                let base = timer
+                    .base
+                    .study()
+                    .ok_or(t!("Choose a check in the current format first."))?;
                 let mut model = timer.model.clone();
                 model.stop_at_usd = timer.clock.remaining();
                 let job = Capture {
@@ -974,12 +979,12 @@ impl App {
         self.picker = Some(picker);
         self.untouched = true;
         let title = match picker {
-            Picker::Open => t!("Open snapshot"),
-            Picker::Pin => t!("Choose baseline snapshot"),
+            Picker::Open => t!("Open check"),
+            Picker::Pin => t!("Choose the earlier check"),
             Picker::Export => t!("Export report"),
-            Picker::SelectPack => t!("Choose benchmark file"),
-            Picker::ImportPack => t!("Import benchmark"),
-            Picker::ExportPack => t!("Export benchmark"),
+            Picker::SelectPack => t!("Choose question set file"),
+            Picker::ImportPack => t!("Import question set"),
+            Picker::ExportPack => t!("Export question set"),
             Picker::Prepare => t!("Save answer sheet"),
             Picker::Import => t!("Import answer sheet"),
             Picker::Manual => t!("Save the manual as PDF"),
@@ -1003,8 +1008,8 @@ impl App {
             .allow_file_overwrite(false)
             .add_quick_access(same!("Modelshot"), |places| {
                 for (name, folder) in [
-                    (t!("Snapshots"), "snapshots"),
-                    (t!("Benchmarks"), "benchmarks"),
+                    (t!("All checks"), "snapshots"),
+                    (t!("Question sets"), "benchmarks"),
                     (t!("Exports"), "exports"),
                 ] {
                     let folder = self.home.0.join(folder);
@@ -1014,8 +1019,8 @@ impl App {
                 }
             });
         let known = match picker {
-            Picker::ImportPack => Some((t!("Benchmarks, CSV files"), &library::KINDS[..4])),
-            Picker::SelectPack => Some((t!("Benchmarks"), &library::KINDS[..1])),
+            Picker::ImportPack => Some((t!("Question sets, CSV files"), &library::KINDS[..4])),
+            Picker::SelectPack => Some((t!("Question sets"), &library::KINDS[..1])),
             _ => None,
         };
         if let Some((name, extensions)) = known {
@@ -1041,7 +1046,7 @@ impl App {
                     Picker::Export => report_name(&destination, now_ms()?)?,
                     Picker::ExportPack => {
                         let pack = self.library.review.as_deref();
-                        let pack = pack.ok_or(t!("Open a benchmark before exporting it."))?;
+                        let pack = pack.ok_or(t!("Open a question set before exporting it."))?;
                         free_name(
                             &destination,
                             &format!("{}-{}", pack.name, pack.version),
@@ -1100,11 +1105,11 @@ impl App {
                     .library
                     .review
                     .as_deref()
-                    .ok_or(t!("Open a benchmark before exporting it."))?;
+                    .ok_or(t!("Open a question set before exporting it."))?;
                 self.guard_pack(pack)?;
                 modelshot_engine::storage::save_pack(&path, pack)?;
                 self.status = Some((
-                    t!("Saved benchmark to {file}", file = path.display()),
+                    t!("Saved question set to {file}", file = path.display()),
                     false,
                 ));
             }
@@ -1118,7 +1123,7 @@ impl App {
             }
             Picker::Export => {
                 require_new(&path)?;
-                let current = self.current.as_ref().ok_or(t!("Open a snapshot."))?;
+                let current = self.current.as_ref().ok_or(t!("Open a check."))?;
                 let old = if self.page == Page::Compare {
                     self.baseline.as_ref().map(|b| &b.document)
                 } else {
@@ -1222,7 +1227,7 @@ impl App {
     /// or answered on screen stays, so the file waits for its end.
     fn dropped(&mut self, path: PathBuf) -> Result<()> {
         if self.job.as_ref().is_some_and(|job| !job.scheduled) {
-            return Err(t!("Wait for the end of this run, then drop the file again.").into());
+            return Err(t!("Wait for the end of this check, then drop the file again.").into());
         }
         if let Some(form) = &mut self.review {
             form.error = Some(
@@ -1285,16 +1290,20 @@ impl App {
                 self.update_comparison();
                 let message = match (partial, in_history) {
                     (false, true) => {
-                        t!("Baseline pinned. Open another run to compare or start a recheck.")
+                        t!(
+                            "Later checks are compared with this one. Open another one to compare them now, or check the model again."
+                        )
                     }
                     (false, false) => t!(
-                        "Pinned for this session. Only personal snapshot pins are restored on restart."
+                        "Later checks are compared with this one until you close Modelshot. Only a check of your own is remembered after a restart."
                     ),
                     (true, true) => {
-                        t!("PARTIAL baseline pinned. Missing answers may bias comparisons.")
+                        t!(
+                            "Later checks are compared with this one. It is PARTIAL, and missing answers may bias comparisons."
+                        )
                     }
                     (true, false) => t!(
-                        "PARTIAL baseline. Missing answers may bias comparisons. Pinned for this session. Only personal snapshot pins are restored on restart."
+                        "Later checks are compared with this one until you close Modelshot. It is PARTIAL, and missing answers may bias comparisons. Only a check of your own is remembered after a restart."
                     ),
                 };
                 // A partial baseline is a caution, not a failure.
@@ -1321,7 +1330,7 @@ impl App {
                 // The terminal changes one value at a time and may be at it.
                 let _held = self.home.lock()?;
                 self.home.save_settings(&self.editor.prefs())?;
-                self.status=Some((t!("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.").into(),false));
+                self.status=Some((t!("Saved the model, server address, question set, extra tasks, attempts and token cap. Keys and permissions are never saved.").into(),false));
             }
             Action::ResetDefaults => {
                 let held = self.home.lock()?;
@@ -1345,10 +1354,10 @@ impl App {
             Action::Refresh => {
                 self.read_history(true)?;
                 let done = if self.history.cache_available {
-                    t!("Re-read snapshot files and rebuilt history.")
+                    t!("Read the files of the checks again and rebuilt the history.")
                 } else {
                     t!(
-                        "Re-read snapshot files. The index could not be written, so they are read every time."
+                        "Read the files of the checks again. The index could not be written, so they are read every time."
                     )
                 };
                 self.status = Some((done.into(), false));
@@ -1360,7 +1369,7 @@ impl App {
                     // Another window saved or recovered it in the meantime.
                     Err(_) if !file.exists() => {
                         self.status = Some((
-                            t!("This run is no longer waiting. It ended or was recovered in another window, and the list is up to date now.").into(),
+                            t!("This check is no longer waiting. It ended or was recovered in another window, and the list is up to date now.").into(),
                             false,
                         ));
                         return Ok(());
@@ -1400,7 +1409,7 @@ impl App {
             Action::Tour => self.take_tour()?,
             Action::Share => self.share()?,
             Action::Recheck => {
-                let current = self.current.clone().ok_or(t!("Choose a snapshot."))?;
+                let current = self.current.clone().ok_or(t!("Choose a check."))?;
                 let base = self.repeats(&current);
                 self.recheck(base)?;
                 if self.complete() {
@@ -1411,7 +1420,7 @@ impl App {
             }
             Action::Capture => {
                 if self.job.is_some() {
-                    return Err(t!("A run is already in progress.").into());
+                    return Err(t!("A check is already in progress.").into());
                 }
                 let model = self.editor.model()?;
                 let (plan, parent_id) = self
@@ -1439,8 +1448,10 @@ impl App {
                 let opened = self
                     .baseline
                     .clone()
-                    .ok_or(t!("Pin a baseline to schedule."))?;
-                let base = opened.study().ok_or(t!("Select a v2 baseline."))?;
+                    .ok_or(t!("Choose the check to repeat first."))?;
+                let base = opened
+                    .study()
+                    .ok_or(t!("Choose a check in the current format first."))?;
                 let model = self.editor.model()?;
                 if model.provider.remote() && !self.editor.consent {
                     return Err(t!("A paid schedule requires your explicit permission.").into());
@@ -1449,7 +1460,7 @@ impl App {
                     || model.provider != Provider::Mock && base.run().simulated
                 {
                     return Err(t!(
-                        "The baseline and the provider must both be simulated or both be real."
+                        "The earlier check and the provider must both be simulated or both be real."
                     )
                     .into());
                 }
@@ -1568,7 +1579,7 @@ impl App {
                 self.read_history(false)?;
                 self.resume(Arc::new(Opened::load(path)?), answer);
                 self.status = Some((
-                    t!("Review saved in a new snapshot. The earlier one stays as it was.").into(),
+                    t!("Review saved in a new check. The earlier one stays as it was.").into(),
                     false,
                 ));
             }

@@ -213,6 +213,35 @@ fn every_text_has_a_translation_that_fits() {
     );
 }
 
+/// The words of the window for the messages of the other crates. Those that say
+/// the same in both places need no line.
+#[test]
+fn the_english_of_the_window_fits_the_messages() {
+    let file = include_str!("../texts/en.json");
+    let entries: BTreeMap<String, String> = serde_json::from_str(file).unwrap();
+    let listed: Vec<_> = include_str!("../texts/messages.txt").lines().collect();
+    let mut wrong = Vec::new();
+    for (english, text) in &entries {
+        if !listed.contains(&english.as_str()) {
+            wrong.push(format!("{english:?} is no message any more"));
+        }
+        if english == text {
+            wrong.push(format!("{english:?} says the same"));
+        }
+        if names(english) != names(text) {
+            wrong.push(format!("{text:?} has other names in braces"));
+        }
+        for fault in faults("en", english, text) {
+            wrong.push(format!("{text:?} {fault}"));
+        }
+    }
+    let sorted = serde_json::to_string_pretty(&entries).unwrap() + "\n";
+    if sorted != file.replace("\r\n", "\n") {
+        wrong.push("texts/en.json is not sorted".into());
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// A text that was forgotten would stay in English on every screen.
 #[test]
 fn every_text_of_the_desktop_is_marked() {

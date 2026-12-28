@@ -189,7 +189,7 @@ impl App {
     /// Open the simulated example and start pointing at things.
     pub(super) fn take_tour(&mut self) -> Result<()> {
         if self.job.as_ref().is_some_and(|job| !job.scheduled) {
-            return Err(t!("Wait until the current run has finished.").into());
+            return Err(t!("Wait until the current check has finished.").into());
         }
         // The form of a recheck is put away for the tour, and with it the
         // review of what it would ask.
@@ -363,8 +363,8 @@ impl App {
                 self.end_tour(ctx, true);
                 self.status = Some((
                     t!(
-                        "Tour finished. You can start it again from {tools}.",
-                        tools = t!("Tools")
+                        "Tour finished. You can start it again from {settings}.",
+                        settings = t!("Settings")
                     ),
                     false,
                 ));
@@ -430,16 +430,16 @@ impl App {
                 t!("Take the tour"),
                 t!("Uses a simulated example."),
             ),
-            (true, t!("Take a snapshot"), ""),
+            (true, t!("Check a model"), ""),
             (
                 repeated,
-                t!("Recheck it"),
+                t!("Check it again"),
                 t!("Repeat the questions and compare the answers."),
             ),
             (
                 written,
                 t!("Write your own questions"),
-                t!("Create a benchmark with your own questions."),
+                t!("Create a question set of your own."),
             ),
         ];
         let done = steps.iter().filter(|(done, ..)| *done).count();
@@ -493,7 +493,7 @@ impl App {
             .history
             .entries
             .last()
-            .ok_or(mark!("Take a snapshot first."))?;
+            .ok_or(mark!("Check a model first."))?;
         let opened = Arc::new(Opened::load(newest.path.clone())?);
         self.set_current(opened);
         self.perform(Action::Recheck)

@@ -1216,7 +1216,7 @@ impl Connection {
             problem(
                 ui,
                 t!(
-                    "This looks like an API key. Every snapshot shows the name of its model, so type that here and the key in its own field."
+                    "This looks like an API key. Every check shows the name of its model, so type that here and the key in its own field."
                 ),
             );
             return;
@@ -1332,11 +1332,11 @@ impl Connection {
                 };
                 let end = match (&model.retires, model.deprecated) {
                     (Some(date), _) => Some(t!(
-                        "Retires {date}. Later rechecks may not find this model.",
+                        "Retires {date}. Later checks may not find this model.",
                         date = day(date)
                     )),
                     (None, true) => {
-                        Some(t!("Deprecated. Later rechecks may not find this model.").into())
+                        Some(t!("Deprecated. Later checks may not find this model.").into())
                     }
                     (None, false) => None,
                 };

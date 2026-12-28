@@ -209,7 +209,7 @@ impl App {
             ui.spacing_mut().item_spacing = vec2(5., 5.);
             for (option, name) in [
                 (Filter::Changed, t!("Changed" as answers)),
-                (Filter::Below, t!("Below full credit")),
+                (Filter::Below, t!("Wrong" as answer)),
                 (Filter::Ungraded, t!("Ungraded" as answers)),
                 (Filter::All, t!("All" as answers)),
             ] {
@@ -380,7 +380,7 @@ impl App {
             marks(|d| &d.before),
         );
         let right = Side::new(
-            Some(t!("After")),
+            Some(t!("Now" as check)),
             &b.entry,
             task,
             after,

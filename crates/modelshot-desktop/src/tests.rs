@@ -291,7 +291,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
             .0
             .contains("No changes to save")
     );
-    click(&mut app, &ctx, "This snapshot");
+    click(&mut app, &ctx, "This check");
     assert_eq!(app.page, Page::Inspect);
     app.perform(Action::PrepareReview("replay-001".into(), 1))
         .unwrap();
@@ -655,7 +655,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     let mut a = alice.app();
     let ctx = Context::default();
     install(&ctx);
-    click(&mut a, &ctx, "Benchmarks");
+    click(&mut a, &ctx, "Question sets");
     click(&mut a, &ctx, "BIG-Bench Extra Hard");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
@@ -677,7 +677,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
         modelshot_engine::load_pack(&files[0]).unwrap(),
         *a.library.review.unwrap()
     );
-    click(&mut b, &ctx, "Use in new snapshot");
+    click(&mut b, &ctx, "Use in a new check");
     assert_eq!(b.page, Page::New);
     assert!(!b.editor.consent && b.job.is_none() && b.history.entries.is_empty());
     let preview = b.editor.preview(None).unwrap().clone();
@@ -847,7 +847,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     click(&mut app, &ctx, "More");
     click(&mut app, &ctx, "Statistics");
     let summary = visible(&mut app, &ctx);
-    assert!(summary.contains("All 12 answers earned full credit"));
+    assert!(summary.contains("All 12 answers are right"));
     assert!(!summary.contains("replay-001"));
     click(&mut app, &ctx, "View answers");
     assert!(visible(&mut app, &ctx).contains("replay-001"));
@@ -858,7 +858,7 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_con
     let w = Workspace::new("review-step");
     let mut app = w.app();
     let ctx = test_context();
-    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "New check");
     click(&mut app, &ctx, "Anthropic");
     assert_eq!(app.editor.provider, Provider::Anthropic);
     app.editor.name = "offline-fixture".into();
@@ -920,7 +920,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     statistics(&mut app);
     let summary = visible(&mut app, &ctx);
     assert!(
-        summary.contains("8 of 25 questions scored lower than in the baseline")
+        summary.contains("8 of 25 questions scored lower than before")
             && summary.contains("Simulated"),
         "{summary}"
     );
@@ -972,7 +972,7 @@ fn lost_grades_are_separate_from_score_losses() {
     for text in [
         "All 4 comparable questions kept their score",
         "2 answers lost their grade and are left out.",
-        "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.",
+        "Partial coverage. Scores and changes use only what both checks have graded. Missing answers may bias them.",
         "6/6 graded before, 4/6 after",
     ] {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
@@ -982,11 +982,11 @@ fn lost_grades_are_separate_from_score_losses() {
     let changed = visible(&mut app, &ctx);
     assert_eq!(changed.matches("Newly ungraded").count(), 2, "{changed}");
     // Nothing fell below full credit, so that list is not even offered.
-    assert!(!changed.contains("Below full credit"), "{changed}");
-    click(&mut app, &ctx, "This snapshot");
+    assert!(!changed.contains("Wrong"), "{changed}");
+    click(&mut app, &ctx, "This check");
     let single = visible(&mut app, &ctx);
     assert!(
-        single.contains("Ungraded 4") && !single.contains("Below full credit"),
+        single.contains("Ungraded 4") && !single.contains("Wrong"),
         "{single}"
     );
 }
@@ -1032,7 +1032,7 @@ fn comparing_without_a_baseline_keeps_recheck_accessible() {
     let ctx = test_context();
     statistics(&mut app);
     click(&mut app, &ctx, "Compare");
-    assert!(visible(&mut app, &ctx).contains("Choose two snapshots"));
+    assert!(visible(&mut app, &ctx).contains("Choose two checks with the same questions"));
     click(&mut app, &ctx, "Check again");
     // Its review opens at once, and still nothing has started.
     assert_eq!(app.page, Page::Confirm { schedule: false });
@@ -1183,7 +1183,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     frame_at(&mut app, &ctx, small, vec![]);
     let text = texts(frame_at(&mut app, &ctx, small, vec![]));
     // The rail shows icons only. The first-run actions stay in the page.
-    assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
+    assert!(!text.iter().any(|s| s == "Question sets" || s == "Schedule"));
     assert!(text.iter().any(|s| s == "Take the tour"));
     // Icons carry no text on screen, so every one has to report its name.
     let mut press = |y: f32| {
@@ -1207,12 +1207,12 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
         (name.unwrap_or_default(), app.page)
     };
     for (y, name, page) in [
-        (191., "Snapshots", Page::Snapshots),
-        (224., "Benchmarks", Page::Library),
+        (191., "All checks", Page::Snapshots),
+        (224., "Question sets", Page::Library),
         (257., "Schedule", Page::Schedule),
         (290., "Marketplace", Page::Marketplace),
         (159., "Your models", Page::Home),
-        (79., "New snapshot", Page::New),
+        (79., "New check", Page::New),
     ] {
         assert_eq!(press(y), (name.to_owned(), page));
     }
@@ -1270,10 +1270,10 @@ fn comparison_states_reliability_beside_the_observed_change() {
         "Exact test",
         "Change detected",
         // A p value counts splits at least as uneven, not this one alone.
-        "8 answers lost full credit, 1 gained it. If the model performed the same as before, a difference at least this large would appear in about 4 of 100 comparisons.",
+        "8 answers were right before and are wrong now, 1 the other way. If the model performed the same as before, a difference at least this large would appear in about 4 of 100 comparisons.",
         "p\u{a0}=\u{a0}0.0391",
         "Simulated data",
-        "25/25 graded in each run",
+        "25/25 graded in each check",
         "−18.3 pp",
     ] {
         assert!(screen.contains(text), "missing {text:?} in {screen}");

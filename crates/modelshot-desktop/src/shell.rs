@@ -15,6 +15,8 @@ use eframe::egui::{
 use modelshot_engine::interface::{Navigation, Sidebar};
 use std::collections::BTreeSet;
 
+/// The key that opens the manual, as it is written beside its name.
+pub(super) const HELP_KEY: &str = same!("F1");
 pub(super) const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 pub(super) const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 pub(super) const JUMP: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
@@ -293,9 +295,8 @@ pub(super) fn acting_page(
     const PAD: f32 = 14.;
     let measured = Id::unique(("heights of the page", salt));
     let area = ui.available_rect_before_wrap();
-    let fits = |[above, action]: [f32; 2]| {
-        18. + above + space::M + action + space::XXL <= area.height()
-    };
+    let fits =
+        |[above, action]: [f32; 2]| 18. + above + space::M + action + space::XXL <= area.height();
     let before: [f32; 2] = ui.data(|d| d.get_temp(measured)).unwrap_or_default();
     let mut heights = before;
     // It keeps the cursor wherever it is drawn.
@@ -327,7 +328,8 @@ pub(super) fn acting_page(
     });
     if let Some(finish) = finish {
         let line = Stroke::new(1.0_f32, colors(ui).line);
-        ui.painter().hline(area.x_range(), above.bottom() - 0.5, line);
+        ui.painter()
+            .hline(area.x_range(), above.bottom() - 0.5, line);
         let edges = Edges::column(ui, FORM_WIDTH);
         let mut below = area;
         below.min = pos2(area.left() + edges.left, above.bottom() + PAD);
@@ -863,7 +865,7 @@ impl App {
             selected: self.shell.book.is_page(),
             among: None,
             rail,
-            note: Some(("F1", c.muted)),
+            note: Some((HELP_KEY, c.muted)),
             marked: false,
         };
         let tip = if rail {
@@ -917,7 +919,7 @@ impl App {
         let new = if rail {
             let (rect, response) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 34.), Sense::click());
-            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("New snapshot")));
+            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("New check")));
             let near = hover_fade(ui, &response);
             ui.painter().rect(
                 rect,
@@ -932,7 +934,7 @@ impl App {
             icons::paint_at(ui.painter(), rect.center(), 16., Icon::Plus, c.accent);
             response
         } else {
-            Push::new(Look::Secondary, t!("New snapshot"))
+            Push::new(Look::Secondary, t!("New check"))
                 .icon(Icon::Plus)
                 .height(34.)
                 .width(ui.available_width())
@@ -940,11 +942,7 @@ impl App {
         };
         if new
             .about(ui, Topic::NewSnapshot)
-            .on_hover_text(format!(
-                "{}  ({})",
-                t!("New snapshot"),
-                key(ui, &NEW_SNAPSHOT)
-            ))
+            .on_hover_text(format!("{}  ({})", t!("New check"), key(ui, &NEW_SNAPSHOT)))
             .clicked()
         {
             self.navigate(Page::New);
@@ -981,14 +979,14 @@ impl App {
             ),
             (
                 Icon::Snapshots,
-                t!("Snapshots"),
+                t!("All checks"),
                 Page::Snapshots,
                 &GO_SNAPSHOTS,
                 Topic::Snapshots,
             ),
             (
                 Icon::Benchmarks,
-                t!("Benchmarks"),
+                t!("Question sets"),
                 Page::Library,
                 &GO_BENCHMARKS,
                 Topic::Benchmarks,
@@ -1019,7 +1017,7 @@ impl App {
                     )
                 } else {
                     let (done, total) = (job.progress, job.total);
-                    let sentence = t!("Scheduled recheck, {done} of {total} answers", done, total);
+                    let sentence = t!("Scheduled check, {done} of {total} answers", done, total);
                     (format!("{done}/{total}"), sentence)
                 }
             });
@@ -1114,7 +1112,7 @@ impl App {
                 when(entry.time_ms)
             );
             if pinned {
-                tip = format!("{tip}\n{}", t!("Baseline"));
+                tip = format!("{tip}\n{}", t!("Before"));
             }
             // The open one stays on the screen when the sidebar collapses, and
             // so does the cursor on it.
@@ -1178,7 +1176,7 @@ impl App {
         let text = match run {
             Some(job) if job.stopping() => t!("Stopping…" as run).into(),
             Some(job) => t!(
-                "Scheduled recheck, {done} of {total} answers",
+                "Scheduled check, {done} of {total} answers",
                 done = job.progress,
                 total = job.total
             ),
@@ -1187,7 +1185,9 @@ impl App {
         };
         ui.add_space(space::S);
         let state = Push::new(Look::Quiet, &text).icon(Icon::Schedule);
-        let state = ui.push_id(id, |ui| ui.add_enabled_ui(!blocked, |ui| state.show(ui)).inner);
+        let state = ui.push_id(id, |ui| {
+            ui.add_enabled_ui(!blocked, |ui| state.show(ui)).inner
+        });
         let state = state.inner;
         if state.about(ui, Topic::ActiveSchedule).clicked() {
             self.navigate(Page::Schedule);
@@ -1202,13 +1202,13 @@ impl App {
             let places = [
                 (t!("Your models"), &GO_HOME, Page::Home, Topic::Home),
                 (
-                    t!("Snapshots"),
+                    t!("All checks"),
                     &GO_SNAPSHOTS,
                     Page::Snapshots,
                     Topic::Snapshots,
                 ),
                 (
-                    t!("Benchmarks"),
+                    t!("Question sets"),
                     &GO_BENCHMARKS,
                     Page::Library,
                     Topic::Benchmarks,
@@ -1269,7 +1269,7 @@ impl App {
                     chosen = Some(Chosen::Act(Action::Demo));
                 }
             });
-            if menu_item(ui, manual, "F1")
+            if menu_item(ui, manual, HELP_KEY)
                 .about(ui, Topic::Asking)
                 .clicked()
             {
@@ -1306,7 +1306,7 @@ impl App {
         egui::Popup::menu(button).show(|ui| {
             let c = colors(ui);
             let names = [
-                t!("Open snapshot…"),
+                t!("Open a check file…"),
                 t!("Take the tour"),
                 t!("Run offline example"),
                 t!("Rebuild index"),
@@ -1346,7 +1346,7 @@ impl App {
             if menu_item(ui, rebuild, "")
                 .about(ui, Topic::RebuildIndex)
                 .on_hover_text(t!(
-                    "Read every snapshot file again and rebuild the history list."
+                    "Read the file of every check again and rebuild the history list."
                 ))
                 .clicked()
             {
@@ -1880,7 +1880,7 @@ impl App {
                 let text = if stopping {
                     t!("Stopping…" as run)
                 } else {
-                    t!("Stop after request")
+                    t!("Stop" as run)
                 };
                 if companion(ui, text).about(ui, Topic::Running).clicked() {
                     self.action = Some(Action::Stop);

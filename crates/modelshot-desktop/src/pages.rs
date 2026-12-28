@@ -73,7 +73,7 @@ impl App {
             file_notice(
                 ui,
                 Tone::Warn,
-                t!("A run was interrupted"),
+                t!("A check was interrupted"),
                 t!(
                     "Once it has stopped you can save the answers collected so far. No new requests are sent."
                 ),
@@ -93,7 +93,7 @@ impl App {
             file_notice(
                 ui,
                 Tone::Bad,
-                t!("Invalid snapshot"),
+                t!("Damaged file"),
                 t!("This file could not be verified, so it is left out of the list."),
                 path,
                 |_| {},
@@ -116,7 +116,8 @@ impl App {
             scroll_page(ui, "no-snapshots", PAGE_WIDTH, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
                 self.storage_notices(ui);
-                let detail = t!("Every check of a model is saved on this computer and listed here.");
+                let detail =
+                    t!("Every check of a model is saved on this computer and listed here.");
                 empty(ui, Icon::Snapshots, t!("No checks yet"), detail);
                 let show = |ui: &mut Ui| way_out(ui, t!("Add a model"));
                 if help::about(ui, Topic::NewSnapshot, show) {
@@ -135,7 +136,7 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                titled(ui, t!("Snapshots"), Topic::Snapshots);
+                titled(ui, t!("All checks"), Topic::Snapshots);
                 let saved = plural!(
                     count,
                     "1 saved on this computer",
@@ -157,7 +158,7 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 7.;
                 // The sidebar names this action when it has the room.
                 if rail {
-                    create = primary(ui, t!("New snapshot"))
+                    create = primary(ui, t!("New check"))
                         .about(ui, Topic::NewSnapshot)
                         .clicked();
                 } else {
@@ -167,12 +168,12 @@ impl App {
                     .icon(Icon::Compare)
                     .show(ui)
                     .about(ui, Topic::Compare)
-                    .on_hover_text(t!("Choose two saved snapshots and compare them."))
+                    .on_hover_text(t!("Choose two saved checks and compare them."))
                     .clicked();
-                open = icon_button(ui, Icon::Folder, t!("Open a snapshot file…"))
+                open = icon_button(ui, Icon::Folder, t!("Open a check file…"))
                     .about(ui, Topic::OpenFile)
                     .clicked();
-                let prompt = t!("Search snapshots");
+                let prompt = t!("Search checks");
                 let ink = colors(ui).muted;
                 let words = truncated(ui, prompt, regular(size::BODY), ink, f32::INFINITY);
                 // Beside the words stand a sign and the margins of the field.
@@ -211,11 +212,7 @@ impl App {
         let chart = |ui: &mut Ui| {
             ui.horizontal(|ui| {
                 let c = colors(ui);
-                let count = plural!(
-                    series.len(),
-                    "1 comparable snapshot",
-                    "{n} comparable snapshots"
-                );
+                let count = plural!(series.len(), "1 comparable check", "{n} comparable checks");
                 let room = figures(ui, &count, &regular(size::SMALL), c.muted).size().x;
                 let name = words(model_name(last), Weight::Semibold, size::HEADING, c.ink);
                 yielding(ui, name, room + 34.);
@@ -250,11 +247,11 @@ impl App {
             // Its file can have another name since it was opened.
             let saved = self.history.entries.iter().find(|e| e.id == base.id);
             let name = if saved.is_some() {
-                t!("Baseline")
+                t!("Before")
             } else if base.path.starts_with(self.home.snapshots()) {
-                t!("Baseline, its file is no longer here")
+                t!("Later checks are compared with this one, whose file is no longer here")
             } else {
-                t!("Baseline, from another folder")
+                t!("Later checks are compared with this one, from another folder")
             };
             groups.push((name, vec![saved.unwrap_or(base)]));
         }
@@ -277,8 +274,8 @@ impl App {
             empty(
                 ui,
                 Icon::Search,
-                t!("No matching snapshots"),
-                t!("Search looks at the names of models, providers and benchmarks."),
+                t!("No matching checks"),
+                t!("Search looks at the names of models, providers and question sets."),
             );
             if help::about(ui, Topic::Snapshots, |ui| way_out(ui, t!("Clear search"))) {
                 self.search.clear();
@@ -480,7 +477,7 @@ fn history_row(
         if inside(
             0.,
             Icon::BaselineSet,
-            t!("Unpin. New snapshots stop being compared with this one."),
+            t!("Stop comparing later checks with this one"),
             true,
         ) {
             action = Some(Action::Unpin);
@@ -489,12 +486,19 @@ fn history_row(
         if inside(
             0.,
             Icon::Baseline,
-            t!("Pin as baseline. Later snapshots are compared with it."),
+            t!("Compare later checks with this one"),
             false,
         ) {
             action = Some(Action::Pin(entry.path.clone()));
         }
-        if comparable && inside(1., Icon::Compare, t!("Compare with the baseline"), false) {
+        if comparable
+            && inside(
+                1.,
+                Icon::Compare,
+                t!("Compare with the earlier check"),
+                false,
+            )
+        {
             action = Some(Action::CompareWith(entry.path.clone()));
         }
     }

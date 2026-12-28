@@ -5,8 +5,9 @@
 //!
 //! `texts/messages.txt` lists those with parts that change, such as
 //! `could not read "{path}". {detail}`. The rest are found as they are.
+//! `texts/en.json` has what the window says in English in place of a few.
 use crate::{Language, Piece, capital, closed, current, fill, pieces, texts};
-use std::{borrow::Cow, fmt::Display, sync::LazyLock};
+use std::{borrow::Cow, collections::HashSet, fmt::Display, sync::LazyLock};
 
 const LIST: &str = include_str!("../texts/messages.txt");
 
@@ -22,17 +23,25 @@ pub(crate) fn listed() -> impl Iterator<Item = &'static str> {
 pub fn say(message: &str) -> Cow<'_, str> {
     static TEMPLATES: LazyLock<Vec<Template>> =
         LazyLock::new(|| listed().filter_map(Template::read).collect());
-    if current() == Language::English {
-        return message.into();
-    }
-    let Some(texts) = texts::of(current()) else {
+    static LISTED: LazyLock<HashSet<&str>> = LazyLock::new(|| listed().collect());
+    let english = current() == Language::English;
+    let texts = match current() {
+        Language::English => texts::reworded(),
+        language => texts::of(language),
+    };
+    let Some(texts) = texts else {
         return message.into();
     };
     // Most are known word for word, and this runs in every frame.
     if let Some(text) = texts.plain(message) {
         return text.into();
     }
-    let find = |message: &str| translated(message, &TEMPLATES, &|english| texts.plain(english), 0);
+    // A message that keeps its words in English can still hold one that does not.
+    let known = |text: &str| {
+        let same = || LISTED.get(text).copied().filter(|_| english);
+        texts.plain(text).or_else(same)
+    };
+    let find = |message: &str| translated(message, &TEMPLATES, &known, 0);
     find(message)
         .or_else(|| unmade(message, &find))
         .map_or(Cow::Borrowed(message), Cow::Owned)

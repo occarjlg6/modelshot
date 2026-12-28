@@ -123,8 +123,8 @@ pub fn legend(ui: &mut Ui, view: &View) {
                         "1 graded in another way",
                         "{n} graded in another way"
                     ),
-                    Sign::Full => plural!(count, "1 full credit", "{n} full credit"),
-                    Sign::Below => plural!(count, "1 below full credit", "{n} below full credit"),
+                    Sign::Full => plural!(count, "1 right", "{n} right"),
+                    Sign::Below => plural!(count, "1 wrong", "{n} wrong"),
                     Sign::Format => plural!(
                         count,
                         "1 right content, wrong format",
@@ -211,7 +211,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
         let left = head.left() + label + i as f32 * (lane + gap);
         let (name, detail) = match (track, pair) {
             (Track::Replay, _) => (t!("Replay"), ""),
-            (Track::Fresh, true) => (t!("Fresh"), t!("this snapshot")),
+            (Track::Fresh, true) => (t!("Fresh"), t!("this check")),
             (Track::Fresh, false) => (t!("Fresh"), ""),
         };
         let galley = ui

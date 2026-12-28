@@ -186,7 +186,7 @@ fn a_new_user_finds_the_key_under_the_provider() {
     let mut app = w.app();
     app.connections.environment.clear();
     let ctx = test_context();
-    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "New check");
     assert!(!visible(&mut app, &ctx).contains("API key"));
     for (tile, page) in [
         ("Anthropic", "platform.claude.com/keys/api-keys"),
@@ -389,7 +389,8 @@ fn a_key_of_another_provider_is_named_and_never_used() {
     let mut app = w.app();
     let ctx = test_context();
     app.page = Page::New;
-    app.editor.use_pack(modelshot_engine::example::pack().unwrap());
+    app.editor
+        .use_pack(modelshot_engine::example::pack().unwrap());
     for (tile, provider, wrong, owner) in [
         (
             "OpenAI",
@@ -788,7 +789,7 @@ fn an_identifier_outside_the_list_is_kept_as_typed() {
     assert!(app.perform(Action::SaveDefaults).is_err());
     app.editor.name = "example-old".into();
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("Retires 1 Mar 2027. Later rechecks may not find this model."));
+    assert!(form.contains("Retires 1 Mar 2027. Later checks may not find this model."));
     app.editor.name = "example-one".into();
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Example One, released 21 Sep 2026, up to 200,000 input tokens"));
@@ -928,17 +929,19 @@ fn a_list_that_arrives_late_does_not_disturb() {
     visible(&mut app, &ctx);
     // The person went on to another control of the form.
     unfold(&ctx, steps::Step::Model);
-    click(&mut app, &ctx, "Default");
+    turn_wheel(&mut app, &ctx, WINDOW, -900.);
+    click(&mut app, &ctx, "4096");
+    let there = ctx.memory(|m| m.focused());
+    assert!(there.is_some());
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     turn_wheel(&mut app, &ctx, WINDOW, 100_000.);
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("305 models to choose from.") && !form.contains("example-one"));
+    assert!(form.contains("305 models to choose from."), "{form}");
+    assert!(!form.contains("example-one"), "{form}");
     type_text(&mut app, &ctx, "1");
-    assert_eq!(
-        (app.editor.temperature.as_str(), app.editor.name.as_str()),
-        ("1", "")
-    );
+    assert_eq!(ctx.memory(|m| m.focused()), there);
+    assert_eq!(app.editor.name, "");
     // Nor does it pull back whoever scrolled on and pressed nothing yet.
     let low = vec2(1160., 460.);
     ctx.memory_mut(|m| m.surrender_focus(m.focused().unwrap_or(egui::Id::NULL)));
@@ -956,8 +959,8 @@ fn a_list_that_arrives_late_does_not_disturb() {
     // Nor does it open over a page that was left and visited again.
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
-    click(&mut app, &ctx, "Snapshots");
-    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "All checks");
+    click(&mut app, &ctx, "New check");
     let form = visible(&mut app, &ctx);
     assert!(
         form.contains("305 models to choose from.") && !form.contains("example-one"),
@@ -1078,7 +1081,7 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
     assert!(whole.check(&FAKE).is_err());
     let ways: [fn(&mut App, &Context); 3] = [
         |app, ctx| click(app, ctx, "OpenAI"),
-        |app, ctx| click(app, ctx, "Snapshots"),
+        |app, ctx| click(app, ctx, "All checks"),
         |app, ctx| click(app, ctx, "Remove key"),
     ];
     for leave in ways {

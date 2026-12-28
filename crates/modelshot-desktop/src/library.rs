@@ -479,7 +479,7 @@ impl App {
                             self.status = Some((
                                 t!(
                                     "Saved to your library. {new_snapshot} uses this version now.",
-                                    new_snapshot = t!("New snapshot")
+                                    new_snapshot = t!("New check")
                                 ),
                                 false,
                             ));
@@ -544,7 +544,7 @@ impl App {
                 draft.look_again(self.taken_versions());
                 let mut draft = Writing::from(draft);
                 let mut news: String =
-                    t!("Modelshot closed before you saved this benchmark. Here it is again.")
+                    t!("Modelshot closed before you saved this question set. Here it is again.")
                         .into();
                 if let Some(pasted) = pasted {
                     if pasted.text.is_empty() {
@@ -576,7 +576,7 @@ impl App {
             return;
         }
         let more = t!(
-            "There is also an unsaved benchmark. It opens the next time you start Modelshot without a file."
+            "There is also an unsaved question set. It opens the next time you start Modelshot without a file."
         );
         self.status = Some(match self.status.take() {
             Some((before, bad)) => (format!("{before} {more}"), bad),
@@ -628,10 +628,10 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            (t!("Benchmark"), Topic::Preview),
+            (t!("Question set"), Topic::Preview),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                use_pack = primary(ui, t!("Use in new snapshot"))
+                use_pack = primary(ui, t!("Use in a new check"))
                     .about(ui, Topic::Preview)
                     .clicked();
                 if !kept {
@@ -673,10 +673,10 @@ impl App {
             hint(
                 ui,
                 if pack.fixed() {
-                    t!("Each snapshot asks the same questions.")
+                    t!("Each check asks the same questions.")
                 } else {
                     t!(
-                        "Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult."
+                        "Each check repeats one version of every question and adds another that changes. All versions should be equally difficult."
                     )
                 },
             );
@@ -720,7 +720,7 @@ impl App {
                     ),
                     |ui| {
                         ui.horizontal(|ui| {
-                            share = secondary(ui, t!("Export benchmark…"))
+                            share = secondary(ui, t!("Export question set…"))
                                 .about(ui, Topic::ExportPack)
                                 .clicked();
                             publish = accounts
@@ -772,16 +772,16 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| titled(ui, t!("Benchmarks"), Topic::Benchmarks),
+            |ui| titled(ui, t!("Question sets"), Topic::Benchmarks),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                create = primary(ui, t!("New benchmark"))
+                create = primary(ui, t!("New question set"))
                     .about(ui, Topic::NewBenchmark)
                     .on_hover_text(t!(
                         "Write your own questions, or paste them from a spreadsheet."
                     ))
                     .clicked();
-                import = Push::new(Look::Secondary, t!("Import benchmark…"))
+                import = Push::new(Look::Secondary, t!("Import question set…"))
                     .icon(Icon::Folder)
                     .height(CONTROL + 2.)
                     .show(ui)
@@ -811,7 +811,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later."
+                    "A question set is a list of questions with their answers. You can ask any model the same ones, and ask them again later."
                 ),
             );
             section(ui, (t!("Built in" as benchmark), Topic::BuiltIn));
@@ -832,7 +832,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it."
+                    "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new check with it."
                 ),
             );
             ui.add_space(space::M);
@@ -857,7 +857,7 @@ impl App {
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         ui.label(words(
-                            t!("No benchmarks of your own yet"),
+                            t!("No question sets of your own yet"),
                             Weight::Medium,
                             size::BODY,
                             c.ink,
@@ -866,7 +866,7 @@ impl App {
                             ui,
                             t!(
                                 "Write one with {new_benchmark}, or import a file that someone shared with you.",
-                                new_benchmark = t!("New benchmark")
+                                new_benchmark = t!("New question set")
                             ),
                         );
                     });

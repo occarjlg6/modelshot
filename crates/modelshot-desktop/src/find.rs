@@ -284,7 +284,7 @@ pub static PLACES: &[Place] = &[
     place(
         At::Benchmark,
         mark!("Questions"),
-        mark!("benchmark quick standard thorough own file preset"),
+        mark!("questions benchmark quick standard thorough own file preset"),
     ),
     place(
         At::Extra,
@@ -335,7 +335,7 @@ pub static PLACES: &[Place] = &[
     labelled(
         At::Request,
         mark!("System prompt"),
-        mark!("System prompt (optional, saved with the snapshot)"),
+        mark!("System prompt (optional, saved with the check)"),
         mark!("instructions"),
     ),
     place(
@@ -361,18 +361,18 @@ pub static PLACES: &[Place] = &[
     ),
     labelled(
         At::Schedule,
-        mark!("Number of runs"),
-        mark!("Runs"),
-        mark!("schedule count"),
+        mark!("Number of checks"),
+        mark!("Checks"),
+        mark!("schedule count runs"),
     ),
     place(
         At::Schedule,
-        mark!("First run"),
+        mark!("First check"),
         mark!("schedule start now"),
     ),
     place(
         At::Library,
-        mark!("New benchmark"),
+        mark!("New question set"),
         mark!("create own problems questions versions csv spreadsheet collection"),
     ),
     place(
@@ -431,7 +431,11 @@ pub static PLACES: &[Place] = &[
         mark!("Export report"),
         mark!("html share save redact aggregate history"),
     ),
-    place(At::Results, mark!("Check again"), mark!("repeat recheck compare")),
+    place(
+        At::Results,
+        mark!("Check again"),
+        mark!("repeat check again recheck compare"),
+    ),
     place(
         At::Results,
         mark!("Share"),
@@ -493,9 +497,9 @@ impl Place {
             }
             At::Review => t!("Check" as step),
             At::Schedule => t!("Schedule"),
-            At::Library => t!("Benchmarks"),
+            At::Library => t!("Question sets"),
             At::Interface => t!("Settings"),
-            At::Results => t!("Open snapshot" as place),
+            At::Results => t!("Open check" as place),
         };
         page.into()
     }
@@ -556,7 +560,7 @@ fn part(part: Part) -> &'static str {
         Part::Question => t!("Question"),
         Part::Expected => t!("Expected answer"),
         Part::Before => t!("Before"),
-        Part::After => t!("After"),
+        Part::After => t!("Now" as check),
         Part::Response => t!("Response"),
     }
 }
@@ -687,9 +691,9 @@ impl App {
             let label = if self.history.entries.is_empty() {
                 mark!("Choose a file…")
             } else {
-                mark!("Snapshot to repeat")
+                mark!("Check to repeat")
             };
-            gap(t!("Choose a baseline first."), label)
+            gap(t!("Choose an earlier check first."), label)
         } else {
             None
         }
@@ -708,7 +712,7 @@ impl App {
                 mark!("Model"),
             )
         };
-        let repeats = t!("A recheck repeats the questions of its baseline.");
+        let repeats = t!("Checking again repeats the questions of the earlier check.");
         let typed = !form.paired && form.table;
         let own = form.settings.pack.as_ref().filter(|_| !typed);
         let scheduled = page == Page::Confirm { schedule: true };
@@ -774,7 +778,7 @@ impl App {
                 )
             }
             (At::Review, _) if scheduled && self.mixed(base) => gap(
-                t!("Choose a provider of the same kind as the baseline first."),
+                t!("Choose a provider of the same kind as in the earlier check first."),
                 mark!("Model"),
             ),
             (At::Review, _) if scheduled && capture::interval(&self.every).is_err() => {
