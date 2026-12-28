@@ -8,6 +8,7 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
+mod adding;
 mod benchmarks;
 mod clicks;
 mod closing;
@@ -15,6 +16,7 @@ mod community;
 pub(super) mod connect;
 mod evidence;
 mod find;
+mod finding;
 mod follow;
 mod forms;
 mod guide;
@@ -30,6 +32,7 @@ pub(super) mod runs;
 mod same;
 mod saved;
 pub(super) mod share;
+mod start;
 mod visits;
 mod ways;
 

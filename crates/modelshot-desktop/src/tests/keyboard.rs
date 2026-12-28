@@ -547,7 +547,7 @@ fn toggle(app: &mut App, ctx: &Context, size: Vec2) -> Option<(String, Rect)> {
 }
 
 /// A control by a part of its name, which it has without a text as well.
-fn control(app: &mut App, ctx: &Context, size: Vec2, part: &str) -> Option<(String, Rect)> {
+pub fn control(app: &mut App, ctx: &Context, size: Vec2, part: &str) -> Option<(String, Rect)> {
     ctx.enable_accesskit();
     frame_at(app, ctx, size, vec![]);
     let output = frame_at(app, ctx, size, vec![]);
