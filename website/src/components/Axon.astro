@@ -1,15 +1,16 @@
 ---
 // An exploded axonometric drawing of a comparison, as architects draw the
 // floors of a building. It shows the same example as the picture of the
-// application below it: 25 repeated questions, 8 with a lower and 2 with a
-// higher score.
+// application below it: 25 repeated questions, 22 right before and 15 now.
 import { use } from '../lib/i18n';
 const { code } = Astro.props as { code: string };
 const t = use(code).home.drawing;
 
 const side = 5;
-const lower = new Set([1, 2, 4, 5, 10, 14, 17, 18]);
-const higher = new Set([3, 7]);
+const lost = new Set([1, 2, 4, 5, 10, 14, 17, 18]);
+const gained = new Set([3]);
+/** Wrong both times. */
+const missed = new Set([7, 15]);
 const unit = 32;
 const [cos, sin] = [Math.cos(Math.PI / 6), 0.5];
 const origin = { x: 178, y: 408 };
@@ -41,9 +42,10 @@ const floors = [
   const z = level * rise;
   const plate = box(-edge, -edge, side + edge, side + edge, z - 7, 7);
   const tiles = cells.map(({ n, x, y }) => {
-    const turn = lower.has(n) ? 'down' : higher.has(n) ? 'up' : undefined;
+    const turn = lost.has(n) ? 'down' : gained.has(n) ? 'up' : undefined;
     const height = floor.name === 'change' ? (turn ? 18 : 0) : floor.name === 'questions' ? 0 : 5;
-    const kind = floor.name === 'questions' ? 'ask' : turn && level > 1 ? turn : level === 3 ? 'same' : 'good';
+    const wrong = missed.has(n) || (floor.name === 'first' && gained.has(n));
+    const kind = floor.name === 'questions' ? 'ask' : turn && level > 1 ? turn : level === 3 ? 'same' : wrong ? 'miss' : 'good';
     return { kind, turn, x, y, height, ...box(x + 0.12, y + 0.12, x + 0.88, y + 0.88, z, height) };
   });
   const corners = [[-edge, side + edge], [side + edge, side + edge], [side + edge, -edge]];
@@ -89,6 +91,9 @@ const floors = [
   .good .face { fill: light-dark(#bfe6d5, #2b6656); stroke: light-dark(#4f9a82, #69bfa5); }
   .good .left { fill: light-dark(#93cdb6, #1f5145); stroke: light-dark(#4f9a82, #69bfa5); }
   .good .right { fill: light-dark(#7cbda4, #194439); stroke: light-dark(#4f9a82, #69bfa5); }
+  .miss .face { fill: light-dark(#f6cfc7, #6b3229); stroke: light-dark(#c98a7d, #b4604f); }
+  .miss .left { fill: light-dark(#eab3a8, #572820); stroke: light-dark(#c98a7d, #b4604f); }
+  .miss .right { fill: light-dark(#dd9d90, #47201a); stroke: light-dark(#c98a7d, #b4604f); }
   .same .face { fill: none; stroke: light-dark(#a9cabc, #2f6153); stroke-dasharray: 2 2; }
   .down .face { fill: light-dark(#e2513c, #ff7a63); stroke: light-dark(#8f1f10, #ffc2b5); }
   .down .left { fill: light-dark(#c6301c, #d9432d); stroke: light-dark(#8f1f10, #ffc2b5); }

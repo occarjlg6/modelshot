@@ -1,6 +1,6 @@
 {
   "site": {
-    "description": "Esegui benchmark ripetibili sui modelli di IA e confronta i risultati nel tempo, domanda per domanda. App desktop e riga di comando per Linux, macOS e Windows.",
+    "description": "Modelshot pone nel tempo le stesse domande a un modello di IA e mostra se risponde peggio di prima, domanda per domanda. App desktop e riga di comando per Linux, macOS e Windows.",
     "skip": "Vai al contenuto",
     "menu": "Menu",
     "docs": "Guida",
@@ -19,50 +19,50 @@
     "hintLink": "Leggi in italiano"
   },
   "home": {
-    "title": "Modelshot · Benchmark ripetibili per modelli di IA",
-    "heading": "Il tuo modello di IA supera ancora gli stessi test?",
-    "lead": "Salva i risultati di un benchmark e ripeti il test più avanti. Confronta le risposte fianco a fianco e scopri dove il modello ha guadagnato o perso punti.",
+    "title": "Modelshot · Scopri se il tuo modello IA è peggiorato",
+    "heading": "Il tuo modello IA risponde peggio di prima?",
+    "lead": "Fagli oggi le tue domande. Ripetile un altro giorno e vedi se è peggiorato, e in quali.",
     "download": "Scarica Modelshot",
     "docs": "Guida rapida",
     "systems": "Linux, macOS e Windows. Non serve un account.",
     "soon": "Per ora è disponibile solo il codice sorgente di Modelshot.",
     "drawing": {
-      "label": "Schema di un confronto: 25 domande, un primo snapshot, un secondo snapshot e le 10 risposte con un punteggio diverso, 8 in calo e 2 in aumento.",
+      "label": "Schema di un test ripetuto: 25 domande, 22 risposte giuste prima, 15 risposte giuste adesso e le 9 domande cambiate (8 sono sbagliate adesso e 1 è giusta adesso).",
       "questions": "25 domande",
-      "questionsText": "Identiche in entrambi",
-      "first": "Primo snapshot",
-      "firstText": "Tutte le risposte salvate",
-      "second": "Secondo snapshot",
-      "secondText": "Le stesse domande",
-      "change": "Differenze",
-      "changeText": "8 in calo, 2 in aumento"
+      "questionsText": "Le stesse entrambe le volte",
+      "first": "Prima",
+      "firstText": "22 risposte giuste",
+      "second": "Adesso",
+      "secondText": "15 risposte giuste",
+      "change": "Cambiamenti",
+      "changeText": "8 ora sbagliate, 1 ora giusta"
     },
-    "window": "Modelshot confronta due snapshot: su 25 domande ripetute, 8 hanno perso punti e 2 ne hanno guadagnati.",
+    "window": "Il risultato di un test in Modelshot. Il modello è peggiorato: prima rispondeva bene a 22 domande su 25, adesso a 15. Sotto ci sono le domande che adesso sbaglia.",
     "windowNote": "Dati simulati: 25 domande sui messaggi ricevuti da un negozio online, poste due volte.",
     "simulated": "Dati simulati.",
     "answers": {
-      "heading": "Confronta le risposte fianco a fianco",
-      "text": "Per ogni domanda cambiata vedi il prompt, la risposta attesa, le due risposte del modello e il motivo di ogni punto guadagnato o perso.",
+      "heading": "Leggi che cosa ha detto il modello",
+      "text": "Ogni domanda conserva la risposta giusta, le due risposte del modello e il motivo di ogni punto guadagnato o perso.",
       "link": "Risposte e motivazione del punteggio",
-      "picture": "L’elenco delle risposte cambiate, con una domanda aperta. Le due risposte differiscono per un valore."
+      "picture": "Le risposte cambiate, con una domanda aperta. Le due risposte differiscono per un valore."
     },
     "sure": {
-      "heading": "Interpreta le differenze di punteggio",
-      "text": "Un modello può rispondere in modo diverso con le stesse impostazioni. Modelshot applica un test esatto alle domande ripetute e segnala un risultato non conclusivo quando non si può escludere il caso.",
+      "heading": "Distingui un cambiamento dal caso",
+      "text": "Un modello può rispondere in modo diverso con le stesse impostazioni. Modelshot dice che è migliorato o peggiorato solo se un test esatto rende improbabile il caso. Altrimenti dice che non c’è un cambiamento chiaro.",
       "link": "Metodo statistico",
-      "picture": "L’analisi, con la differenza di punteggio di ogni tipo di domanda e l’intervallo di incertezza del totale."
+      "picture": "Le statistiche del risultato, con i due punteggi, il test esatto e un quadrato per ogni domanda."
     },
     "review": {
-      "heading": "Controlla le richieste prima dell’invio",
-      "text": "Prima di ogni esecuzione, Modelshot mostra la destinazione e il numero massimo di richieste. Le domande vengono inviate a un provider cloud solo dopo la tua autorizzazione.",
+      "heading": "Decidi prima di ogni invio",
+      "text": "L’ultimo passo mostra dove vanno le domande, il numero massimo di richieste e che cosa si sa del costo. Un provider cloud le riceve solo dopo il tuo permesso.",
       "link": "Verifica e limiti",
-      "picture": "La verifica di uno snapshot, con il numero di richieste, i token e l’autorizzazione in sospeso."
+      "picture": "L’ultimo passo di un test, con il numero di richieste, i token, la nota sul costo e la casella del permesso vuota."
     },
     "own": {
-      "heading": "Crea i tuoi benchmark",
-      "text": "Usa le domande incluse, scarica un benchmark dal marketplace o creane uno per il tuo caso d’uso.",
-      "link": "Crea un benchmark",
-      "picture": "La pagina iniziale di un nuovo benchmark, con i metodi di valutazione disponibili."
+      "heading": "Fai le tue domande",
+      "text": "Scrivi ogni domanda con la risposta giusta, oppure incolla due colonne di un foglio di calcolo. Se non ne hai ancora, usa le domande incluse o quelle del marketplace.",
+      "link": "Come scrivere le domande",
+      "picture": "Il secondo passo di un test, con sei domande e le risposte giuste."
     },
     "models": {
       "heading": "Provider supportati",
@@ -82,20 +82,20 @@
       "link": "Confronta i provider"
     },
     "market": {
-      "heading": "Marketplace dei benchmark",
-      "text": "Benchmark gratuiti su lettura del codice, pianificazione, estrazione di dati e altro. Puoi consultare tutte le domande e le risposte attese prima dell’esecuzione.",
-      "link": "Sfoglia tutti i benchmark"
+      "heading": "Domande della community",
+      "text": "Set gratuiti di domande su lettura del codice, pianificazione, estrazione di dati e altro. Puoi leggere ogni domanda e la risposta giusta prima di usarle.",
+      "link": "Sfoglia tutti i set di domande"
     },
     "terminal": {
       "heading": "Riga di comando",
-      "text": "Il comando modelshot usa gli stessi file dell’app. Ripeti i benchmark da uno script e ottieni un codice di uscita diverso da zero quando un punteggio scende.",
+      "text": "Il comando modelshot usa gli stessi file dell’app. Ripeti un test da uno script e ottieni un codice di uscita diverso da zero quando il modello è peggiorato. Nei comandi un test è uno snapshot e un set di domande è un benchmark.",
       "link": "Documentazione della riga di comando",
-      "comment": "Ripete un benchmark e termina con un errore se una domanda perde punti (dati simulati)"
+      "comment": "Ripete un test e termina con un errore se il modello è peggiorato (dati simulati)"
     },
     "private": {
       "heading": "Dati e privacy",
       "files": "File locali",
-      "filesText": "Snapshot e benchmark sono normali file sul tuo computer. Puoi copiarli, spostarli o eliminarli.",
+      "filesText": "Test e set di domande sono normali file sul tuo computer. Puoi copiarli, spostarli o eliminarli.",
       "account": "Nessuna telemetria",
       "accountText": "Modelshot non raccoglie dati di utilizzo e non richiede un account. Le domande vengono inviate solo al provider selezionato.",
       "code": "Open source",
@@ -217,10 +217,10 @@
     "hint": "Prova con “ripeti il test” o “chiave API”."
   },
   "market": {
-    "title": "Marketplace dei benchmark",
-    "description": "Benchmark gratuiti condivisi dalla community di Modelshot. Sfogliali per argomento e lingua ed eseguili con qualsiasi modello supportato.",
-    "lead": "Benchmark gratuiti condivisi dalla community. Eseguili in Modelshot con qualsiasi modello supportato.",
-    "search": "Cerca benchmark",
+    "title": "Marketplace di domande",
+    "description": "Set di domande gratuiti condivisi dalla community di Modelshot. Sfogliali per argomento e lingua e usali con qualsiasi modello supportato.",
+    "lead": "Set di domande gratuiti condivisi dalla community. Usali in Modelshot con qualsiasi modello supportato.",
+    "search": "Cerca set di domande",
     "searchButton": "Cerca",
     "language": "Lingua delle domande",
     "allLanguages": "Tutte le lingue",
@@ -261,9 +261,9 @@
       "vida-diaria": "Vita quotidiana"
     },
     "clear": "Azzera filtri",
-    "one": "1 benchmark",
-    "many": "{count} benchmark",
-    "none": "Nessun benchmark corrisponde alla ricerca.",
+    "one": "1 set di domande",
+    "many": "{count} set di domande",
+    "none": "Nessun set di domande corrisponde alla ricerca.",
     "offline": "Il server del marketplace non è disponibile. Questo è l’elenco incluso in Modelshot, senza download né valutazioni.",
     "legend": {
       "lately": "Download degli ultimi 30 giorni",
@@ -287,16 +287,16 @@
     "ratings1": "1 valutazione",
     "unrated": "Ancora nessuna valutazione",
     "publish": {
-      "heading": "Pubblica un benchmark",
-      "text": "Crea un benchmark in Modelshot e pubblicalo dall’app. Esaminiamo il tuo primo invio prima di pubblicarlo.",
-      "link": "Crea un benchmark",
+      "heading": "Pubblica un set di domande",
+      "text": "Scrivi un set di domande in Modelshot e pubblicalo dall’app. Esaminiamo il tuo primo invio prima di pubblicarlo.",
+      "link": "Scrivi un set di domande",
       "guide": "Guida alla pubblicazione"
     },
     "item": {
-      "back": "Tutti i benchmark",
+      "back": "Tutti i set di domande",
       "get": "Scarica in Modelshot",
       "getText": "Apri “Marketplace” nell’app e cerca “{name}”, oppure usa la riga di comando:",
-      "command": "Comando per scaricare il benchmark",
+      "command": "Comando per scaricare il set di domande",
       "install": "Richiede Modelshot. {link}",
       "installLink": "Scarica",
       "installSoon": "Richiede Modelshot, per ora disponibile solo come codice sorgente. {link}",
@@ -328,7 +328,7 @@
       "versions": "Versioni",
       "ratings": "Valutazioni",
       "rate": "Puoi valutarlo nell’app, in “Marketplace”.",
-      "report": "Per segnalare un problema con questo benchmark, aprilo in “Marketplace” nell’app o scrivi a {contact}.",
+      "report": "Per segnalare un problema con questo set di domande, aprilo in “Marketplace” nell’app o scrivi a {contact}.",
       "deleted": "Account eliminato",
       "stars": "Stelle: {count} su 5"
     },

@@ -874,7 +874,7 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_con
     let questions = app.editor.preview(None).unwrap().clone();
     to_the_check(&mut app, &ctx);
     let review = visible(&mut app, &ctx);
-    for text in ["12\nrequests at most", "Exact spending unavailable"] {
+    for text in ["12\nrequests at most", "cannot show what a check costs"] {
         assert!(review.contains(text), "missing {text:?} in {review}");
     }
     assert!(review.contains("API key") && !app.editor.consent);

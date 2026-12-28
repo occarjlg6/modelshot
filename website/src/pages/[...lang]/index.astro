@@ -16,10 +16,10 @@ const { code } = Astro.props;
 const t = use(code).home;
 const page = (address: string) => path(code, address);
 const features = [
+  { key: 'own', shot: 'own', to: '/docs/capture/your-questions/', simulated: false },
+  { key: 'review', shot: 'review', to: '/docs/run/review/', simulated: false },
   { key: 'answers', shot: 'answers', to: '/docs/results/answers/', simulated: true },
   { key: 'sure', shot: 'analysis', to: '/docs/results/certainty/', simulated: true },
-  { key: 'review', shot: 'review', to: '/docs/run/review/', simulated: false },
-  { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/', simulated: false },
 ] as const;
 const { listings } = arrange(copy, false);
 // Benchmarks in the language of the reader first, then the ones in English.
@@ -153,12 +153,13 @@ const terminal = [
   figcaption { margin-top: 14px; }
 
   .feature { padding-block: clamp(56px, 7vw, 104px); }
-  /* The part of the window that matters, without its sidebar of 270 of 1440 points. */
-  .part { aspect-ratio: 1170 / 920; }
-  .part.sure { aspect-ratio: 1170 / 700; }
-  .part.review { aspect-ratio: 1170 / 655; }
-  .part.own { aspect-ratio: 1170 / 625; }
-  .part :global(img) { width: 123%; max-width: none; margin: 0 0 0 -23%; }
+  /* The part of the window that matters. It has 1440 points by 952. */
+  .part { aspect-ratio: 1440 / 940; }
+  .part.sure { aspect-ratio: 1440 / 880; }
+  /* A step of a check is a column in the middle, below the bar of the window. */
+  .part.review, .part.own { aspect-ratio: 900 / 700; }
+  .part :global(img) { max-width: none; }
+  .part.review :global(img), .part.own :global(img) { width: 160%; margin: -8.2% 0 0 -30%; }
   .feature + .feature { border-top: 1px solid var(--line); }
   .feature:nth-of-type(even) { background: var(--sunken); }
   .feature .wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
@@ -213,11 +214,11 @@ const terminal = [
     .private li + li { border-top: 1px solid var(--line); }
     /* A whole window is unreadable on a phone, so it shows its main part. */
     .part, .part.sure, .part.review, .part.own { aspect-ratio: 1 / 1; }
-    /* Taller, so that the first response with its marked line is in it. */
-    .part.answers { aspect-ratio: 4 / 5; }
-    .part :global(img) { width: 210%; margin-left: -39%; }
-    .part.own :global(img) { margin-left: -62%; }
-    .window .frame :global(img) { width: 150%; max-width: none; margin-left: -28%; }
+    /* The first response with its marked line is in it. */
+    .part.answers :global(img) { width: 210%; margin: -29% 0 0 -60%; }
+    .part.sure :global(img) { width: 194%; margin: -26% 0 0 -2.6%; }
+    .part.review :global(img), .part.own :global(img) { width: 187%; margin: -10% 0 0 -43%; }
+    .window .frame :global(img) { width: 150%; max-width: none; margin: -7% 0 0 -25%; }
   }
   @media (max-width: 520px) {
     .hero .button { width: 100%; }
