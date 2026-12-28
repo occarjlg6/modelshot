@@ -788,7 +788,7 @@ Lo que una comprobación dice del modelo: si responde peor que antes, cuántas r
 
 **Ha empeorado** se refiere a las respuestas, no a la causa. También pueden influir los ajustes, el enrutamiento y el azar.
 
-Debajo están las preguntas que antes acertaba y ahora falla, y después las que han cambiado al revés. Selecciona una pregunta para leer la respuesta correcta y lo que dijo el modelo cada vez. No se cuentan las respuestas que faltan o no tienen calificación.
+Debajo están las preguntas que antes acertaba y ahora falla, y después las que han cambiado al revés. Selecciona una pregunta para leer la respuesta correcta y lo que dijo el modelo cada vez. No se cuentan las respuestas que faltan o no tienen calificación. Una nota dice cuántas son incorrectas [solo por el formato](#format-only-answers).
 
 **Volver a comprobar** repite las preguntas. En **Más** está el resto: la programación, otras preguntas o modelos, las imágenes, los informes y las demás pestañas.
 

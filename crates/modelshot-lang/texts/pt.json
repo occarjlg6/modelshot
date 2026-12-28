@@ -2320,6 +2320,7 @@
   "wheel|shortcut": "roda",
   "wrapping|operation": "com wrapping",
   "written tasks need 1 to 12 explicit criteria": "textos avaliados por critérios precisam de 1 a 12 critérios explícitos",
+  "wrong, only for the format|answer": "errada, só pelo formato",
   "wrong|answer": "errada",
   "your defaults": "suas configurações padrão",
   "your library cannot be read. Check that \"{path}\" is a folder that you can open": "não é possível ler sua biblioteca. Verifique se \"{path}\" é uma pasta que você pode abrir",
@@ -2441,6 +2442,14 @@
   "{n} answers are missing or have no grade that can be compared. They are not counted, so the result can be off.": {
     "one": "1 resposta está ausente ou não tem nota que possa ser comparada. Ela não é contada, por isso o resultado pode ser impreciso.",
     "other": "{n} respostas estão ausentes ou não têm nota que possa ser comparada. Elas não são contadas, por isso o resultado pode ser impreciso."
+  },
+  "{n} answers are wrong now only for the format. Their content is right.": {
+    "one": "1 resposta está errada agora só pelo formato. O conteúdo está certo.",
+    "other": "{n} respostas estão erradas agora só pelo formato. O conteúdo está certo."
+  },
+  "{n} answers are wrong only for the format. Their content is right.": {
+    "one": "1 resposta está errada só pelo formato. O conteúdo está certo.",
+    "other": "{n} respostas estão erradas só pelo formato. O conteúdo está certo."
   },
   "{n} answers lost their grade and are left out.": {
     "one": "1 resposta perdeu a nota e fica de fora.",

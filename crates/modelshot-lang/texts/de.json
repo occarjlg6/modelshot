@@ -2320,6 +2320,7 @@
   "wheel|shortcut": "Mausrad",
   "wrapping|operation": "Überlauf",
   "written tasks need 1 to 12 explicit criteria": "Freitextfragen brauchen 1 bis 12 ausdrückliche Kriterien",
+  "wrong, only for the format|answer": "falsch, nur wegen des Formats",
   "wrong|answer": "falsch",
   "your defaults": "Ihre Standardeinstellungen",
   "your library cannot be read. Check that \"{path}\" is a folder that you can open": "Ihre Bibliothek kann nicht gelesen werden. Prüfen Sie, ob \"{path}\" ein Ordner ist, den Sie öffnen können",
@@ -2441,6 +2442,14 @@
   "{n} answers are missing or have no grade that can be compared. They are not counted, so the result can be off.": {
     "one": "1 Antwort fehlt oder hat keine vergleichbare Bewertung. Sie wird nicht gezählt, deshalb kann das Ergebnis ungenau sein.",
     "other": "{n} Antworten fehlen oder haben keine vergleichbare Bewertung. Sie werden nicht gezählt, deshalb kann das Ergebnis ungenau sein."
+  },
+  "{n} answers are wrong now only for the format. Their content is right.": {
+    "one": "1 Antwort ist jetzt nur wegen des Formats falsch. Ihr Inhalt ist richtig.",
+    "other": "{n} Antworten sind jetzt nur wegen des Formats falsch. Ihr Inhalt ist richtig."
+  },
+  "{n} answers are wrong only for the format. Their content is right.": {
+    "one": "1 Antwort ist nur wegen des Formats falsch. Ihr Inhalt ist richtig.",
+    "other": "{n} Antworten sind nur wegen des Formats falsch. Ihr Inhalt ist richtig."
   },
   "{n} answers lost their grade and are left out.": {
     "one": "1 Antwort ist nicht mehr bewertet und wird nicht berücksichtigt.",

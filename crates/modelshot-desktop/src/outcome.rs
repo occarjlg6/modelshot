@@ -13,7 +13,7 @@ use crate::results::Tab;
 use crate::shell::Edges;
 use eframe::egui::{self, Align, Color32, Id, Layout, Rect, Sense, Ui, WidgetInfo, pos2, vec2};
 use modelshot_core::bench::{Plan, Track};
-use modelshot_engine::view::{Certainty, Filter, Row, TESTABLE, View};
+use modelshot_engine::view::{Certainty, Filter, Note, Row, TESTABLE, View};
 use std::collections::BTreeSet;
 
 /// The room for the finding and the questions, about as wide as a line is read.
@@ -50,6 +50,9 @@ pub(super) struct Outcome {
     pub left_out: usize,
     /// Those of them that wait for somebody's judgment.
     pub waiting: usize,
+    /// Wrong answers with the right content. In a comparison, those that were
+    /// right before.
+    pub format: usize,
     /// Several answers to each question, so an answer is not a question.
     pub several: bool,
     /// How often chance alone makes a difference like this one.
@@ -117,6 +120,10 @@ impl Outcome {
             total,
             left_out: rows().count() - total,
             waiting: rows().filter(|row| row.waiting).count(),
+            format: rows()
+                .filter(|row| matches!(Group::of(row, pair), Group::Lost | Group::Wrong))
+                .filter(|row| row.note == Some(Note::FormatOnly))
+                .count(),
             several: view.repeats > 1,
             p,
         }
@@ -764,6 +771,23 @@ impl App {
             );
             help::about(ui, Topic::Coverage, |ui| callout(ui, Tone::Warn, &text));
         }
+        if outcome.format > 0 {
+            // A model that only writes its answers in another way is not worse
+            // at finding them.
+            let text = match sides.before {
+                Some(_) => plural!(
+                    outcome.format,
+                    "1 answer is wrong now only for the format. Its content is right.",
+                    "{n} answers are wrong now only for the format. Their content is right."
+                ),
+                None => plural!(
+                    outcome.format,
+                    "1 answer is wrong only for the format. Its content is right.",
+                    "{n} answers are wrong only for the format. Their content is right."
+                ),
+            };
+            help::about(ui, Topic::WrongFormat, |ui| overview::bullet(ui, &text));
+        }
         let mut notes = Vec::new();
         let simulated = |o: &Opened| o.entry.simulated;
         if simulated(sides.now) || sides.before.is_some_and(simulated) {
@@ -1042,6 +1066,7 @@ fn question_row(
             t!("attempt {attempt}", attempt)
         ),
     };
+    let format = row.note == Some(Note::FormatOnly);
     let toggled = widgets::row(ui, id, &name, |ui| {
         let c = colors(ui);
         sign(ui, row, group);
@@ -1057,6 +1082,10 @@ fn question_row(
                 );
                 icons::chevron(ui.painter(), rect.center(), openness, c.muted);
                 small(ui, if is_open { t!("Close") } else { t!("View") });
+                if format {
+                    ui.add_space(space::S);
+                    small(ui, answers::noted(Note::FormatOnly));
+                }
             },
         );
     })
@@ -1094,9 +1123,13 @@ fn question_row(
             let name = t!("Before: {verdict}", verdict = verdict(row.before));
             boxes.push((name, before));
         }
+        let last = match format {
+            true => t!("wrong, only for the format" as answer),
+            false => verdict(row.after),
+        };
         let name = match boxes.is_empty() {
-            true => t!("Its answer: {verdict}", verdict = verdict(row.after)),
-            false => t!("Now: {verdict}", verdict = verdict(row.after)),
+            true => t!("Its answer: {verdict}", verdict = last),
+            false => t!("Now: {verdict}", verdict = last),
         };
         boxes.push((name, now));
         let across = if ui.available_width() >= 520. {

@@ -788,7 +788,7 @@ Was ein Test über das Modell aussagt: ob es schlechter antwortet als vorher, wi
 
 **Es ist schlechter geworden** bezieht sich auf die Antworten, nicht auf die Ursache. Auch Einstellungen, Routing und Zufall können sie verändern.
 
-Darunter stehen die Fragen, deren Antworten vorher richtig waren und jetzt falsch sind, danach die umgekehrten Fälle. Wählen Sie eine Frage, um die richtige Antwort und die Antworten des Modells zu lesen. Fehlende und nicht bewertete Antworten werden nicht gezählt.
+Darunter stehen die Fragen, deren Antworten vorher richtig waren und jetzt falsch sind, danach die umgekehrten Fälle. Wählen Sie eine Frage, um die richtige Antwort und die Antworten des Modells zu lesen. Fehlende und nicht bewertete Antworten werden nicht gezählt. Ein Hinweis sagt, wie viele Antworten [nur wegen des Formats](#format-only-answers) falsch sind.
 
 **Erneut testen** wiederholt die Fragen. **Mehr** enthält den Rest: den Zeitplan, andere Fragen oder Modelle, Bilder, Berichte und die übrigen Tabs.
 

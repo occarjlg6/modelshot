@@ -788,7 +788,7 @@ Ce qu’un test dit du modèle : s’il répond moins bien qu’avant, combien 
 
 **Le modèle répond moins bien** parle des réponses, pas de la cause. Les paramètres, le routage et le hasard peuvent aussi les faire varier.
 
-Viennent ensuite les questions justes avant et fausses maintenant, puis celles qui ont changé dans l’autre sens. Sélectionnez une question pour lire la bonne réponse et ce que le modèle a dit chaque fois. Une réponse manquante ou sans note n’est pas comptée.
+Viennent ensuite les questions justes avant et fausses maintenant, puis celles qui ont changé dans l’autre sens. Sélectionnez une question pour lire la bonne réponse et ce que le modèle a dit chaque fois. Une réponse manquante ou sans note n’est pas comptée. Une remarque indique combien de réponses sont fausses [uniquement à cause du format](#format-only-answers).
 
 **Retester** répète les questions. **Plus** contient le reste : la planification, d’autres questions ou modèles, les images, les rapports et les autres onglets.
 

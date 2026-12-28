@@ -2320,6 +2320,7 @@
   "wheel|shortcut": "molette",
   "wrapping|operation": "addition circulaire",
   "written tasks need 1 to 12 explicit criteria": "les questions à réponse rédigée exigent de 1 à 12 critères explicites",
+  "wrong, only for the format|answer": "fausse, uniquement à cause du format",
   "wrong|answer": "fausse",
   "your defaults": "vos valeurs par défaut",
   "your library cannot be read. Check that \"{path}\" is a folder that you can open": "votre bibliothèque est illisible. Vérifiez que \"{path}\" est un dossier accessible",
@@ -2441,6 +2442,14 @@
   "{n} answers are missing or have no grade that can be compared. They are not counted, so the result can be off.": {
     "one": "{n} réponse manque ou n’a pas de note comparable. Elle n’est pas comptée, et le résultat peut donc être inexact.",
     "other": "{n} réponses manquent ou n’ont pas de note comparable. Elles ne sont pas comptées, et le résultat peut donc être inexact."
+  },
+  "{n} answers are wrong now only for the format. Their content is right.": {
+    "one": "{n} réponse est fausse maintenant uniquement à cause du format. Son contenu est juste.",
+    "other": "{n} réponses sont fausses maintenant uniquement à cause du format. Leur contenu est juste."
+  },
+  "{n} answers are wrong only for the format. Their content is right.": {
+    "one": "{n} réponse est fausse uniquement à cause du format. Son contenu est juste.",
+    "other": "{n} réponses sont fausses uniquement à cause du format. Leur contenu est juste."
   },
   "{n} answers lost their grade and are left out.": {
     "one": "{n} réponse a perdu sa note et n’est pas prise en compte.",

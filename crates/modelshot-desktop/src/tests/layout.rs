@@ -4,7 +4,7 @@
 //! to read and a main action that scrolled away.
 use super::*;
 use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
-use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_core::bench::{Plan, Preset, Settings, Task};
 use modelshot_engine::interface::Sidebar;
 use std::{collections::HashMap, path::Path};
 use steps::Step;
@@ -39,6 +39,8 @@ struct Fixture {
     partial: PathBuf,
     large: [PathBuf; 2],
     named: [PathBuf; 2],
+    /// The same answers, and then with words around some of them.
+    format: [PathBuf; 2],
     first_version: PathBuf,
     rare: states::Rare,
 }
@@ -66,15 +68,28 @@ impl Fixture {
         let many = Plan::new(settings, 3, 2).unwrap();
         let more = many.recheck(5).unwrap();
         let quick = Plan::new(Settings::default(), 6, 1).unwrap();
-        let typed = |plan: Plan, answer: &str| {
+        let listed = |plan: Plan, answers: Vec<Option<String>>| {
             let capture = Capture {
                 model: Model::new(Provider::Manual, LONG_NAME.into()),
-                answers: Some(vec![Some(answer.into()); plan.requests()]),
+                answers: Some(answers),
                 plan,
                 parent_id: None,
             };
             capture.run(Permissions::default(), |_, _, _| {}).unwrap()
         };
+        let typed = |plan: Plan, answer: &str| {
+            let answers = vec![Some(answer.into()); plan.requests()];
+            listed(plan, answers)
+        };
+        let format = [0, 9].map(|wordy| {
+            let tasks = quick.tasks.iter().enumerate();
+            let answer = |(i, task): (usize, &Task)| match i < wordy {
+                true => format!("Here it is:\n\n{}", task.reference),
+                false => task.reference.clone(),
+            };
+            let answers = tasks.map(|t| Some(answer(t))).collect();
+            save(&listed(quick.clone(), answers))
+        });
         let first = typed(quick, "A typed answer");
         let second = typed(first.run().plan.recheck(7).unwrap(), "Another answer");
         let first_version = home.0.join("first-version.json");
@@ -91,6 +106,7 @@ impl Fixture {
                 save(&answer(more, "regressed")),
             ],
             named: [save(&first), save(&second)],
+            format,
             first_version,
             rare: states::Rare::new(&home.0),
             empty: Workspace::new(&format!("{name}-empty")),
@@ -409,6 +425,11 @@ fn usual() -> Vec<Screen> {
         screen("result, long names", "", |f, app, _| {
             compare(app, &f.named);
             app.reading.tab = results::Tab::Result;
+        }),
+        screen("result, wrong format", "", |f, app, _| {
+            compare(app, &f.format);
+            app.reading.tab = results::Tab::Result;
+            app.open_first_question();
         }),
         menu("result, more", "Technical details", |f, app, ctx| {
             compare(app, &f.pair);

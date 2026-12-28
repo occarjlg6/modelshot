@@ -788,7 +788,7 @@ O que um teste diz sobre o modelo: se ele responde pior que antes, quantas respo
 
 **Piorou** se refere às respostas, não à causa. As configurações, o roteamento e o acaso também podem alterá-las.
 
-Abaixo ficam as perguntas que estavam certas antes e agora estão erradas, e depois as que mudaram no sentido contrário. Selecione uma pergunta para ler a resposta certa e o que o modelo disse em cada vez. Uma resposta ausente ou sem nota não é contada.
+Abaixo ficam as perguntas que estavam certas antes e agora estão erradas, e depois as que mudaram no sentido contrário. Selecione uma pergunta para ler a resposta certa e o que o modelo disse em cada vez. Uma resposta ausente ou sem nota não é contada. Um aviso diz quantas respostas estão erradas [só pelo formato](#format-only-answers).
 
 **Testar de novo** repete as perguntas. **Mais** contém o restante: o agendamento, outras perguntas ou modelos, imagens, relatórios e as outras abas.
 

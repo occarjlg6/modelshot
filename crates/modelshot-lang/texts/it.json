@@ -2320,6 +2320,7 @@
   "wheel|shortcut": "rotellina",
   "wrapping|operation": "wrapping",
   "written tasks need 1 to 12 explicit criteria": "le domande a testo libero richiedono da 1 a 12 criteri espliciti",
+  "wrong, only for the format|answer": "sbagliata, solo per il formato",
   "wrong|answer": "sbagliata",
   "your defaults": "le impostazioni predefinite",
   "your library cannot be read. Check that \"{path}\" is a folder that you can open": "impossibile leggere la tua libreria. Verifica che \"{path}\" sia una cartella accessibile",
@@ -2441,6 +2442,14 @@
   "{n} answers are missing or have no grade that can be compared. They are not counted, so the result can be off.": {
     "one": "1 risposta manca o non ha una valutazione confrontabile. Non viene contata, quindi il risultato può essere impreciso.",
     "other": "{n} risposte mancano o non hanno una valutazione confrontabile. Non vengono contate, quindi il risultato può essere impreciso."
+  },
+  "{n} answers are wrong now only for the format. Their content is right.": {
+    "one": "1 risposta è sbagliata adesso solo per il formato. Il contenuto è giusto.",
+    "other": "{n} risposte sono sbagliate adesso solo per il formato. Il contenuto è giusto."
+  },
+  "{n} answers are wrong only for the format. Their content is right.": {
+    "one": "1 risposta è sbagliata solo per il formato. Il contenuto è giusto.",
+    "other": "{n} risposte sono sbagliate solo per il formato. Il contenuto è giusto."
   },
   "{n} answers lost their grade and are left out.": {
     "one": "1 risposta ha perso la valutazione ed è esclusa.",

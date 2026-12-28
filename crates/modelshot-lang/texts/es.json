@@ -2320,6 +2320,7 @@
   "wheel|shortcut": "rueda",
   "wrapping|operation": "desbordamiento circular",
   "written tasks need 1 to 12 explicit criteria": "las preguntas evaluadas por criterios necesitan de 1 a 12 criterios explícitos",
+  "wrong, only for the format|answer": "incorrecta, solo por el formato",
   "wrong|answer": "incorrecta",
   "your defaults": "tus valores predeterminados",
   "your library cannot be read. Check that \"{path}\" is a folder that you can open": "no se puede leer tu biblioteca. Comprueba que \"{path}\" es una carpeta que puedes abrir",
@@ -2441,6 +2442,14 @@
   "{n} answers are missing or have no grade that can be compared. They are not counted, so the result can be off.": {
     "one": "1 respuesta falta o no tiene una calificación que se pueda comparar. No se cuenta, así que el resultado puede ser inexacto.",
     "other": "{n} respuestas faltan o no tienen una calificación que se pueda comparar. No se cuentan, así que el resultado puede ser inexacto."
+  },
+  "{n} answers are wrong now only for the format. Their content is right.": {
+    "one": "1 respuesta es incorrecta ahora solo por el formato. Su contenido es correcto.",
+    "other": "{n} respuestas son incorrectas ahora solo por el formato. Su contenido es correcto."
+  },
+  "{n} answers are wrong only for the format. Their content is right.": {
+    "one": "1 respuesta es incorrecta solo por el formato. Su contenido es correcto.",
+    "other": "{n} respuestas son incorrectas solo por el formato. Su contenido es correcto."
   },
   "{n} answers lost their grade and are left out.": {
     "one": "1 respuesta ha perdido la calificación y no se tiene en cuenta.",

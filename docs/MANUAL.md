@@ -788,7 +788,7 @@ What a check says about the model: whether it answers worse than before, how man
 
 **It got worse** is about the answers, not about the cause. Settings, routing and chance can also move them.
 
-Below stand the questions that were right before and are wrong now, then the ones that changed the other way. Select a question to read the right answer and what the model said each time. An answer that is missing or has no grade is not counted.
+Below stand the questions that were right before and are wrong now, then the ones that changed the other way. Select a question to read the right answer and what the model said each time. An answer that is missing or has no grade is not counted. A note says how many answers are wrong [only for the format](#format-only-answers).
 
 **Check again** repeats the questions. **More** has the rest: the schedule, other questions or models, images, reports and the other tabs.
 

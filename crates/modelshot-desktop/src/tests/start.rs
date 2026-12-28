@@ -26,13 +26,23 @@ pub fn check(app: &mut App, plan: &Plan, model: &str, right: usize, silent: usiz
         n if n < right => Some(format!("The answer is: {}", (n + 1) * 7)),
         _ => Some("The answer is: 1000".into()),
     };
+    answered(app, plan, model, answer)
+}
+
+/// A saved check of a model that gives this answer to each question.
+pub fn answered(
+    app: &mut App,
+    plan: &Plan,
+    model: &str,
+    answer: impl FnMut(usize) -> Option<String>,
+) -> Record {
     // Every check has a time of its own.
     std::thread::sleep(Duration::from_millis(2));
     let record = Capture {
         model: Model::new(Provider::Manual, model.into()),
         plan: plan.clone(),
         parent_id: None,
-        answers: Some((0..count).map(answer).collect()),
+        answers: Some((0..plan.requests()).map(answer).collect()),
     }
     .run(Permissions::default(), |_, _, _| {})
     .unwrap();

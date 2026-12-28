@@ -788,7 +788,7 @@ Che cosa dice un test sul modello: se risponde peggio di prima, quante risposte 
 
 **È peggiorato** riguarda le risposte, non la causa. Anche le impostazioni, l’instradamento e il caso possono farle cambiare.
 
-Sotto ci sono le domande che prima erano giuste e adesso sono sbagliate, poi quelle cambiate al contrario. Seleziona una domanda per leggere la risposta giusta e che cosa ha detto il modello ogni volta. Una risposta mancante o non valutata non viene contata.
+Sotto ci sono le domande che prima erano giuste e adesso sono sbagliate, poi quelle cambiate al contrario. Seleziona una domanda per leggere la risposta giusta e che cosa ha detto il modello ogni volta. Una risposta mancante o non valutata non viene contata. Un avviso dice quante risposte sono sbagliate [solo per il formato](#format-only-answers).
 
 **Ripeti il test** ripete le domande. **Altro** contiene il resto: la pianificazione, altre domande o altri modelli, le immagini, i report e le altre schede.
 

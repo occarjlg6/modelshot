@@ -1,9 +1,13 @@
 //! The first page of a result: one sentence that the exact test allows, the
 //! counts behind it, and the questions that explain it.
-use super::start::{check, plan};
+use super::start::{answered, check, plan};
 use super::*;
 use crate::outcome::{Finding, Outcome};
-use modelshot_engine::view::View;
+use modelshot_engine::{
+    draft::{Draft, Grading},
+    rows::Row,
+    view::View,
+};
 use results::Tab;
 
 /// Open the newest check the way the start page does.
@@ -163,4 +167,56 @@ fn more_leads_to_everything_else_that_a_result_is_good_for() {
     );
     let (_, _, text) = choose("Share an image");
     assert!(text.contains("Copy image"), "{text}");
+}
+
+/// A model that writes the same answers in another way did not forget them.
+#[test]
+fn a_result_says_how_many_answers_are_wrong_only_for_the_format() {
+    let w = Workspace::new("finding-format");
+    let (mut app, ctx) = (w.first(), test_context());
+    let row = |n: usize| Row {
+        question: format!("What is {n} times 7? Reply with only the number."),
+        answer: (n * 7).to_string(),
+        why: String::new(),
+    };
+    let mut draft = Draft::new(Grading::Exact);
+    draft.content.name = "Only the number".into();
+    draft.filled((1..=10).map(row).collect(), true);
+    let file = w.0.join("exact.modelshot-pack");
+    modelshot_engine::storage::save_pack(&file, &draft.pack().unwrap()).unwrap();
+    app.navigate(Page::New);
+    app.editor.table = false;
+    app.editor.select_pack(file).unwrap();
+    let plan = app.editor.preview(None).unwrap().clone();
+    let number = |n: usize| ((n + 1) * 7).to_string();
+    let before = answered(&mut app, &plan, "example", |n| Some(number(n)));
+    let after = answered(&mut app, &plan, "example", |n| {
+        Some(match n {
+            0..6 => format!("The answer is **{}**.", number(n)),
+            6 => "1000".into(),
+            _ => number(n),
+        })
+    });
+    let page = open(&mut app, &ctx, &after);
+    for text in [
+        "It got worse",
+        "Before, it got 10 of 10 questions right. Now it gets 3.",
+        "6 answers are wrong now only for the format. Their content is right.",
+        "7 questions it got right before and gets wrong now",
+        "Format-only",
+    ] {
+        assert!(page.contains(text), "missing {text:?} in {page}");
+    }
+    assert_eq!(outcome(&app).format, 6);
+    click(
+        &mut app,
+        &ctx,
+        "What is 1 times 7? Reply with only the number.",
+    );
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Now: wrong, only for the format"), "{page}");
+    // Nothing of the kind is said about answers that are right.
+    let page = open(&mut app, &ctx, &before);
+    assert!(page.contains("10 of 10 right"), "{page}");
+    assert!(!page.contains("only for the format"), "{page}");
 }
