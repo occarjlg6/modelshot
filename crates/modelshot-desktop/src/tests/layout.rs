@@ -325,7 +325,7 @@ fn usual() -> Vec<Screen> {
             app.baseline = None;
             app.page = Page::Schedule;
         }),
-        screen("schedule, choose", "Choose a file…", |_, app, _| {
+        screen("schedule, choose", "Snapshot to repeat", |_, app, _| {
             app.baseline = None;
             app.page = Page::Schedule;
         }),
@@ -664,6 +664,10 @@ fn every_page_fits_every_supported_window() {
             found.extend(book::signs(screen, size, &ctx, &output));
         }
         // Someone may want the sidebar, or its icons alone in a wide window.
+        // Then there is no menu.
+        if screen.name == "menu" {
+            return;
+        }
         app.interface.navigation = Navigation::Sidebar;
         for sidebar in [Sidebar::Automatic, Sidebar::Compact] {
             app.interface.sidebar = sidebar;

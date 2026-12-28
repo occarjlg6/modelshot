@@ -6,7 +6,7 @@ use super::*;
 use crate::editor::Own;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
-use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
+use crate::shell::{Edges, acting_page, page_bar, page_bar_back};
 use crate::writer::lacking;
 use eframe::egui::{self, Align2, Id, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use modelshot_core::bench::Pack;
@@ -16,7 +16,10 @@ use modelshot_engine::{
     rows::{self, Row},
     view::TESTABLE,
 };
-use std::sync::atomic::AtomicUsize;
+use std::{
+    cell::{Cell, RefCell},
+    sync::atomic::AtomicUsize,
+};
 
 /// The most questions of an own benchmark.
 const MOST: usize = 50;
@@ -391,14 +394,29 @@ impl App {
         self.steps_bar(ui);
         // Another step begins at its top.
         let salt = ("add a model", self.editor.step, self.shell.forms);
-        scroll_page(ui, salt, FORM_WIDTH, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S;
+        let form = |ui: &mut Ui, contents: &mut dyn FnMut(&mut Ui)| {
             ui.add_space(space::XS);
-            guide::around(ui, Anchor::Form, |ui| match self.editor.step {
-                Step::Model => self.model_step(ui),
-                Step::Questions => self.questions_step(ui),
-            });
-        });
+            guide::around(ui, Anchor::Form, contents);
+        };
+        match self.editor.step {
+            Step::Model => acting_page(
+                self,
+                ui,
+                salt,
+                |app, ui| form(ui, &mut |ui| app.model_step(ui)),
+                Self::leave_model,
+            ),
+            Step::Questions => {
+                let missing = RefCell::new(Missing::default());
+                acting_page(
+                    self,
+                    ui,
+                    salt,
+                    |app, ui| form(ui, &mut |ui| *missing.borrow_mut() = app.questions_step(ui)),
+                    |app, ui| app.leave_questions(ui, &missing.borrow()),
+                );
+            }
+        }
     }
 
     /// Why the model cannot be asked yet, in words.
@@ -452,7 +470,10 @@ impl App {
             self.status = None;
             self.connections.leave();
         }
-        ui.add_space(space::M);
+    }
+
+    /// The button that leads to the questions, or what the model still needs.
+    fn leave_model(&mut self, ui: &mut Ui) {
         let gap = self.model_gap();
         if go_on(ui, gap.is_none()) {
             self.status = None;
@@ -500,8 +521,9 @@ impl App {
         part.response.about(ui, Topic::SaveDefaults);
     }
 
-    /// What it is asked.
-    fn questions_step(&mut self, ui: &mut Ui) {
+    /// What it is asked. Returns what the questions lack once somebody wanted
+    /// to go on.
+    fn questions_step(&mut self, ui: &mut Ui) -> Missing {
         self.saved_benchmarks();
         headed_large(ui, t!("What do you want to ask it?"), Topic::OwnQuestions);
         let mut pick = None;
@@ -547,7 +569,21 @@ impl App {
                 }
             },
         );
-        ui.add_space(space::M);
+        match pick {
+            Some(Own::Saved(path)) => {
+                if let Err(e) = self.editor.select_pack(path) {
+                    self.fail(&*e);
+                }
+            }
+            Some(Own::Write) => self.write_benchmark(),
+            Some(Own::File) => self.action = Some(Action::Dialog(Picker::SelectPack)),
+            None => {}
+        }
+        missing
+    }
+
+    /// The button that leads to the check, or what the questions still need.
+    fn leave_questions(&mut self, ui: &mut Ui, missing: &Missing) {
         for problem in &missing.rest {
             widgets::problem(ui, problem);
         }
@@ -560,16 +596,6 @@ impl App {
             problem(ui, t!("Correct the seed to continue."));
         } else if empty {
             small(ui, t!("Write at least one question with its right answer."));
-        }
-        match pick {
-            Some(Own::Saved(path)) => {
-                if let Err(e) = self.editor.select_pack(path) {
-                    self.fail(&*e);
-                }
-            }
-            Some(Own::Write) => self.write_benchmark(),
-            Some(Own::File) => self.action = Some(Action::Dialog(Picker::SelectPack)),
-            None => {}
         }
     }
 
@@ -973,16 +999,30 @@ impl App {
         if self.page != (Page::Confirm { schedule: false }) {
             return;
         }
-        scroll_page(ui, ("check", self.shell.reviews), FORM_WIDTH, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S;
-            ui.add_space(space::XS);
-            // A notice comes and goes with what is typed. A place of their own
-            // lets the fields keep the keyboard.
-            fixed(ui, Id::unique("check step"), |ui| self.check_step(ui, base));
-        });
+        let ready = Cell::new(false);
+        acting_page(
+            self,
+            ui,
+            ("check", self.shell.reviews),
+            |app, ui| {
+                ui.add_space(space::XS);
+                // A notice comes and goes with what is typed. A place of their
+                // own lets the fields keep the keyboard.
+                fixed(ui, Id::unique("check step"), |ui| {
+                    ready.set(app.check_step(ui, base));
+                });
+            },
+            |app, ui| {
+                if ready.get() {
+                    app.start_step(ui);
+                }
+            },
+        );
     }
 
-    fn check_step(&mut self, ui: &mut Ui, base: Option<&Record>) {
+    /// What is asked, where it goes and what it can cost. Tells whether it can
+    /// be asked like this.
+    fn check_step(&mut self, ui: &mut Ui, base: Option<&Record>) -> bool {
         let provider = self.editor.provider;
         let (manual, paired) = (provider == Provider::Manual, self.editor.paired);
         let model = editor::chosen_name(provider, self.editor.name.trim()).to_owned();
@@ -1039,7 +1079,7 @@ impl App {
                 self.editor.clear_permissions();
                 callout(ui, Tone::Bad, &sentence(&e.to_string()));
                 self.review_options(ui, base, true);
-                return;
+                return false;
             }
         };
         if self.mixed(base) {
@@ -1061,9 +1101,17 @@ impl App {
         if code {
             capture::sandbox(ui, manual, &mut self.editor.execute);
         }
-        self.editor.authorize(ui, false);
         ui.add_space(space::XS);
-        if manual {
+        self.review_options(ui, base, false);
+        true
+    }
+
+    /// The permission and the button that starts it, which stay in view
+    /// together.
+    fn start_step(&mut self, ui: &mut Ui) {
+        let provider = self.editor.provider;
+        self.editor.authorize(ui, false);
+        if provider == Provider::Manual {
             self.answer_sheet(ui);
         } else {
             let keyed = self.connections.ready(provider);
@@ -1089,8 +1137,6 @@ impl App {
                 small(ui, missing);
             }
         }
-        ui.add_space(space::XS);
-        self.review_options(ui, base, false);
     }
 
     /// The limits and what exactly is sent. A limit that is set is in view, and
@@ -1206,7 +1252,8 @@ fn step_name(ui: &mut Ui, number: usize, name: &str, here: bool, done: bool) -> 
         (_, true) => (c.good_soft, c.good),
         _ => (c.pressed, c.secondary),
     };
-    painter.circle_filled(badge, 9., fill);
+    let around = egui::Rect::from_center_size(badge, vec2(18., 18.));
+    painter.rect_filled(around, 9, fill);
     if done && !here {
         icons::paint_at(painter, badge, 11., Icon::Check, on);
     } else {

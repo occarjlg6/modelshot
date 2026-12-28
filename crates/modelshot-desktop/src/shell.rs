@@ -280,6 +280,71 @@ pub(super) fn scroll_page(
     scroll_between(ui, salt, edges, contents);
 }
 
+/// The same with the action of the page after its content. Once both no longer
+/// fit, the action stays at the bottom while the rest scrolls above it.
+pub(super) fn acting_page(
+    app: &mut App,
+    ui: &mut Ui,
+    salt: impl std::hash::Hash + std::fmt::Debug + Copy,
+    contents: impl FnOnce(&mut App, &mut Ui),
+    finish: impl FnOnce(&mut App, &mut Ui),
+) {
+    /// Above and below the action where it stands apart.
+    const PAD: f32 = 14.;
+    let measured = Id::unique(("heights of the page", salt));
+    let area = ui.available_rect_before_wrap();
+    let fits = |[above, action]: [f32; 2]| {
+        18. + above + space::M + action + space::XXL <= area.height()
+    };
+    let before: [f32; 2] = ui.data(|d| d.get_temp(measured)).unwrap_or_default();
+    let mut heights = before;
+    // It keeps the cursor wherever it is drawn.
+    let mut finish = Some(|app: &mut App, ui: &mut Ui| {
+        let own = Id::unique(("action of the page", salt));
+        fixed(ui, own, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            finish(app, ui);
+            ui.min_rect().height()
+        })
+    });
+    let apart = !fits(before);
+    let mut above = area;
+    if apart {
+        above.max.y -= before[1] + 2. * PAD;
+    }
+    ui.scope_builder(egui::UiBuilder::new().max_rect(above), |ui| {
+        scroll_page(ui, salt, FORM_WIDTH, |ui| {
+            let body = ui.scope(|ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                contents(app, ui);
+            });
+            heights[0] = body.response.rect.height();
+            if let Some(finish) = finish.take_if(|_| !apart) {
+                ui.add_space(space::M);
+                heights[1] = finish(app, ui);
+            }
+        });
+    });
+    if let Some(finish) = finish {
+        let line = Stroke::new(1.0_f32, colors(ui).line);
+        ui.painter().hline(area.x_range(), above.bottom() - 0.5, line);
+        let edges = Edges::column(ui, FORM_WIDTH);
+        let mut below = area;
+        below.min = pos2(area.left() + edges.left, above.bottom() + PAD);
+        below.max.x -= edges.right;
+        ui.scope_builder(egui::UiBuilder::new().max_rect(below), |ui| {
+            heights[1] = finish(app, ui);
+        });
+    }
+    if heights != before {
+        ui.data_mut(|d| d.insert_temp(measured, heights));
+        if apart || !fits(heights) {
+            let why = same!("the action of the page moved");
+            ui.ctx().request_discard(why);
+        }
+    }
+}
+
 /// Scrolling content between two edges. The empty space beside it scrolls
 /// it too.
 pub(super) fn scroll_between(
@@ -1770,9 +1835,13 @@ impl App {
         let started = *self.shell.started.get_or_insert_with(Instant::now);
         let (done, total) = (job.progress, job.total);
         ui.spacing_mut().item_spacing.y = space::S;
-        ui.add_space((ui.available_height() * 0.2).max(20.));
+        // A little above the middle, and higher when the window is small.
+        let measured = Id::unique("height of the run");
+        let before: f32 = ui.data(|d| d.get_temp(measured)).unwrap_or_default();
+        let room = ui.available_height();
+        ui.add_space((room * 0.2).min((room - before) / 2.).max(20.));
         help::page(ui, ui.max_rect(), Topic::Running);
-        ui.vertical_centered(|ui| {
+        let drawn = ui.vertical_centered(|ui| {
             ui.set_max_width(520_f32.min(ui.available_width() - 2. * space::L));
             ui.label(words(
                 editor::provider_label(self.editor.provider),
@@ -1837,6 +1906,11 @@ impl App {
                 );
             });
         });
+        let height = drawn.response.rect.height();
+        if height != before {
+            ui.data_mut(|d| d.insert_temp(measured, height));
+            ui.ctx().request_discard(same!("the run got its height"));
+        }
     }
 }
 

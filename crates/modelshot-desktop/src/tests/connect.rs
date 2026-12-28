@@ -931,6 +931,7 @@ fn a_list_that_arrives_late_does_not_disturb() {
     click(&mut app, &ctx, "Default");
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    turn_wheel(&mut app, &ctx, WINDOW, 100_000.);
     let form = visible(&mut app, &ctx);
     assert!(form.contains("305 models to choose from.") && !form.contains("example-one"));
     type_text(&mut app, &ctx, "1");

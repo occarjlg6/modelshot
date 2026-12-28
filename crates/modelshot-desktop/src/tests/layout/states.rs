@@ -458,7 +458,7 @@ fn searches() -> Vec<Screen> {
             keep(app);
             app.shell.jump = Some(overlay::Jump::new("very-long"));
         }),
-        screen("found, a setting", "Reasoning effort", |_, app, ctx| {
+        screen("found, a setting", "Continue", |_, app, ctx| {
             hosted(app);
             led(app, ctx, "Reasoning effort");
         }),
@@ -471,16 +471,17 @@ fn searches() -> Vec<Screen> {
         ),
         screen(
             "found, a schedule without a baseline",
-            "Choose a file…",
+            "Snapshot to repeat",
             |_, app, ctx| {
                 led(app, ctx, "First run");
             },
         ),
         screen(
             "found, on the review page",
-            "Max requests",
+            "Check now",
             |_, app, ctx| {
                 hosted(app);
+                app.editor.use_pack(modelshot_engine::example::pack().unwrap());
                 led(app, ctx, "Max requests");
             },
         ),
@@ -1416,7 +1417,14 @@ fn lists_and_menus() -> Vec<Screen> {
             compare(app, &f.named);
             settle(app, ctx, WINDOW);
             // The name in the header opens the two pickers.
-            press_at(app, ctx, WINDOW, Pos2::new(300., 34.));
+            let output = settle(app, ctx, WINDOW);
+            let title = output.shapes.iter().find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text().contains(" → ") => {
+                    Some(t.visual_bounding_rect().center())
+                }
+                _ => None,
+            });
+            press_at(app, ctx, WINDOW, title.unwrap());
         }),
     ]
 }

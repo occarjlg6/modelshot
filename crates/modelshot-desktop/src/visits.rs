@@ -8,7 +8,8 @@
 //! Going back shows a screen again and does nothing else. What was written stays
 //! where it is, a permission never comes back, and nothing is sent. The review
 //! before a run is no stop. It counts as its form, so a run is always reviewed
-//! anew.
+//! anew. Only a check that is repeated without its form has nothing else to go
+//! back to, and it asks for every permission again.
 use super::*;
 use crate::{book, community, library, results::Tab, shell::Part, steps::Step};
 use eframe::egui::{Context, Id, Key, KeyboardShortcut, Modifiers, PointerButton, Popup};
