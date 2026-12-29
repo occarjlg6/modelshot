@@ -88,11 +88,9 @@ pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
     let times = u64::from(plan.repeats) * (1 + u64::from(asking::retries(m)));
     let system = m.system_prompt.as_deref().map_or(0, tokens);
     for task in &plan.tasks {
-        result.max_requests += times;
         result.estimated_input_tokens += (tokens(&task.prompt) + system) * times;
     }
-    result.max_requests = result
-        .max_requests
+    result.max_requests = (plan.requests() as u64 * u64::from(asking::requests_per_attempt(m)))
         .min(u64::from(m.max_requests.unwrap_or(u32::MAX)));
     result.max_output_tokens =
         u64::from(m.max_output_tokens.unwrap_or_default()) * result.max_requests;
@@ -244,6 +242,24 @@ mod tests {
         let bytes = br#"{"data":{"id":"g1","total_cost":0.0}}"#;
         assert!(from_generation(bytes, "g2", None).is_none());
         assert_eq!(from_generation(bytes, "g1", None).unwrap().usd, Usd::ZERO);
+    }
+
+    #[test]
+    fn ollama_preview_counts_a_second_answer_after_a_full_context() {
+        let plan = Plan::new(Default::default(), 42, 2).unwrap();
+        let mut model = Model::new(Provider::Ollama, "local".into());
+        for (retries, limit, expected) in [(0, None, 48), (2, None, 96), (2, Some(7), 7)] {
+            model.retries = retries;
+            model.max_requests = limit;
+            let preview = estimate(&model, &plan).unwrap();
+            assert_eq!(preview.max_requests, expected);
+            assert_eq!(preview.max_output_tokens, expected * 4096);
+        }
+        let other = Model::new(Provider::Compatible, "local".into());
+        assert_eq!(
+            estimate(&other, &plan).unwrap().max_requests,
+            plan.requests() as u64
+        );
     }
 
     #[test]

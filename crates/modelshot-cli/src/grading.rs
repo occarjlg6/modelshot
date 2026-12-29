@@ -429,7 +429,7 @@ impl Judge {
             .into());
         }
         let prompt = study::judge_prompt(t, o.response.raw.as_deref().unwrap_or_default());
-        let most = 1 + u32::from(asking::retries(&model));
+        let most = asking::requests_per_attempt(&model);
         let most = most.min(model.max_requests.unwrap_or(u32::MAX));
         writeln!(
             out,

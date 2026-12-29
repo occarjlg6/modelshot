@@ -292,6 +292,7 @@ impl<'a> ClientSession<'a> {
         }
         let start = Instant::now();
         let mut failures = Vec::new();
+        let mut repeated_truncation = false;
         loop {
             let (mut output, retry, delay, linked) =
                 receive(self.model, self.request(prompt, context));
@@ -303,8 +304,9 @@ impl<'a> ClientSession<'a> {
                     if !written {
                         return Ok(Response::unavailable(Status::Cancelled));
                     }
-                } else if !written || self.budget.reserve() {
+                } else if !written || !repeated_truncation && self.budget.reserve() {
                     if written {
+                        repeated_truncation = true;
                         self.failures.observe(&output, false);
                     }
                     context = Some(more);

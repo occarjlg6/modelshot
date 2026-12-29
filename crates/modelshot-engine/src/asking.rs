@@ -90,6 +90,12 @@ pub fn retries(m: &Model) -> u8 {
     }
 }
 
+/// Ollama can generate a second answer if the first filled the context.
+/// A refusal before generation costs no inference request.
+pub fn requests_per_attempt(m: &Model) -> u32 {
+    1 + u32::from(retries(m)) + u32::from(m.provider == Provider::Ollama)
+}
+
 /// Which questions a run asks and how many.
 pub fn benchmark(plan: &Plan) -> String {
     let settings = &plan.settings;
