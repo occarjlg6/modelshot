@@ -326,6 +326,8 @@ struct Reading {
     torn: bool,
     /// The first line names both columns.
     headed: bool,
+    /// Every nonempty row has exactly as many cells as the headings.
+    fits_header: bool,
     /// Every line has the same number of columns, and it is more than that.
     even: bool,
 }
@@ -373,14 +375,16 @@ fn separator(text: &str, csv: bool) -> Separator {
             headed: lines
                 .first()
                 .is_some_and(|line| headed(line) || shifted(line) || unclear(line)),
+            fits_header: (2..=3).contains(&width) && full.clone().all(|n| n == width),
             even: tight && width > 3 && full.next() == Some(width) && full.all(|n| n == width),
         };
         (reading, after)
     };
     let best = |sign| {
         let ((tight, after), (loose, _)) = (read(sign, true), read(sign, false));
-        // A header has no spaces, so it alone says nothing about the rest.
-        if loose.headed && !tight.headed {
+        // A space can follow just one separator. Prefer the reading that
+        // fills the named columns before treating spaces as part of a sentence.
+        if loose.headed && (!tight.headed || csv && loose.fits_header && !tight.fits_header) {
             loose
         } else if after > 0 || tight.split >= loose.split {
             tight
@@ -773,6 +777,23 @@ mod tests {
             ),
         ] {
             assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn spaces_after_some_separators_do_not_move_the_reason_into_the_answer() {
+        for text in [
+            "Question,Answer,Why\nOne?, 1,First\nTwo?,2,Second",
+            "Question,Answer,Why\n\"One?\", 1,First\nTwo?,2,Second",
+            "Question;Answer;Why\nOne?;1; First\nTwo?;2;Second",
+        ] {
+            let rows = read_csv(text);
+            assert_eq!(rows.found.len(), 2);
+            let one = &rows.found[0];
+            assert_eq!(
+                (&*one.question, &*one.answer, &*one.why),
+                ("One?", "1", "First")
+            );
         }
     }
 
