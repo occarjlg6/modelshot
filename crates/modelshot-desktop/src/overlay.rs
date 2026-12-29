@@ -26,6 +26,8 @@ pub(super) enum Dialog {
     Models,
     Profiles,
     Share,
+    /// Whether to delete a model.
+    Delete,
 }
 
 impl Dialog {
@@ -36,12 +38,13 @@ impl Dialog {
             Self::Models => t!("Saved models"),
             Self::Profiles => t!("Settings profiles"),
             Self::Share => t!("Share an image"),
+            Self::Delete => t!("Delete this model?"),
         }
     }
 
     fn width(self) -> f32 {
         match self {
-            Self::Keys | Self::About => 420.,
+            Self::Keys | Self::About | Self::Delete => 420.,
             Self::Models | Self::Profiles | Self::Share => 640.,
         }
     }
@@ -204,6 +207,7 @@ impl App {
                     Dialog::Models => Topic::SavedModels,
                     Dialog::Profiles => Topic::Profiles,
                     Dialog::Share => Topic::Share,
+                    Dialog::Delete => Topic::Delete,
                 };
                 egui::Sides::new().height(CONTROL).show(
                     ui,
@@ -220,6 +224,7 @@ impl App {
                     Dialog::Models => self.models_dialog(ui),
                     Dialog::Profiles => self.profiles_dialog(ui),
                     Dialog::Share => self.share_dialog(ui),
+                    Dialog::Delete => close |= self.delete_dialog(ui),
                 }
                 help::page(ui, ui.min_rect(), topic);
                 close

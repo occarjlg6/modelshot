@@ -50,7 +50,7 @@ No terminal: `modelshot snapshot`, `modelshot recheck latest` e `modelshot bench
 
 A página inicial mostra cada modelo que você testou, com seu último resultado.
 
-Um cartão compara o primeiro teste do modelo com o último: quantas respostas estavam certas **Antes** e quantas estão **Agora**, e se o [teste exato](#interpreting-score-changes) encontra uma mudança. Selecione o cartão para abrir o [resultado](#result).
+Um cartão compara o primeiro teste do modelo com o último: quantas respostas estavam certas **Antes** e quantas estão **Agora**, e se o [teste exato](#interpreting-score-changes) encontra uma mudança. Selecione o cartão para abrir o [resultado](#result) ou a lixeira dele para [excluir o modelo](#delete-a-model).
 
 **Adicionar um modelo** começa um [novo teste](#new-check). O botão abaixo dos cartões leva a [Todos os testes](#all-checks). Testes do mesmo modelo com outras perguntas têm um cartão próprio.
 
@@ -156,9 +156,21 @@ Lista os testes salvos com as pontuações das perguntas repetidas e novas, do m
 - O marcador escolhe o teste com o qual [os próximos serão comparados](#earlier-check). Ele vai para o topo, e as outras linhas oferecem **Comparar com o teste anterior**.
 - O ícone de pasta [abre um arquivo](#open-a-check-file) de outra pasta.
 
-Para excluir um teste, exclua o arquivo dele. **Detalhes** mostra o caminho em **Arquivo**. O Modelshot não pode restaurar arquivos excluídos.
+Para excluir um único teste, exclua o arquivo dele. **Detalhes** mostra o caminho em **Arquivo**. Para excluir todos os testes de um modelo, consulte [Excluir um modelo](#delete-a-model). O Modelshot não pode restaurar arquivos excluídos.
 
 No terminal: `modelshot history` lista os testes e `modelshot inspect SNAPSHOT` mostra um.
+
+### Excluir um modelo
+
+Remove um modelo da página inicial e exclui os arquivos de todos os testes do cartão dele.
+
+Selecione a lixeira do cartão ou abra o resultado e escolha **Mais** › **Excluir modelo…**. Uma caixa de diálogo informa quantos testes serão excluídos. Esta ação não pode ser desfeita, e os arquivos não vão para a lixeira do sistema.
+
+- Os testes do mesmo modelo com outras perguntas ficam em outro cartão e são mantidos.
+- Os [modelos salvos](#saved-models), os conjuntos de perguntas, as chaves de API e os relatórios exportados também são mantidos.
+- Não é possível excluir um modelo com um [agendamento ativo](#active-schedule). Pare o agendamento primeiro.
+
+No terminal: `modelshot delete MODEL` lista os testes do modelo com todos os conjuntos de perguntas. Adicione `--yes` para excluí-los ou `--benchmark NAME` para escolher um conjunto.
 
 ### Abrir arquivo de teste
 
@@ -1794,6 +1806,7 @@ Criam relatórios e imagens, listam testes e recuperam testes interrompidos.
 | `export SNAPSHOT` | Cria um [relatório](#export-a-report) em HTML ou JSON. `--redact` omite textos e nomes. |
 | `share SNAPSHOT` | Cria uma [imagem](#share-an-image). `--copy` a coloca na área de transferência. |
 | `history` | Lista os testes. `--json` mostra os IDs e caminhos completos. |
+| `delete MODEL` | Lista os testes de um [modelo](#delete-a-model). `--yes` exclui esses testes. |
 | `baseline` | Escolhe o [teste anterior](#earlier-check) |
 | `trend` | Mostra como a pontuação de uma série evoluiu |
 | `recover` | Salva as respostas de uma [teste interrompido](#interrupted-damaged-and-duplicate-files), sem enviar nada |

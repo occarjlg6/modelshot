@@ -333,6 +333,7 @@ files on this disk cannot be locked, so two programs could change one at the sam
 incompatible snapshots for a paired report
 local storage error: {detail}
 could not save {what_detail}: {detail}
+cannot delete the file "{path}". {detail}. Close the programs that use it and check its permissions, then try again
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
 Windows cannot give a file the name "{name}". Choose another one, for example with only letters and digits
 {detail}. Nothing was sent

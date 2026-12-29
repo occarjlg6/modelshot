@@ -8,7 +8,7 @@ This page lists every command of the terminal program and every option. The manu
 - [Keys, models and settings](#keys-models-and-settings): [key list](#modelshot-key-list), [key save](#modelshot-key-save), [key check](#modelshot-key-check), [key unlock](#modelshot-key-unlock), [key forget](#modelshot-key-forget), [models](#modelshot-models), [saved model list](#modelshot-saved-model-list), [saved model add](#modelshot-saved-model-add), [saved model edit](#modelshot-saved-model-edit), [saved model delete](#modelshot-saved-model-delete), [saved profile list](#modelshot-saved-profile-list), [saved profile show](#modelshot-saved-profile-show), [saved profile add](#modelshot-saved-profile-add), [saved profile edit](#modelshot-saved-profile-edit), [saved profile copy](#modelshot-saved-profile-copy), [saved profile delete](#modelshot-saved-profile-delete), [saved reset](#modelshot-saved-reset)
 - [Benchmarks](#benchmarks): [benchmark list](#modelshot-benchmark-list), [benchmark show](#modelshot-benchmark-show), [benchmark check](#modelshot-benchmark-check), [benchmark new](#modelshot-benchmark-new), [benchmark edit](#modelshot-benchmark-edit), [benchmark try](#modelshot-benchmark-try), [benchmark save](#modelshot-benchmark-save), [benchmark add](#modelshot-benchmark-add), [benchmark export](#modelshot-benchmark-export), [marketplace list](#modelshot-marketplace-list), [marketplace show](#modelshot-marketplace-show), [marketplace get](#modelshot-marketplace-get), [marketplace prepare](#modelshot-marketplace-prepare), [marketplace login](#modelshot-marketplace-login), [marketplace logout](#modelshot-marketplace-logout), [marketplace account](#modelshot-marketplace-account), [marketplace publish](#modelshot-marketplace-publish), [marketplace withdraw](#modelshot-marketplace-withdraw), [marketplace ratings](#modelshot-marketplace-ratings), [marketplace rate](#modelshot-marketplace-rate), [marketplace unrate](#modelshot-marketplace-unrate), [marketplace report](#modelshot-marketplace-report), [marketplace unreport](#modelshot-marketplace-unreport), [marketplace delete-account](#modelshot-marketplace-delete-account), [marketplace moderate list](#modelshot-marketplace-moderate-list), [marketplace moderate read](#modelshot-marketplace-moderate-read), [marketplace moderate approve](#modelshot-marketplace-moderate-approve), [marketplace moderate hide](#modelshot-marketplace-moderate-hide), [marketplace moderate ratings](#modelshot-marketplace-moderate-ratings), [marketplace moderate hide-rating](#modelshot-marketplace-moderate-hide-rating), [marketplace moderate close-reports](#modelshot-marketplace-moderate-close-reports), [marketplace moderate close-account](#modelshot-marketplace-moderate-close-account), [marketplace accept](#modelshot-marketplace-accept), [marketplace index](#modelshot-marketplace-index)
 - [Ask a model](#ask-a-model): [snapshot](#modelshot-snapshot), [recheck](#modelshot-recheck), [watch](#modelshot-watch), [prepare](#modelshot-prepare), [import](#modelshot-import), [recover](#modelshot-recover)
-- [Read and compare results](#read-and-compare-results): [history](#modelshot-history), [baseline](#modelshot-baseline), [trend](#modelshot-trend), [inspect](#modelshot-inspect), [compare](#modelshot-compare), [find](#modelshot-find), [verify](#modelshot-verify)
+- [Read and compare results](#read-and-compare-results): [history](#modelshot-history), [baseline](#modelshot-baseline), [trend](#modelshot-trend), [inspect](#modelshot-inspect), [compare](#modelshot-compare), [find](#modelshot-find), [verify](#modelshot-verify), [delete](#modelshot-delete)
 - [Grade answers](#grade-answers): [regrade](#modelshot-regrade), [review](#modelshot-review), [judge](#modelshot-judge)
 - [Share results](#share-results): [share](#modelshot-share), [export](#modelshot-export)
 - [Plan a study](#plan-a-study): [calibrate](#modelshot-calibrate), [power](#modelshot-power), [sandbox](#modelshot-sandbox)
@@ -1161,6 +1161,21 @@ modelshot verify <SNAPSHOT>...
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | One or more snapshots: files, starts of an ID, latest or baseline. |
+
+### modelshot delete
+
+Delete the snapshots of a model for good.
+
+```sh
+modelshot delete [OPTIONS] <MODEL>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `MODEL` | Required | The exact name of the model, as modelshot history lists it. |
+| `--provider PROVIDER` |  | Delete only what came from this provider, such as openrouter. |
+| `--benchmark NAME` |  | Delete only the snapshots with this benchmark, by its exact name. |
+| `--yes` | Off | Delete them now. This cannot be undone. |
 
 ## Grade answers
 

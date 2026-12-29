@@ -50,7 +50,7 @@ En la terminal: `modelshot snapshot`, `modelshot recheck latest` y `modelshot be
 
 La página de inicio muestra cada modelo que has comprobado, con su último resultado.
 
-Cada tarjeta compara la primera comprobación del modelo con la última: cuántas respuestas eran correctas **Antes** y cuántas lo son **Ahora**, y si la [prueba exacta](#interpreting-score-changes) detecta un cambio. Selecciona la tarjeta para abrir el [resultado](#result).
+Cada tarjeta compara la primera comprobación del modelo con la última: cuántas respuestas eran correctas **Antes** y cuántas lo son **Ahora**, y si la [prueba exacta](#interpreting-score-changes) detecta un cambio. Selecciona la tarjeta para abrir el [resultado](#result), o su papelera para [eliminar el modelo](#delete-a-model).
 
 **Añadir un modelo** empieza una [nueva comprobación](#new-check). El botón situado bajo las tarjetas abre [Todas las comprobaciones](#all-checks). Si has hecho otras preguntas al mismo modelo, esas comprobaciones tienen su propia tarjeta.
 
@@ -156,9 +156,21 @@ Muestra las comprobaciones guardadas con sus puntuaciones de preguntas repetidas
 - El marcador elige la comprobación con la que [se comparan las próximas](#earlier-check). Pasa al principio de la lista y las demás filas ofrecen **Comparar con la comprobación anterior**.
 - El icono de carpeta [abre un archivo](#open-a-check-file) de otra carpeta.
 
-Para eliminar una comprobación, borra su archivo. En **Detalles** encontrarás la ruta, junto a **Archivo**. Modelshot no puede restaurar archivos borrados.
+Para eliminar una sola comprobación, borra su archivo. En **Detalles** encontrarás la ruta, junto a **Archivo**. Para eliminar todas las de un modelo, consulta [Eliminar un modelo](#delete-a-model). Modelshot no puede restaurar archivos borrados.
 
 En la terminal: `modelshot history` muestra la lista de comprobaciones y `modelshot inspect SNAPSHOT` muestra una.
+
+### Eliminar un modelo
+
+Quita un modelo de la página de inicio y borra los archivos de todas las comprobaciones de su tarjeta.
+
+Selecciona la papelera de la tarjeta, o abre el resultado y elige **Más** › **Eliminar modelo…**. Un diálogo indica cuántas comprobaciones se van a eliminar. No se puede deshacer, y los archivos no pasan por la papelera del sistema.
+
+- Las comprobaciones del mismo modelo con otras preguntas están en otra tarjeta y se conservan.
+- También se conservan los [modelos guardados](#saved-models), las colecciones de preguntas, las claves de API y los informes exportados.
+- No se puede eliminar un modelo con una [programación activa](#active-schedule). Detenla primero.
+
+En la terminal: `modelshot delete MODEL` muestra las comprobaciones del modelo con todas las colecciones de preguntas. Añade `--yes` para eliminarlas, o `--benchmark NAME` para elegir una colección.
 
 ### Abrir un archivo de comprobación
 
@@ -1794,6 +1806,7 @@ Crean informes e imágenes, muestran la lista de comprobaciones y recuperan comp
 | `export SNAPSHOT` | Crea un [informe](#export-a-report) en HTML o JSON. `--redact` omite textos y nombres. |
 | `share SNAPSHOT` | Crea una [imagen](#share-an-image). `--copy` la copia al portapapeles. |
 | `history` | Muestra la lista de comprobaciones. `--json` incluye los ID y las rutas completas. |
+| `delete MODEL` | Muestra las comprobaciones de un [modelo](#delete-a-model). `--yes` las elimina. |
 | `baseline` | Elige la [comprobación anterior](#earlier-check) |
 | `trend` | Muestra cómo ha variado la puntuación de una serie |
 | `recover` | Guarda las respuestas de una [comprobación interrumpida](#interrupted-damaged-and-duplicate-files), sin enviar nada |

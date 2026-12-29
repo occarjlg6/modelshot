@@ -28,6 +28,7 @@ mod layout;
 mod market;
 mod partial;
 mod reading;
+mod removal;
 pub(super) mod runs;
 mod same;
 mod saved;

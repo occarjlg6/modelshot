@@ -50,7 +50,7 @@ In the terminal: `modelshot snapshot`, `modelshot recheck latest` and `modelshot
 
 The start page shows each model that you have checked, with its last result.
 
-A card compares the first check of the model with the last one: how many answers were right **Before** and **Now**, and whether the [exact test](#interpreting-score-changes) finds a change. Select the card to open the [result](#result).
+A card compares the first check of the model with the last one: how many answers were right **Before** and **Now**, and whether the [exact test](#interpreting-score-changes) finds a change. Select the card to open the [result](#result), or its bin to [delete the model](#delete-a-model).
 
 **Add a model** starts a [new check](#new-check). The button below the cards leads to [All checks](#all-checks). Checks with other questions of the same model have a card of their own.
 
@@ -156,9 +156,21 @@ Lists the saved checks with their Replay and Fresh scores, the newest first.
 - The bookmark makes a check the one that [later checks are compared with](#earlier-check). It moves to the top, and every other row offers **Compare with the earlier check**.
 - The folder icon [opens a file](#open-a-check-file) from another folder.
 
-To delete a check, delete its file. **Details** shows the path under **File**. Modelshot cannot restore deleted files.
+To delete one check, delete its file. **Details** shows the path under **File**. To delete all checks of a model, see [Delete a model](#delete-a-model). Modelshot cannot restore deleted files.
 
 In the terminal: `modelshot history` lists the checks and `modelshot inspect SNAPSHOT` shows one.
+
+### Delete a model
+
+Removes a model from the start page and deletes the files of all checks on its card.
+
+Select the bin on the card, or open the result and select **More** › **Delete model…**. A dialog says how many checks will be deleted. This cannot be undone, and the files do not go to the trash.
+
+- Checks of the same model with other questions are on another card and stay.
+- [Saved models](#saved-models), question sets, API keys and exported reports stay.
+- A model with an [active schedule](#active-schedule) cannot be deleted. Stop the schedule first.
+
+In the terminal: `modelshot delete MODEL` lists the checks of the model with all question sets. Add `--yes` to delete them, or `--benchmark NAME` to choose one set.
 
 ### Open a check file
 
@@ -1794,6 +1806,7 @@ Write reports and images, list checks and recover interrupted checks.
 | `export SNAPSHOT` | Writes an HTML or JSON [report](#export-a-report). `--redact` leaves out texts and names. |
 | `share SNAPSHOT` | Creates an [image](#share-an-image). `--copy` puts it on the clipboard. |
 | `history` | Lists checks. `--json` prints full IDs and paths. |
+| `delete MODEL` | Lists the checks of a [model](#delete-a-model). `--yes` deletes them. |
 | `baseline` | Chooses the [earlier check](#earlier-check) |
 | `trend` | Shows how the score of one series moved |
 | `recover` | Saves the answers of an [interrupted check](#interrupted-damaged-and-duplicate-files), without sending anything |

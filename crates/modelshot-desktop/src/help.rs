@@ -56,6 +56,7 @@ topics! {
     Menu "menu",
     Snapshots "all-checks",
     Welcome "quickstart",
+    Delete "delete-a-model",
     OpenFile "open-a-check-file",
     ScoreHistory "score-history",
     Baseline "earlier-check",

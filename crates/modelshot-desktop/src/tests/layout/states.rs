@@ -1372,6 +1372,11 @@ fn lists_and_menus() -> Vec<Screen> {
             // Nobody answers, which moves what stands below the ratings.
             market::wait(app, ctx);
         }),
+        dialog("delete a model", "Keep it", |f, app, _| {
+            app.perform(Action::Pin(f.named[0].clone())).unwrap();
+            let entry = app.baseline.clone().unwrap().entry.clone();
+            app.perform(Action::AskToDelete(entry.id)).unwrap();
+        }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))

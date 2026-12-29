@@ -62,7 +62,7 @@ fn newest(entries: &[Entry]) -> Vec<&Entry> {
 
 impl App {
     /// The saved baseline of the application, also while the page has another.
-    fn own_baseline(&self) -> Option<&Arc<Opened>> {
+    pub(super) fn own_baseline(&self) -> Option<&Arc<Opened>> {
         match &self.replaced {
             Some(own) => own.as_ref(),
             None => self.baseline.as_ref(),
@@ -218,9 +218,7 @@ impl App {
                     }
                 }
                 let told = board.told.get(&entry.id);
-                if model_row(ui, rect, entry, told, now) {
-                    chosen = Some(entry.path.clone());
-                }
+                chosen = model_row(ui, rect, entry, told, now).or(chosen.take());
             }
         };
         help::about(ui, Topic::Home, |ui| list(ui, shown));
@@ -228,8 +226,8 @@ impl App {
             ui.ctx().request_repaint();
         }
         self.board = board;
-        if let Some(path) = chosen {
-            self.action = Some(Action::Result(path));
+        if chosen.is_some() {
+            self.action = chosen;
         }
     }
 
@@ -348,7 +346,13 @@ fn picture(ui: &mut Ui) {
 }
 
 /// One model with the finding of its newest check. A click opens the result.
-fn model_row(ui: &mut Ui, rect: Rect, entry: &Entry, told: Option<&Told>, now: u64) -> bool {
+fn model_row(
+    ui: &mut Ui,
+    rect: Rect,
+    entry: &Entry,
+    told: Option<&Told>,
+    now: u64,
+) -> Option<Action> {
     let c = colors(ui);
     let response = ui.interact(rect, Id::unique(("model-row", &entry.id)), Sense::click());
     let outcome = told.and_then(|told| told.outcome.as_ref());
@@ -392,7 +396,7 @@ fn model_row(ui: &mut Ui, rect: Rect, entry: &Entry, told: Option<&Told>, now: u
     let (upper, lower) = (rect.center().y - 10., rect.center().y + 11.);
     let arrow = pos2(rect.right() - 18., rect.center().y);
     icons::paint_at(painter, arrow, 14., Icon::Forward, c.muted);
-    let end = rect.right() - 36.;
+    let end = rect.right() - 36. - CONTROL;
     let tone = outcome.map_or(Tone::Neutral, Outcome::tone);
     let ink = match tone {
         _ if entry.gaps() => c.warn,
@@ -458,5 +462,17 @@ fn model_row(ui: &mut Ui, rect: Rect, entry: &Entry, told: Option<&Told>, now: u
         ui.interact(named, response.id.with("name"), Sense::hover())
             .on_hover_text(whole);
     }
-    response.clicked()
+    let slot = Rect::from_center_size(
+        pos2(rect.right() - 32. - CONTROL / 2., rect.center().y),
+        vec2(CONTROL, CONTROL),
+    );
+    // A child of its own, so the button does not move the next row.
+    let place = egui::UiBuilder::new().max_rect(slot);
+    let mut inner = ui.new_child(place.scope_id(response.id.with("delete")));
+    let delete = icon_button(&mut inner, Icon::Delete, t!("Delete model…"));
+    if delete.about(&inner, Topic::Delete).clicked() {
+        return Some(Action::AskToDelete(entry.id.clone()));
+    }
+    let open = || Action::Result(entry.path.clone());
+    response.clicked().then(open)
 }

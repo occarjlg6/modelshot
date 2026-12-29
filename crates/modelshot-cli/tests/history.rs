@@ -252,6 +252,71 @@ fn a_baseline_is_pinned_shown_and_removed_without_touching_a_snapshot() {
 }
 
 #[test]
+fn a_model_is_deleted_only_with_yes_and_only_what_was_listed() {
+    let dir = Workspace::new();
+    let now = now_ms().unwrap();
+    for (name, model, age) in [("first", "m", 3), ("second", "m", 2), ("other", "m2", 1)] {
+        keep(&dir, name, &run(model, 4, false, now - age * DAY));
+    }
+    // The same name at another provider.
+    dir.cli(&["snapshot", "--model", "mock:perfect"], true);
+    keep(&dir, "typed", &run("perfect", 4, false, now - DAY / 2));
+    let start = id(&run("m", 4, false, now - 3 * DAY))[..8].to_owned();
+    dir.cli(&["baseline", &start], true);
+    assert_eq!(saved(&dir), 5);
+
+    let asked = dir.command(&["delete", "m"]).output().unwrap();
+    assert!(!asked.status.success());
+    let listed = String::from_utf8(asked.stdout).unwrap();
+    in_order(&listed, &[&start, "PINNED BASELINE"]);
+    assert_eq!(listed.matches("manual / \"m\"").count(), 2, "{listed}");
+    assert!(!listed.contains("m2"), "{listed}");
+    in_order(
+        &String::from_utf8(asked.stderr).unwrap(),
+        &[
+            "this deletes 2 snapshots for good",
+            "Nothing is deleted yet",
+            "--yes",
+        ],
+    );
+    for (args, why) in [
+        (&["delete", "M", "--yes"][..], "in your history"),
+        (
+            &["delete", "m", "--provider", "openai", "--yes"],
+            "with that provider and benchmark",
+        ),
+        (
+            &["delete", "m", "--benchmark", "Standard", "--yes"],
+            "with that provider and benchmark",
+        ),
+    ] {
+        let none = dir.cli(args, false);
+        assert!(
+            none.contains("no snapshot of model") && none.contains(why),
+            "{none}"
+        );
+    }
+    assert_eq!(saved(&dir), 5);
+
+    let done = dir.cli(&["delete", "m", "--benchmark", "Quick", "--yes"], true);
+    in_order(
+        &done,
+        &["Deleted 2 snapshots of model \"m\".", "Now none is pinned."],
+    );
+    assert_eq!(saved(&dir), 3);
+    assert!(
+        dir.cli(&["baseline"], true)
+            .contains("No baseline is pinned")
+    );
+    dir.cli(&["delete", "perfect", "--provider", "mock", "--yes"], true);
+    let left = dir.cli(&["history"], true);
+    in_order(
+        &left,
+        &["manual / \"m2\"", "manual / \"perfect\"", "2 snapshots in"],
+    );
+}
+
+#[test]
 fn a_recheck_leaves_the_pinned_baseline_alone() {
     let dir = Workspace::new();
     dir.cli(&["snapshot"], true);

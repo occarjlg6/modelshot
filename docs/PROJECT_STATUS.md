@@ -17,6 +17,16 @@ The repository is ready for a first public version, `v0.3.0-alpha.1`. Publishing
 
 **Next steps for the owner.** Try the draft on a Mac and a Windows computer, turn on private vulnerability reporting, let the `website` environment accept tags `v*`, and publish the draft. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
+## Deleting a model
+
+A person who tried the alpha found no way to take a model off **Your models**, and the owner asked for a button that asks for confirmation. [ADR 075](DECISIONS.md#adr-075--delete-a-model-from-the-app-after-a-question) has the decisions.
+
+- The bin on a card and **More → Delete model…** in a result open a dialog. It names the model, the question set and the number of checks. Only **Delete model** deletes them, and the files do not go to the trash.
+- `modelshot delete MODEL` lists the snapshots, and `--yes` deletes them.
+- The manual and the five translations describe it. No native speaker has read the new sentences.
+
+**Local verification.** On Linux, 1,111 Rust tests, formatting and Clippy with Rust 1.100.1 passed. 7 of the tests are new. In the real window under Xvfb, in Spanish and English and in the dark theme, Escape, Enter and **Keep it** left every file, and **Delete model** removed the three checks of one card and left the other card of the same model. The model stayed away after a restart, and the open window followed a deletion from the terminal. The checks were synthetic, and no provider was contacted. Windows and macOS have only the automatic tests on GitHub.
+
 ## Simpler screens
 
 The owner found snapshots hard to understand and the interface difficult, and chose a mockup of a simpler version. [ADR 074](DECISIONS.md#adr-074--show-the-answer-first-and-keep-the-method-one-click-away) has the decisions. No function was removed, and the engine, the files and the terminal commands are the same.

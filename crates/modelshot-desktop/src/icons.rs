@@ -52,6 +52,7 @@ pub enum Icon {
     Sidebar,
     Star,
     StarSet,
+    Delete,
 }
 
 pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -282,6 +283,13 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             ]);
             line(&[(6., 8.), (10., 8.)]);
             line(&[(6., 10.8), (10., 10.8)]);
+        }
+        Icon::Delete => {
+            line(&[(2.8, 4.4), (13.2, 4.4)]);
+            line(&[(6., 4.2), (6.4, 2.4), (9.6, 2.4), (10., 4.2)]);
+            line(&[(4.1, 4.6), (4.8, 13.6), (11.2, 13.6), (11.9, 4.6)]);
+            line(&[(6.7, 7.2), (6.9, 11.)]);
+            line(&[(9.3, 7.2), (9.1, 11.)]);
         }
         Icon::Close => {
             line(&[(4., 4.), (12., 12.)]);

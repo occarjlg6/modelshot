@@ -117,6 +117,8 @@ enum Command {
     Find(reading::Find),
     /// Check that a snapshot is intact and its automatic grades are right
     Verify(grading::Verify),
+    /// Delete the snapshots of a model for good
+    Delete(history::Delete),
     /// Run the automatic rules again on the saved answers. Nothing is sent
     Regrade(grading::Regrade),
     /// List the answers that wait for a person, read one and grade it. The original never changes
@@ -344,6 +346,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         Command::Recover(args) => args.run(out),
         Command::History(args) => args.run(out),
         Command::Baseline(args) => args.run(out),
+        Command::Delete(args) => args.run(out),
         Command::Trend(args) => args.run(out),
         Command::Inspect(args) => args.run(out),
         Command::Compare(args) => args.run(out),

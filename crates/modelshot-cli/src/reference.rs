@@ -42,7 +42,7 @@ const GROUPS: &[Group] = &[
         title: "Read and compare results",
         purpose: "List what you saved, read every answer with its grade and see what changed.",
         commands: &[
-            "history", "baseline", "trend", "inspect", "compare", "find", "verify",
+            "history", "baseline", "trend", "inspect", "compare", "find", "verify", "delete",
         ],
     },
     Group {

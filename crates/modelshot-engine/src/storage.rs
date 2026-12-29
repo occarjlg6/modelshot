@@ -634,6 +634,43 @@ impl Home {
     }
 }
 
+impl Home {
+    /// Delete these snapshots from the history for good, with every copy that
+    /// lies beside them. Nothing outside of its folder is touched. Only a
+    /// person who has just said yes to exactly these may cause this. Returns
+    /// whether the baseline was one of them, which is then no longer pinned.
+    ///
+    /// The folder is read again, so a file that took the name of one of them
+    /// since then stays. One that is gone already is no failure. After a file
+    /// that cannot be deleted the others still go.
+    pub fn delete(&self, ids: &BTreeSet<String>) -> Result<bool, Error> {
+        let _held = self.lock()?;
+        let history = self.history(false)?;
+        // A copy that stays would bring its snapshot back.
+        let copies = history.duplicates.into_iter().filter_map(|path| {
+            let copy = Document::load(&path).ok()?;
+            Entry::from_document(&copy, path).ok()
+        });
+        let files = copies.chain(history.entries);
+        let (mut kept, mut failed) = (BTreeSet::new(), None);
+        for Entry { path, id, .. } in files.filter(|entry| ids.contains(&entry.id)) {
+            match fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    kept.insert(id);
+                    failed.get_or_insert(Error::Undeleted(path, e));
+                }
+                _ => {}
+            }
+        }
+        let pinned = self.pinned_id();
+        let unpin = pinned.is_some_and(|id| ids.contains(&id) && !kept.contains(&id));
+        if unpin {
+            self.pin(None)?;
+        }
+        failed.map_or(Ok(unpin), Err)
+    }
+}
+
 /// Take these rows into the index, and out of it what has no `live` file. That
 /// is one short step, and whoever meets it waits for a moment.
 fn learn(

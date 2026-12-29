@@ -596,3 +596,15 @@ The owner found snapshots hard to understand and the interface difficult, and as
 6. **One interface and not two.** A switch between a simple and an expert mode was rejected. Every page, manual section and test would exist twice, and a person in the simple mode would not learn that the rest exists. Each function has one place, and [PARITY.md](PARITY.md) still lists the command of each control.
 
 Files and saved settings keep working. The shortcuts of the pages moved by one, because the start page took the first place: Ctrl+2 opens **All checks** and Ctrl+5 the marketplace. `interface.json` has one new optional field, `navigation`.
+
+## ADR 075 — Delete a model from the app, after a question
+
+A person who tried the alpha wanted to take a model off **Your models** and found no way. The manual said to delete the files by hand, one for each check. The owner asked for a button that asks for confirmation first.
+
+1. **What goes is what the card shows.** A card holds the checks of one model with one question set, and **Delete model** deletes those files with their copies. A copy that stayed would bring the card back. Checks of the same model with other questions have a card of their own and stay, which the dialog says.
+2. **Nothing is deleted without a yes.** The bin and **More → Delete model…** only open the dialog. It names the model, the question set and the number of checks. **Keep it** is the highlighted button, and Escape does the same. A check that was saved while the dialog was open stays, because the dialog did not count it.
+3. **The files are gone for good.** The trash of the system would need a new dependency, and it does not exist on every Linux desktop or network folder. The dialog says that this cannot be undone.
+4. **Work in progress comes first.** A model with an active schedule or a check in progress cannot be deleted, because the next saved check would bring it back.
+5. **The terminal lists before it deletes.** `modelshot delete MODEL` shows the snapshots and ends with an error. Only `--yes` deletes them. The command does not ask a question, so a script never waits for an answer.
+
+Saved models, API keys, question sets and exported reports stay. If the pinned baseline was one of the files, none is pinned afterwards. A single check is still deleted by its file.
