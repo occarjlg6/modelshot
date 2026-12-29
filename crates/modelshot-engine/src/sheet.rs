@@ -585,13 +585,21 @@ impl storage::Home {
     /// The file of the benchmark that was left first and still waits.
     pub fn first_left(&self) -> Option<PathBuf> {
         let names = std::fs::read_dir(&self.0).ok()?.flatten();
-        let left = |path: &PathBuf| {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            name.starts_with(LEFT) && kind(path) == "json"
-        };
-        let since = |path: &PathBuf| path.metadata().and_then(|m| m.modified()).ok();
-        let left = names.map(|entry| entry.path()).filter(left);
-        left.min_by_key(|path| (since(path), path.clone()))
+        // Recovery removes the file. Only take names that leave_draft writes.
+        let left = names.filter_map(|entry| {
+            let name = entry.file_name();
+            let stem = name.to_str()?.strip_suffix(".json")?;
+            if stem != LEFT {
+                let suffix = stem.strip_prefix(LEFT)?.strip_prefix('-')?;
+                let n = suffix.parse::<u32>().ok()?;
+                if n < 2 || n.to_string() != suffix {
+                    return None;
+                }
+            }
+            let meta = entry.metadata().ok()?;
+            meta.is_file().then(|| (meta.modified().ok(), entry.path()))
+        });
+        left.min().map(|(_, path)| path)
     }
 
     /// The benchmark that was left this way, which is back in a window from
@@ -898,6 +906,28 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn recovering_drafts_leaves_personal_copies_alone() {
+        let folder = Folder::new("drafts");
+        let home = storage::Home(folder.0.clone());
+        let draft = Draft::new(Grading::Final);
+        home.leave_draft(&draft, None).unwrap();
+        home.leave_draft(&draft, None).unwrap();
+        let original = home.0.join("unsaved-benchmark.json");
+        let backup = home.0.join("unsaved-benchmark-backup.json");
+        std::fs::copy(&original, &backup).unwrap();
+        for _ in 0..2 {
+            home.left_draft().unwrap().unwrap();
+        }
+        assert!(home.left_draft().is_none());
+        assert!(backup.is_file());
+        for suffix in ["-1", "-02", "-+2", "s", "-2.copy"] {
+            std::fs::write(home.0.join(format!("{LEFT}{suffix}.json")), "{}").unwrap();
+        }
+        std::fs::create_dir(&original).unwrap();
+        assert!(home.first_left().is_none());
     }
 
     fn example(prompt: &str, reference: &str, rationale: &str) -> Example {
