@@ -33,7 +33,7 @@ Le message indique le programme manquant. L’installation nécessite `curl` ou 
 
 ### … is not a version
 
-Saisissez la version telle qu’elle figure sur la [page des versions]({repo}/releases), par exemple `0.3.0`.
+Saisissez la version telle qu’elle figure sur la [page des versions]({repo}/releases), par exemple `0.3.0-alpha.1`.
 
 ### … could not be downloaded from the release
 
@@ -114,7 +114,9 @@ Dans PowerShell, utilisez `Get-Command modelshot -All`.
 
 Les paquets ne portent pas encore de signature vérifiée. Le système peut donc bloquer un paquet téléchargé dans un navigateur. Le [script d’installation](page:setup-overview) ne déclenche pas ce contrôle, car seuls les navigateurs marquent les fichiers téléchargés. Il vérifie à la place la somme de contrôle SHA-256.
 
-Ne désactivez pas les protections de votre système. Si un avertissement indique que l’application est endommagée ou contient un logiciel malveillant, supprimez le paquet.
+Sur Mac, le message selon lequel Apple n’a pas pu vérifier que « Modelshot » ne contient pas de logiciel malveillant signifie qu’Apple n’a pas contrôlé l’application, et non qu’un problème a été détecté. Après avoir vérifié la somme de contrôle, vous pouvez [autoriser l’application](page:setup-macos#manual-installation) dans les réglages du système. Sous Windows, consultez le [premier démarrage](page:setup-windows#manual-installation).
+
+Ne désactivez pas les protections de votre système. Si un avertissement indique que l’application est endommagée ou qu’elle endommagera votre ordinateur, supprimez le paquet.
 
 ## L’application de bureau ne s’ouvre pas
 

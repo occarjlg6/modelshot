@@ -1,6 +1,6 @@
 # Modelshot 0.2.1 audit follow-up
 
-The 0.2.0 audit reported two high, ten medium and fourteen low priority findings. This candidate addresses all 26 in code, tests or documentation. The [0.2.2 native checks](PROJECT_STATUS.md#verification-notes) cover all three platforms. First launch on personal devices remains an owner check. No public release has been issued.
+The 0.2.0 audit reported two high, ten medium and fourteen low priority findings. This candidate addresses all 26 in code, tests or documentation. The [0.2.2 native checks](PROJECT_STATUS.md#verification-notes) cover all three platforms. First launch on personal devices remains an owner check.
 
 ## What to try first
 

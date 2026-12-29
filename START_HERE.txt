@@ -1,4 +1,4 @@
-MODELSHOT    /    OFFLINE PREVIEW
+MODELSHOT    /    ALPHA
 
 This build includes a desktop application and a command-line tool.
 You can try the example without an account, API key, Docker or Rust.
@@ -18,9 +18,21 @@ OPEN THE DESKTOP
   Linux     Open modelshot-desktop from a graphical session. For setup
             help and the list of system libraries, see docs/INSTALL.md.
 
-These preview builds have no verified publisher signature. Respect
-security warnings. Stop if the checksum differs or the source is unknown.
+This alpha version has no verified publisher signature. Respect security
+warnings. Stop if the checksum differs or the source is unknown.
 Keep Gatekeeper, SmartScreen and antivirus protection enabled.
+
+A Mac blocks the first start with "Apple could not verify Modelshot is
+free of malware". It means that Apple has not checked the app, not that it
+found malware. If the checksum matches, choose Done, not Move to Trash.
+Then open System Settings, Privacy & Security, and choose Open Anyway. If
+the message says that the app is damaged or will damage your computer,
+delete it.
+
+Windows may show "Windows protected your PC", because it does not know the
+publisher. If the checksum matches, choose More info, then Run anyway.
+Smart App Control in Windows 11 blocks every app without a verified
+signature. Where it is on, Modelshot does not start.
 
 READ THE MANUAL
 

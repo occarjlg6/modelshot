@@ -27,7 +27,7 @@ Lo script apporta queste modifiche, tutte per l’utente corrente:
 Per installare una versione specifica:
 
 ```powershell
-$env:MODELSHOT_VERSION = '0.3.0'
+$env:MODELSHOT_VERSION = '0.3.0-alpha.1'
 irm {site}/install.ps1 | iex
 ```
 
@@ -44,8 +44,11 @@ irm {site}/install.ps1 | iex
    ```
 
 3. Fai clic con il pulsante destro sul file ZIP, seleziona **Estrai tutto** e apri `modelshot-desktop.exe` nella nuova cartella. `modelshot.exe` è il programma a riga di comando.
+4. La prima volta Windows può segnalare di aver protetto il PC, perché non conosce l’autore. Se i due valori erano uguali, seleziona **Ulteriori informazioni** e poi **Esegui comunque**.
 
 Estrai il file ZIP prima di eseguire i programmi.
+
+> [Controllo intelligente delle app](https://support.microsoft.com/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions) di Windows 11 blocca tutte le app senza una firma verificata e non ammette eccezioni per una singola app. Se è attivo, Modelshot non si avvia, in qualunque modo sia installato.
 
 ## Windows su Arm
 

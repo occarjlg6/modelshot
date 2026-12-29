@@ -64,7 +64,7 @@ Checks on pull requests reuse the dependencies that a run on `main` compiled, an
 
 The workflows are [checks](.github/workflows/check.yml), [nightly](.github/workflows/nightly.yml), [website](.github/workflows/website.yml) and [packages](.github/workflows/package.yml).
 
-## Reporting preview problems
+## Reporting problems
 
 Try the [offline acceptance exercise](docs/QA_REVIEW.md#what-to-try-first) with a fresh data folder. Include the Modelshot version, operating system, installation method, exact reproduction steps, expected behavior and observed result. For a scoring issue include the preset, seed, task ID, attempt and graded counts. Use a mock example whenever possible.
 

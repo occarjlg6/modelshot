@@ -28,7 +28,7 @@ Le opzioni vanno dopo `sh -s --`:
 
 ```sh
 # Installare una versione specifica
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Non modificare il profilo della shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path
@@ -46,7 +46,17 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
    ```
 
 3. Estrai il pacchetto e trascina **Modelshot.app** in **Applicazioni**. Il file separato `modelshot` è il comando.
-4. Se macOS blocca l’app, leggi il messaggio esatto. Consulta la guida di Apple per [aprire un’app di uno sviluppatore sconosciuto](https://support.apple.com/102445). Se il messaggio indica che l’app è danneggiata o contiene malware, eliminala.
+4. Apri **Modelshot**. La prima volta macOS blocca le app scaricate dal browser che non sono autenticate da Apple, come questa. Il messaggio indica che “Modelshot” non è stata aperta e che Apple non ha potuto verificare che sia priva di malware.
+
+   Significa che Apple non ha controllato l’app, non che abbia trovato malware. Il testo esatto dipende dalla versione di macOS. Se il checksum corrisponde:
+
+   1. Chiudi il messaggio senza scegliere il pulsante che sposta l’app nel Cestino.
+   2. Apri **Impostazioni di Sistema → Privacy e sicurezza** e scorri fino a **Sicurezza**.
+   3. Scegli **Apri comunque** e conferma. Il pulsante resta disponibile per circa un’ora dopo il blocco.
+
+   Consulta la guida di Apple per [aprire le app in modo sicuro](https://support.apple.com/102445).
+
+> Se macOS indica che l’app **è danneggiata** o che **danneggerà il computer**, non aprirla. Elimina l’app e il pacchetto.
 
 ## Passaggi successivi
 

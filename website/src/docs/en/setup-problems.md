@@ -33,7 +33,7 @@ The message names the missing program. The installer requires `curl` or `wget`, 
 
 ### … is not a version
 
-Enter the version as shown on the [releases page]({repo}/releases), for example `0.3.0`.
+Enter the version as shown on the [releases page]({repo}/releases), for example `0.3.0-alpha.1`.
 
 ### … could not be downloaded from the release
 
@@ -114,7 +114,9 @@ In PowerShell, use `Get-Command modelshot -All`.
 
 The packages do not carry a verified publisher signature yet, so the system may block a package downloaded in a browser. The [install script](page:setup-overview) does not trigger this check, because only browsers mark downloaded files for it. The script verifies the SHA-256 checksum instead.
 
-Do not disable the security features of your system. If a warning says that the app is damaged or contains malware, delete the package.
+On a Mac, **Apple could not verify “Modelshot” is free of malware** means that Apple has not checked the app, not that it found malware. After verifying the checksum, you can [allow the app](page:setup-macos#manual-installation) in the system settings. On Windows, see the [first start](page:setup-windows#manual-installation).
+
+Do not disable the security features of your system. If a warning says that the app is damaged or will damage your computer, delete the package.
 
 ## The desktop app does not open
 

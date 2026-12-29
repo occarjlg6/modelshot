@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Modelshot version or ZIP filename
-      description: In the application, open Tools and choose About Modelshot. In a terminal, run modelshot --version.
+      description: In the app, open Menu, then Settings, and choose Show version. In a terminal, run modelshot --version.
       placeholder: "0.3.0"
     validations:
       required: true
@@ -43,8 +43,8 @@ body:
       description: List the clicks or commands. Mention if it happens intermittently.
       placeholder: |
         1. Open the desktop app.
-        2. Choose Run offline example.
-        3. Turn on Failures only.
+        2. Choose See an example.
+        3. Choose More, then All answers.
     validations:
       required: true
   - type: textarea

@@ -33,7 +33,7 @@ Il messaggio indica il programma mancante. L’installazione richiede `curl` o `
 
 ### … is not a version
 
-Indica la versione come appare nella [pagina delle versioni]({repo}/releases), per esempio `0.3.0`.
+Indica la versione come appare nella [pagina delle versioni]({repo}/releases), per esempio `0.3.0-alpha.1`.
 
 ### … could not be downloaded from the release
 
@@ -114,7 +114,9 @@ In PowerShell, usa `Get-Command modelshot -All`.
 
 I pacchetti non hanno ancora una firma verificata, quindi il sistema può bloccare un pacchetto scaricato dal browser. Lo [script di installazione](page:setup-overview) non attiva questo controllo, perché solo i browser contrassegnano i file scaricati. Verifica invece il checksum SHA-256.
 
-Non disattivare le protezioni del sistema. Se un avviso indica che l’app è danneggiata o contiene malware, elimina il pacchetto.
+Su Mac, il messaggio secondo cui Apple non ha potuto verificare che “Modelshot” sia priva di malware significa che Apple non ha controllato l’app, non che abbia trovato qualcosa. Dopo aver verificato il checksum, puoi [consentire l’app](page:setup-macos#manual-installation) nelle impostazioni di sistema. Su Windows, consulta il [primo avvio](page:setup-windows#manual-installation).
+
+Non disattivare le protezioni del sistema. Se un avviso indica che l’app è danneggiata o che danneggerà il computer, elimina il pacchetto.
 
 ## L’app desktop non si apre
 

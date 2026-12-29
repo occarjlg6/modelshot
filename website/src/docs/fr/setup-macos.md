@@ -28,7 +28,7 @@ Les options se placent après `sh -s --` :
 
 ```sh
 # Installer une version précise
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Ne pas modifier le profil du shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path
@@ -46,7 +46,17 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
    ```
 
 3. Extrayez le paquet et faites glisser **Modelshot.app** dans **Applications**. Le fichier `modelshot` séparé est la commande.
-4. Si macOS bloque l’application, lisez le message exact. Consultez le guide d’Apple pour [ouvrir une app d’un développeur non identifié](https://support.apple.com/102445). Si le message indique que l’application est endommagée ou contient un logiciel malveillant, supprimez-la.
+4. Ouvrez **Modelshot**. La première fois, macOS bloque les applications téléchargées dans un navigateur qui ne sont pas notariées, comme celle-ci. Le message indique que « Modelshot » n’a pas été ouvert et qu’Apple n’a pas pu vérifier l’absence de logiciel malveillant.
+
+   Cela signifie qu’Apple n’a pas contrôlé l’application, et non qu’un logiciel malveillant a été détecté. Le texte exact dépend de la version de macOS. Si la somme de contrôle correspond :
+
+   1. Fermez le message sans choisir le bouton qui place l’application dans la corbeille.
+   2. Ouvrez **Réglages Système → Confidentialité et sécurité** et faites défiler jusqu’à **Sécurité**.
+   3. Choisissez **Ouvrir quand même** et confirmez. Le bouton reste disponible environ une heure après le blocage.
+
+   Consultez le guide d’Apple pour [ouvrir des apps en toute sécurité](https://support.apple.com/102445).
+
+> Si macOS indique que l’application **est endommagée** ou qu’elle **endommagera votre ordinateur**, ne l’ouvrez pas. Supprimez l’application et le paquet.
 
 ## Étapes suivantes
 

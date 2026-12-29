@@ -1,6 +1,6 @@
 # Security
 
-Modelshot is a development build. There is no independent security audit or supported release series yet.
+Modelshot is an alpha version. Security fixes go into the newest release only. No independent security audit has been made.
 
 ## Reporting a vulnerability
 
