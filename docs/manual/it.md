@@ -50,7 +50,7 @@ Nel terminale: `modelshot snapshot`, `modelshot recheck latest` e `modelshot ben
 
 La pagina iniziale mostra ogni modello che hai testato, con il suo ultimo risultato.
 
-Una scheda confronta il primo test del modello con l’ultimo: quante risposte erano giuste **Prima** e quante lo sono **Adesso**, e se il [test esatto](#interpreting-score-changes) trova un cambiamento. Seleziona la scheda per aprire il [risultato](#result).
+Una scheda confronta il primo test del modello con l’ultimo: quante risposte erano giuste **Prima** e quante lo sono **Adesso**, e se il [test esatto](#interpreting-score-changes) trova un cambiamento. Seleziona la scheda per aprire il [risultato](#result), o il suo cestino per [eliminare il modello](#delete-a-model).
 
 **Aggiungi un modello** inizia un [nuovo test](#new-check). Il pulsante sotto le schede porta a [Tutti i test](#all-checks). I test dello stesso modello con altre domande hanno una scheda propria.
 
@@ -156,9 +156,21 @@ Elenca i test salvati con i punteggi delle domande ripetute e nuove, dal più re
 - Il segnalibro sceglie il test con cui [si confrontano i prossimi](#earlier-check). Passa in cima all’elenco e le altre righe offrono **Confronta con il test precedente**.
 - L’icona della cartella [apre un file](#open-a-check-file) da un’altra cartella.
 
-Per eliminare un test, eliminane il file. **Dettagli** mostra il percorso alla voce **File**. Modelshot non può ripristinare i file eliminati.
+Per eliminare un solo test, eliminane il file. **Dettagli** mostra il percorso alla voce **File**. Per eliminare tutti i test di un modello, vedi [Elimina un modello](#delete-a-model). Modelshot non può ripristinare i file eliminati.
 
 Nel terminale: `modelshot history` elenca i test e `modelshot inspect SNAPSHOT` ne mostra uno.
+
+### Elimina un modello
+
+Rimuove un modello dalla pagina iniziale ed elimina i file di tutti i test della sua scheda.
+
+Seleziona il cestino della scheda, oppure apri il risultato e scegli **Altro** › **Elimina modello…**. Una finestra di dialogo indica quanti test verranno eliminati. L’operazione non può essere annullata e i file non passano dal cestino del sistema.
+
+- I test dello stesso modello con altre domande sono su un’altra scheda e restano.
+- Restano anche i [modelli salvati](#saved-models), i set di domande, le chiavi API e i report esportati.
+- Un modello con una [pianificazione attiva](#active-schedule) non può essere eliminato. Prima arresta la pianificazione.
+
+Nel terminale: `modelshot delete MODEL` elenca i test del modello con tutti i set di domande. Aggiungi `--yes` per eliminarli, o `--benchmark NAME` per scegliere un set.
 
 ### Apri un file di test
 
@@ -1794,6 +1806,7 @@ Creano report e immagini, elencano i test e recuperano i test interrotti.
 | `export SNAPSHOT` | Crea un [report](#export-a-report) HTML o JSON. `--redact` omette testi e nomi. |
 | `share SNAPSHOT` | Crea un’[immagine](#share-an-image). `--copy` la copia negli appunti. |
 | `history` | Elenca i test. `--json` mostra ID e percorsi completi. |
+| `delete MODEL` | Elenca i test di un [modello](#delete-a-model). `--yes` li elimina. |
 | `baseline` | Sceglie il [test precedente](#earlier-check) |
 | `trend` | Mostra l’andamento del punteggio di una serie |
 | `recover` | Salva le risposte di un’[test interrotto](#interrupted-damaged-and-duplicate-files), senza inviare nulla |

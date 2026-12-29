@@ -15,6 +15,7 @@ use crate::{book, community, library, results::Tab, shell::Part, steps::Step};
 use eframe::egui::{Context, Id, Key, KeyboardShortcut, Modifiers, PointerButton, Popup};
 use modelshot_core::listing::Entry as Item;
 use modelshot_engine::view::Filter;
+use std::collections::BTreeSet;
 use std::mem::{discriminant, replace, take};
 
 /// How many stops are kept in each direction.
@@ -178,6 +179,20 @@ impl Visits {
                 form.editor.renew();
             }
         }
+    }
+
+    /// Nothing leads back to a check that was deleted.
+    pub fn forget(&mut self, ids: &BTreeSet<String>) {
+        let gone = |open: &Arc<Opened>| ids.contains(&open.entry.id);
+        let stays = |stop: &Stop| match &stop.spot {
+            Spot::Results(read) => !read.open.iter().chain(&read.example).any(gone),
+            Spot::Recheck(base) => !gone(base),
+            _ => true,
+        };
+        self.here.take_if(|stop| !stays(stop));
+        self.back.retain(stays);
+        self.ahead.retain(stays);
+        self.forms.retain(|form| !gone(&form.base));
     }
 
     /// Every stop, the nearest one first.

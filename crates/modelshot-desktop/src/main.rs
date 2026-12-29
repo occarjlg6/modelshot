@@ -28,6 +28,7 @@ mod overview;
 mod pages;
 mod reader;
 mod refusals;
+mod removal;
 mod results;
 mod saved;
 mod settings;
@@ -335,6 +336,10 @@ enum Action {
     SubmitReview,
     PrepareReview(String, u8),
     Share,
+    /// Ask whether to delete the model of this check, by its ID.
+    AskToDelete(String),
+    /// The answer was yes.
+    Delete,
 }
 #[derive(Clone, Copy)]
 enum Picker {
@@ -482,6 +487,7 @@ struct App {
     file_dialog: FileDialog,
     picker: Option<Picker>,
     sharing: Option<share::Sharing>,
+    removal: Option<removal::Removal>,
     clipboard: Option<share::Clipboard>,
     /// The keyboard is on a control of the file dialog that takes no text.
     on_button: bool,
@@ -568,6 +574,7 @@ impl App {
             file_dialog: FileDialog::new(),
             picker: None,
             sharing: None,
+            removal: None,
             clipboard: None,
             on_button: false,
             untouched: false,
@@ -1408,6 +1415,8 @@ impl App {
             }
             Action::Tour => self.take_tour()?,
             Action::Share => self.share()?,
+            Action::AskToDelete(id) => self.ask_to_delete(&id)?,
+            Action::Delete => self.delete_model()?,
             Action::Recheck => {
                 let current = self.current.clone().ok_or(t!("Choose a check."))?;
                 let base = self.repeats(&current);

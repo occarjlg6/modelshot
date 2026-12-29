@@ -6,7 +6,7 @@ overview 15d5292eca8773ab
 quickstart 3fc450466b7ad427
 guided-tour 4e8eab3b0a05b406
 first-steps 1f32436f7c5d94d9
-your-models 61ff3fd55a8ef663
+your-models 8e43fe65237680da
 menu 0ccfc10da3d67e5e
 interface-overview a8bed2b5aaeff118
 back-and-forward 0ca191829bf67914
@@ -15,7 +15,8 @@ contextual-help 118f20acb7781f8b
 closing-modelshot 4be8e269caed3a6a
 glossary 6a90025309085744
 saved-checks e5f5ada6be434739
-all-checks aae02a2a1cd4e98d
+all-checks b1566a434c70f998
+delete-a-model b22c8cc524568624
 open-a-check-file b9e137f716425d36
 score-history 32e7be6b3fe8bd14
 earlier-check 3688c4b67a7a8bb8
@@ -143,7 +144,7 @@ setup-commands 90811b651b85b7cb
 check-and-repeat-commands d1f348ff2a43607e
 reading-commands 44d4c99957562544
 grading-and-review-commands 633672f94dbd04c3
-export-and-history-commands 1b99ab5992132da7
+export-and-history-commands 9c00b9571d406cad
 benchmark-commands da1ddb5cce153846
 marketplace-commands c3b1d987d78bd929
 key-and-model-commands cf779e62bc022c7f

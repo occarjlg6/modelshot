@@ -71,6 +71,8 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("could not save {0}: {1}")]
     Kept(&'static str, std::io::Error),
+    #[error("cannot delete the file {path}. {1}. Close the programs that use it and check its permissions, then try again", path = display::path(.0))]
+    Undeleted(PathBuf, std::io::Error),
     /// No file can be made in this folder.
     #[error("cannot save a file in the folder {path}. {1}. Check its permissions and the free space, or choose another folder", path = display::path(.0))]
     Folder(PathBuf, std::io::Error),

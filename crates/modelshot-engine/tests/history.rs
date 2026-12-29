@@ -282,3 +282,73 @@ fn an_age_and_a_date_name_a_time_and_a_time_has_an_age() {
     }
     assert_eq!(ago(now + 1, now), None);
 }
+
+#[test]
+fn only_the_named_snapshots_are_deleted_with_their_copies() {
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-delete-test-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let home = Home(root.clone());
+    home.init().unwrap();
+    let take = |seed| {
+        let job = Capture {
+            model: Model::new(Provider::Mock, "perfect".into()),
+            plan: Plan::new(Settings::default(), seed, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        };
+        job.run(Permissions::default(), |_, _, _| {}).unwrap()
+    };
+    let (gone, stays) = (take(1), take(2));
+    let file = home.save(&gone, None).unwrap();
+    let other = home.save(&stays, None).unwrap();
+    let copy = home.snapshots().join("a-copy.modelshot");
+    fs::copy(&file, &copy).unwrap();
+    // A file from elsewhere, and two that are no snapshot.
+    let elsewhere = root.join("elsewhere.modelshot");
+    fs::copy(&file, &elsewhere).unwrap();
+    let bad = home.snapshots().join("bad.modelshot");
+    fs::write(&bad, "bad").unwrap();
+    let pending = home.snapshots().join("unfinished.pending");
+    fs::write(&pending, "the first row").unwrap();
+    home.pin(Some(stays.id())).unwrap();
+
+    let ids = [gone.id().to_owned(), "f".repeat(64)].into();
+    assert!(!home.delete(&ids).unwrap());
+    assert!(!file.exists() && !copy.exists());
+    for kept in [&other, &elsewhere, &bad, &pending] {
+        assert!(kept.is_file(), "{}", kept.display());
+    }
+    assert_eq!(home.pinned_id().as_deref(), Some(stays.id()));
+    let left = home.history(false).unwrap();
+    assert_eq!(left.entries.len(), 1);
+    assert_eq!(left.entries[0].id, stays.id());
+    // What is gone already is no failure.
+    assert!(!home.delete(&ids).unwrap());
+
+    let last = [stays.id().to_owned()].into();
+    // A folder that takes no change keeps the file, and the baseline with it.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |mode| {
+            let mode = fs::Permissions::from_mode(mode);
+            fs::set_permissions(home.snapshots(), mode).unwrap();
+        };
+        mode(0o500);
+        // An administrator may change it all the same.
+        if fs::write(home.snapshots().join("trial"), "").is_err() {
+            let error = home.delete(&last).unwrap_err().to_string();
+            assert!(error.contains("cannot delete the file"), "{error}");
+            assert!(other.is_file());
+            assert_eq!(home.pinned_id().as_deref(), Some(stays.id()));
+        }
+        mode(0o700);
+    }
+    assert!(home.delete(&last).unwrap());
+    assert!(!other.exists() && home.pinned_id().is_none());
+    fs::remove_dir_all(root).unwrap();
+}

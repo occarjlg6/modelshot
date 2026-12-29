@@ -50,7 +50,7 @@ Im Terminal: `modelshot snapshot`, `modelshot recheck latest` und `modelshot ben
 
 Die Startseite zeigt jedes Modell, das Sie getestet haben, mit seinem letzten Ergebnis.
 
-Eine Karte vergleicht den ersten Test des Modells mit dem letzten: wie viele Antworten **Vorher** richtig waren und wie viele es **Jetzt** sind, und ob der [exakte Test](#interpreting-score-changes) eine Änderung findet. Wählen Sie die Karte, um das [Ergebnis](#result) zu öffnen.
+Eine Karte vergleicht den ersten Test des Modells mit dem letzten: wie viele Antworten **Vorher** richtig waren und wie viele es **Jetzt** sind, und ob der [exakte Test](#interpreting-score-changes) eine Änderung findet. Wählen Sie die Karte, um das [Ergebnis](#result) zu öffnen, oder ihren Papierkorb, um [das Modell zu löschen](#delete-a-model).
 
 **Modell hinzufügen** beginnt einen [neuen Test](#new-check). Die Schaltfläche unter den Karten führt zu [Alle Tests](#all-checks). Tests mit anderen Fragen an dasselbe Modell haben eine eigene Karte.
 
@@ -156,9 +156,21 @@ Zeigt die gespeicherten Tests mit ihren Scores für wiederholte und neue Fragen,
 - Das Lesezeichen wählt den Test, mit dem [spätere Tests verglichen werden](#earlier-check). Er rückt an den Anfang, und jede andere Zeile bietet **Mit dem früheren Test vergleichen** an.
 - Das Ordnersymbol [öffnet eine Datei](#open-a-check-file) aus einem anderen Ordner.
 
-Unter **Details** finden Sie im Feld **Datei** den Pfad zur Testdatei. Löschen Sie die Datei, um den Test zu entfernen. Modelshot kann ihn anschließend nicht wiederherstellen.
+Um einen einzelnen Test zu löschen, löschen Sie seine Datei. Den Pfad finden Sie unter **Details** im Feld **Datei**. Wie Sie alle Tests eines Modells löschen, steht unter [Modell löschen](#delete-a-model). Modelshot kann gelöschte Dateien nicht wiederherstellen.
 
 Im Terminal: `modelshot history` zeigt die Liste der Tests und `modelshot inspect SNAPSHOT` einen einzelnen.
+
+### Modell löschen
+
+Entfernt ein Modell von der Startseite und löscht die Dateien aller Tests auf seiner Karte.
+
+Wählen Sie den Papierkorb auf der Karte, oder öffnen Sie das Ergebnis und wählen Sie **Mehr** › **Modell löschen…**. Ein Dialog nennt die Zahl der Tests, die gelöscht werden. Das kann nicht rückgängig gemacht werden, und die Dateien landen nicht im Papierkorb des Systems.
+
+- Tests desselben Modells mit anderen Fragen haben eine eigene Karte und bleiben erhalten.
+- [Gespeicherte Modelle](#saved-models), Fragenkataloge, API-Schlüssel und exportierte Berichte bleiben ebenfalls erhalten.
+- Ein Modell mit einem [aktiven Zeitplan](#active-schedule) kann nicht gelöscht werden. Beenden Sie zuerst den Zeitplan.
+
+Im Terminal: `modelshot delete MODEL` zeigt die Tests des Modells mit allen Fragenkatalogen. Mit `--yes` werden sie gelöscht, mit `--benchmark NAME` wählen Sie einen Katalog.
 
 ### Testdatei öffnen
 
@@ -1794,6 +1806,7 @@ Erstellen Berichte und Bilder, zeigen die Liste der Tests und stellen unterbroch
 | `export SNAPSHOT` | Schreibt einen [Bericht](#export-a-report) als HTML oder JSON. `--redact` lässt Texte und Namen weg. |
 | `share SNAPSHOT` | Erstellt ein [Bild](#share-an-image). `--copy` legt es in die Zwischenablage. |
 | `history` | Zeigt die Liste der Tests. `--json` gibt vollständige IDs und Pfade aus. |
+| `delete MODEL` | Zeigt die Tests eines [Modells](#delete-a-model). `--yes` löscht sie. |
 | `baseline` | Wählt den [früheren Test](#earlier-check) aus |
 | `trend` | Zeigt, wie sich der Score einer Reihe entwickelt hat |
 | `recover` | Speichert die Antworten eines [unterbrochenen Tests](#interrupted-damaged-and-duplicate-files), ohne etwas zu senden |

@@ -96,6 +96,14 @@ control, add its command and a line here.
 | `All checks` `See all N checks` `See the only check` `Earlier checks` `field` `Clear search` | `modelshot history`, `modelshot history --search WORDS` |
 | `Open NAME` | `modelshot inspect SNAPSHOT` |
 
+## [Delete a model](MANUAL.md#delete-a-model)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Delete model…` | `modelshot delete MODEL --benchmark NAME`, which lists the checks and deletes nothing |
+| `Delete model` | `modelshot delete MODEL --benchmark NAME --yes` |
+| `Keep it` `Close` | Window only: they answer a question of the window. The command asks for `--yes` instead. |
+
 ## [Open a check file](MANUAL.md#open-a-check-file)
 
 | In the window | In the terminal |

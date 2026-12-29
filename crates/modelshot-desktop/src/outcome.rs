@@ -568,7 +568,7 @@ impl App {
     fn more_menu(&self, ui: &mut Ui, current: &Arc<Opened>) -> Option<More> {
         let c = colors(ui);
         let repeatable = current.study().is_some();
-        let groups: [Vec<(More, &str, Topic)>; 3] = [
+        let groups: [Vec<(More, &str, Topic)>; 4] = [
             vec![
                 (More::Daily, t!("Check every day"), Topic::Schedule),
                 (More::Questions, t!("Change the questions"), Topic::Editor),
@@ -584,6 +584,7 @@ impl App {
                 (More::Details, t!("Technical details"), Topic::Record),
                 (More::Earlier, t!("Earlier checks"), Topic::Snapshots),
             ],
+            vec![(More::Delete, t!("Delete model…"), Topic::Delete)],
         ];
         let widest = groups.iter().flatten().map(|(_, name, _)| {
             truncated(ui, name, medium(size::BODY), c.ink, f32::INFINITY)
@@ -601,6 +602,8 @@ impl App {
                 let works = match what {
                     More::Daily | More::Questions | More::Model => repeatable,
                     More::Share => self.sharable(),
+                    // The example and a file from elsewhere have no row.
+                    More::Delete => self.in_history(&current.entry.id),
                     _ => true,
                 };
                 let item = ui.add_enabled_ui(works, |ui| menu_item(ui, name, ""));
@@ -628,6 +631,9 @@ impl App {
                 let model = model_name(&current.entry).to_owned();
                 self.navigate(Page::Snapshots);
                 self.search = model;
+            }
+            More::Delete => {
+                self.action = Some(Action::AskToDelete(current.entry.id.clone()));
             }
         }
     }
@@ -954,6 +960,7 @@ enum More {
     Answers,
     Details,
     Earlier,
+    Delete,
 }
 
 /// How many answers were right, one bar for each check.

@@ -50,7 +50,7 @@ Dans le terminal : `modelshot snapshot`, `modelshot recheck latest` et `modelsh
 
 La page d’accueil affiche chaque modèle que vous avez testé, avec son dernier résultat.
 
-Une carte compare le premier test du modèle au dernier : combien de réponses étaient justes **Avant** et combien le sont **Maintenant**, et si le [test exact](#interpreting-score-changes) détecte un changement. Sélectionnez la carte pour ouvrir le [résultat](#result).
+Une carte compare le premier test du modèle au dernier : combien de réponses étaient justes **Avant** et combien le sont **Maintenant**, et si le [test exact](#interpreting-score-changes) détecte un changement. Sélectionnez la carte pour ouvrir le [résultat](#result), ou sa corbeille pour [supprimer le modèle](#delete-a-model).
 
 **Ajouter un modèle** commence un [nouveau test](#new-check). Le bouton sous les cartes mène à [Tous les tests](#all-checks). Si vous avez posé d’autres questions au même modèle, ces tests ont leur propre carte.
 
@@ -156,9 +156,21 @@ Affiche les tests enregistrés avec leurs scores des questions répétées et no
 - Le marque-page choisit le test auquel [les prochains sont comparés](#earlier-check). Ce test passe en tête de liste, et les autres lignes proposent **Comparer au test précédent**.
 - L’icône de dossier [ouvre un fichier](#open-a-check-file) d’un autre dossier.
 
-Le chemin du fichier figure dans **Détails**, sous **Fichier**. Supprimez ce fichier pour supprimer le test. Modelshot ne peut pas le restaurer.
+Pour supprimer un seul test, supprimez son fichier. Le chemin figure dans **Détails**, sous **Fichier**. Pour supprimer tous les tests d’un modèle, consultez [Supprimer un modèle](#delete-a-model). Modelshot ne peut pas restaurer les fichiers supprimés.
 
 Dans le terminal : `modelshot history` affiche la liste des tests et `modelshot inspect SNAPSHOT` en affiche un.
+
+### Supprimer un modèle
+
+Retire un modèle de la page d’accueil et supprime les fichiers de tous les tests de sa carte.
+
+Sélectionnez la corbeille de la carte, ou ouvrez le résultat et choisissez **Plus** › **Supprimer le modèle…**. Une boîte de dialogue indique combien de tests seront supprimés. Cette action est irréversible, et les fichiers ne passent pas par la corbeille du système.
+
+- Les tests du même modèle avec d’autres questions ont leur propre carte et sont conservés.
+- Les [modèles enregistrés](#saved-models), les jeux de questions, les clés API et les rapports exportés sont aussi conservés.
+- Un modèle dont une [planification est active](#active-schedule) ne peut pas être supprimé. Arrêtez-la d’abord.
+
+Dans le terminal : `modelshot delete MODEL` affiche les tests du modèle avec tous les jeux de questions. Ajoutez `--yes` pour les supprimer, ou `--benchmark NAME` pour choisir un seul jeu.
 
 ### Ouvrir un fichier de test
 
@@ -1794,6 +1806,7 @@ Créent des rapports et des images, affichent la liste des tests et récupèrent
 | `export SNAPSHOT` | Crée un [rapport](#export-a-report) HTML ou JSON. `--redact` exclut les textes et les noms. |
 | `share SNAPSHOT` | Crée une [image](#share-an-image). `--copy` la place dans le presse-papiers. |
 | `history` | Affiche la liste des tests. `--json` donne les ID et les chemins complets. |
+| `delete MODEL` | Affiche les tests d’un [modèle](#delete-a-model). `--yes` les supprime. |
 | `baseline` | Choisit le [test précédent](#earlier-check) |
 | `trend` | Montre l’évolution du score d’une série |
 | `recover` | Enregistre les réponses d’une [test interrompu](#interrupted-damaged-and-duplicate-files), sans rien envoyer |

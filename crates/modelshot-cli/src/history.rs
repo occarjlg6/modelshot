@@ -300,6 +300,69 @@ fn movement(t: &analysis::Trend) -> String {
 }
 
 #[derive(Args)]
+pub struct Delete {
+    /// The exact name of the model, as modelshot history lists it
+    model: String,
+    /// Delete only what came from this provider, such as openrouter
+    #[arg(long)]
+    provider: Option<String>,
+    /// Delete only the snapshots with this benchmark, by its exact name
+    #[arg(long, value_name = "NAME")]
+    benchmark: Option<String>,
+    /// Delete them now. This cannot be undone
+    #[arg(long)]
+    yes: bool,
+}
+
+impl Delete {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        let history = home.history(false)?;
+        let given = |wanted: &Option<String>, name: Option<&str>| {
+            wanted.as_deref().is_none_or(|wanted| Some(wanted) == name)
+        };
+        let of_model = |e: &&Entry| e.model == self.model;
+        let found: Vec<&Entry> = history
+            .entries
+            .iter()
+            .filter(of_model)
+            .filter(|e| given(&self.provider, Some(&e.provider)))
+            .filter(|e| given(&self.benchmark, e.benchmark.as_deref()))
+            .collect();
+        if found.is_empty() {
+            let why = match history.entries.iter().any(|e| of_model(&e)) {
+                true => "with that provider and benchmark",
+                false => "in your history",
+            };
+            return Err(format!(
+                "no snapshot of model {:?} {why}. modelshot history lists the names",
+                self.model
+            )
+            .into());
+        }
+        let pinned = home.pinned_id();
+        list(out, &found, pinned.as_deref())?;
+        let count = counted(found.len(), "snapshot");
+        if !self.yes {
+            return Err(format!(
+                "this deletes {count} for good. Nothing is deleted yet. Repeat the command with --yes to go on"
+            )
+            .into());
+        }
+        let ids = found.iter().map(|e| e.id.clone()).collect();
+        let unpinned = home.delete(&ids)?;
+        writeln!(out, "Deleted {count} of model {:?}.", self.model)?;
+        if unpinned {
+            writeln!(
+                out,
+                "The pinned baseline was one of them. Now none is pinned."
+            )?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Args)]
 pub struct Baseline {
     /// Pin this one: a file of your history, the start of an ID or latest
     #[arg(value_name = "SNAPSHOT")]
