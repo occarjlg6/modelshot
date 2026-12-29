@@ -519,6 +519,8 @@ impl Trend {
                 .clone(),
         };
         let mut runs: Vec<&Entry> = last.trend(&history.entries).collect();
+        let series = history.entries.iter().filter(|e| e.series == last.series);
+        let later: Vec<_> = series.skip(runs.len()).collect();
         // A file from elsewhere is the last point of its own line.
         if last.series.is_some() && !runs.iter().any(|e| e.id == last.id) {
             runs.push(&last);
@@ -527,8 +529,6 @@ impl Trend {
             let scores: Vec<f64> = runs.iter().filter_map(|e| score(e)).collect();
             analysis::trend(&scores)
         });
-        let series = history.entries.iter().filter(|e| e.series == last.series);
-        let later: Vec<_> = series.filter(|e| e.time_ms > last.time_ms).collect();
         if self.json {
             if runs.len() < 2 {
                 too_few(&mut io::stderr(), &last, &history, &later)?;

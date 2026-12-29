@@ -187,7 +187,7 @@ pub(crate) fn from_usage(bytes: &[u8]) -> Option<Charge> {
     })
 }
 
-pub(crate) fn from_generation(bytes: &[u8], id: &str) -> Option<Charge> {
+pub(crate) fn from_generation(bytes: &[u8], id: &str, linked: Option<bool>) -> Option<Charge> {
     let g = serde_json::from_slice::<RouterLookup>(bytes).ok()?.data;
     if g.id != id {
         return None;
@@ -195,7 +195,8 @@ pub(crate) fn from_generation(bytes: &[u8], id: &str) -> Option<Charge> {
     Some(Charge {
         usd: g.total_cost.get().parse().ok()?,
         source: ChargeSource::OpenRouterGenerationTotalCost,
-        upstream_byok: g.is_byok,
+        // Either source can report separate billing, even if the other disagrees.
+        upstream_byok: g.is_byok.max(linked),
     })
 }
 
@@ -241,8 +242,8 @@ mod tests {
             assert!(from_usage(bad.as_bytes()).is_none());
         }
         let bytes = br#"{"data":{"id":"g1","total_cost":0.0}}"#;
-        assert!(from_generation(bytes, "g2").is_none());
-        assert_eq!(from_generation(bytes, "g1").unwrap().usd, Usd::ZERO);
+        assert!(from_generation(bytes, "g2", None).is_none());
+        assert_eq!(from_generation(bytes, "g1", None).unwrap().usd, Usd::ZERO);
     }
 
     #[test]

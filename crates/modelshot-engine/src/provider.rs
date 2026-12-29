@@ -222,7 +222,11 @@ impl<'a> ClientSession<'a> {
         serde_json::from_slice(&bytes).ok()
     }
 
-    fn generation_charge(&self, id: &str) -> Option<modelshot_core::study::Charge> {
+    fn generation_charge(
+        &self,
+        id: &str,
+        linked: Option<bool>,
+    ) -> Option<modelshot_core::study::Charge> {
         if self.model.provider != Provider::Openrouter || id.is_empty() || id.len() > 256 {
             return None;
         }
@@ -242,7 +246,7 @@ impl<'a> ClientSession<'a> {
         if bytes.len() as u64 > MAX_HTTP {
             return None;
         }
-        from_generation(&bytes, id)
+        from_generation(&bytes, id, linked)
     }
 
     /// Wait until the provider takes requests again. False when the run was
@@ -289,15 +293,17 @@ impl<'a> ClientSession<'a> {
         let start = Instant::now();
         let mut failures = Vec::new();
         loop {
-            let (mut output, retry, delay) = receive(self.model, self.request(prompt, context));
+            let (mut output, retry, delay, linked) =
+                receive(self.model, self.request(prompt, context));
             if let Some(more) = self.more_room(prompt, context, &output) {
-                // A stop here says nothing about the length of the question.
-                if cancelled() {
-                    return Ok(Response::unavailable(Status::Cancelled));
-                }
-                // The model wrote nothing for a refusal, so that is no request.
+                // A refusal produced nothing. A truncated answer still belongs
+                // in the snapshot if a stop prevents the next request.
                 let written = !failed(output.status);
-                if !written || self.budget.reserve() {
+                if cancelled() {
+                    if !written {
+                        return Ok(Response::unavailable(Status::Cancelled));
+                    }
+                } else if !written || self.budget.reserve() {
                     if written {
                         self.failures.observe(&output, false);
                     }
@@ -332,7 +338,7 @@ impl<'a> ClientSession<'a> {
             if output.usage.charge.is_none()
                 && let Some(id) = &output.request_id
             {
-                output.usage.charge = self.generation_charge(id);
+                output.usage.charge = self.generation_charge(id, linked);
             }
             self.budget.reconcile(&output);
             if retry
@@ -526,7 +532,10 @@ fn retry_after(value: &str, now: time::OffsetDateTime) -> Option<Duration> {
     Some((at - now).try_into().unwrap_or(Duration::ZERO))
 }
 
-fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Duration>) {
+fn receive(
+    model: &Model,
+    request: RequestBuilder,
+) -> (Response, bool, Option<Duration>, Option<bool>) {
     let resp = match request.send() {
         Ok(resp) => resp,
         Err(e) => {
@@ -537,6 +546,7 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
                     Status::TransportError
                 }),
                 true,
+                None,
                 None,
             );
         }
@@ -569,6 +579,7 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
             failure,
             status.is_server_error() || matches!(status.as_u16(), 408 | 429),
             delay,
+            None,
         );
     }
     let mut bytes = Vec::new();
@@ -583,23 +594,25 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
         } else {
             Status::TransportError
         };
-        return (Response::unavailable(status), true, None);
+        return (Response::unavailable(status), true, None, None);
     }
     let invalid = || Response::unavailable(Status::InvalidResponse);
     if bytes.len() as u64 > MAX_HTTP {
-        return (invalid(), false, None);
+        return (invalid(), false, None, None);
     }
     let Some(value) = serde_json::from_slice::<Value>(&bytes).ok() else {
-        return (invalid(), false, None);
+        return (invalid(), false, None, None);
     };
     let mut result = parse_response(model, &value);
+    let mut linked = None;
     if model.provider == Provider::Openrouter {
         result.usage.charge = from_usage(&bytes);
+        linked = value["usage"]["is_byok"].as_bool();
     }
     if result.validate(model).is_err() {
-        return (invalid(), false, None);
+        return (invalid(), false, None, None);
     }
-    (result, false, None)
+    (result, false, None, linked)
 }
 
 pub(crate) fn endpoint(model: &Model) -> Result<String, Error> {
@@ -863,7 +876,7 @@ mod tests {
             let (origin, worker) = crate::model_list::tests::serve(replies);
             let model = Model::new(Provider::Gemini, "synthetic".into());
             let client = client(true, Duration::from_secs(5)).unwrap();
-            let (response, again, _) = receive(&model, client.post(origin));
+            let (response, again, ..) = receive(&model, client.post(origin));
             worker.join().unwrap();
             assert_eq!(response.status, Status::ProviderError);
             assert_eq!(response.finish_reason.as_deref(), Some(reason));
@@ -920,6 +933,33 @@ mod tests {
             let reason = "I cannot help with that.";
             let refused = (Status::Refused, Some(reason.into()), Some("refusal".into()));
             assert_eq!(told(json!(reason)), refused);
+        }
+    }
+
+    #[test]
+    fn a_generation_lookup_preserves_linked_billing_from_the_reply() {
+        let mut model = Model::new(Provider::Openrouter, "synthetic".into());
+        model.stop_at_usd = Some("1".parse().unwrap());
+        for (usage, generation) in [(true, None), (true, Some(false)), (false, Some(true))] {
+            let reply = json!({"id":"g1", "usage":{"is_byok":usage},
+                "choices":[{"message":{"content":"1"},"finish_reason":"stop"}]});
+            let (origin, worker) =
+                crate::model_list::tests::serve(vec![("200 OK", reply.to_string())]);
+            let client = client(true, Duration::from_secs(5)).unwrap();
+            let (mut output, _, _, linked) = receive(&model, client.post(origin));
+            worker.join().unwrap();
+            assert!(output.usage.charge.is_none());
+            let lookup = json!({"data":{"id":"g1","total_cost":0.1,"is_byok":generation}});
+            output.usage.charge = from_generation(
+                lookup.to_string().as_bytes(),
+                output.request_id.as_deref().unwrap(),
+                linked,
+            );
+            let mut budget = Budget::new(&model);
+            assert!(budget.reserve());
+            budget.reconcile(&output);
+            assert!(!budget.reserve());
+            assert_eq!(output.usage.charge.unwrap().upstream_byok, Some(true));
         }
     }
 
@@ -1186,6 +1226,29 @@ mod tests {
     }
 
     #[test]
+    fn a_stop_before_asking_for_more_room_keeps_a_truncated_answer() {
+        let loaded = json!({"models":[{"name":"local:latest","context_length":4096}]});
+        let cut = json!({"message":{"content":"partial"},"done_reason":"length",
+            "prompt_eval_count":3920, "eval_count":176});
+        let (origin, worker) = crate::model_list::tests::serve(vec![
+            ("200 OK", loaded.to_string()),
+            ("200 OK", r#"{"models":[]}"#.to_owned()),
+            ("200 OK", cut.to_string()),
+            ("200 OK", loaded.to_string()),
+        ]);
+        let mut model = short_answers();
+        model.endpoint = Some(origin);
+        let mut session = ClientSession::with_key(&model, false, None).unwrap();
+        let looks = std::cell::Cell::new(0);
+        let stopped = || looks.replace(looks.get() + 1) > 1;
+        let response = session.complete(&"letters ".repeat(560), &stopped).unwrap();
+        worker.join().unwrap();
+        assert_eq!(response.status, Status::Truncated);
+        assert_eq!(response.raw.as_deref(), Some("partial"));
+        assert_eq!(response.usage.output, Some(176));
+    }
+
+    #[test]
     fn a_stop_after_a_refusal_does_not_call_the_question_too_long() {
         let loaded = json!({"models":[{"name":"local:latest","context_length":4096}]});
         let refusal = json!({"error":"the prompt is longer than the context length"});
@@ -1269,7 +1332,7 @@ mod tests {
         let (origin, worker) = crate::model_list::tests::serve(vec![("400 Bad Request", body)]);
         let model = Model::new(Provider::Compatible, "local".into());
         let client = client(true, Duration::from_secs(5)).unwrap();
-        let (response, again, _) = receive(&model, client.post(origin));
+        let (response, again, ..) = receive(&model, client.post(origin));
         worker.join().unwrap();
         assert_eq!(response.status, Status::ProviderError);
         assert_eq!(response.finish_reason.as_deref(), Some(TOO_LONG));

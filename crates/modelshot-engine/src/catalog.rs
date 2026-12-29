@@ -368,7 +368,7 @@ pub fn stale(fetched_ms: u64) -> bool {
 pub(crate) enum Piece {
     Text(String),
     End,
-    Number(u128),
+    Number(usize, String),
 }
 
 /// Order 10 after 9, 1.10 after 1.9 and v10 after v9.
@@ -382,8 +382,10 @@ pub(crate) fn numbered(version: &str) -> Vec<Piece> {
             .unwrap_or(rest.len());
         let (piece, more) = rest.split_at(end.max(1));
         if digits {
-            // A name has at most 64 digits. Longer numbers than this one tie.
-            pieces.push(Piece::Number(piece.parse().unwrap_or(u128::MAX)));
+            // A version can have 64 digits. Compare by significant length
+            // and then digit by digit, so 01 and 1 still have the same rank.
+            let number = piece.trim_start_matches('0');
+            pieces.push(Piece::Number(number.len(), number.to_owned()));
         } else if first.is_ascii_alphabetic() {
             pieces.push(Piece::Text(piece.to_lowercase()));
         }

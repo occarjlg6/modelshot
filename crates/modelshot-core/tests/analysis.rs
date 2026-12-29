@@ -605,6 +605,34 @@ fn new_grades_for_the_same_answers_are_no_evidence_about_the_model() {
 }
 
 #[test]
+fn a_recheck_can_repeat_every_answer_of_a_regraded_snapshot() {
+    let pack = include_str!("../../../examples/shop-inbox.modelshot-pack");
+    let settings = Settings {
+        pack: Some(serde_json::from_str(pack).unwrap()),
+        ..Default::default()
+    };
+    let first = capture(Plan::new(settings, 0, 1).unwrap(), false);
+    let copy = first.regrade().unwrap();
+    assert!(regraded_copy(&first, &copy));
+    for parent in [&first, &copy] {
+        let run = parent.run();
+        let again = Record::new(
+            run.model.clone(),
+            run.plan.recheck(1).unwrap(),
+            Some(parent.id().into()),
+            run.observations.clone(),
+        )
+        .unwrap();
+        for (a, b) in [(&again, &copy), (&copy, &again)] {
+            let result = compare(a, b, None, 0.05).unwrap();
+            assert!(!result.regraded_copy);
+            assert_eq!(result.groups[0].exact_p, Some(1.));
+        }
+        assert!(regraded_copy(&again, &again.regrade().unwrap()));
+    }
+}
+
+#[test]
 fn scores_are_complete_only_when_every_answer_has_a_counterpart() {
     let plan = Plan::new(Settings::default(), 42, 3).unwrap();
     let first = capture(plan.clone(), false);
@@ -624,6 +652,40 @@ fn scores_are_complete_only_when_every_answer_has_a_counterpart() {
     assert!(!part.complete());
     let missing = replay(&first, &capture(plan.recheck(9).unwrap(), true));
     assert!(!missing.complete());
+}
+
+#[test]
+fn fresh_grader_changes_follow_strata_instead_of_attempt_numbers() {
+    let first = capture(Plan::new(Settings::default(), 42, 2).unwrap(), false);
+    let second = capture(first.run().plan.recheck(9).unwrap(), false);
+    let mark = |record: &Record, attempt, name: &str, pass| {
+        let review = Review {
+            reviewer: name.into(),
+            recorded_ms: 200,
+            judge: None,
+            verdict: Verdict {
+                marks: vec![Mark {
+                    pass,
+                    evidence: "Read by a person".into(),
+                }],
+            },
+        };
+        record.review("fresh-001", attempt, review).unwrap()
+    };
+    let ana = mark(&first, 1, "Ana", true);
+    let bea = mark(&second, 2, "Bea", false);
+    let method = Some(Method::Human);
+    let result = compare(&ana, &bea, method, 0.05).unwrap();
+    let fresh = result
+        .groups
+        .iter()
+        .find(|g| g.track == Track::Fresh)
+        .unwrap();
+    assert_eq!(fresh.effect, Some(-1.));
+    assert!(says(&result, "Not the same person"));
+    let both = mark(&ana, 2, "Bea", false);
+    let swapped = mark(&mark(&second, 1, "Bea", false), 2, "Ana", true);
+    assert!(!Regraders::between(&both, &swapped, method).person);
 }
 
 #[test]

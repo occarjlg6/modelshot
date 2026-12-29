@@ -604,6 +604,27 @@ fn the_form_of_another_benchmark_stays_unknown() {
 }
 
 #[test]
+fn an_exact_text_does_not_inherit_the_equivalences_of_short_answers() {
+    for (reference, raw) in [("3.10", "3.1"), ("Yes", "yes"), ("42", "42 metres")] {
+        let task = Task {
+            skill: "custom".into(),
+            ..question("precedence", reference)
+        };
+        let given = answer(&task, raw);
+        assert_eq!(given.original.passed(), Some(false));
+        let found = given.diagnostic(&task, None).unwrap();
+        assert_eq!((found.content, found.format), (None, None), "{raw}");
+        for wrapped in [
+            format!("The answer is **{reference}**."),
+            format!("\"{reference}\""),
+        ] {
+            let given = answer(&task, &wrapped);
+            assert!(given.format_only(&task, None), "{wrapped}");
+        }
+    }
+}
+
+#[test]
 fn a_long_answer_is_cut_where_it_is_told() {
     let task = question("rust-iterators", "[40, 54]");
     let long = format!("**{:?}**", vec![200; 90]);

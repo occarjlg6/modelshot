@@ -337,6 +337,26 @@ fn a_recheck_leaves_the_pinned_baseline_alone() {
 }
 
 #[test]
+fn a_trend_ends_at_the_named_run_even_when_two_times_are_equal() {
+    let dir = Workspace::new();
+    let now = now_ms().unwrap();
+    keep(&dir, "first", &run("m", 6, false, now - DAY));
+    let chosen = run("m", 3, false, now);
+    keep(&dir, "a", &chosen);
+    keep(&dir, "b", &run("m", 5, false, now));
+    let data: Value =
+        serde_json::from_str(&dir.cli(&["trend", id(&chosen), "--json"], true)).unwrap();
+    assert_eq!(data["runs"].as_array().unwrap().len(), 2);
+    assert_eq!(data["runs"][1]["id"], id(&chosen));
+    assert!(data["replay"].is_null());
+    // A copy in another folder still means the same point in the history.
+    fs::write(dir.0.join("copy.modelshot"), chosen.to_string()).unwrap();
+    let shown = dir.cli(&["trend", "copy.modelshot"], true);
+    in_order(&shown, &["2 comparable runs", "1 later run is left out"]);
+    assert!(dir.cli(&["trend"], true).contains("3 comparable runs"));
+}
+
+#[test]
 fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
     let dir = Workspace::new();
     assert!(dir.cli(&["trend"], false).contains("no snapshots yet"));

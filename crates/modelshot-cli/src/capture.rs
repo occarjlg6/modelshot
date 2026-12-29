@@ -13,7 +13,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Control, Error, Estimate, Permissions, SessionKey, asking, billing_note, checkpoint,
     display::{counted, path as shown, typed_option, typed_path},
-    estimate, gave_up, keys, lookup, manual, names, pending_name, schedule,
+    estimate, example, gave_up, keys, lookup, manual, names, pending_name, schedule,
     storage::{Entry, Home, utc},
     told,
     view::{Certainty, Moves, View},
@@ -914,6 +914,9 @@ fn prices(out: &mut impl Write, provider: Provider, of: &str) -> Result<()> {
     Ok(())
 }
 
+/// Why the model of the offline example is refused anywhere else.
+pub const ONLY_EXAMPLE: &str = "mock:example answers only the benchmark of the offline example. Use mock:perfect, mock:regressed or mock:flaky";
+
 /// What a run is about to do, in about ten lines. Of several runs in a
 /// schedule it is only one, and the numbers of all follow.
 fn preview(
@@ -925,6 +928,13 @@ fn preview(
     execute: bool,
     several: bool,
 ) -> Result<()> {
+    // Outside the example the script would answer every question correctly.
+    if model.provider == Provider::Mock
+        && model.requested == example::MODEL
+        && !example::asks(&plan.settings)
+    {
+        return Err(ONLY_EXAMPLE.into());
+    }
     let sends = model.provider.remote() || model.provider.local();
     let bounds = sends.then(|| estimate(model, plan)).transpose()?;
     writeln!(out, "{}{seed}", asking::benchmark(plan))?;
