@@ -328,6 +328,9 @@ struct Reading {
     headed: bool,
     /// Every nonempty row has exactly as many cells as the headings.
     fits_header: bool,
+    /// A line begins with a part of its question, as `In Rome, what river?`
+    /// does when it is split at the comma.
+    cut: bool,
     /// Every line has the same number of columns, and it is more than that.
     even: bool,
 }
@@ -376,6 +379,10 @@ fn separator(text: &str, csv: bool) -> Separator {
                 .first()
                 .is_some_and(|line| headed(line) || shifted(line) || unclear(line)),
             fits_header: (2..=3).contains(&width) && full.clone().all(|n| n == width),
+            cut: lines.iter().any(|line| {
+                let asks = |cell: &String| cell.trim_end().ends_with('?');
+                line.len() > 1 && !asks(&line[0]) && asks(&line[1])
+            }),
             even: tight && width > 3 && full.next() == Some(width) && full.all(|n| n == width),
         };
         (reading, after)
@@ -383,8 +390,10 @@ fn separator(text: &str, csv: bool) -> Separator {
     let best = |sign| {
         let ((tight, after), (loose, _)) = (read(sign, true), read(sign, false));
         // A space can follow just one separator. Prefer the reading that
-        // fills the named columns before treating spaces as part of a sentence.
-        if loose.headed && (!tight.headed || csv && loose.fits_header && !tight.fits_header) {
+        // fills the named columns before treating spaces as part of a sentence,
+        // unless it cuts a question that nobody put in quotes.
+        let fits = csv && loose.fits_header && !loose.cut && !tight.fits_header;
+        if loose.headed && (!tight.headed || fits) {
             loose
         } else if after > 0 || tight.split >= loose.split {
             tight
@@ -795,6 +804,14 @@ mod tests {
                 ("One?", "1", "First")
             );
         }
+        // Without a reason such a line has as many commas as one with it.
+        let list =
+            "Question,Answer,Why\nCapital of Spain?,Madrid,It is\nIn Rome, what river?,Tiber";
+        let rows = read_csv(list);
+        assert_eq!(
+            (&*rows.found[1].question, &*rows.found[1].answer),
+            ("In Rome, what river?", "Tiber")
+        );
     }
 
     #[test]
