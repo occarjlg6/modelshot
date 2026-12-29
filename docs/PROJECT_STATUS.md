@@ -11,13 +11,26 @@ The repository is ready for a first public version, `v0.3.0-alpha.1`. Publishing
 - The README begins with what the program does. It, the security policy, the roadmap, the installation guide and the form for bug reports say what is true of a published alpha.
 - `zbus`, which the Linux build uses to reach the password store, is at 6.9.0. Before, another program of the same user could cut the connection ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)).
 
-**Verification.** On 29 December 2026 the screens of `abff81f` were used with clicks and keys on the Windows Server 2025 and macOS 26 machines of GitHub: the example, two checks of the same questions, a question written by hand, the last step of a paid check with its empty box, the tour, every page, the dark theme, German and Spanish. Data saved by preview 2 opened in the new version on both. On Windows the install script installed, updated and removed the program, also while it was open. On Linux the install script worked with a package made from these changes. The website was built with a sample release and offered the four packages. `cargo audit` reports nothing but `ttf-parser`, which is no longer maintained. The lock file names it, and no build contains it. `npm audit` names packages that only take part in building the website.
+**Verification.** On 29 December 2026 the screens of `abff81f` were used with clicks and keys on the Windows Server 2025 and macOS 26 machines of GitHub: the example, two checks of the same questions, a question written by hand, the last step of a paid check with its empty box, the tour, every page, the dark theme, German and Spanish. Data saved by preview 2 opened in the new version on both. On Windows the install script installed, updated and removed the program, also while it was open. On Linux the install script worked with a package made from these changes. The website was built with a sample release and offered the four packages. `cargo audit` reports nothing but `ttf-parser`, which is no longer maintained ([RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192.html)) and has no known vulnerability. Only the Linux build contains it. `winit` uses it for the title of the window where the Wayland desktop draws none. `npm audit` names packages that only take part in building the website.
 
 **Not verified.** The warnings of Windows were taken from the guides of Microsoft, because the machines of GitHub do not show them. The message of macOS 26 was seen on one of those machines and on a Mac of the owner, with the words that the guide quotes. The steps after it were not followed there. No real provider was contacted with these packages.
 
 Private vulnerability reporting is on, and the `website` environment accepts tags `v*`.
 
 **Next steps for the owner.** Try the draft on a Mac and a Windows computer, and publish it. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
+
+## Corrections after an outside review
+
+Another AI model reviewed the code at the request of the owner and proposed twelve corrections in [pull request 72](https://github.com/occarjlg6/modelshot/pull/72). Each fault was reproduced in `main` before its correction was accepted. Eleven are in, three of them changed.
+
+- **CSV.** With a space after only some commas, as in `Capital of Spain?, Madrid,It is the capital`, the explanation became the answer. This holds for files and for pasted text. A question with a comma that nobody put in quotes stays whole.
+- **Format-only answers.** For **Exact text**, `3.1` counted as right content in the wrong format where the answer is `3.10`. Now only the literal text counts, also in bold, in quotes or with a final period. The index of the history is made again once.
+- **Files.** A second repair of a damaged benchmark no longer replaces the first damaged copy. Restoring an unsaved question set leaves other files alone whose names begin in the same way.
+- **Comparisons.** A recheck that repeats every answer of a regraded snapshot is a run of its own. For Fresh questions, a change of the person or the judge is found in the group that is compared, and not by the number of the attempt.
+- **Providers.** The spending stop of OpenRouter also ends a run when only the reply, and not the later lookup, reports a linked account. An answer that Ollama cut off is kept if the run is stopped before the second request.
+- **Terminal.** `trend` ends at the snapshot that was named when two have the same time. `mock:example` is refused outside the offline example. Version numbers with more than 38 digits are in order.
+
+**Not included.** With Ollama, the review before a run does not count the second request for an answer that the context cut off. The proposed limit is right, and it doubles the number of requests on the screen for every run with Ollama, which the manual describes in another way. It needs new texts in six languages.
 
 ## Deleting a model
 
