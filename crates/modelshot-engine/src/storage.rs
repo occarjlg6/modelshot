@@ -803,7 +803,10 @@ impl Entry {
 
     /// The complete snapshots of the same series up to this one.
     pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
-        history
+        // History orders ties by path, but the selected file can be a copy.
+        // Only a run outside the history has no position of its own.
+        let last = history.iter().position(|h| h.id == self.id);
+        last.map_or(history, |i| &history[..=i])
             .iter()
             .filter(|h| h.series.is_some() && h.series == self.series && h.time_ms <= self.time_ms)
     }
