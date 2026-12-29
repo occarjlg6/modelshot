@@ -1,22 +1,36 @@
 # Modelshot
 
-**Reproducible AI performance snapshots. Every score explained. Every regression inspectable.**
+**Does your AI model answer worse than before?**
 
-Modelshot records the prompts, answers and grading evidence behind a model evaluation. Ask the same questions again another day, and see whether the model answers worse and on which ones. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider, share an export or publish a benchmark.
+Ask it your questions today. Ask them again another day and see whether it got worse, and on which ones. Modelshot is a desktop app and a command line for Linux, macOS and Windows, written in Rust. Your checks are ordinary files on your computer, there is no account or telemetry, and your questions are sent only to the provider that you select.
 
-[Install](docs/INSTALL.md) · [User guide](docs/USAGE.md) · [Providers and spending](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md) · [Project status](docs/PROJECT_STATUS.md)
+[**Download**](https://modelshot.dev/download/) · [Quickstart](https://modelshot.dev/docs/start/quickstart/) · [Manual](docs/MANUAL.md) · [Providers and costs](docs/PROVIDERS.md) · [How it grades and compares](docs/METHODOLOGY.md)
 
-## Try the offline preview
+![The result of the simulated example. The first line says It got worse, with 22 of 25 questions right before and 15 now. Below stand the questions that it got right before and gets wrong now](docs/images/comparison.png)
 
-Open **Menu → Question sets** to [write, preview and exchange your own questions](docs/BENCHMARK_PACKS.md), or try the bundled 30-question BBEH selection. Use the simulation for a completely offline check.
+*Simulated data.*
 
-If you have a review ZIP, [check the checksum and extract it](docs/INSTALL.md#from-a-review-package). The [first-run guide](START_HERE.txt) walks through the desktop example. Open **Modelshot.app** on macOS, **modelshot-desktop.exe** on Windows or **modelshot-desktop** on Linux. Choose **See an example**. The terminal client is included too.
+Modelshot is an alpha version, and few people have used it. [Report a problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml) or read the [known limits](https://github.com/occarjlg6/modelshot/blob/main/docs/releases/v0.3.0-alpha.1.md#known-limits).
 
-From source, use a recent stable Rust toolchain and run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
+## Get started
+
+The [download page](https://modelshot.dev/download/) has the packages and an install script. The [installation guide](docs/INSTALL.md) covers checksums, the message that macOS or Windows can show at the first start, and how to build from source.
+
+1. Open the app and choose **See an example**: two simulated checks of the same 25 questions. It works offline, without an account or an API key. **Take the tour** explains it.
+2. Choose **Add a model**. Pick the model, write or paste your questions with their right answers, and check. A cloud provider receives them only after you agree in the last step.
+3. Choose **Check again** another day. The start page shows whether each model got worse.
+
+The app and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. See the [user guide](docs/USAGE.md) and the [first-run guide](START_HERE.txt).
+
+## Command line
+
+The `modelshot` command uses the same files as the app. It says snapshot, benchmark and baseline where the app says check, question set and before.
 
 ```sh
-cargo run --locked -- demo
+modelshot demo
 ```
+
+From the source code, use a recent stable Rust toolchain and run `cargo run --locked -- demo` from the repository root. The desktop app starts with `cargo run --release --locked -p modelshot-desktop`.
 
 **All demo results are simulated.** The example has 25 questions about the messages of an online shop, answered twice by a made-up model. Modelshot saves a baseline and a recheck in a new private folder under `modelshot-runs/`. Both work with the regular CLI and desktop. The score falls from 91.7% to 73.4%: 8 answers score lower, 2 higher and 15 the same. Three of them:
 
@@ -28,7 +42,7 @@ cargo run --locked -- demo
 
 Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
 
-## Capture a full benchmark
+### Take and compare snapshots
 
 ```sh
 cargo install --path crates/modelshot-cli --locked
@@ -44,9 +58,9 @@ modelshot share after.modelshot --baseline before.modelshot --out comparison.png
 
 To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
 
-Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains. The desktop application starts with the answer to the main question, here for the offline example. The scores, the test and the evidence are under **More**:
+Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains.
 
-![The result of the simulated example. The first line says It got worse, with 22 of 25 questions right before and 15 now. Below stand the questions that it got right before and gets wrong now](docs/images/comparison.png)
+## Features
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
@@ -57,21 +71,11 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 - **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
 - **Safety** keeps submitted code inert by default. Rust execution requires explicit permission and a constrained Docker setup. Historical verification and regrading never run submitted code.
 
-## Prefer a desktop app?
-
-```sh
-cargo run --release --locked -p modelshot-desktop
-```
-
-Choose **See an example** for the result of two simulated checks, or **Take the tour** to have it explained. For your own, choose **Add a model**: pick the model, write your questions with their right answers, and check. The start page then shows whether each model got worse. The desktop and CLI share the same files. The app says check, question set and before where the terminal says snapshot, benchmark and baseline. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
-
-The app and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. English is the default. Choose another language on the start page or in **Settings**.
-
-## Find question sets that others share
+## Marketplace
 
 Open **Menu → Marketplace** in the desktop app to search shared question sets, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need an account, with your GitHub sign-in. See the [marketplace guide](docs/MARKETPLACE.md).
 
-## Explore the project
+## Documentation
 
 | Goal | Start here |
 | --- | --- |
@@ -83,7 +87,7 @@ Open **Menu → Marketplace** in the desktop app to search shared question sets,
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 
-**Development candidate 0.3.0.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). No public binary release has been issued.
+[Project status](docs/PROJECT_STATUS.md) says what has been tested and on which systems.
 
 ## License
 

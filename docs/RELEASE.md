@@ -1,6 +1,6 @@
 # Building and reviewing packages
 
-The repository is a development build. Support and public distribution remain owner decisions. The following process creates review artifacts. It never publishes to a registry or release page.
+Publishing a version is a decision of the owner. The following process creates the packages in a private draft. It never publishes to a registry or release page.
 
 ## Native local build
 
@@ -25,23 +25,35 @@ Build against the oldest glibc you intend to support and test both binaries on e
 
 ## Verify the extracted package
 
-1. Verify [the checksum](INSTALL.md#from-a-review-package) from a trusted source. Extract into a fresh private directory and inspect the file list. Check the absence of user data, credentials, snapshots and build directories.
+1. Verify [the checksum](INSTALL.md#from-a-package) from a trusted source. Extract into a fresh private directory and inspect the file list. Check the absence of user data, credentials, snapshots and build directories.
 2. Set `MODELSHOT_HOME` to a temporary directory. Run the packaged CLI with `--version`, `init`, `demo` and `verify`. Capture a mock run, recheck, compare and export as in [the guide](USAGE.md). Open the report offline. Remove the test index and verify that history reconstructs from the original files.
 3. Repeat the [preview acceptance exercise](QA_REVIEW.md#what-to-try-first). Confirm missing answers remain visible. Inspect the aggregate export for identifiers and costs. On a clean Linux install without a graphical session, the CLI should still work and the desktop should exit with setup guidance.
 4. Launch the packaged desktop client. Check the offline example, inspection, failed-answer filters, comparison, human review, restart and export. Use a standard user account and standard OS protections. For scripted X11 testing, send `WM_DELETE_WINDOW` and check the process exit status. Destroying the X11 window directly can cause a panic in the windowing library.
 5. Record the source commit, target, toolchain, test results, package checksums and known failures. Explicitly identify cross-compilation, virtual machines, headless tests and native runs.
 
-## Native review workflow
+## Package workflow
 
 The [package workflow](../.github/workflows/package.yml) accepts manual dispatch from the repository owner on the default branch. The four targets are Apple Silicon, Intel Mac, Windows x64 MSVC and Linux x86-64. It checks the Rust host triple, runs formatting, Clippy and release tests, then exercises the CLI and the desktop **from the ZIP**. It needs no model credentials. Each platform finishes independently. Workflow logs in a public repository are public.
 
-With **Tag** empty, the workflow runs the checks and keeps no packages. With a tag such as `v0.3.0-preview.4` or `v0.3.0` it also creates a **draft** release for the current commit of `main` and attaches each package that passes. The tag has to match the version in `Cargo.toml`. A tag with `-preview.` is marked as a pre-release.
+With **Tag** empty, the workflow runs the checks and keeps no packages. With a tag it also creates a **draft** release for the current commit of `main` and attaches each package that passes. The tag has to match the version in `Cargo.toml`.
+
+| Tag | For | Release notes | Marked as |
+| --- | --- | --- | --- |
+| `v0.3.0-preview.4` | The owner, to try a build | Optional | Pre-release |
+| `v0.3.0-alpha.1` | The public, before the final version | Required | Pre-release |
+| `v0.3.0` | The public | Required | Release |
+
+The notes are a file with the name of the tag in [`docs/releases/`](releases), and the workflow copies them into the draft. Links in them have to be complete addresses. When a new version is public, change the address of the known limits in the [README](../README.md).
 
 ```sh
-gh workflow run package.yml -f tag=v0.3.0-preview.4
+gh workflow run package.yml -f tag=v0.3.0-alpha.1
 ```
 
-Only the owner sees a draft, and no workflow publishes it. To release, review the draft on the [releases page](https://github.com/occarjlg6/modelshot/releases) and press **Publish release**. GitHub creates the Git tag at that moment, and the website is deployed again so that the download page offers the version.
+Only the owner sees a draft, and no workflow publishes it. To release, review the draft on the [releases page](https://github.com/occarjlg6/modelshot/releases) and press **Publish release**. GitHub creates the Git tag at that moment, and the website is deployed again so that the download page offers the version. The install scripts read the releases page and offer it at once. While there is no final version, they take the newest pre-release, so publish no preview after an alpha.
+
+The programs report only the number in `Cargo.toml`, not the tag. Raise it before the next public version, or two of them cannot be told apart in a bug report.
+
+To take a version back, delete its release. The download page and the scripts then stop offering it. Copies that people have stay with them.
 
 When a platform fails for a reason outside the code, **Re-run failed jobs** adds the missing package to the same draft. After a change of the code, delete the draft and start again.
 
@@ -50,7 +62,7 @@ The jobs of this workflow have permission to write repository contents, to creat
 ## Owner checklist
 
 - [ ] Select the correct build for each test machine using [installation](INSTALL.md). Verify the checksum against an independently trusted copy. Test extracting into a path with spaces. Check the version and app icon.
-- [ ] Follow [START_HERE](../START_HERE.txt) as a normal user without credentials. Verify the two scripted losses, export an offline report and reopen the snapshot. Repeat after switching displays or changing scaling. Try keyboard navigation, file dialogs, quitting and relaunching.
+- [ ] Follow [START_HERE](../START_HERE.txt) as a normal user without credentials. Verify that 22 of 25 were right before and 15 now, export an offline report and reopen the snapshot. Repeat after switching displays or changing scaling. Try keyboard navigation, file dialogs, quitting and relaunching.
 - [ ] Move a synthetic `.modelshot` file to another OS. Load it without its original index and verify that the prompts, answers, deductions and content ID agree. Review [the partial-run exercise](QA_REVIEW.md#what-to-try-first).
 - [ ] Record the OS, CPU, first-launch warning, result and any reproducible failure. GitHub-hosted tests do not exercise Gatekeeper on a quarantined download, SmartScreen reputation, a physical GPU or accessibility on the owner's machine.
 - [ ] In [repository security settings](https://github.com/occarjlg6/modelshot/settings/security_analysis), enable [GitHub private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository). Verify that `gh api repos/occarjlg6/modelshot/private-vulnerability-reporting --jq .enabled` returns `true` and review [SECURITY.md](../SECURITY.md) before inviting reports. The [private report form](../.github/VULNERABILITY_REPORT.yml) only applies once private reporting is enabled. Keep the [public issue form](../.github/ISSUE_TEMPLATE/bug_report.yml) for non-sensitive examples. Choose supported versions and platforms.
@@ -61,7 +73,7 @@ Before public distribution, settle the third-party notice obligations. Establish
 
 ## Download verification for maintainers
 
-The repository's Releases page hosts the owner-only draft assets. A workflow log or chat attachment can expire. Use a fresh download directory, the draft ID, the trusted 40-character commit and the four target suffixes in [installation](INSTALL.md#from-a-review-package). Download each ZIP together with its adjacent checksum. Keep previews unpublished. From a checked-out revision with Python 3.11+ run the following in a shell that expands wildcards.
+The repository's Releases page hosts the files of a draft, which only the owner sees. Use a fresh download directory, the draft ID, the trusted 40-character commit and the four target suffixes in [installation](INSTALL.md#from-a-package). Download each ZIP together with its adjacent checksum. From a checked-out revision with Python 3.11+ run the following in a shell that expands wildcards.
 
 ```sh
 python3 scripts/verify_download.py --all-platforms --commit "$COMMIT" downloads/*.zip

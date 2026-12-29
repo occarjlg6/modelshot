@@ -28,7 +28,7 @@ Optionen stehen nach `sh -s --`:
 
 ```sh
 # Eine bestimmte Version installieren
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Das Shell-Profil nicht ändern
 curl -fsSL {site}/install.sh | sh -s -- --no-path
@@ -46,7 +46,17 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
    ```
 
 3. Entpacken Sie das Paket und ziehen Sie **Modelshot.app** in den Ordner **Programme**. Die separate Datei `modelshot` ist der Befehl.
-4. Blockiert macOS die App, lesen Sie die genaue Meldung. Siehe Apples Anleitung zum [Öffnen von Apps nicht verifizierter Entwickler](https://support.apple.com/102445). Meldet macOS, dass die App beschädigt ist oder Schadsoftware enthält, löschen Sie sie.
+4. Öffnen Sie **Modelshot**. macOS blockiert im Browser heruntergeladene Apps ohne Notarisierung beim ersten Start, so auch diese. Die Meldung besagt, dass „Modelshot“ nicht geöffnet wurde und Apple nicht überprüfen konnte, ob die App frei von Schadsoftware ist.
+
+   Das bedeutet, dass Apple die App nicht geprüft hat, nicht, dass Schadsoftware gefunden wurde. Der genaue Wortlaut hängt von der macOS-Version ab. Wenn die Prüfsumme stimmt:
+
+   1. Schließen Sie die Meldung, ohne die App in den Papierkorb zu legen.
+   2. Öffnen Sie **Systemeinstellungen → Datenschutz & Sicherheit** und scrollen Sie zu **Sicherheit**.
+   3. Wählen Sie **Dennoch öffnen** und bestätigen Sie. Die Taste ist nach dem Blockieren etwa eine Stunde lang verfügbar.
+
+   Siehe Apples Anleitung zum [sicheren Öffnen von Apps](https://support.apple.com/102445).
+
+> Meldet macOS, dass die App **beschädigt ist** oder **Ihren Computer beschädigen wird**, öffnen Sie sie nicht. Löschen Sie die App und das Paket.
 
 ## Nächste Schritte
 

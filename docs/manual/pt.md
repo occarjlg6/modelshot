@@ -1941,7 +1941,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
 
 O Windows requer Direct3D 12. Sem placa de vídeo, por exemplo em uma máquina virtual, a janela responde devagar.
 
-Os pacotes não são assinados. Se o sistema avisar sobre software danificado ou nocivo, não ignore o aviso. Compare a soma de verificação com a da [página de versões](https://github.com/occarjlg6/modelshot/releases).
+Os pacotes não são assinados. Antes de abrir um deles, compare a soma de verificação com a da [página de versões](https://github.com/occarjlg6/modelshot/releases). No Mac, a mensagem de que a Apple não pôde verificar se o “Modelshot” está livre de malware significa que a Apple não verificou o aplicativo. Se a soma estiver correta, feche a mensagem sem mover o aplicativo para o Lixo e escolha **Abrir Mesmo Assim** em **Ajustes do Sistema › Privacidade e Segurança**. Se o sistema informar que o aplicativo está danificado ou que danificará o computador, exclua-o.
 
 ### Um teste não começa
 

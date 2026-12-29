@@ -1,4 +1,4 @@
-# Upstream notices for review packages
+# Upstream notices for the packages
 
 These files apply only to third-party dependencies. Modelshot itself is under the [GNU AGPL 3.0](../../LICENSE).
 

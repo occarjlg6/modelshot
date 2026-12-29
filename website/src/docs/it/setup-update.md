@@ -34,11 +34,11 @@ Nell’app, apri **Menu → Impostazioni** e seleziona **Mostra versione**. Le n
 Indica la versione quando esegui lo script di installazione:
 
 ```sh
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 ```
 
 ```powershell
-$env:MODELSHOT_VERSION = '0.3.0'
+$env:MODELSHOT_VERSION = '0.3.0-alpha.1'
 irm {site}/install.ps1 | iex
 ```
 

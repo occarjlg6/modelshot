@@ -33,7 +33,7 @@ Die Meldung nennt das fehlende Programm. Das Skript benötigt `curl` oder `wget`
 
 ### … is not a version
 
-Geben Sie die Version so an, wie sie auf der [Seite mit den Versionen]({repo}/releases) steht, zum Beispiel `0.3.0`.
+Geben Sie die Version so an, wie sie auf der [Seite mit den Versionen]({repo}/releases) steht, zum Beispiel `0.3.0-alpha.1`.
 
 ### … could not be downloaded from the release
 
@@ -114,7 +114,9 @@ Verwenden Sie in PowerShell `Get-Command modelshot -All`.
 
 Die Pakete tragen noch keine verifizierte Signatur. Das System kann deshalb ein im Browser heruntergeladenes Paket blockieren. Das [Installationsskript](page:setup-overview) löst diese Prüfung nicht aus, weil nur Browser heruntergeladene Dateien dafür markieren. Es prüft stattdessen die SHA-256-Prüfsumme.
 
-Deaktivieren Sie keine Schutzfunktionen Ihres Systems. Meldet eine Warnung, dass die App beschädigt ist oder Schadsoftware enthält, löschen Sie das Paket.
+Auf einem Mac bedeutet die Meldung, Apple habe nicht überprüfen können, ob „Modelshot“ frei von Schadsoftware ist, dass Apple die App nicht geprüft hat, nicht, dass etwas gefunden wurde. Nach dem Prüfen der Prüfsumme können Sie [die App in den Systemeinstellungen zulassen](page:setup-macos#manual-installation). Unter Windows hilft der Abschnitt zum [ersten Start](page:setup-windows#manual-installation).
+
+Deaktivieren Sie keine Schutzfunktionen Ihres Systems. Meldet eine Warnung, dass die App beschädigt ist oder Ihren Computer beschädigen wird, löschen Sie das Paket.
 
 ## Die Desktop-App öffnet sich nicht
 

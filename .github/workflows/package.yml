@@ -1,12 +1,12 @@
 # Builds and tests the packages of the four targets. With a tag it also makes
 # a draft release and attaches them. Nobody but the owner sees a draft, and
 # publishing it is a step that no workflow takes.
-name: Build review packages
+name: Build packages
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of a new draft release, such as v0.3.0-preview.4 or v0.3.0. Leave empty to test only.
+        description: Tag of a new draft release, such as v0.3.0-alpha.1 or v0.3.0. Leave empty to test only.
         type: string
         required: false
 
@@ -38,12 +38,17 @@ jobs:
           result-encoding: string
           script: |
             const { TAG } = process.env
-            const cargo = require('node:fs').readFileSync('Cargo.toml', 'utf8')
+            const fs = require('node:fs')
+            const cargo = fs.readFileSync('Cargo.toml', 'utf8')
             const version = cargo.match(/^\[workspace\.package\]\nversion = "([^"]+)"/m)?.[1]
-            const preview = TAG.match(/^v(\d+\.\d+\.\d+)(?:-preview\.([1-9]\d*))?$/)
-            if (!version || preview?.[1] !== version) {
-              throw new Error(`Expected v${version} or v${version}-preview.N`)
+            const [, number, stage, turn] = TAG.match(/^v(\d+\.\d+\.\d+)(?:-(alpha|preview)\.([1-9]\d*))?$/) ?? []
+            if (!version || number !== version) {
+              throw new Error(`Expected v${version}, v${version}-alpha.N or v${version}-preview.N`)
             }
+            // A preview is for the owner. What the public gets needs its notes.
+            const file = `docs/releases/${TAG}.md`
+            const notes = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+            if (!notes && stage !== 'preview') throw new Error(`Write the release notes in ${file} first`)
             const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
             if (releases.some(release => release.tag_name === TAG)) {
               throw new Error(`There is a release or a draft for ${TAG} already`)
@@ -52,9 +57,10 @@ jobs:
               ...context.repo,
               tag_name: TAG,
               target_commitish: context.sha,
-              name: `Modelshot ${version}${preview[2] ? ` preview ${preview[2]}` : ''}`,
+              name: `Modelshot ${version}${stage ? ` ${stage} ${turn}` : ''}`,
+              body: notes,
               draft: true,
-              prerelease: Boolean(preview[2]),
+              prerelease: Boolean(stage),
             })
             core.notice(`Draft ${TAG}, not published: ${data.html_url}`)
             return String(data.id)

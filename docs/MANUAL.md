@@ -1941,7 +1941,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
 
 Windows requires Direct3D 12. Without a graphics card, for example in a virtual machine, the window reacts slowly.
 
-The packages are not signed. If the system warns about damaged or harmful software, do not ignore it. Compare the checksum with the [Releases page](https://github.com/occarjlg6/modelshot/releases).
+The packages are not signed. Compare the checksum with the [Releases page](https://github.com/occarjlg6/modelshot/releases) before you open one. On a Mac, the message that Apple could not verify “Modelshot” is free of malware means that Apple has not checked the app. If the checksum matches, close the message without moving the app to the Trash and select **Open Anyway** in **System Settings › Privacy & Security**. If the system says that the app is damaged or will damage your computer, delete it.
 
 ### A check does not start
 

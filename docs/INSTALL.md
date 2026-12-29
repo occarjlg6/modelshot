@@ -1,5 +1,7 @@
 # Installation
 
+The [download page](https://modelshot.dev/download/) offers the current version and an install script for Linux, macOS and Windows. This guide covers the source code and the packages in detail.
+
 Modelshot runs locally. No account, telemetry service, cloud database or API subscription is needed for the offline examples. Docker is optional and used only for submitted Rust programs.
 
 ## From the repository
@@ -34,9 +36,9 @@ modelshot-desktop
 
 To use a hosted provider on desktop, choose it in the first step of a new check and paste your key into **API key**. It is forgotten when you close the application, unless you [ask to keep it](PROVIDERS.md#remember-a-key-on-this-computer). On Linux that needs GNOME Keyring in your desktop session. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
 
-## From a review package
+## From a package
 
-Use the repository's [Releases page](https://github.com/occarjlg6/modelshot/releases). Unpublished drafts are visible only to authorized collaborators. Locate the exact candidate by tag, then expand **Assets**. Download the ZIP and its matching checksum to a new folder. Avoid chat attachments or expiring workflow links. If a candidate is missing, verify your GitHub account and the candidate status with the maintainer. A source archive does not contain ready-to-run binaries.
+Use the repository's [Releases page](https://github.com/occarjlg6/modelshot/releases). Choose the version, expand **Assets** and download the ZIP and its matching checksum to a new folder. Drafts are visible only to the owner. A source archive does not contain ready-to-run binaries.
 
 | Computer | Filename ending |
 | --- | --- |
@@ -45,13 +47,13 @@ Use the repository's [Releases page](https://github.com/occarjlg6/modelshot/rele
 | Mac with Apple silicon | `aarch64-apple-darwin.zip` |
 | Intel Mac | `x86_64-apple-darwin.zip` |
 
-Each review ZIP has a matching `.zip.sha256` file. No build carries a verified publisher identity. Mac bundles use a local ad hoc signature and have no Developer ID or notarization. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
+Each ZIP has a matching `.zip.sha256` file. No build carries a verified publisher identity. Mac bundles use a local ad hoc signature and have no Developer ID or notarization. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
 
 On a Mac, open **Apple menu → About This Mac**. An M-series chip takes the `aarch64-apple-darwin` archive. An Intel processor takes `x86_64-apple-darwin`. On Windows, **Settings → System → About → System type** should list an x64 processor for the native `x86_64-pc-windows-msvc` archive. The Linux archive targets x86-64 systems with glibc. The tested Ubuntu 22.04 build references glibc up to 2.34 in the CLI and 2.35 in the desktop. Other distributions need compatible system libraries.
 
-Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. If your extractor drops executable permissions, run `chmod u+x modelshot modelshot-desktop` inside the verified folder. In Finder, open `Modelshot.app` with the green M icon. A separate `modelshot` file is the CLI. Keep OS protections enabled. If launch is blocked, record the exact message and consult the [Mac security guide](https://support.apple.com/en-us/102445) or build from reviewed source. Never dismiss a warning that an app is damaged or contains malware. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
+Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. If your extractor drops executable permissions, run `chmod u+x modelshot modelshot-desktop` inside the verified folder. In Finder, open `Modelshot.app` with the green M icon. A separate `modelshot` file is the CLI. Keep OS protections enabled. If launch is blocked, record the exact message. On a Mac, `Apple could not verify “Modelshot” is free of malware` appears because the app is not notarized. It does not mean that malware was found. If the checksum matches a trusted copy, choose **Done**, then **System Settings → Privacy & Security → Open Anyway**, or build from reviewed source. See the [Mac security guide](https://support.apple.com/en-us/102445). On Windows, **Windows protected your PC** appears because the publisher is not known. After comparing the checksum, choose **More info**, then **Run anyway**. [Smart App Control](https://support.microsoft.com/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions) in Windows 11 blocks every app without a verified signature and allows no exception for a single one. Never open an app that the system calls damaged or says will damage your computer. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
 
-Follow the [first-run guide](../START_HERE.txt) for the offline acceptance check. An executable built for a different CPU or OS will not work. The native Windows package targets modern x64 Windows and does not require WSL, Wine or Visual Studio. Review builds from preview 2 include the Visual C++ runtime. A normal local Cargo build may still need the [official Microsoft redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Never download a loose DLL from an unofficial site.
+Follow the [first-run guide](../START_HERE.txt) for the offline acceptance check. An executable built for a different CPU or OS will not work. The native Windows package targets modern x64 Windows and does not require WSL, Wine or Visual Studio. The packages include the Visual C++ runtime. A normal local Cargo build may still need the [official Microsoft redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Never download a loose DLL from an unofficial site.
 
 ## Removing or moving an installation
 

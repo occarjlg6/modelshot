@@ -28,7 +28,7 @@ Pass options after `sh -s --`:
 
 ```sh
 # Install a specific version
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Do not modify the shell profile
 curl -fsSL {site}/install.sh | sh -s -- --no-path
@@ -46,7 +46,17 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
    ```
 
 3. Extract the package and drag **Modelshot.app** to **Applications**. The separate `modelshot` file is the command.
-4. If macOS blocks the app, read the exact message. See Apple’s guide to [opening an app from an unknown developer](https://support.apple.com/102445). If the message says that the app is damaged or contains malware, delete it.
+4. Open **Modelshot**. The first time, macOS blocks apps downloaded in a browser that are not notarized, like this one. The message has the title *“Modelshot” Not Opened* and says: *Apple could not verify “Modelshot” is free of malware that may harm your Mac or compromise your privacy.*
+
+   This means that Apple has not checked the app, not that it found malware. The wording depends on the macOS version. If the checksum matched:
+
+   1. Select **Done**, not **Move to Trash**.
+   2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+   3. Select **Open Anyway** and confirm. The button is available for about an hour after the app was blocked.
+
+   See Apple’s guide to [opening apps safely](https://support.apple.com/102445).
+
+> If macOS says that the app **is damaged** or **will damage your computer**, do not open it. Delete the app and the package.
 
 ## Next steps
 

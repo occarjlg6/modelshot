@@ -27,7 +27,7 @@ Das Skript nimmt folgende Änderungen vor, alle für den aktuellen Benutzer:
 So installieren Sie eine bestimmte Version:
 
 ```powershell
-$env:MODELSHOT_VERSION = '0.3.0'
+$env:MODELSHOT_VERSION = '0.3.0-alpha.1'
 irm {site}/install.ps1 | iex
 ```
 
@@ -44,8 +44,11 @@ irm {site}/install.ps1 | iex
    ```
 
 3. Klicken Sie mit der rechten Maustaste auf die ZIP-Datei, wählen Sie **Alle extrahieren** und öffnen Sie `modelshot-desktop.exe` im neuen Ordner. `modelshot.exe` ist das Befehlszeilenprogramm.
+4. Beim ersten Start meldet Windows möglicherweise, dass es den Computer geschützt hat, weil es den Herausgeber nicht kennt. Wenn die beiden Werte übereinstimmten, wählen Sie **Weitere Informationen** und dann **Trotzdem ausführen**.
 
 Entpacken Sie die ZIP-Datei, bevor Sie die Programme ausführen.
+
+> [Smart App Control](https://support.microsoft.com/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions) in Windows 11 blockiert alle Apps ohne verifizierte Signatur und lässt keine Ausnahme für eine einzelne App zu. Ist es eingeschaltet, startet Modelshot nicht, unabhängig von der Art der Installation.
 
 ## Windows auf Arm
 

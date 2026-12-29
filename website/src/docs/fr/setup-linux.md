@@ -27,7 +27,7 @@ Les options se placent après `sh -s --` :
 
 ```sh
 # Installer une version précise
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Ne pas modifier le profil du shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path

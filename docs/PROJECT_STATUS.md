@@ -1,6 +1,21 @@
 # Project status
 
-**Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
+**Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project is licensed under the [GNU AGPL 3.0](../LICENSE). Published versions are on the [releases page](https://github.com/occarjlg6/modelshot/releases). See the [roadmap](../ROADMAP.md) for scope.
+
+## First public alpha
+
+The repository is ready for a first public version, `v0.3.0-alpha.1`. Publishing it, which also deploys the website, is a decision of the owner.
+
+- The [package workflow](RELEASE.md#package-workflow) accepts alpha tags and copies the release notes from `docs/releases/` into the draft. It refuses a public version without notes.
+- The installation guides in the six languages, the manual and the file in each package say what macOS and Windows show on the first start of an app without a verified signature, how to open it, and that Smart App Control of Windows 11 does not allow it.
+- The README begins with what the program does. It, the security policy, the roadmap, the installation guide and the form for bug reports say what is true of a published alpha.
+- `zbus`, which the Linux build uses to reach the password store, is at 6.9.0. Before, another program of the same user could cut the connection ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)).
+
+**Verification.** On 29 December 2026 the screens of `abff81f` were used with clicks and keys on the Windows Server 2025 and macOS 26 machines of GitHub: the example, two checks of the same questions, a question written by hand, the last step of a paid check with its empty box, the tour, every page, the dark theme, German and Spanish. Data saved by preview 2 opened in the new version on both. On Windows the install script installed, updated and removed the program, also while it was open. On Linux the install script worked with a package made from these changes. The website was built with a sample release and offered the four packages. `cargo audit` reports nothing but `ttf-parser`, which is no longer maintained. The lock file names it, and no build contains it. `npm audit` names packages that only take part in building the website.
+
+**Not verified.** The warnings of Windows were taken from the guides of Microsoft, because the machines of GitHub do not show them. The message of macOS 26 was seen on one of those machines and on a Mac of the owner, with the words that the guide quotes. The steps after it were not followed there. No real provider was contacted with these packages.
+
+**Next steps for the owner.** Try the draft on a Mac and a Windows computer, turn on private vulnerability reporting, let the `website` environment accept tags `v*`, and publish the draft. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
 ## Simpler screens
 
@@ -14,9 +29,9 @@ The owner found snapshots hard to understand and the interface difficult, and ch
 - The home page and the marketplace pages of the website say the same words in the six languages, with new pictures, a new drawing and a new picture for shared links. They are not online: the website has not been deployed since.
 - The window says in plain words what is known about the cost with each provider. The terminal keeps the names of the fields that OpenRouter returns.
 
-**Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations, and the new screens were not tried on Windows or macOS.
+**Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations. Windows and macOS followed with the [first public alpha](#first-public-alpha).
 
-**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. Then decide on the next release: publishing one also deploys the website. The terms and the privacy notice of the marketplace still say benchmark, because the text of a legal page is a separate decision.
+**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The terms and the privacy notice of the marketplace still say benchmark, because the text of a legal page is a separate decision.
 
 ## Clearer comparisons
 
@@ -304,7 +319,7 @@ Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are 
 - Provider adapters support mock and manual inputs, Ollama, compatible loopback servers and four hosted APIs using the user's own credentials. Explicit permissions, request caps and optional foreground schedules bound dispatch. Money is recorded only from supported OpenRouter responses. Model revisions remain unknown when a provider omits them.
 - JSON snapshots are authoritative. Preferences and a rebuildable SQLite history index use an OS-specific personal directory. Duplicate copies count once. Synced checkpoints support recovery of interrupted model captures without another API request. Offline inspection survives damaged preferences, and an explicit reset preserves the previous file.
 - Offline verification, regrading, immutable review history, AI judge evidence, paired and fresh comparisons, calibration profiles, exact power, trends and self-contained HTML and JSON exports are available. See [methodology](METHODOLOGY.md) and [the user guide](USAGE.md).
-- The [package workflow](RELEASE.md#native-review-workflow) prepares review ZIPs for both Mac architectures, native Windows x64 and Linux x86-64. No build carries a verified publisher identity. Mac bundles are ad hoc signed locally. The owner can attach checked packages to an unpublished preview draft.
+- The [package workflow](RELEASE.md#package-workflow) prepares the ZIPs for both Mac architectures, native Windows x64 and Linux x86-64. No build carries a verified publisher identity. Mac bundles are ad hoc signed locally. The owner can attach checked packages to an unpublished preview draft.
 
 ## Build and verify
 

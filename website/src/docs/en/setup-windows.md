@@ -27,7 +27,7 @@ The script makes these changes, all for the current user:
 To install a specific version:
 
 ```powershell
-$env:MODELSHOT_VERSION = '0.3.0'
+$env:MODELSHOT_VERSION = '0.3.0-alpha.1'
 irm {site}/install.ps1 | iex
 ```
 
@@ -44,8 +44,11 @@ irm {site}/install.ps1 | iex
    ```
 
 3. Right-click the ZIP file, select **Extract All** and open `modelshot-desktop.exe` in the new folder. `modelshot.exe` is the command line program.
+4. The first time, Windows may show **Windows protected your PC**, because it does not know the publisher. If the two values were equal, select **More info** and then **Run anyway**.
 
 Extract the ZIP file before running the programs.
+
+> [Smart App Control](https://support.microsoft.com/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions) in Windows 11 blocks every app without a verified signature and allows no exception for a single app. Where it is on, Modelshot does not start, whichever way you install it.
 
 ## Windows on Arm
 

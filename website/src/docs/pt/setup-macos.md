@@ -28,7 +28,7 @@ As opções são passadas depois de `sh -s --`:
 
 ```sh
 # Instalar uma versão específica
-curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
+curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0-alpha.1
 
 # Não modificar o perfil do shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path
@@ -46,7 +46,17 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
    ```
 
 3. Extraia o pacote e arraste o **Modelshot.app** para **Aplicativos**. O arquivo separado `modelshot` é o comando.
-4. Se o macOS bloquear o aplicativo, leia a mensagem exata. Consulte o guia da Apple para [abrir um app de um desenvolvedor desconhecido](https://support.apple.com/102445). Se a mensagem informar que o aplicativo está danificado ou contém malware, exclua-o.
+4. Abra o **Modelshot**. Na primeira vez, o macOS bloqueia aplicativos baixados no navegador que não são notarizados, como este. A mensagem informa que o “Modelshot” não foi aberto e que a Apple não pôde verificar se ele está livre de malware.
+
+   Isso significa que a Apple não verificou o aplicativo, e não que encontrou malware. O texto exato depende da versão do macOS. Se a soma estiver correta:
+
+   1. Feche a mensagem sem escolher o botão que move o aplicativo para o Lixo.
+   2. Abra **Ajustes do Sistema → Privacidade e Segurança** e role até **Segurança**.
+   3. Escolha **Abrir Mesmo Assim** e confirme. O botão fica disponível por cerca de uma hora após o bloqueio.
+
+   Consulte o guia da Apple para [abrir apps com segurança](https://support.apple.com/102445).
+
+> Se o macOS informar que o aplicativo **está danificado** ou que **danificará o computador**, não o abra. Exclua o aplicativo e o pacote.
 
 ## Próximas etapas
 

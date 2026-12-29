@@ -61,8 +61,16 @@ fn start(name: &str) -> (Workspace, App, Context) {
 fn rows(app: &mut App, ctx: &Context) -> Vec<String> {
     app.navigate(Page::Home);
     frame(app, ctx, vec![]);
-    frame(app, ctx, vec![]);
-    texts(frame(app, ctx, vec![]))
+    let mut page = texts(frame(app, ctx, vec![]));
+    // A frame reads files for a limited time, and at least one of them. A slow
+    // computer needs more frames until nothing on the page changes.
+    loop {
+        let next = texts(frame(app, ctx, vec![]));
+        if next == page {
+            return page;
+        }
+        page = next;
+    }
 }
 
 #[test]

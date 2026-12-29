@@ -1941,7 +1941,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
 
 Unter Windows benötigt Modelshot Direct3D 12. Ohne Grafikkarte, etwa in einer virtuellen Maschine, kann die Oberfläche verzögert reagieren.
 
-Die Pakete sind nicht signiert. Warnt das System vor beschädigter oder schädlicher Software, übergehen Sie die Warnung nicht. Vergleichen Sie die Prüfsumme mit der auf der [Seite mit den Versionen](https://github.com/occarjlg6/modelshot/releases).
+Die Pakete sind nicht signiert. Vergleichen Sie vor dem Öffnen die Prüfsumme mit der auf der [Seite mit den Versionen](https://github.com/occarjlg6/modelshot/releases). Auf einem Mac bedeutet die Meldung, Apple habe nicht überprüfen können, ob „Modelshot“ frei von Schadsoftware ist, dass Apple die App nicht geprüft hat. Stimmt die Prüfsumme, schließen Sie die Meldung, ohne die App in den Papierkorb zu legen, und wählen Sie **Dennoch öffnen** unter **Systemeinstellungen › Datenschutz & Sicherheit**. Meldet das System, dass die App beschädigt ist oder Ihren Computer beschädigen wird, löschen Sie sie.
 
 ### Ein Test startet nicht
 

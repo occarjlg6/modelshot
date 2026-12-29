@@ -33,7 +33,7 @@ A mensagem informa o programa que falta. O instalador requer `curl` ou `wget`, u
 
 ### … is not a version
 
-Informe a versão como aparece na [página de versões]({repo}/releases), por exemplo `0.3.0`.
+Informe a versão como aparece na [página de versões]({repo}/releases), por exemplo `0.3.0-alpha.1`.
 
 ### … could not be downloaded from the release
 
@@ -114,7 +114,9 @@ No PowerShell, use `Get-Command modelshot -All`.
 
 Os pacotes ainda não têm uma assinatura verificada, por isso o sistema pode bloquear um pacote baixado no navegador. O [script de instalação](page:setup-overview) não aciona essa verificação, porque só os navegadores marcam os arquivos baixados. Em vez disso, ele verifica a soma SHA-256.
 
-Não desative os recursos de segurança do sistema. Se um aviso informar que o aplicativo está danificado ou contém malware, exclua o pacote.
+No Mac, a mensagem de que a Apple não pôde verificar se o “Modelshot” está livre de malware significa que a Apple não verificou o aplicativo, e não que encontrou algo. Depois de verificar a soma, você pode [permitir o aplicativo](page:setup-macos#manual-installation) nos ajustes do sistema. No Windows, consulte a [primeira execução](page:setup-windows#manual-installation).
+
+Não desative os recursos de segurança do sistema. Se um aviso informar que o aplicativo está danificado ou que danificará o computador, exclua o pacote.
 
 ## O aplicativo para desktop não abre
 

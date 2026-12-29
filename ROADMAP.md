@@ -1,6 +1,6 @@
 # Roadmap
 
-The current development build delivers an offline-first evaluation workflow from the Rust CLI and desktop. The release decision remains with the owner. See [project status](docs/PROJECT_STATUS.md) for what has been run, and [product requirements](docs/PRODUCT.md) for the commitments behind this scope.
+The current alpha version delivers an offline-first evaluation workflow from the Rust CLI and desktop. The release decision remains with the owner. See [project status](docs/PROJECT_STATUS.md) for what has been run, and [product requirements](docs/PRODUCT.md) for the commitments behind this scope.
 
 | Milestone | Available in the checkout | Next evidence or extension |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The current development build delivers an offline-first evaluation workflow from
 | M6 · Reporting | Interactive self-contained HTML and structured JSON with configuration changes, charts, side-by-side replay answers, text diffs, assertions and aggregate-only export | Accessibility and very large report testing across browsers |
 | M7 · Advanced evaluation | Generated policies, multi-hop retrieval, rubric-based writing, explicit AI judges, human overrides and a synthetic multi-file Rust repair task | Extend to more domains, larger repositories and independently validated rubrics |
 | M8 · Desktop | Native Rust client sharing capture, evidence, comparisons, review, recovery, scheduling and reports with the CLI | Physical-device usability, first-launch and accessibility review on all three platforms |
-| M9 · Distribution | Native desktop and CLI packaging for four OS/CPU targets, checksums, first-run guide, manual draft staging and the AGPL 3.0 license | Decide disclosures, supported platforms, signing and publication. No public release yet |
+| M9 · Distribution | Native desktop and CLI packaging for four OS/CPU targets, checksums, install scripts, first-run guide, manual draft staging and the AGPL 3.0 license | Learn from the first public alpha. Decide on signing and notarization |
 
 ## Review priorities
 
