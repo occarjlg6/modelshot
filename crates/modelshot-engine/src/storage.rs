@@ -1031,23 +1031,40 @@ impl Home {
         ))
     }
     pub fn add_pack(&self, pack: &modelshot_core::bench::Pack) -> Result<PathBuf, Error> {
+        self.add_pack_with_backup(pack).map(|(path, _)| path)
+    }
+
+    /// Also tell the caller where a damaged copy was kept, if there was one.
+    pub fn add_pack_with_backup(
+        &self,
+        pack: &modelshot_core::bench::Pack,
+    ) -> Result<(PathBuf, Option<PathBuf>), Error> {
         let dir = self.0.join("benchmarks");
         private_dir(&dir)?;
         if !dir.symlink_metadata()?.is_dir() {
             return Err(Error::Options);
         }
         let path = self.pack_path(&pack.name, &pack.version, &pack.fingerprint()?);
+        let mut backup = None;
         if path.try_exists()? {
             match crate::load_pack(&path) {
-                Ok(kept) if kept == *pack => return Ok(path),
+                Ok(kept) if kept == *pack => return Ok((path, None)),
                 // Somebody changed it by hand. It is not ours to replace.
                 Ok(_) => return Err(Error::Exists(path)),
                 // It cannot be read, and here is the whole of it again.
-                Err(_) => std::fs::rename(&path, path.with_extension("damaged"))?,
+                Err(_) => {
+                    let stem = path
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .ok_or(Error::Options)?;
+                    let aside = dir.join(free_name(&dir, stem, "damaged"));
+                    fs::rename(&path, &aside)?;
+                    backup = Some(aside);
+                }
             }
         }
         save_pack(&path, pack)?;
-        Ok(path)
+        Ok((path, backup))
     }
 }
 
