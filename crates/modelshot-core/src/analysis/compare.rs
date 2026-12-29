@@ -285,8 +285,18 @@ fn answers(record: &Record) -> impl Iterator<Item = &Response> {
 pub fn regraded_copy(a: &Record, b: &Record) -> bool {
     let (old, new) = (a.run(), b.run());
     let later = |kind| matches!(kind, Kind::Review | Kind::Regrade | Kind::FailedJudgment);
+    // On a fixed benchmark a recheck of either the copy or its source can
+    // have the very same replies. Its parent still shows a separate run.
+    let rechecked = |child: &Record, other: &Record| {
+        matches!(child.run().kind, Kind::Recheck | Kind::Recovery)
+            && child.run().parent_id.as_deref().is_some_and(|parent| {
+                parent == other.id() || Some(parent) == other.run().parent_id.as_deref()
+            })
+    };
     a.id() != b.id()
         && (later(old.kind) || later(new.kind))
+        && !rechecked(a, b)
+        && !rechecked(b, a)
         && (&old.model, &old.plan) == (&new.model, &new.plan)
         && answers(a).eq(answers(b))
 }
