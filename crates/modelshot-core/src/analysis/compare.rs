@@ -312,43 +312,62 @@ pub struct Regraders {
 
 impl Regraders {
     pub fn between(a: &Record, b: &Record, method: Option<Method>) -> Self {
-        let reviews = a.run().observations.iter().zip(&b.run().observations);
-        let reviews =
-            reviews.filter_map(|(x, y)| x.effective_review(method).zip(y.effective_review(method)));
-        let mut person = false;
-        let mut judges = Vec::new();
-        for (x, y) in reviews {
-            let name = |name: &str| name.trim().to_lowercase();
-            match (&x.judge, &y.judge) {
-                (Some(x), Some(y)) => judges.push((x, y)),
-                (None, None) => person |= name(&x.reviewer) != name(&y.reviewer),
-                _ => {}
+        #[derive(Default)]
+        struct Graders<'a> {
+            people: BTreeSet<String>,
+            judges: BTreeMap<String, BTreeSet<&'a str>>,
+            identities: BTreeSet<Identity>,
+        }
+        let mut groups = BTreeMap::<_, [Graders; 2]>::new();
+        for (side, record) in [a, b].into_iter().enumerate() {
+            for (task, answer) in record.run().rows() {
+                let Some(review) = answer.effective_review(method) else {
+                    continue;
+                };
+                // Replay pairs individual attempts. Fresh compares independent
+                // sets of answers in each stratum.
+                let pair = (task.track == Track::Replay).then_some((&task.id, answer.attempt));
+                let key = (&task.category, &task.skill, task.difficulty, pair);
+                let graders = &mut groups.entry(key).or_default()[side];
+                if let Some(judge) = &review.judge {
+                    let addresses = graders.judges.entry(asked(judge)).or_default();
+                    addresses.extend(judge.model.endpoint.as_deref());
+                    graders.identities.extend(Identity::of(&judge.response));
+                } else {
+                    graders.people.insert(review.reviewer.trim().to_lowercase());
+                }
             }
         }
-        let judge = judges.iter().any(|(x, y)| asked_otherwise(x, y))
-            || differ(
-                &identities(judges.iter().map(|(x, _)| &x.response)),
-                &identities(judges.iter().map(|(_, y)| &y.response)),
-                &MODEL,
-            );
-        Self { judge, person }
+        let mut changed = Self::default();
+        for [old, new] in groups.values() {
+            changed.person |=
+                !old.people.is_empty() && !new.people.is_empty() && old.people != new.people;
+            if old.judges.is_empty() || new.judges.is_empty() {
+                continue;
+            }
+            changed.judge |= old.judges.len() != new.judges.len()
+                || old.judges.iter().any(|(model, a)| {
+                    new.judges
+                        .get(model)
+                        .is_none_or(|b| !a.is_empty() && !b.is_empty() && a != b)
+                })
+                || differ(&old.identities, &new.identities, &MODEL);
+        }
+        changed
     }
 }
 
-/// Whether two judges were asked in another way. How long and how often to
-/// try leaves a verdict as it is, and an address that is not written is not
-/// known.
-fn asked_otherwise(x: &JudgeEvidence, y: &JudgeEvidence) -> bool {
-    let asked = |judge: &JudgeEvidence| Model {
+/// How long and how often to try leaves a verdict as it is. Compare known
+/// addresses separately because older snapshots can omit them.
+fn asked(judge: &JudgeEvidence) -> String {
+    setting(&Model {
         endpoint: None,
         timeout_seconds: 0,
         retries: 0,
         max_requests: None,
         stop_at_usd: None,
         ..judge.model.clone()
-    };
-    let addresses = x.model.endpoint.as_ref().zip(y.model.endpoint.as_ref());
-    asked(x) != asked(y) || addresses.is_some_and(|(x, y)| x != y)
+    })
 }
 
 fn setting(value: &impl Serialize) -> String {
