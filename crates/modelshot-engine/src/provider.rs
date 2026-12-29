@@ -296,13 +296,14 @@ impl<'a> ClientSession<'a> {
             let (mut output, retry, delay, linked) =
                 receive(self.model, self.request(prompt, context));
             if let Some(more) = self.more_room(prompt, context, &output) {
-                // A stop here says nothing about the length of the question.
-                if cancelled() {
-                    return Ok(Response::unavailable(Status::Cancelled));
-                }
-                // The model wrote nothing for a refusal, so that is no request.
+                // A refusal produced nothing. A truncated answer still belongs
+                // in the snapshot if a stop prevents the next request.
                 let written = !failed(output.status);
-                if !written || self.budget.reserve() {
+                if cancelled() {
+                    if !written {
+                        return Ok(Response::unavailable(Status::Cancelled));
+                    }
+                } else if !written || self.budget.reserve() {
                     if written {
                         self.failures.observe(&output, false);
                     }
@@ -1222,6 +1223,29 @@ mod tests {
         let (contexts, answers) = ollama(&mut model, small, &[&codes]);
         assert_eq!(contexts, [4096, 8192, 16384].map(Some));
         assert_eq!(answers[0].1.as_deref(), Some(TOO_LONG));
+    }
+
+    #[test]
+    fn a_stop_before_asking_for_more_room_keeps_a_truncated_answer() {
+        let loaded = json!({"models":[{"name":"local:latest","context_length":4096}]});
+        let cut = json!({"message":{"content":"partial"},"done_reason":"length",
+            "prompt_eval_count":3920, "eval_count":176});
+        let (origin, worker) = crate::model_list::tests::serve(vec![
+            ("200 OK", loaded.to_string()),
+            ("200 OK", r#"{"models":[]}"#.to_owned()),
+            ("200 OK", cut.to_string()),
+            ("200 OK", loaded.to_string()),
+        ]);
+        let mut model = short_answers();
+        model.endpoint = Some(origin);
+        let mut session = ClientSession::with_key(&model, false, None).unwrap();
+        let looks = std::cell::Cell::new(0);
+        let stopped = || looks.replace(looks.get() + 1) > 1;
+        let response = session.complete(&"letters ".repeat(560), &stopped).unwrap();
+        worker.join().unwrap();
+        assert_eq!(response.status, Status::Truncated);
+        assert_eq!(response.raw.as_deref(), Some("partial"));
+        assert_eq!(response.usage.output, Some(176));
     }
 
     #[test]
