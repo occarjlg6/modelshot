@@ -15,7 +15,9 @@ The repository is ready for a first public version, `v0.3.0-alpha.1`. Publishing
 
 **Not verified.** The warnings of Windows were taken from the guides of Microsoft, because the machines of GitHub do not show them. The message of macOS 26 was seen on one of those machines and on a Mac of the owner, with the words that the guide quotes. The steps after it were not followed there. No real provider was contacted with these packages.
 
-**Next steps for the owner.** Try the draft on a Mac and a Windows computer, turn on private vulnerability reporting, let the `website` environment accept tags `v*`, and publish the draft. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
+Private vulnerability reporting is on, and the `website` environment accepts tags `v*`.
+
+**Next steps for the owner.** Try the draft on a Mac and a Windows computer, and publish it. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
 ## Deleting a model
 
@@ -25,7 +27,9 @@ A person who tried the alpha found no way to take a model off **Your models**, a
 - `modelshot delete MODEL` lists the snapshots, and `--yes` deletes them.
 - The manual and the five translations describe it. No native speaker has read the new sentences.
 
-**Local verification.** On Linux, 1,111 Rust tests, formatting and Clippy with Rust 1.100.1 passed. 7 of the tests are new. In the real window under Xvfb, in Spanish and English and in the dark theme, Escape, Enter and **Keep it** left every file, and **Delete model** removed the three checks of one card and left the other card of the same model. The model stayed away after a restart, and the open window followed a deletion from the terminal. The checks were synthetic, and no provider was contacted. Windows and macOS have only the automatic tests on GitHub.
+**Local verification.** On Linux, 1,111 Rust tests, formatting and Clippy with Rust 1.100.1 passed. 7 of the tests are new. In the real window under Xvfb, in Spanish and English and in the dark theme, Escape, Enter and **Keep it** left every file, and **Delete model** removed the three checks of one card and left the other card of the same model. The model stayed away after a restart, and the open window followed a deletion from the terminal. The checks were synthetic, and no provider was contacted.
+
+**Windows and macOS.** On the Windows Server 2025 and macOS 26 machines of GitHub, the window of `41818f8` was used in English with four simulated checks. Escape and **Keep it** left every file. **Delete model**, from a card and from a result, removed only the checks of that card. The models stayed away after a restart, and the terminal deleted the rest. While another program held a file on Windows, and in a folder without write permission on macOS, the model stayed on the page and a message named the file and the cause. A second try after that deleted it.
 
 ## Simpler screens
 
