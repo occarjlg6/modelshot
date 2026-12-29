@@ -797,9 +797,9 @@ impl Get {
         }
         let listing = reading.download(entry)?;
         let mut before = Vec::new();
-        let (goal, pack) = if let Some(path) = self.out {
+        let (goal, pack, backup) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
-            (shown(&path), typed_path(&path))
+            (shown(&path), typed_path(&path), None)
         } else {
             // Only now, because nobody else can save while this is held.
             let _held = home.lock()?;
@@ -807,12 +807,16 @@ impl Get {
                 free()?;
             }
             before = home.benchmarks()?;
-            let path = home.add_pack(&listing.pack)?;
+            let (path, backup) = home.add_pack_with_backup(&listing.pack)?;
             // Its path would read as a file that has to be imported by hand.
-            (format!("your library. {LISTED}"), short(&home, &path))
+            (
+                format!("your library. {LISTED}"),
+                short(&home, &path),
+                backup,
+            )
         };
-        if matches!(kept, Kept::Damaged) {
-            let aside = shown(&place.with_extension("damaged"));
+        if let Some(backup) = backup {
+            let aside = shown(&backup);
             writeln!(
                 out,
                 "The copy in your library was damaged. It is now {aside}"

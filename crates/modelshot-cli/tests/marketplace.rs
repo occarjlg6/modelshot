@@ -350,6 +350,31 @@ fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
 }
 
 #[test]
+fn each_repair_keeps_the_damaged_copy_and_names_it() {
+    let dir = Workspace::new();
+    let get = || market(&dir, &["get", "read-sql"], true);
+    get();
+    let [path] = library(&dir).try_into().unwrap();
+    let whole = fs::read(&path).unwrap();
+    for (length, suffix) in [(100, ""), (200, "-2")] {
+        fs::write(&path, &whole[..length]).unwrap();
+        let repaired = get();
+        let stem = path.file_stem().unwrap().to_str().unwrap();
+        let name = format!("{stem}{suffix}.damaged");
+        assert_eq!(
+            fs::read(path.with_extension("damaged")).unwrap(),
+            whole[..100]
+        );
+        assert_eq!(
+            fs::read(path.with_file_name(&name)).unwrap(),
+            whole[..length]
+        );
+        assert!(repaired.contains(&name), "{repaired}");
+        assert_eq!(fs::read(&path).unwrap(), whole);
+    }
+}
+
+#[test]
 fn another_version_in_the_library_is_named() {
     let dir = Workspace::new();
     fs::create_dir(dir.0.join("shelf")).unwrap();
