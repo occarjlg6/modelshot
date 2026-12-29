@@ -614,9 +614,13 @@ fn an_exact_text_does_not_inherit_the_equivalences_of_short_answers() {
         assert_eq!(given.original.passed(), Some(false));
         let found = given.diagnostic(&task, None).unwrap();
         assert_eq!((found.content, found.format), (None, None), "{raw}");
-        let wrapped = format!("The answer is **{reference}**.");
-        let given = answer(&task, &wrapped);
-        assert!(given.format_only(&task, None), "{wrapped}");
+        for wrapped in [
+            format!("The answer is **{reference}**."),
+            format!("\"{reference}\""),
+        ] {
+            let given = answer(&task, &wrapped);
+            assert!(given.format_only(&task, None), "{wrapped}");
+        }
     }
 }
 

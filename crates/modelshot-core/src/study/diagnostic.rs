@@ -625,8 +625,11 @@ fn exact(raw: &str, task: &Task) -> Diagnostic {
     }
     if asked == Asked::Text {
         // An exact reference can be a version, a code or literal output.
-        // The reader can leave the final period of an answer sentence.
-        if text == reference || text.strip_suffix('.') == Some(reference) {
+        // The reader can leave the final period of an answer sentence and the
+        // quotes around the answer.
+        let bare = text.strip_suffix('.').unwrap_or(text);
+        let inside = bare.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+        if text == reference || bare == reference || inside == Some(reference.as_str()) {
             return finding(Some(true), Some(false), Some(text), COMPARED);
         }
         let reason = "Exact comparison failed. Content and format cannot be isolated reliably.";
