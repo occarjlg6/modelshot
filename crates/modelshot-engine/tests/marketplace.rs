@@ -542,6 +542,23 @@ fn nobody_is_verified_without_accounts() {
 }
 
 #[test]
+fn long_numeric_versions_keep_their_order() {
+    let nines = "9".repeat(60);
+    let next = format!("1{}", "0".repeat(60));
+    let entry = |version| {
+        listing("sums", version, "Some sums")
+            .entry(b"", DAY)
+            .unwrap()
+    };
+    let catalog = Catalog {
+        entries: vec![entry(&nines), entry(&next)],
+        ..Catalog::default()
+    };
+    assert_eq!(catalog.find("sums", None).unwrap().version, next);
+    assert_eq!(catalog.versions("sums"), [next, nines]);
+}
+
+#[test]
 fn the_newest_version_is_the_highest_one() {
     for (order, newest) in [
         (["9", "10", "2"], "10"),
