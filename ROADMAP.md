@@ -1,6 +1,6 @@
 # Roadmap
 
-The current alpha version delivers an offline-first evaluation workflow from the Rust CLI and desktop. The release decision remains with the owner. See [project status](docs/PROJECT_STATUS.md) for what has been run, and [product requirements](docs/PRODUCT.md) for the commitments behind this scope.
+The current alpha version delivers an offline-first evaluation workflow from the Rust CLI and desktop. The first public version is [`v0.3.0-alpha.1`](https://github.com/occarjlg6/modelshot/releases/tag/v0.3.0-alpha.1), and each release is a decision of the owner. See [project status](docs/PROJECT_STATUS.md) for what has been run, and [product requirements](docs/PRODUCT.md) for the commitments behind this scope.
 
 | Milestone | Available in the checkout | Next evidence or extension |
 | --- | --- | --- |

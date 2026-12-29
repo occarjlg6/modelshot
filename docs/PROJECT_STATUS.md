@@ -4,26 +4,30 @@
 
 ## First public alpha
 
-The repository is ready for a first public version, `v0.3.0-alpha.1`. Publishing it, which also deploys the website, is a decision of the owner.
+The owner published [`v0.3.0-alpha.1`](https://github.com/occarjlg6/modelshot/releases/tag/v0.3.0-alpha.1), the first public version, on 29 December 2026. It was built from `5a63da0`. The website was deployed with it and shows the new screens.
 
 - The [package workflow](RELEASE.md#package-workflow) accepts alpha tags and copies the release notes from `docs/releases/` into the draft. It refuses a public version without notes.
 - The installation guides in the six languages, the manual and the file in each package say what macOS and Windows show on the first start of an app without a verified signature, how to open it, and that Smart App Control of Windows 11 does not allow it.
 - The README begins with what the program does. It, the security policy, the roadmap, the installation guide and the form for bug reports say what is true of a published alpha.
 - `zbus`, which the Linux build uses to reach the password store, is at 6.9.0. Before, another program of the same user could cut the connection ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)).
 
-**Verification.** On 29 December 2026 the screens of `abff81f` were used with clicks and keys on the Windows Server 2025 and macOS 26 machines of GitHub: the example, two checks of the same questions, a question written by hand, the last step of a paid check with its empty box, the tour, every page, the dark theme, German and Spanish. Data saved by preview 2 opened in the new version on both. On Windows the install script installed, updated and removed the program, also while it was open. On Linux the install script worked with a package made from these changes. The website was built with a sample release and offered the four packages. `cargo audit` reports nothing but `ttf-parser`, which is no longer maintained ([RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192.html)) and has no known vulnerability. Only the Linux build contains it. `winit` uses it for the title of the window where the Wayland desktop draws none. `npm audit` names packages that only take part in building the website.
+**After publishing.** The public files are the ones that were checked in the draft, and the download page offers them in the six languages. With the commands of that page, the program was installed, used, updated and removed on Ubuntu 22.04 and 24.04, macOS 26 on Apple silicon, macOS 15 on Intel and Windows Server 2025, all on machines of GitHub. The app opened on both Macs and on Windows.
+
+**Before publishing.** On 29 December 2026 the screens of `abff81f` were used with clicks and keys on the Windows Server 2025 and macOS 26 machines of GitHub: the example, two checks of the same questions, a question written by hand, the last step of a paid check with its empty box, the tour, every page, the dark theme, German and Spanish. Data saved by preview 2 opened in the new version on both. On Windows the install script installed, updated and removed the program, also while it was open. On Linux the install script worked with a package made from these changes. The website was built with a sample release and offered the four packages. `cargo audit` reports nothing but `ttf-parser`, which is no longer maintained ([RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192.html)) and has no known vulnerability. Only the Linux build contains it. `winit` uses it for the title of the window where the Wayland desktop draws none. `npm audit` names packages that only take part in building the website.
 
 **Not verified.** The warnings of Windows were taken from the guides of Microsoft, because the machines of GitHub do not show them. The message of macOS 26 was seen on one of those machines and on a Mac of the owner, with the words that the guide quotes. The steps after it were not followed there. No real provider was contacted with these packages.
 
-Private vulnerability reporting is on, and the `website` environment accepts tags `v*`.
+**Known limit.** Where the processor draws the window, a frame can take so long that Tab and the next key arrive together. The key then goes into the field before. This was seen once on the Windows machine of GitHub.
 
-**Next steps for the owner.** Try the draft on a Mac and a Windows computer, and publish it. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
+Private vulnerability reporting is on, the `website` environment accepts tags `v*`, and the files of a published release cannot be changed.
+
+**Next steps.** Read what the first users report. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
 ## Corrections after an outside review
 
 Another AI model reviewed the code at the request of the owner and proposed twelve corrections in [pull request 72](https://github.com/occarjlg6/modelshot/pull/72). Each fault was reproduced in `main` before its correction was accepted. Eleven are in, three of them changed.
 
-- **CSV.** With a space after only some commas, as in `Capital of Spain?, Madrid,It is the capital`, the explanation became the answer. This holds for files and for pasted text. A question with a comma that nobody put in quotes stays whole.
+- **CSV.** With a space after only some commas, as in `Capital of Spain?, Madrid,It is the capital`, the explanation became the answer. Now the answer is read where the first line names the columns, in files and in pasted text. Without that line the explanation still becomes the answer, which the preview shows. A question with a comma that nobody put in quotes stays whole.
 - **Format-only answers.** For **Exact text**, `3.1` counted as right content in the wrong format where the answer is `3.10`. Now only the literal text counts, also in bold, in quotes or with a final period. The index of the history is made again once.
 - **Files.** A second repair of a damaged benchmark no longer replaces the first damaged copy. Restoring an unsaved question set leaves other files alone whose names begin in the same way.
 - **Comparisons.** A recheck that repeats every answer of a regraded snapshot is a run of its own. For Fresh questions, a change of the person or the judge is found in the group that is compared, and not by the number of the attempt.
@@ -31,6 +35,8 @@ Another AI model reviewed the code at the request of the owner and proposed twel
 - **Terminal.** `trend` ends at the snapshot that was named when two have the same time. `mock:example` is refused outside the offline example. Version numbers with more than 38 digits are in order.
 
 **Not included.** With Ollama, the review before a run does not count the second request for an answer that the context cut off. The proposed limit is right, and it doubles the number of requests on the screen for every run with Ollama, which the manual describes in another way. It needs new texts in six languages.
+
+**Windows and macOS.** The window of `5a63da0` was used on the machines of GitHub with the same scenarios as before, a CSV file with such spaces, cells pasted from a spreadsheet, and checks that `41818f8` had saved. The list of checks was the same after the update.
 
 ## Deleting a model
 
@@ -53,7 +59,7 @@ The owner found snapshots hard to understand and the interface difficult, and ch
 - A result begins with **It got worse**, **It got better** or **No clear change**, taken from the exact test, and the questions that moved. Statistics, evidence and configuration are under **More**.
 - A check has three steps: model, questions, check. A person can type or paste questions with their answers. The permission for a paid check is asked for in the last step and is never ticked in advance.
 - The manual, the tour, the five translations, the glossary and the guides follow the new screens.
-- The home page and the marketplace pages of the website say the same words in the six languages, with new pictures, a new drawing and a new picture for shared links. They are not online: the website has not been deployed since.
+- The home page and the marketplace pages of the website say the same words in the six languages, with new pictures, a new drawing and a new picture for shared links. They are online since the first public alpha.
 - The window says in plain words what is known about the cost with each provider. The terminal keeps the names of the fields that OpenRouter returns.
 
 **Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations. Windows and macOS followed with the [first public alpha](#first-public-alpha).
@@ -72,7 +78,7 @@ A test user did not understand the result of the exact test, and the page did no
 
 - The line that asks for the final answer is now `The answer is: …`. The X of the former one could be taken for the X of a question. Finished benchmarks keep their line, and [ADR 073](DECISIONS.md#adr-073--leave-no-letter-in-the-line-that-asks-for-the-final-answer) has the reasons.
 
-No native speaker has read the new translations. The pictures of the website show these texts and are not online yet: the website has not been deployed since.
+No native speaker has read the new translations. The pictures of the website show these texts and are online since the first public alpha.
 
 **Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.
 

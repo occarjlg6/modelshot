@@ -53,6 +53,8 @@ Only the owner sees a draft, and no workflow publishes it. To release, review th
 
 The programs report only the number in `Cargo.toml`, not the tag. Raise it before the next public version, or two of them cannot be told apart in a bug report.
 
+The repository has [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): the files of a published version cannot be changed, and its tag cannot be used again, also after deleting the release. The title and the notes can. Correct a fault with the next version.
+
 To take a version back, delete its release. The download page and the scripts then stop offering it. Copies that people have stay with them.
 
 When a platform fails for a reason outside the code, **Re-run failed jobs** adds the missing package to the same draft. After a change of the code, delete the draft and start again.
