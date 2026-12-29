@@ -392,7 +392,7 @@ fn separator(text: &str, csv: bool) -> Separator {
         // A space can follow just one separator. Prefer the reading that
         // fills the named columns before treating spaces as part of a sentence,
         // unless it cuts a question that nobody put in quotes.
-        let fits = csv && loose.fits_header && !loose.cut && !tight.fits_header;
+        let fits = loose.fits_header && !loose.cut && !tight.fits_header;
         if loose.headed && (!tight.headed || fits) {
             loose
         } else if after > 0 || tight.split >= loose.split {
@@ -796,13 +796,15 @@ mod tests {
             "Question,Answer,Why\n\"One?\", 1,First\nTwo?,2,Second",
             "Question;Answer;Why\nOne?;1; First\nTwo?;2;Second",
         ] {
-            let rows = read_csv(text);
-            assert_eq!(rows.found.len(), 2);
-            let one = &rows.found[0];
-            assert_eq!(
-                (&*one.question, &*one.answer, &*one.why),
-                ("One?", "1", "First")
-            );
+            // The same table can come as a file or as pasted text.
+            for rows in [read_csv(text), read(text)] {
+                assert_eq!(rows.found.len(), 2);
+                let one = &rows.found[0];
+                assert_eq!(
+                    (&*one.question, &*one.answer, &*one.why),
+                    ("One?", "1", "First")
+                );
+            }
         }
         // Without a reason such a line has as many commas as one with it.
         let list =
