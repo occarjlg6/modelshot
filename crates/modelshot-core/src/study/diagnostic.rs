@@ -624,7 +624,9 @@ fn exact(raw: &str, task: &Task) -> Diagnostic {
         return finding(None, format, None, NONE);
     }
     if asked == Asked::Text {
-        if reading.matches(reference) {
+        // An exact reference can be a version, a code or literal output.
+        // The reader can leave the final period of an answer sentence.
+        if text == reference || text.strip_suffix('.') == Some(reference) {
             return finding(Some(true), Some(false), Some(text), COMPARED);
         }
         let reason = "Exact comparison failed. Content and format cannot be isolated reliably.";
