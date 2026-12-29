@@ -1174,6 +1174,27 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
 }
 
 #[test]
+fn the_example_model_only_answers_its_own_benchmark() {
+    let dir = Workspace::new();
+    dir.cli(&["snapshot", "--model", "mock:example", "--dry-run"], false);
+    dir.cli(
+        &["snapshot", "--provider", "mock", "--model", "example"],
+        false,
+    );
+    dir.cli(&["config", "--model", "mock:example"], false);
+    dir.cli(&["demo", "--out", "demo"], true);
+    dir.cli(
+        &[
+            "recheck",
+            "demo/baseline.modelshot",
+            "--out",
+            "again.modelshot",
+        ],
+        true,
+    );
+}
+
+#[test]
 fn both_spellings_of_a_simulated_profile_work_everywhere() {
     let dir = Workspace::new();
     let shown = dir.cli(&["config", "--model", "mock:flaky"], true);

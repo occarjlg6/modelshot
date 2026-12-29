@@ -13,7 +13,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Control, Error, Estimate, Permissions, SessionKey, asking, billing_note, checkpoint,
     display::{counted, path as shown, typed_option, typed_path},
-    estimate, gave_up, keys, lookup, manual, names, pending_name, schedule,
+    estimate, example, gave_up, keys, lookup, manual, names, pending_name, schedule,
     storage::{Entry, Home, utc},
     told,
     view::{Certainty, Moves, View},
@@ -925,6 +925,13 @@ fn preview(
     execute: bool,
     several: bool,
 ) -> Result<()> {
+    // Outside the example the script would answer every question correctly.
+    if model.provider == Provider::Mock
+        && model.requested == example::MODEL
+        && !example::asks(&plan.settings)
+    {
+        return Err(Error::Options.into());
+    }
     let sends = model.provider.remote() || model.provider.local();
     let bounds = sends.then(|| estimate(model, plan)).transpose()?;
     writeln!(out, "{}{seed}", asking::benchmark(plan))?;
