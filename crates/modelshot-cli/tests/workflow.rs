@@ -1176,7 +1176,8 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
 #[test]
 fn the_example_model_only_answers_its_own_benchmark() {
     let dir = Workspace::new();
-    dir.cli(&["snapshot", "--model", "mock:example", "--dry-run"], false);
+    let refused = dir.cli(&["snapshot", "--model", "mock:example", "--dry-run"], false);
+    assert!(refused.contains("offline example"), "{refused}");
     dir.cli(
         &["snapshot", "--provider", "mock", "--model", "example"],
         false,

@@ -193,7 +193,7 @@ impl Config {
         prefs.provider = provider.unwrap_or(prefs.provider);
         prefs.model = model.unwrap_or(prefs.model);
         if prefs.provider == Provider::Mock && prefs.model == modelshot_engine::example::MODEL {
-            return Err(modelshot_engine::Error::Options.into());
+            return Err(crate::capture::ONLY_EXAMPLE.into());
         }
         if prefs.provider != Provider::Mock && !askable(prefs.provider, &prefs.model) {
             return Err(modelshot_engine::Error::InvalidModel.into());

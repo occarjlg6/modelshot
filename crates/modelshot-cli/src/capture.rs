@@ -914,6 +914,9 @@ fn prices(out: &mut impl Write, provider: Provider, of: &str) -> Result<()> {
     Ok(())
 }
 
+/// Why the model of the offline example is refused anywhere else.
+pub const ONLY_EXAMPLE: &str = "mock:example answers only the benchmark of the offline example. Use mock:perfect, mock:regressed or mock:flaky";
+
 /// What a run is about to do, in about ten lines. Of several runs in a
 /// schedule it is only one, and the numbers of all follow.
 fn preview(
@@ -930,7 +933,7 @@ fn preview(
         && model.requested == example::MODEL
         && !example::asks(&plan.settings)
     {
-        return Err(Error::Options.into());
+        return Err(ONLY_EXAMPLE.into());
     }
     let sends = model.provider.remote() || model.provider.local();
     let bounds = sends.then(|| estimate(model, plan)).transpose()?;
