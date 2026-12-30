@@ -590,7 +590,7 @@ impl App {
     }
 
     pub(super) fn book_pdf() -> Vec<u8> {
-        modelshot_guide::pdf(text(), env!("CARGO_PKG_VERSION"))
+        modelshot_guide::pdf(text(), modelshot_core::VERSION)
     }
 }
 

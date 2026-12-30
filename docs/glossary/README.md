@@ -2,7 +2,7 @@
 
 The words of Modelshot in six languages, for the application, its manual, the website and the marketplace. English is the source. The terms on the buttons decide all other texts.
 
-No native speaker has reviewed these lists yet. If a word sounds wrong in your language, say so: one change here is worth more than a hundred in the texts.
+If a word sounds wrong in your language, say so: one change here is worth more than a hundred in the texts.
 
 Each language has a page of its own with its rules, the short form for narrow places, the reason for a choice and the words to avoid: [Spanish](es.md), [French](fr.md), [German](de.md), [Portuguese (Brazil)](pt.md), [Italian](it.md).
 

@@ -51,7 +51,7 @@ gh workflow run package.yml -f tag=v0.3.0-alpha.1
 
 Only the owner sees a draft, and no workflow publishes it. To release, review the draft on the [releases page](https://github.com/occarjlg6/modelshot/releases) and press **Publish release**. GitHub creates the Git tag at that moment, and the website is deployed again so that the download page offers the version. The install scripts read the releases page and offer it at once. While there is no final version, they take the newest pre-release, so publish no preview after an alpha.
 
-The programs report only the number in `Cargo.toml`, not the tag. Raise it before the next public version, or two of them cannot be told apart in a bug report.
+The workflow builds the programs with the tag in `MODELSHOT_RELEASE`. **Show version** in the app, `modelshot --version` and the printed manual then say `0.3.0-alpha.2`. The packages, the version information of Windows and macOS, and the snapshots keep the number in `Cargo.toml`. `v0.3.0-alpha.1` was built before this and says `0.3.0`. So does a build from the source code.
 
 The repository has [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): the files of a published version cannot be changed, and its tag cannot be used again, also after deleting the release. The title and the notes can. Correct a fault with the next version.
 

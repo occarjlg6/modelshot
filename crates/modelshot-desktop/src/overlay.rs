@@ -1168,7 +1168,7 @@ fn about(ui: &mut Ui) {
         ui.add_space(space::XS);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.;
-            let version = env!("CARGO_PKG_VERSION");
+            let version = modelshot_core::VERSION;
             heading(ui, t!("Version {version}", version));
             hint(ui, t!("Checks are saved on this computer."));
         });

@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       id: ${{ steps.draft.outputs.result }}
+      release: ${{ steps.draft.outputs.release }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -62,6 +63,7 @@ jobs:
               draft: true,
               prerelease: Boolean(stage),
             })
+            core.setOutput('release', TAG.slice(1))
             core.notice(`Draft ${TAG}, not published: ${data.html_url}`)
             return String(data.id)
   package:
@@ -83,6 +85,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
+      # What the programs show as their version. Empty without a tag.
+      MODELSHOT_RELEASE: ${{ needs.draft.outputs.release }}
       # Link the C runtime into the two Windows binaries and bundled SQLite.
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-Ctarget-feature=+crt-static"
     steps:

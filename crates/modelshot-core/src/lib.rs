@@ -12,6 +12,14 @@ pub use modelshot_bench as bench;
 use serde::{Deserialize, Serialize};
 pub use snapshot::{Run, Snapshot};
 
+/// The version that the programs show. A package of an alpha is built with its
+/// tag, such as 0.3.0-alpha.2, because the number in Cargo.toml stays the same
+/// from one alpha to the next. Snapshots record that number.
+pub const VERSION: &str = match option_env!("MODELSHOT_RELEASE") {
+    Some(release) if !release.is_empty() => release,
+    _ => env!("CARGO_PKG_VERSION"),
+};
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("snapshot I/O failed: {0}")]

@@ -297,7 +297,11 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
             if expected and expected not in result.stdout:
                 raise SystemExit(f"Unexpected result from {args[0]}")
 
-        run("--version", expected="modelshot " + stem.split("-")[1])
+        shown = os.environ.get("MODELSHOT_RELEASE") or stem.split("-")[1]
+        for program in binary, window:
+            told = subprocess.check_output([program, "--version"], env=env, timeout=60, text=True).split()
+            if told[1:2] != [shown]:
+                raise SystemExit(f"{program.name} has to show the version {shown}")
         run("manual", "seed", expected="Seed")
         run("manual", "--out", "printed.pdf")
         if (folder / "printed.pdf").read_bytes() != (app / "MANUAL.pdf").read_bytes():
@@ -410,6 +414,8 @@ def main():
     version = tomllib.loads((ROOT / "Cargo.toml").read_text("utf-8"))["workspace"]["package"]["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         parser.error("expected a numeric release version")
+    if os.environ.get("MODELSHOT_RELEASE", version).split("-")[0] not in ("", version):
+        parser.error("MODELSHOT_RELEASE names another version than Cargo.toml")
     root = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     folder = (root / target if args.target else root) / "release"
     suffix = ".exe" if "-windows-" in target else ""
