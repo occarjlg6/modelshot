@@ -6,6 +6,8 @@ Modelshot runs the same questions against a model at different times, grades the
 
 The desktop app and CLI are written in Rust and run on Linux, macOS and Windows. Both use the same files.
 
+There is no telemetry, and checking a model requires no Modelshot account. A check sends your questions only to the provider you select.
+
 [Download](https://modelshot.dev/download/) · [Quickstart](https://modelshot.dev/docs/start/quickstart/) · [Manual](docs/MANUAL.md) · [Providers and costs](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md)
 
 ![Modelshot comparing two runs of the same 25 questions. The model answered 22 correctly before and 15 now. The comparison lists the questions it got right before and wrong on the second run.](docs/images/comparison.png)
