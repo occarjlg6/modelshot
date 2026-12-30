@@ -43,6 +43,8 @@ pub struct Rare {
     repeated: [PathBuf; 2],
     /// Two runs without a single difference.
     same: [PathBuf; 2],
+    /// Another model answered with less reasoning, and no score moved.
+    clued: [PathBuf; 2],
     /// Programs and written answers.
     pub written: PathBuf,
     /// The same run after a person and a model have reviewed answers.
@@ -241,12 +243,30 @@ impl Rare {
             mixed,
             repeated,
             same,
+            clued: clued().map(|(name, record)| save(name, &record)),
             written,
             reviewed: save("reviewed", &reviewed(&record)),
             essays: save("essays", &essays()),
             quiz: save("quiz", &quiz()),
         }
     }
+}
+
+/// Two runs of one request in which the server names four models before and
+/// another four after, and the model reasons less.
+fn clued() -> [(&'static str, Record); 2] {
+    let model = Model::new(Provider::Compatible, "local-model".into());
+    let plan = Plan::new(Settings::default(), 26, 1).unwrap();
+    let next = plan.recheck(31).unwrap();
+    [("clued-before", plan, 12_345), ("clued-after", next, 6_789)].map(|(name, plan, tokens)| {
+        let made = answers(&plan, |task, i| {
+            let mut answer = Response::answer(task.reference.clone());
+            answer.returned_model = Some(format!("example-lab/{name}-{}-2026-11-30", i % 4));
+            answer.usage.reasoning = Some(tokens);
+            answer
+        });
+        (name, Record::new(model.clone(), plan, None, made).unwrap())
+    })
 }
 
 /// A benchmark that a person has to judge, with a long name.
@@ -721,6 +741,13 @@ fn answers_and_results() -> Vec<Screen> {
             compare(app, &f.rare.same);
             app.reading
                 .open(Some(modelshot_engine::view::Filter::Changed), None);
+        }),
+        screen("another model that reasons less", "", |f, app, _| {
+            compare(app, &f.rare.clued);
+            app.reading.tab = results::Tab::Result;
+        }),
+        screen("another model, statistics", "", |f, app, _| {
+            compare(app, &f.rare.clued);
         }),
         screen("100 questions, analysis", "", |f, app, _| {
             compare(app, &f.large);

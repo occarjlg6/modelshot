@@ -2,6 +2,7 @@
 //! Individual assertions never contribute independent statistical samples.
 
 mod calibration;
+mod clues;
 mod compare;
 mod stats;
 use crate::{
@@ -9,6 +10,7 @@ use crate::{
     study::{Method, Observation, Provider, Record, Response, Status},
 };
 pub use calibration::{Calibration, CalibrationError, Item as CalibrationItem, Level, Profile};
+pub use clues::{OtherModel, Reasoning, Shift};
 pub use compare::{Comparison, Content, Delta, Pair, Regraders, compare, regraded_copy};
 use serde::{Deserialize, Serialize};
 pub use stats::power;

@@ -12,6 +12,8 @@ Le tue domande sono le stesse in ogni test. Nel terminale e nei file un test si 
 
 Un punteggio più basso non prova che il modello sia cambiato. Contano anche il campionamento, le impostazioni e le risposte mancanti. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes).
 
+Modelshot misura il modello tramite l’API di un provider o un server locale. Non vede un cambiamento che riguarda solo un’app, come Claude Code, Codex o Antigravity, o solo il suo abbonamento.
+
 I test restano su questo computer. Le domande vengono inviate all’esterno solo se testi un modello nel cloud o usi un server locale che le inoltra. Vedi [Dati inviati ai provider](#data-sent-to-providers).
 
 ### Guida rapida
@@ -914,6 +916,21 @@ Con cinque risposte diventate sbagliate e nessuna al contrario, p = 0,0625. Con 
 - Se più dell’85% delle risposte di un test è corretto, qualunque sia il formato, Modelshot lo segnala. Un modello più debole potrebbe ottenere lo stesso punteggio, quindi un cambiamento può passare inosservato. Usa una [difficoltà](#difficulty) maggiore o, se il modello lo supporta, lo [sforzo di ragionamento](#reasoning-effort) **none**.
 
 Nel terminale: `modelshot compare BASELINE LATEST` mostra l’esito e, se disponibili, i conteggi e il valore p.
+
+### Cambi di modello e di ragionamento
+
+Due avvisi sotto un risultato: il server ha indicato un altro modello, oppure il modello ha ragionato molto meno o di più. Aiutano a spiegare un cambiamento e non contano nel risultato.
+
+| Avviso | Quando compare |
+| --- | --- |
+| Altro modello | Hai chiesto lo stesso modello e in alcune risposte il server ha dato un nome o una versione diversi da prima. L’avviso le conta e mostra i nomi. |
+| Meno o più ragionamento | La richiesta è la stessa e i token di ragionamento delle stesse domande sono cambiati di almeno il 10%. In quella direzione sono cambiate più domande di quante ne spieghi di solito la variazione casuale. |
+
+Ragionare meno non significa rispondere peggio, e un modello più piccolo può ragionare più di uno grande. Leggi le domande cambiate prima di trarre conclusioni.
+
+I nomi e i token sono quelli comunicati dal provider. Ollama e alcuni server locali non comunicano i token di ragionamento. Con Anthropic, l’avviso richiede due test fatti con una versione successiva alla 0.3.0-alpha.1.
+
+Nel terminale: `modelshot compare BASELINE LATEST`.
 
 ### Mappa delle risposte
 

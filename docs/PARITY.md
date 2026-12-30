@@ -457,6 +457,12 @@ control, add its command and a line here.
 | --- | --- |
 | The verdict and p | `modelshot compare BASELINE LATEST` |
 
+## [Model and reasoning changes](MANUAL.md#model-and-reasoning-changes)
+
+| In the window | In the terminal |
+| --- | --- |
+| The notes below a result | `modelshot compare BASELINE LATEST` |
+
 ## [Answer map](MANUAL.md#answer-map)
 
 | In the window | In the terminal |

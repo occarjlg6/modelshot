@@ -12,6 +12,8 @@ Tus preguntas son las mismas en cada comprobación. En la terminal y en los arch
 
 Una puntuación más baja no demuestra que el modelo haya cambiado. También influyen el muestreo, los ajustes y las respuestas que faltan. Consulta [Cómo interpretar los cambios de puntuación](#interpreting-score-changes).
 
+Modelshot mide el modelo a través de la API de un proveedor o de un servidor local. No ve los cambios que solo afectan a una aplicación, como Claude Code, Codex o Antigravity, o solo a su suscripción.
+
 Las comprobaciones se guardan en este ordenador. Las preguntas solo salen de él si compruebas un modelo en la nube o un servidor local que las reenvía. Consulta [Datos enviados a los proveedores](#data-sent-to-providers).
 
 ### Inicio rápido
@@ -914,6 +916,21 @@ Si cinco respuestas pasan a ser incorrectas y ninguna cambia al revés, p = 0,06
 - Si más del 85 % de las respuestas de una comprobación son correctas, sea cual sea su formato, Modelshot lo indica. Un modelo más débil podría puntuar igual, así que un cambio puede pasar inadvertido. Usa una [dificultad](#difficulty) mayor o, si el modelo lo admite, el [esfuerzo de razonamiento](#reasoning-effort) **none**.
 
 En la terminal: `modelshot compare BASELINE LATEST` muestra el resultado y, si están disponibles, los recuentos y el valor p.
+
+### Cambios de modelo y de razonamiento
+
+Dos avisos bajo un resultado: el servidor indica otro modelo, o el modelo ha razonado mucho menos o más. Ayudan a explicar un cambio y no cuentan para el resultado.
+
+| Aviso | Cuándo aparece |
+| --- | --- |
+| Otro modelo | Has pedido el mismo modelo, y el servidor ha dado en algunas respuestas otro nombre u otra versión que antes. El aviso las cuenta y muestra los nombres. |
+| Menos o más razonamiento | La solicitud es la misma, y los tokens de razonamiento de las mismas preguntas han cambiado al menos un 10 %. Además, han cambiado en ese sentido más preguntas de las que suele explicar la variación aleatoria. |
+
+Razonar menos no significa responder peor, y un modelo más pequeño puede razonar más que uno grande. Lee las preguntas que han cambiado antes de sacar conclusiones.
+
+Los nombres y los tokens son los que comunica el proveedor. Ollama y algunos servidores locales no comunican los tokens de razonamiento. Con Anthropic, el aviso necesita dos comprobaciones hechas con una versión posterior a 0.3.0-alpha.1.
+
+En la terminal: `modelshot compare BASELINE LATEST`.
 
 ### Mapa de respuestas
 

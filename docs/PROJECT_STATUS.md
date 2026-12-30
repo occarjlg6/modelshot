@@ -23,6 +23,20 @@ Private vulnerability reporting is on, the `website` environment accepts tags `v
 
 **Next steps.** Read what the first users report. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
+## Notes on the model beside the score
+
+A public analysis of a coding app led to two notes in a comparison. [ADR 076](DECISIONS.md#adr-076--tell-what-changed-in-the-model-beside-the-score) has the decisions.
+
+- A result says when the server named another model than before, with the number of answers and the names.
+- A result says when the model reasoned at least 10% less or more for the same request and the sign test over the questions agrees. The score, the verdict and `--fail-on-regression` did not change.
+- The app has both notes in the six languages. The terminal and the exported page have them in English. A redacted report has neither.
+- Direct connections to Anthropic now record the reasoning tokens. Gemini records zero when its total leaves no room for more.
+- The README and the manual say that Modelshot measures a model through an API or a local server, and not an app such as Claude Code, Codex or Antigravity.
+
+**Local verification.** On Linux, 1,137 Rust tests, formatting and Clippy with Rust 1.100.1 passed. 16 of the tests are new. With the saved replies of GPT-6.3 to 50 questions, served by a local program, the real window under Xvfb in Spanish and the terminal said that the model reasoned 55% less after a change from medium to low effort (13,518 to 6,058 tokens) and that 41 of 50 answers came with another name. The verdict was **No clear change** in both. Nothing was sent to a provider.
+
+**Not verified.** The fields of Anthropic and Gemini come from their documentation and were tested with fixtures only.
+
 ## Corrections after an outside review
 
 Another AI model reviewed the code at the request of the owner and proposed twelve corrections in [pull request 72](https://github.com/occarjlg6/modelshot/pull/72). Each fault was reproduced in `main` before its correction was accepted. Eleven are in, three of them changed.

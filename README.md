@@ -65,6 +65,7 @@ See the [CLI guide](docs/USAGE.md#terminal) for more examples.
 ## Limits
 
 - A lower score can result from random variation, different settings, provider routing or missing answers. It does not establish that the model itself changed.
+- Modelshot measures a model through the API of a provider or a local server. It does not detect a change that affects only an app, such as Claude Code, Codex or Antigravity.
 - Small question sets can miss real regressions. Repeated comparisons increase the chance of a false alarm.
 - The exact statistical test counts answers that gained or lost full credit. Changes in partial credit affect the score but may not affect the test.
 - Snapshots are stored locally without encryption. They can contain sensitive prompts and responses.

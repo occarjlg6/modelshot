@@ -107,7 +107,7 @@
   else card("Reported charges",run.simulated ? "Simulation" : money(ops),run.simulated ? "No inference calls" :
     ops.charges ? ops.charges + " reported · " + ops.unreported + " unreported" : "No per-request charge available",true);
   if (!cmp && run.simulated) note("Scripted examples only. These scores say nothing about a real model.");
-  for (const w of cmp?.warnings || []) note(w);
+  for (const w of [...(cmp?.told || []),...(cmp?.warnings || [])]) note(w);
   if (redacted && cmp?.changed?.length) note("Changed between the runs: " + cmp.changed.join(", ") + ".");
   if(cmp?.fresh_mix && Object.keys(cmp.fresh_mix).length) {
     const mix=fold($("alerts"),"Fresh operations by design level");

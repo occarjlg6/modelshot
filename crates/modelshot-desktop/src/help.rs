@@ -115,6 +115,7 @@ topics! {
     Coverage "graded-coverage",
     WrongFormat "format-only-answers",
     Certainty "interpreting-score-changes",
+    Clues "model-and-reasoning-changes",
     AnswerMap "answer-map",
     Conclude "limits-of-a-comparison",
     Answers "answers",

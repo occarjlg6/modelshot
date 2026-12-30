@@ -501,7 +501,7 @@ pub fn brief(
 ) -> Result<()> {
     writeln!(out)?;
     notes(out, cmp)?;
-    let differ = match cmp.configuration_changes.len() {
+    let differ = match cmp.other_changes {
         0 => None,
         1 => Some("1 setting or fact of the two runs differs. --details shows it.".into()),
         n => Some(format!(
@@ -557,6 +557,11 @@ pub fn notes(out: &mut impl Write, cmp: &Comparison) -> Result<()> {
             out,
             "  Note: Some answers are missing or have no grade. Scores and changes use only what both runs have graded, so the gaps may bias them."
         )?;
+    }
+    let reasoned = cmp.reasoning.as_ref().and_then(told::reasoning);
+    let other = cmp.other_model.as_ref().map(told::other_model);
+    for clue in other.into_iter().chain(reasoned) {
+        writeln!(out, "  Note: {clue}")?;
     }
     // The first lines have already told apart the content and the format.
     let told = |warning: &&String| !warning.contains("with a format violation");

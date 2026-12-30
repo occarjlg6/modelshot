@@ -12,6 +12,8 @@ Vos propres questions sont les mêmes à chaque test. Dans le terminal et dans l
 
 Un score plus bas ne prouve pas que le modèle a changé. L’échantillonnage, les paramètres et les réponses manquantes influent aussi sur les scores. Voir [Interpréter les écarts de score](#interpreting-score-changes).
 
+Modelshot mesure le modèle à travers l’API d’un fournisseur ou un serveur local. Il ne voit pas un changement qui ne touche qu’une application, comme Claude Code, Codex ou Antigravity, ou que son abonnement.
+
 Les tests restent sur cet ordinateur. Les questions n’en sortent que si vous testez un modèle dans le cloud ou un serveur local qui les transmet. Voir [Données envoyées aux fournisseurs](#data-sent-to-providers).
 
 ### Démarrage rapide
@@ -914,6 +916,21 @@ Avec cinq réponses devenues fausses et aucune devenue juste, p = 0,0625. Avec s
 - Si plus de 85 % des réponses d’un test sont justes, quel que soit leur format, Modelshot le signale. Un modèle plus faible pourrait obtenir le même score, et un changement peut donc passer inaperçu. Choisissez une [difficulté](#difficulty) plus élevée ou, si le modèle l’accepte, l’[effort de raisonnement](#reasoning-effort) **none**.
 
 Dans le terminal : `modelshot compare BASELINE LATEST` affiche le verdict et, s’ils sont disponibles, les nombres de gains et de pertes et la valeur p.
+
+### Changements de modèle et de raisonnement
+
+Deux remarques sous un résultat : le serveur a indiqué un autre modèle, ou le modèle a raisonné beaucoup moins ou plus. Elles aident à expliquer un changement et ne comptent pas dans le résultat.
+
+| Remarque | Quand elle apparaît |
+| --- | --- |
+| Autre modèle | Vous avez demandé le même modèle, et le serveur a donné pour certaines réponses un autre nom ou une autre version qu’avant. La remarque les compte et affiche les noms. |
+| Moins ou plus de raisonnement | La requête est la même, et les tokens de raisonnement des mêmes questions ont varié d’au moins 10 %. Les questions qui ont varié dans ce sens sont plus nombreuses que ce que le hasard explique d’ordinaire. |
+
+Moins raisonner ne veut pas dire répondre moins bien, et un petit modèle peut raisonner plus qu’un grand. Lisez les questions qui ont changé avant de conclure.
+
+Les noms et les tokens sont ceux que communique le fournisseur. Ollama et certains serveurs locaux ne communiquent pas les tokens de raisonnement. Avec Anthropic, la remarque demande deux tests faits avec une version postérieure à 0.3.0-alpha.1.
+
+Dans le terminal : `modelshot compare BASELINE LATEST`.
 
 ### Carte des réponses
 

@@ -12,6 +12,8 @@ Ihre eigenen Fragen sind in jedem Test dieselben. Im Terminal und in den Dateien
 
 Ein niedrigerer Score zeigt nicht, dass sich das Modell geändert hat. Auch Sampling, Einstellungen und fehlende Antworten beeinflussen Scores. Siehe [Aussagekraft des Vergleichs](#interpreting-score-changes).
 
+Modelshot misst das Modell über die API eines Anbieters oder einen lokalen Server. Änderungen, die nur eine App wie Claude Code, Codex oder Antigravity oder nur deren Abonnement betreffen, sieht es nicht.
+
 Tests bleiben auf diesem Computer. Fragen verlassen ihn nur, wenn Sie ein Cloud-Modell testen oder einen lokalen Server verwenden, der sie weiterleitet. Siehe [An Anbieter gesendete Daten](#data-sent-to-providers).
 
 ### Schnellstart
@@ -914,6 +916,21 @@ Bei fünf Antworten, die falsch geworden sind, und keiner in der Gegenrichtung i
 - Sind mehr als 85 % der Antworten eines Tests unabhängig vom Format richtig, weist Modelshot darauf hin. Ein schwächeres Modell könnte denselben Score erreichen, eine Veränderung kann also unbemerkt bleiben. Verwenden Sie eine höhere [Schwierigkeit](#difficulty) oder, wenn das Modell ihn unterstützt, den [Reasoning-Aufwand](#reasoning-effort) **none**.
 
 Im Terminal: `modelshot compare BASELINE LATEST` zeigt das Ergebnis und, sofern verfügbar, die Anzahl der Gewinne und Verluste sowie den p-Wert.
+
+### Anderes Modell, anderes Reasoning
+
+Zwei Hinweise unter einem Ergebnis: Der Server hat ein anderes Modell genannt, oder das Reasoning war viel kürzer oder länger. Sie helfen, eine Änderung zu erklären, und zählen nicht zum Ergebnis.
+
+| Hinweis | Wann er erscheint |
+| --- | --- |
+| Anderes Modell | Sie haben dasselbe Modell angefordert, und der Server hat bei einigen Antworten einen anderen Namen oder eine andere Version genannt als zuvor. Der Hinweis zählt sie und zeigt die Namen. |
+| Weniger oder mehr Reasoning | Die Anfrage war dieselbe, und die Reasoning-Token für dieselben Fragen haben sich um mindestens 10 % geändert. In diese Richtung haben sich mehr Fragen geändert, als es zufällige Schwankungen meist erklären. |
+
+Weniger Reasoning bedeutet nicht schlechtere Antworten, und ein kleineres Modell kann mehr Reasoning-Token verbrauchen als ein größeres. Lesen Sie die geänderten Fragen, bevor Sie Schlüsse ziehen.
+
+Die Namen und Token sind die Angaben des Anbieters. Ollama und manche lokalen Server melden keine Reasoning-Token. Bei Anthropic braucht der Hinweis zwei Tests mit einer neueren Version als 0.3.0-alpha.1.
+
+Im Terminal: `modelshot compare BASELINE LATEST`.
 
 ### Antwortraster
 

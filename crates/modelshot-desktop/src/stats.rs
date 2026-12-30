@@ -639,8 +639,12 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             );
         }
     }
-    if !cmp.warnings.is_empty() {
+    let clues = overview::clues(cmp);
+    if !cmp.warnings.is_empty() || !clues.is_empty() {
         section(ui, (t!("Limits of this comparison"), Topic::Limits));
+        for clue in &clues {
+            overview::bullet(ui, clue);
+        }
         for warning in &cmp.warnings {
             overview::bullet(ui, &say(warning));
         }

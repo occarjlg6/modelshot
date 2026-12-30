@@ -10,10 +10,11 @@ use crate::{
     view::{Certainty, Filter, Moves, Note, Sign, View},
 };
 use modelshot_core::{
-    analysis::{Content, Coverage, too_easy},
+    analysis::{Content, Coverage, OtherModel, Reasoning, Shift, too_easy},
     bench::{Plan, Rubric},
     study::{Criterion, EFFORTS, Method, Record},
 };
+use std::collections::BTreeSet;
 
 /// A sentence that says it, and what it rests on or leaves out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -325,6 +326,45 @@ pub fn easy(record: &Record, method: Option<Method>) -> Option<&'static str> {
     })
 }
 
+/// How much more or less the model reasoned, when that is worth a note. No
+/// score shows it.
+pub fn reasoning(of: &Reasoning) -> Option<String> {
+    let how = match of.shift? {
+        Shift::Less => "less",
+        Shift::More => "more",
+    };
+    let much = match of.change() {
+        Some(change) => format!("reasoned {:.0}% {how} than in the baseline", change * 100.),
+        None => "did not reason in the baseline and does now".into(),
+    };
+    Some(format!(
+        "The model {much}: {} → {} tokens. {} of {} questions took fewer and {} took more. The score and the exact test do not count this.",
+        of.before, of.after, of.less, of.questions, of.more
+    ))
+}
+
+/// Which model answered, when the server named another one.
+pub fn other_model(of: &OtherModel) -> String {
+    format!(
+        "The server named another model than in the baseline for {} of {}. Baseline: {}. This snapshot: {}.",
+        of.answers,
+        counted(of.known, "answer"),
+        listed(&of.before),
+        listed(&of.after)
+    )
+}
+
+/// The first names of a set, in quotes because they come from a file. A server
+/// that changes often would fill the page.
+pub fn listed(names: &BTreeSet<String>) -> String {
+    const MOST: usize = 3;
+    let mut shown: Vec<_> = names.iter().take(MOST).map(|n| format!("{n:?}")).collect();
+    if names.len() > MOST {
+        shown.push("…".into());
+    }
+    shown.join(", ")
+}
+
 /// A probability as a count that a reader can picture, never rounded to
 /// certainty.
 fn odds(p: f64) -> String {
@@ -443,6 +483,45 @@ mod tests {
         analysis::{compare, summarize},
         study::{Mark, Method, Model, Provider, Review, Verdict},
     };
+
+    #[test]
+    fn a_clue_about_the_model_is_a_sentence_of_its_own() {
+        let of = |less, more, before, after, shift| Reasoning {
+            questions: 50,
+            less,
+            more,
+            before,
+            after,
+            p: 0.001,
+            shift,
+        };
+        let end = "The score and the exact test do not count this.";
+        for (found, text) in [
+            (
+                of(45, 5, 13_518, 6_058, Some(Shift::Less)),
+                "The model reasoned 55% less than in the baseline: 13518 → 6058 tokens. 45 of 50 questions took fewer and 5 took more.",
+            ),
+            (
+                of(0, 50, 0, 900, Some(Shift::More)),
+                "The model did not reason in the baseline and does now: 0 → 900 tokens. 0 of 50 questions took fewer and 50 took more.",
+            ),
+        ] {
+            assert_eq!(reasoning(&found), Some(format!("{text} {end}")));
+        }
+        assert_eq!(reasoning(&of(26, 24, 13_518, 6_058, None)), None);
+
+        let names = |n: usize| (0..n).map(|i| format!("m{i}")).collect::<BTreeSet<_>>();
+        let found = OtherModel {
+            answers: 1,
+            known: 50,
+            before: names(1),
+            after: names(4),
+        };
+        assert_eq!(
+            other_model(&found),
+            r#"The server named another model than in the baseline for 1 of 50 answers. Baseline: "m0". This snapshot: "m0", "m1", "m2", …."#
+        );
+    }
 
     #[test]
     fn a_comparison_says_what_moved_and_what_is_left_out() {

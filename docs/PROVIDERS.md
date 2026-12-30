@@ -104,6 +104,15 @@ See [OpenRouter usage accounting](https://openrouter.ai/docs/use-cases/usage-acc
 
 ## Identity and provenance
 
-Each response keeps the requested model on the run, plus the returned identifier, explicit model revision if provided, serving provider, request ID, system fingerprint, finish status, latency and available usage counters. Gemini exposes `modelVersion`. Ollama's native adapter queries local tags before and after generation and records a matching SHA-256 manifest digest when both agree, with the `quantization_level` that the tag has. A compatible endpoint may only report a backend fingerprint. When a provider gives an alias and no revision, the exact revision stays unknown. An alias, backend fingerprint or manifest digest cannot prove which weights served a request.
+Each response keeps the requested model on the run, plus the returned identifier, explicit model revision if provided, serving provider, request ID, system fingerprint, finish status, latency and available usage counters. Gemini exposes `modelVersion`. Ollama's native adapter queries local tags before and after generation and records a matching SHA-256 manifest digest when both agree, with the `quantization_level` that the tag has. A compatible endpoint may only report a backend fingerprint. When a provider gives an alias and no revision, the exact revision stays unknown. An alias, backend fingerprint or manifest digest cannot prove which weights served a request. If the returned name or version differs between two runs that requested the same model, the comparison counts those responses and shows both names.
+
+Reasoning tokens are read where the provider counts them apart, and are otherwise unknown:
+
+| Provider | Field |
+| --- | --- |
+| OpenAI, OpenRouter, compatible | `usage.completion_tokens_details.reasoning_tokens`, which a local server can omit |
+| Anthropic | `usage.output_tokens_details.thinking_tokens`. Version 0.3.0-alpha.1 did not read it |
+| Gemini | `usageMetadata.thoughtsTokenCount`. If it is absent, zero is recorded only when the other counts add up to `totalTokenCount` |
+| Ollama | None. The output count includes them |
 
 Manual records distinguish consumer chat, coding agents, API calls, local runs and unknown settings. A person-entered label cannot authenticate the service. Missing metadata stays missing. The live cloud adapters use text-only requests. OpenRouter, Ollama and the server of llama.cpp were tested with real models. The direct connections to Anthropic, OpenAI and Google were tested with fixtures only. See [current validation](PROJECT_STATUS.md).

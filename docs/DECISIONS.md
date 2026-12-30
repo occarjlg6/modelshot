@@ -608,3 +608,15 @@ A person who tried the alpha wanted to take a model off **Your models** and foun
 5. **The terminal lists before it deletes.** `modelshot delete MODEL` shows the snapshots and ends with an error. Only `--yes` deletes them. The command does not ask a question, so a script never waits for an answer.
 
 Saved models, API keys, question sets and exported reports stay. If the pinned baseline was one of the files, none is pinned afterwards. A single check is still deleted by its file.
+
+## ADR 076 — Tell what changed in the model beside the score
+
+Somebody published an analysis of a coding app in which a model reasoned much less after an update. The owner asked what Modelshot could learn from it. In saved responses of three frontier models, a lower reasoning effort was visible in the tokens in six of nine comparisons and in the score in one. The app also knew when the server had named another model, and only said that one setting differed.
+
+1. **Two notes, and no alarm.** A comparison says when the model reasoned less or more and when the server named another model. The score, the verdict and `--fail-on-regression` stay as ADR 071 decided. Fewer tokens are no worse answers, and smaller models often reason more. The note about the tokens says that it does not count in the result.
+2. **The reasoning note needs three things.** The exact sign test over the questions, a change of at least 10% in the total, and the same direction in both. The minimum of 10% about halved the false notes in the saved responses. It applies only if both runs sent the same request, because otherwise somebody chose the difference. The rule was found in the data that it was tried on, so [METHODOLOGY.md](METHODOLOGY.md#comparing-two-records) calls its figures descriptive.
+3. **The other model is counted and named.** The note gives the number of answers and the names in quotes, at most three for each side. It replaces the general line about a different setting when it says the same.
+4. **An unknown count is not zero.** Anthropic, OpenAI, OpenRouter and Gemini count the reasoning, and Ollama does not. Gemini can leave the field out, so its total decides whether that means zero.
+5. **Apps stay out of reach.** Modelshot asks an API or a local server. A change in Claude Code, Codex or Antigravity alone does not reach it, and the README and the manual say so.
+
+The file format did not change. The exported JSON has two new fields in the comparison, `reasoning` and `other_model`. A redacted report has neither.

@@ -204,6 +204,13 @@ pub fn render(
                     });
                 } else {
                     bundle["comparison"] = json!(comparison);
+                    if !options.json {
+                        // A page shows sentences. The numbers stay beside them.
+                        let other = comparison.other_model.as_ref().map(told::other_model);
+                        let reasoned = comparison.reasoning.as_ref().and_then(told::reasoning);
+                        let clues: Vec<_> = other.into_iter().chain(reasoned).collect();
+                        bundle["comparison"]["told"] = json!(clues);
+                    }
                 }
                 bundle["baseline"] = payload(old, options)?;
             }
