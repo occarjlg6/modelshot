@@ -41,7 +41,7 @@ seed c58d18fcd115fcd6
 settings-profiles 45c060310480784a
 server-address b25eb6641036779a
 output-token-cap 29c82209938130c5
-retries 85758921801daa24
+retries 055518e378767b56
 timeout f4af31da7cf5713b
 temperature 1dd4247ae27979cf
 top-p 8706c054e9cf40d4
@@ -57,7 +57,7 @@ review-requests 64b80301f562ba37
 max-requests ede920381827a9a3
 stop-after-reported-usd df8f3797937654f5
 authorize-a-check 2dfa534b06db3bb4
-check-progress 05a397833cfcbf2c
+check-progress 11801fbcbb0ef05b
 repeat-and-schedule d238ec34abc905d4
 check-again 28140575007da5ce
 schedule 0267373b19cb4e4a
@@ -85,7 +85,7 @@ record b8a86c2b97b3d32b
 regrade-offline 9c357254994e48ff
 ai-judge efc01d9d273c3651
 scores-by-skill c2d0b52cf057eb45
-model-and-configuration 0bc45c4aa9f3077c
+model-and-configuration 2c780845c9cea905
 changes-by-task-group 048ea9564b980d12
 limits-of-a-comparison 8c5162b5a0f47d13
 export-a-report 99f6fca5e2b55ec4
@@ -153,5 +153,5 @@ study-design-commands a1bad2fc0fb7e126
 troubleshooting 80b733098ad4721d
 the-app-does-not-start e369fc11093bb743
 a-check-does-not-start 7aa1a034c4dadfe0
-requests-fail af857f5cad2f91e1
+requests-fail 5e6bd33ce0a74bf3
 a-file-does-not-open 54213e5f2352e3e8

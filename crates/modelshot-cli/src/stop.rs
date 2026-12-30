@@ -17,6 +17,8 @@ struct State {
     asked: bool,
     /// Nothing is in progress, so nothing has to end first.
     waiting: bool,
+    /// The same until this moment, because the provider limits requests.
+    paused: Option<Instant>,
     work: Work,
     /// The last snapshot of this command.
     saved: Option<PathBuf>,
@@ -35,6 +37,7 @@ enum Work {
 static STATE: Mutex<State> = Mutex::new(State {
     asked: false,
     waiting: false,
+    paused: None,
     work: Work::None,
     saved: None,
 });
@@ -186,7 +189,8 @@ fn signal() {
         std::process::exit(INTERRUPTED.into());
     }
     state.asked = true;
-    let waiting = state.waiting;
+    let paused = state.paused.is_some_and(|until| Instant::now() < until);
+    let waiting = state.waiting || paused;
     CHANGED.notify_all();
     drop(state);
     if !waiting {
@@ -197,6 +201,16 @@ fn signal() {
             if off() { "Use kill" } else { "Press Ctrl+C" }
         );
     }
+}
+
+/// Say that the provider limits requests, so nothing is sent for this time.
+pub fn pause(time: Duration) {
+    state().paused = Instant::now().checked_add(time);
+    let _ = writeln!(
+        io::stderr(),
+        "  The provider limits requests. Resuming in {} s.",
+        time.as_millis().div_ceil(1000)
+    );
 }
 
 pub fn asked() -> bool {

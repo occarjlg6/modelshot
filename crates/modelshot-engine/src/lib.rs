@@ -47,6 +47,7 @@ pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_n
 use provider::ClientSession;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -353,6 +354,9 @@ pub trait Control {
     /// This file exists from now on and gets every answer. Nothing was sent
     /// before.
     fn started(&self, _checkpoint: &Path) {}
+    /// The provider limits requests and refused this one. The same question is
+    /// asked again after this time, unless a stop comes first.
+    fn waits(&self, _time: Duration) {}
 }
 
 impl<F: Fn() -> bool> Control for F {
@@ -416,7 +420,7 @@ impl Capture {
         progress: impl FnMut(usize, usize, Status),
     ) -> Result<Record, Error> {
         let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(None);
-        self.execute(permissions, progress, || false, start, None)
+        self.execute(permissions, progress, &|| false, start, None)
             .map(|done| done.record)
     }
 
@@ -482,7 +486,7 @@ impl Capture {
             None => e,
         };
         let mut done = self
-            .execute(permissions, progress, || control.stopped(), start, key)
+            .execute(permissions, progress, &control, start, key)
             .map_err(unsaved)?;
         // Only a checkpoint with every answer is as good as a snapshot.
         let only_here = own.get() && (done.broken.is_some() || kept().is_none());
@@ -519,7 +523,7 @@ impl Capture {
         self,
         permissions: Permissions,
         mut progress: impl FnMut(usize, usize, Status),
-        cancelled: impl Fn() -> bool,
+        control: &dyn Control,
         start: impl FnOnce(&Model, &Plan, Option<&str>) -> Result<Option<checkpoint::Journal>, Error>,
         key: Option<&SessionKey>,
     ) -> Result<Answered, Error> {
@@ -572,12 +576,12 @@ impl Capture {
             for attempt in 1..=plan.repeats {
                 if let Some(log) = &journal
                     && broken.is_none()
-                    && !cancelled()
+                    && !control.stopped()
                 {
                     broken = log.room(n - observations.len()).err();
                 }
                 let response = match model.provider {
-                    _ if broken.is_some() || cancelled() => {
+                    _ if broken.is_some() || control.stopped() => {
                         Response::unavailable(Status::Cancelled)
                     }
                     Provider::Mock => {
@@ -610,7 +614,7 @@ impl Capture {
                     _ => http
                         .as_mut()
                         .ok_or(Error::InvalidModel)?
-                        .complete(&task.prompt, &cancelled)?,
+                        .complete(&task.prompt, control)?,
                 };
                 response.validate(&model)?;
                 let execution = match (&task.rubric, response.status, &response.raw) {
@@ -873,7 +877,7 @@ pub fn judge(
     model: Model,
     allow_remote: bool,
     key: Option<&SessionKey>,
-    cancelled: &dyn Fn() -> bool,
+    control: &dyn Control,
 ) -> Result<Record, Error> {
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
@@ -889,7 +893,7 @@ pub fn judge(
     }
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
     let response =
-        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, cancelled)?;
+        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, control)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

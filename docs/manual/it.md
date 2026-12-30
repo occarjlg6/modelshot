@@ -483,11 +483,13 @@ Nel terminale: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Nuovi tentativi
 
-Ripete una richiesta dopo un errore di connessione, un timeout, un limite del provider o un errore del server. Una risposta errata non comporta mai un nuovo tentativo.
+Ripete una richiesta dopo un errore di connessione, un timeout o un errore del server. Una risposta errata non comporta mai un nuovo tentativo.
 
 > Ogni nuovo tentativo può essere addebitato e rientra in [Max richieste](#max-requests).
 
 Modelshot attende 0,5, 1 e 2 secondi, o di più se lo chiede il provider. Se il provider chiede più di 30 secondi o più del [timeout](#timeout), il test termina. [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd) disattiva i nuovi tentativi.
+
+Un limite del provider non richiede nuovi tentativi, perché il test [attende e poi continua](#check-progress).
 
 Valore predefinito: 0. Intervallo: da 0 a 3.
 
@@ -703,11 +705,14 @@ Le richieste vengono inviate una alla volta. Puoi arrestare un test e conservare
 
 **Arresta** attende la richiesta in corso, che può essere addebitata, e segna le altre come **Annullata**.
 
+Quando il provider limita le richieste, il test attende il tempo che il provider indica, oppure da 5 a 60 secondi, e invia di nuovo la domanda. La pagina mostra il tempo rimanente. Le richieste respinte non rientrano in [Max richieste](#max-requests).
+
 Un test si arresta da solo quando:
 
 - tre richieste di seguito non riescono allo stesso modo, compresi i nuovi tentativi
 - il provider rifiuta la chiave o una risposta contiene la chiave
-- il provider chiede un’attesa più lunga di quella consentita in [Nuovi tentativi](#retries)
+- la quota è esaurita, o una domanda dovrebbe attendere più di cinque minuti per un limite del provider
+- dopo un altro errore, il provider chiede un’attesa più lunga di quella consentita in [Nuovi tentativi](#retries)
 - raggiunge [Max richieste](#max-requests) o [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd)
 
 Ogni risposta di un modello reale viene scritta sul disco appena arriva, quindi un test interrotto si può [recuperare](#interrupted-damaged-and-duplicate-files).
@@ -1094,7 +1099,7 @@ Confronta i parametri inviati al provider con i dati restituiti.
 
 **Dati della richiesta** elenca le impostazioni del test. **Non impostate** indica quelle lasciate al provider.
 
-**Dati della risposta** elenca il modello, la versione, il server e il numero di token comunicati dal provider. Per Ollama include il digest e la quantizzazione del file del modello. **Latenza** è misurata da Modelshot e comprende i nuovi tentativi. **Non comunicati** non significa zero né disattivato.
+**Dati della risposta** elenca il modello, la versione, il server e il numero di token comunicati dal provider. Per Ollama include il digest e la quantizzazione del file del modello. **Latenza** è misurata da Modelshot e comprende i nuovi tentativi, ma non l’attesa per un limite del provider. **Non comunicati** non significa zero né disattivato.
 
 Nomi e versioni identici non provano che lo stesso modello abbia risposto in entrambi i test.
 
@@ -1999,7 +2004,7 @@ Una richiesta non riuscita lascia la domanda senza valutazione. Apri una rispost
 | HTTP 400 | Il modello rifiuta un’impostazione o il suo nome è sbagliato. Controlla l’[ID](#model-identifier) e svuota [temperatura](#temperature), [top p](#top-p) e [sforzo di ragionamento](#reasoning-effort). |
 | HTTP 401 o 403 | La chiave è sbagliata, revocata o non ha accesso al modello. Un server locale deve accettare richieste senza chiave. |
 | HTTP 404 | Il modello o l’indirizzo non esiste. |
-| HTTP 429, **Limite del provider** | Attendi, o controlla la quota e il credito del tuo account. |
+| HTTP 429, **Limite del provider** | La quota è esaurita, o il limite dura più di [cinque minuti](#check-progress). Controlla la quota e il credito del tuo account, o riprova più tardi. |
 | HTTP 5xx | Errore del provider. Riprova più tardi o leggi il log del server locale. |
 | **Timeout** | Aumenta il [timeout](#timeout). |
 | **Errore di rete** | Controlla la connessione, o che il server locale sia avviato all’[indirizzo del server](#server-address). |

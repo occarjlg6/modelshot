@@ -483,11 +483,13 @@ Dans le terminal : `modelshot snapshot --max-output-tokens 8192`.
 
 ### Réessais
 
-Modelshot peut renvoyer une requête après une erreur de connexion ou de serveur, un délai dépassé ou une limitation de débit. Une réponse fausse ne déclenche jamais de réessai.
+Modelshot peut renvoyer une requête après une erreur de connexion ou de serveur, ou un délai dépassé. Une réponse fausse ne déclenche jamais de réessai.
 
 > Chaque nouvelle tentative peut être facturée et compte dans la [limite de requêtes](#max-requests).
 
 Modelshot attend 0,5, 1 et 2 secondes, ou plus si le fournisseur le demande. S’il demande plus de 30 secondes ou plus que le [délai d’attente](#timeout), le test s’arrête. [Arrêt après ce coût communiqué (USD)](#stop-after-reported-usd) désactive les nouvelles tentatives.
+
+Une limitation de débit ne demande aucun réessai : le test [attend, puis continue](#check-progress).
 
 Par défaut : 0. Plage : de 0 à 3.
 
@@ -703,11 +705,14 @@ Les requêtes sont envoyées une par une. Vous pouvez arrêter un test et garder
 
 **Arrêter** attend la fin de la requête en cours, qui peut être facturée, et marque les autres **Annulée**.
 
+Quand le fournisseur limite les requêtes, le test attend la durée qu’il indique, ou de 5 à 60 secondes, puis renvoie la question. La page affiche le temps restant. Les requêtes refusées ne comptent pas dans la [limite de requêtes](#max-requests).
+
 Un test s’arrête de lui-même quand :
 
 - trois requêtes de suite échouent de la même façon, réessais compris
 - le fournisseur refuse la clé, ou une réponse la contient
-- le fournisseur demande une attente plus longue que ne le permettent les [Réessais](#retries)
+- le quota est épuisé, ou une question devrait attendre plus de cinq minutes à cause d’une limitation de débit
+- après une autre erreur, le fournisseur demande une attente plus longue que ne le permettent les [Réessais](#retries)
 - elle atteint [Limite de requêtes](#max-requests) ou [Arrêt après ce coût communiqué (USD)](#stop-after-reported-usd)
 
 Chaque réponse d’un vrai modèle est écrite sur le disque dès son arrivée. Un test interrompu peut donc être [récupéré](#interrupted-damaged-and-duplicate-files).
@@ -1094,7 +1099,7 @@ Comparez les paramètres demandés aux informations renvoyées par le fournisseu
 
 **Configuration demandée** affiche les paramètres du test. **Non définis** signale les paramètres laissés au fournisseur.
 
-**Données renvoyées** affiche le modèle, la version, l’hébergeur et les nombres de tokens communiqués par le fournisseur. Pour Ollama, l’empreinte et la quantification du fichier du modèle s’y ajoutent. **Temps de réponse** est mesuré par Modelshot et comprend les réessais. **Non communiqués** ne signifie ni zéro ni désactivé.
+**Données renvoyées** affiche le modèle, la version, l’hébergeur et les nombres de tokens communiqués par le fournisseur. Pour Ollama, l’empreinte et la quantification du fichier du modèle s’y ajoutent. **Temps de réponse** est mesuré par Modelshot et comprend les réessais, mais pas l’attente due à une limitation de débit. **Non communiqués** ne signifie ni zéro ni désactivé.
 
 Même si le nom et la version correspondent, rien ne garantit que les deux tests ont utilisé le même modèle.
 
@@ -1999,7 +2004,7 @@ Les requêtes qui échouent ne donnent lieu à aucune note. Ouvrez une réponse 
 | HTTP 400 | Le modèle refuse un paramètre ou son nom est incorrect. Vérifiez l’[identifiant](#model-identifier) et videz les champs [température](#temperature), [top p](#top-p) et [effort de raisonnement](#reasoning-effort). |
 | HTTP 401 ou 403 | La clé est fausse, révoquée ou sans accès au modèle. Un serveur local doit accepter les requêtes sans clé. |
 | HTTP 404 | Le modèle ou l’adresse n’existe pas. |
-| HTTP 429, **Limite du fournisseur** | Attendez, ou vérifiez le quota et le crédit de votre compte. |
+| HTTP 429, **Limite du fournisseur** | Le quota est épuisé, ou la limitation dure plus de [cinq minutes](#check-progress). Vérifiez le quota et le crédit de votre compte, ou réessayez plus tard. |
 | HTTP 5xx | Erreur du fournisseur. Réessayez plus tard ou consultez le journal du serveur local. |
 | **Délai dépassé** | Augmentez le [délai d’attente](#timeout). |
 | **Erreur réseau** | Vérifiez votre connexion ou assurez-vous que le serveur local répond à l’[adresse du serveur](#server-address) indiquée. |

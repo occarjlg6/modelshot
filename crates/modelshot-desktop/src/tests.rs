@@ -494,6 +494,7 @@ fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
         scheduled: true,
         progress: 1,
         total: 1,
+        waiting: None,
         base: app.current.clone(),
     });
     app.poll(&Context::default()).unwrap();
@@ -541,6 +542,7 @@ fn a_panic_during_capture_waits_for_the_request_in_flight() {
         scheduled: false,
         progress: 1,
         total: 4,
+        waiting: None,
         base: None,
     });
     let worker = std::thread::spawn(move || {

@@ -1559,6 +1559,7 @@
   "The provider did not confirm that the answer is complete.": "Il provider non ha confermato che la risposta sia completa.",
   "The provider did not report the whole cost of the last request, which ends a run with a spending stop": "Il provider non ha comunicato l’intero costo dell’ultima richiesta, il che termina un test con soglia di spesa",
   "The provider did not report the whole cost of the last run, so the spending stop cannot work. Look at your account for the cost before you start again.": "Il provider non ha comunicato l’intero costo dell’ultimo test, quindi la soglia di spesa non può funzionare. Controlla il costo nel tuo account prima di ricominciare.",
+  "The provider limits requests. Resuming in {time}.": "Il provider limita le richieste. Il test riprende tra {time}.",
   "The provider may charge your account. You review requests and limits before any question is sent.": "Il provider può addebitare costi sul tuo account. Verifichi richieste e limiti prima che venga inviata qualsiasi domanda.",
   "The provider refused this question ({code}). It may be too long for the model.": "Il provider ha rifiutato questa domanda ({code}). Potrebbe essere troppo lunga per il modello.",
   "The provider reported a refusal instead of an answer.": "Il provider ha segnalato un rifiuto invece di una risposta.",

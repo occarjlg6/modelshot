@@ -54,7 +54,7 @@ use modelshot_core::{
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
 };
 use modelshot_engine::{
-    Capture, Permissions, display,
+    Capture, Control, Permissions, display,
     interface::{Interface, Navigation, Start},
     keys, manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
@@ -395,6 +395,8 @@ struct Job {
     scheduled: bool,
     progress: usize,
     total: usize,
+    /// When the next question goes out, while the provider limits requests.
+    waiting: Option<Instant>,
     base: Option<Arc<Opened>>,
 }
 
@@ -422,7 +424,7 @@ impl Drop for Job {
         let result = loop {
             let left = limit.saturating_duration_since(Instant::now());
             match self.events.recv_timeout(left) {
-                Ok(Event::Progress(..)) => {}
+                Ok(Event::Progress(..) | Event::Waits(_)) => {}
                 Ok(Event::Done(result)) => break result,
                 Err(_) => break Err(same!("The request did not finish.").into()),
             }
@@ -446,10 +448,40 @@ impl Job {
     fn stopping(&self) -> bool {
         self.cancel.load(Ordering::Acquire)
     }
+
+    /// Why nothing arrives for a while, and how long that lasts.
+    fn waits(&self) -> Option<String> {
+        let until = self.waiting.filter(|_| !self.stopping())?;
+        let left = until.checked_duration_since(Instant::now())?;
+        let seconds = left.as_millis().div_ceil(1000);
+        let time = format!("{}:{:02}", seconds / 60, seconds % 60);
+        Some(t!(
+            "The provider limits requests. Resuming in {time}.",
+            time
+        ))
+    }
 }
 enum Event {
     Progress(usize, usize),
+    /// The provider limits requests, so nothing is sent before this moment.
+    Waits(Instant),
     Done(std::result::Result<PathBuf, String>),
+}
+
+/// The end of a run that its worker holds.
+struct Link {
+    cancel: Arc<AtomicBool>,
+    events: mpsc::Sender<Event>,
+}
+
+impl Control for Link {
+    fn stopped(&self) -> bool {
+        self.cancel.load(Ordering::Acquire)
+    }
+
+    fn waits(&self, time: Duration) {
+        let _ = self.events.send(Event::Waits(Instant::now() + time));
+    }
 }
 
 struct App {
@@ -709,6 +741,7 @@ impl App {
             scheduled,
             progress: 0,
             total,
+            waiting: None,
             base,
         });
         if !scheduled {
@@ -716,6 +749,10 @@ impl App {
             self.status = None;
             self.connections.sent(provider);
         }
+        let link = Link {
+            cancel: flag,
+            events: sender.clone(),
+        };
         std::thread::spawn(move || {
             let result = capture
                 .save_with_key(
@@ -728,7 +765,7 @@ impl App {
                             let _ = sender.send(Event::Progress(i, n));
                         }
                     },
-                    || flag.load(Ordering::Acquire),
+                    link,
                     key.as_ref(),
                 )
                 .map(|(_, path)| path)
@@ -746,7 +783,9 @@ impl App {
                     Ok(Event::Progress(i, n)) => {
                         job.progress = i;
                         job.total = n;
+                        job.waiting = None;
                     }
+                    Ok(Event::Waits(until)) => job.waiting = Some(until),
                     Ok(Event::Done(result)) => break Some(result),
                     Err(mpsc::TryRecvError::Disconnected) => {
                         break Some(Err(t!("The check ended unexpectedly.").into()));

@@ -483,11 +483,13 @@ No terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Reenvios
 
-Repete uma solicitação após falha de conexão, tempo esgotado, limite do provedor ou erro do servidor. Uma resposta errada nunca gera um reenvio.
+Repete uma solicitação após falha de conexão, tempo esgotado ou erro do servidor. Uma resposta errada nunca gera um reenvio.
 
 > Cada reenvio pode ser cobrado e conta para [Máx. de solicitações](#max-requests).
 
 O Modelshot aguarda 0,5, 1 e 2 segundos, ou mais se o provedor pedir. Se ele pedir mais de 30 segundos ou mais que o [tempo limite](#timeout), o teste é encerrado. [Parar após gasto informado (USD)](#stop-after-reported-usd) desativa os reenvios.
+
+Um limite do provedor não exige reenvio, porque o teste [espera e continua](#check-progress).
 
 Padrão: 0. Intervalo: de 0 a 3.
 
@@ -703,11 +705,14 @@ As solicitações são enviadas uma a uma. Você pode encerrar um teste e manter
 
 **Parar** aguarda a solicitação atual, que pode ser cobrada, e marca as demais como **Cancelada**.
 
+Quando o provedor limita as solicitações, o teste espera o tempo indicado por ele, ou de 5 a 60 segundos, e envia a pergunta de novo. A página mostra o tempo restante. As solicitações recusadas não contam para [Máx. de solicitações](#max-requests).
+
 Um teste para sozinho quando:
 
 - três solicitações seguidas falham da mesma forma, incluindo os reenvios
 - o provedor rejeita a chave, ou uma resposta contém a chave
-- o provedor pede uma espera maior que a permitida em [Reenvios](#retries)
+- a cota se esgota, ou uma pergunta teria de esperar mais de cinco minutos por um limite do provedor
+- após outro erro, o provedor pede uma espera maior que a permitida em [Reenvios](#retries)
 - atinge [Máx. de solicitações](#max-requests) ou [Parar após gasto informado (USD)](#stop-after-reported-usd)
 
 Cada resposta de um modelo real é gravada no disco assim que chega, e um teste interrompido pode ser [recuperado](#interrupted-damaged-and-duplicate-files).
@@ -1094,7 +1099,7 @@ Mostra os parâmetros enviados ao provedor e os dados que ele retornou.
 
 **Solicitação** lista as configurações do teste. **Não definidas** indica as que ficaram a cargo do provedor.
 
-**Resposta** lista o modelo, a versão, o servidor e a contagem de tokens informados pelo provedor. No Ollama, inclui o digest e a quantização do arquivo do modelo. **Latência** é medida pelo Modelshot e inclui os reenvios. **Não informados** não significa zero nem desativado.
+**Resposta** lista o modelo, a versão, o servidor e a contagem de tokens informados pelo provedor. No Ollama, inclui o digest e a quantização do arquivo do modelo. **Latência** é medida pelo Modelshot e inclui os reenvios, mas não a espera por um limite do provedor. **Não informados** não significa zero nem desativado.
 
 Nomes e versões idênticos não provam que o mesmo modelo atendeu os dois testes.
 
@@ -1999,7 +2004,7 @@ Uma solicitação que falha deixa a pergunta sem nota. Abra uma resposta sem not
 | HTTP 400 | O modelo rejeita uma configuração ou o nome dele está errado. Confira o [identificador](#model-identifier) e limpe [temperatura](#temperature), [top p](#top-p) e [esforço de raciocínio](#reasoning-effort). |
 | HTTP 401 ou 403 | A chave está errada, foi revogada ou não tem acesso ao modelo. Um servidor local precisa aceitar solicitações sem chave. |
 | HTTP 404 | O modelo ou o endereço não existe. |
-| HTTP 429, **Limite do provedor** | Aguarde, ou confira a cota e o saldo da sua conta. |
+| HTTP 429, **Limite do provedor** | A cota se esgotou, ou o limite dura mais de [cinco minutos](#check-progress). Confira a cota e o saldo da sua conta, ou tente mais tarde. |
 | HTTP 5xx | Erro no provedor. Tente mais tarde ou leia o log do servidor local. |
 | **Tempo esgotado** | Aumente o [tempo limite](#timeout). |
 | **Erro de conexão** | Verifique a conexão, ou se o servidor local está em execução no [endereço do servidor](#server-address). |

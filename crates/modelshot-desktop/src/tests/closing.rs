@@ -63,6 +63,7 @@ fn busy(app: &mut App, scheduled: bool) -> (Sender<Event>, Arc<AtomicBool>) {
         provider: Provider::Mock,
         progress: 1,
         total: 4,
+        waiting: None,
         base: None,
     });
     (sender, cancel)

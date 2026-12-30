@@ -255,6 +255,7 @@ fn a_recheck_that_brings_no_answers_keeps_the_baseline() {
         scheduled: false,
         progress: 0,
         total: 12,
+        waiting: None,
         base: app.current.clone(),
     });
     frame(&mut app, &ctx, vec![]);

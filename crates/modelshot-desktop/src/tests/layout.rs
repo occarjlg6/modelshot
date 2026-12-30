@@ -227,6 +227,7 @@ fn job(app: &mut App, scheduled: bool) {
         scheduled,
         progress: 4,
         total: 12,
+        waiting: None,
         base: None,
     });
 }
