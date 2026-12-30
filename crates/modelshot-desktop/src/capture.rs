@@ -859,14 +859,14 @@ impl App {
             beads(ui, planned, Some(done));
             if let Some(job) = self.job.as_ref().filter(|_| running) {
                 // The answer under way counts, as in a run started by hand.
-                small(
-                    ui,
+                let answer = || {
                     t!(
                         "Answer {number} of {total}",
                         number = whole((job.progress + 1).min(job.total.max(1)) as u64),
                         total = whole(job.total as u64)
-                    ),
-                );
+                    )
+                };
+                small(ui, job.waits().unwrap_or_else(answer));
             }
             hint(
                 ui,

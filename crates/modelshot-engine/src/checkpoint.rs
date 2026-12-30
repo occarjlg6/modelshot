@@ -261,7 +261,7 @@ mod tests {
             parent_id: None,
         };
         let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(journal));
-        let done = job.execute(Permissions::default(), |_, _, _| {}, || false, start, None);
+        let done = job.execute(Permissions::default(), |_, _, _| {}, &|| false, start, None);
         let mut done = done.unwrap();
         assert!(matches!(done.broken, Some(Error::Full)));
         assert_eq!(done.kept, 1);
@@ -345,7 +345,7 @@ mod tests {
         };
         let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(full));
         let permissions = Permissions::default();
-        let done = job.execute(permissions, |_, _, _| {}, || false, start, None);
+        let done = job.execute(permissions, |_, _, _| {}, &|| false, start, None);
         let mut done = done.unwrap();
         assert!(matches!(done.broken, Some(Error::Folder(..))));
         let answers = done.record.run().observations.iter();
@@ -380,7 +380,7 @@ mod tests {
             parent_id: None,
         };
         let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(full));
-        let done = job.execute(permissions, |_, _, _| {}, || false, start, None);
+        let done = job.execute(permissions, |_, _, _| {}, &|| false, start, None);
         let mut done = done.unwrap();
         assert!(done.broken.is_some() && done.ended().is_none());
         done.journal.unwrap().finish().unwrap();

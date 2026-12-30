@@ -494,6 +494,7 @@ fn a_key_arrives_whole_while_a_scheduled_run_comes_and_goes() {
                         scheduled: true,
                         progress: 1,
                         total: 4,
+                        waiting: None,
                         base: None,
                     });
                 }

@@ -2,10 +2,10 @@ use modelshot_core::{
     bench::{Plan, Settings},
     study::*,
 };
-use modelshot_engine::{Capture, Permissions, judge};
+use modelshot_engine::{Capture, Control, Permissions, judge};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -81,10 +81,7 @@ fn cut(text: &str, tokens: u32) -> String {
 
 #[test]
 fn retry_uses_budget_and_never_sends_hidden_data() {
-    let (url, handle) = server(vec![
-        (429, "rate limit".into()),
-        (200, response("candidate")),
-    ]);
+    let (url, handle) = server(vec![(503, "busy".into()), (200, response("candidate"))]);
     let plan = Plan::new(Settings::default(), 42, 1).unwrap();
     let mut m = Model::new(Provider::Compatible, "local".into());
     m.endpoint = Some(url);
@@ -108,7 +105,7 @@ fn retry_uses_budget_and_never_sends_hidden_data() {
         );
     }
     let obs = &record.run().observations;
-    assert_eq!(obs[0].response.prior_failures, [Status::RateLimited]);
+    assert_eq!(obs[0].response.prior_failures, [Status::ProviderError]);
     assert!(obs[0].response.usage.charge.is_none());
     assert!(
         obs[1..]
@@ -185,7 +182,7 @@ fn code_is_inert_without_an_explicit_opt_in() {
 
 #[test]
 fn final_failure_is_visible_when_retry_exceeds_request_limit() {
-    let (url, handle) = server(vec![(429, String::new())]);
+    let (url, handle) = server(vec![(503, String::new())]);
     let mut m = Model::new(Provider::Compatible, "local".into());
     m.endpoint = Some(url);
     m.retries = 2;
@@ -200,7 +197,7 @@ fn final_failure_is_visible_when_retry_exceeds_request_limit() {
     .unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let obs = &record.run().observations;
-    assert_eq!(obs[0].response.status, Status::RateLimited);
+    assert_eq!(obs[0].response.status, Status::ProviderError);
     assert_eq!(obs[1].response.status, Status::BudgetSkipped);
     let metrics = modelshot_core::analysis::summarize(&record, None);
     assert_eq!(metrics.operations.unreported, 1);
@@ -295,7 +292,7 @@ fn http_auth_or_excessive_retry_after_stops_before_another_call() {
 #[test]
 fn retry_after_is_respected_even_for_the_next_prompt() {
     let (url, handle) = server_with_headers(
-        vec![(429, String::new()), (200, response("hello"))],
+        vec![(503, String::new()), (200, response("hello"))],
         "Retry-After: 1\r\n",
     );
     let mut m = Model::new(Provider::Compatible, "local".into());
@@ -317,6 +314,80 @@ fn retry_after_is_respected_even_for_the_next_prompt() {
         record.run().observations[1].response.status,
         Status::Complete
     );
+}
+
+/// What a provider says whose quota is used up. No wait helps.
+fn used_up() -> (u16, String) {
+    (429, r#"{"error":{"type":"insufficient_quota"}}"#.into())
+}
+
+/// Listens to a run and never stops it.
+#[derive(Default)]
+struct Waits(Mutex<Vec<Duration>>);
+
+impl Control for &Waits {
+    fn stopped(&self) -> bool {
+        false
+    }
+    fn waits(&self, time: Duration) {
+        self.0.lock().unwrap().push(time);
+    }
+}
+
+#[test]
+fn a_question_is_asked_again_when_the_provider_takes_requests() {
+    let limited = || (429, "slow down".to_owned());
+    let hello = || (200, response("hello"));
+    // More refusals than the three failures that end a run.
+    let replies = vec![
+        limited(),
+        hello(),
+        limited(),
+        hello(),
+        limited(),
+        hello(),
+        hello(),
+    ];
+    let (url, handle) = server_with_headers(replies, "Retry-After: 1\r\n");
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    // Refused requests take nothing from this limit.
+    m.max_requests = Some(4);
+    let home = std::env::temp_dir().join(format!("modelshot-waits-{}", std::process::id()));
+    let waits = Waits::default();
+    let capture = Capture {
+        model: m,
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    };
+    let (record, _) = capture
+        .save(
+            &modelshot_engine::storage::Home(home.clone()),
+            None,
+            Permissions::default(),
+            |_, _, _| {},
+            &waits,
+        )
+        .unwrap();
+    std::fs::remove_dir_all(home).unwrap();
+    let requests = handle.join().unwrap();
+    assert!(requests[0] == requests[1] && requests[2] == requests[3]);
+    assert!(requests[1] != requests[2]);
+    assert_eq!(*waits.0.lock().unwrap(), [Duration::from_secs(1); 3]);
+    let answers = &record.run().observations;
+    for answer in &answers[..4] {
+        assert_eq!(answer.response.status, Status::Complete);
+        assert!(answer.response.prior_failures.is_empty());
+        // The wait is no part of the time that the model took.
+        assert!(answer.response.latency_ms.unwrap() < 900);
+    }
+    assert!(
+        answers[4..]
+            .iter()
+            .all(|o| o.response.status == Status::BudgetSkipped)
+    );
+    assert!(modelshot_engine::gave_up(&record).is_none());
 }
 
 /// A run that is stopped a moment after the server gave its last answer, so a
@@ -448,7 +519,7 @@ fn a_failed_run_names_its_own_reason() {
             (401, String::new()),
             "asks for a password or a key (HTTP 401)",
         ),
-        ((429, String::new()), "rate limit"),
+        (used_up(), "rate limit"),
         (
             (400, String::new()),
             "(HTTP 400). Check the model identifier, and leave out the settings that this model does not take.",
@@ -543,14 +614,8 @@ fn a_run_given_up_after_some_answers_says_why() {
             ["10 of 12 requests were", "HTTP 401"],
         ),
         (
-            vec![
-                hello(),
-                hello(),
-                (429, String::new()),
-                (429, String::new()),
-                (429, String::new()),
-            ],
-            ["7 of 12 requests were", "rate limit"],
+            vec![hello(), hello(), used_up()],
+            ["9 of 12 requests were", "rate limit"],
         ),
         // The model answered before, so its name and options are right.
         (

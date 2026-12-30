@@ -620,3 +620,16 @@ Somebody published an analysis of a coding app in which a model reasoned much le
 5. **Apps stay out of reach.** Modelshot asks an API or a local server. A change in Claude Code, Codex or Antigravity alone does not reach it, and the README and the manual say so.
 
 The file format did not change. The exported JSON has two new fields in the comparison, `reasoning` and `other_model`. A redacted report has neither.
+
+## ADR 077 — Wait when the provider limits requests
+
+Against a server that takes 20 requests a minute, the limit of the free models of OpenRouter, a check of 50 questions ended with 20 answers. `--retries 3` did not help, because its waits add up to 3.5 seconds. Free models are what a person without an account at a provider tries first.
+
+1. **A refused request is not an attempt.** HTTP 429 says that the question was not taken, so Modelshot waits and asks it again. This does not depend on `retries`, and it does not count toward the highest number of requests or the three equal failures that end a run. Timeouts and server errors stay as they were, because the provider may have done and billed that work.
+2. **The provider names the wait where it can.** `Retry-After`, `X-RateLimit-Reset` of OpenRouter and `retryDelay` of Gemini are read. OpenRouter sends no `Retry-After` with its own limit of 20 a minute. The time of the reply is taken from its `Date` header, because the clock of the computer can be wrong. Without a named time, or when it was too short, the waits grow from 5 to 60 seconds.
+3. **Five minutes for one question.** A limit per minute or a busy model passes in that time. A quota per day does not, and somebody who waits for a window deserves an answer. The run then ends as before, with the answers that arrived.
+4. **No wait for a used-up quota.** OpenAI, Anthropic and Gemini use HTTP 429 for it too, and Gemini even names a wait of a second. The reason in the body decides, and the run ends at once.
+5. **The wait is visible and can be stopped.** The app shows the time left where it showed the elapsed time, and the terminal prints a line. **Stop** and Ctrl+C end it at once. The refused question stays **Rate limited** in the snapshot and the rest is **Cancelled**.
+6. **The snapshot does not mention the wait.** The list of earlier failures of an answer cannot be longer than `retries`, and published versions refuse a file that breaks this rule. The latency begins with the request that was answered, so a limit does not make a model look slow.
+
+A slower pace from the start, for example three seconds between requests, was rejected. Modelshot does not know the limit of an account, and everybody else would wait for nothing.

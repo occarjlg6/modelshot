@@ -483,11 +483,13 @@ En la terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Reintentos
 
-Modelshot reintenta la solicitud si falla la conexión, se agota el tiempo de espera, se alcanza el límite del proveedor o falla el servidor. Una respuesta incorrecta nunca genera un reintento.
+Modelshot reintenta la solicitud si falla la conexión, se agota el tiempo de espera o falla el servidor. Una respuesta incorrecta nunca genera un reintento.
 
 > Cada reintento puede facturarse y cuenta para el [Máximo de solicitudes](#max-requests).
 
 Los reintentos se espacian medio segundo, un segundo y dos segundos, salvo que el proveedor exija más. Si la espera supera los 30 segundos o el [tiempo de espera](#timeout), la comprobación se detiene. [Detener al llegar a este coste comunicado (USD)](#stop-after-reported-usd) desactiva los reintentos.
+
+Un límite del proveedor no necesita reintentos, porque la comprobación [espera y continúa](#check-progress).
 
 Valor predeterminado: 0. Rango: de 0 a 3.
 
@@ -703,11 +705,14 @@ Las solicitudes se envían de una en una. Puedes detener una comprobación y con
 
 **Parar** espera a que termine la solicitud en curso, que puede facturarse, y marca las demás como **Cancelada**.
 
+Cuando el proveedor limita las solicitudes, la comprobación espera el tiempo que este indica, o entre 5 y 60 segundos, y vuelve a enviar la pregunta. La página muestra el tiempo que falta. Las solicitudes rechazadas no cuentan para el [Máximo de solicitudes](#max-requests).
+
 Una comprobación se detiene por sí sola cuando:
 
 - Tres solicitudes consecutivas fallan por el mismo motivo, incluidos los reintentos.
 - El proveedor rechaza la clave o una respuesta la contiene.
-- El proveedor exige una espera superior a la que admiten los [Reintentos](#retries).
+- Se agota la cuota, o una pregunta tendría que esperar más de cinco minutos por un límite del proveedor.
+- Tras otro error, el proveedor exige una espera superior a la que admiten los [Reintentos](#retries).
 - Se alcanza el [Máximo de solicitudes](#max-requests) o el umbral de [Detener al llegar a este coste comunicado (USD)](#stop-after-reported-usd).
 
 Cada respuesta de un modelo real se guarda en disco al recibirla. Si la comprobación se interrumpe, puedes [recuperar](#interrupted-damaged-and-duplicate-files) las respuestas.
@@ -1094,7 +1099,7 @@ Compara los ajustes solicitados con los datos que ha comunicado el proveedor.
 
 **Ajustes solicitados** enumera los parámetros de la comprobación. **Sin definir** indica que el proveedor ha elegido el valor.
 
-**Datos devueltos** recoge el modelo, la versión, el servidor y el uso de tokens comunicados por el proveedor. En Ollama incluye el digest y la cuantización del archivo del modelo. Modelshot mide la **Latencia** e incluye los reintentos. **Sin comunicar** no equivale a cero ni a desactivado.
+**Datos devueltos** recoge el modelo, la versión, el servidor y el uso de tokens comunicados por el proveedor. En Ollama incluye el digest y la cuantización del archivo del modelo. Modelshot mide la **Latencia** e incluye los reintentos, pero no la espera por un límite del proveedor. **Sin comunicar** no equivale a cero ni a desactivado.
 
 Que los nombres y las versiones coincidan no demuestra que las dos comprobaciones usaran el mismo modelo.
 
@@ -1999,7 +2004,7 @@ Las preguntas cuya solicitud ha fallado quedan sin calificar. Abre la respuesta 
 | HTTP 400 | El modelo no admite un ajuste o su nombre es incorrecto. Comprueba el [identificador](#model-identifier) y deja en blanco [temperatura](#temperature), [top p](#top-p) y [esfuerzo de razonamiento](#reasoning-effort). |
 | HTTP 401 o 403 | La clave es incorrecta, está revocada o no tiene acceso al modelo. Un servidor local debe aceptar solicitudes sin clave. |
 | HTTP 404 | El modelo o la dirección no existen. |
-| HTTP 429, **Límite del proveedor** | Espera o comprueba la cuota y el saldo de tu cuenta. |
+| HTTP 429, **Límite del proveedor** | La cuota está agotada o el límite dura más de [cinco minutos](#check-progress). Comprueba la cuota y el saldo de tu cuenta, o inténtalo más tarde. |
 | HTTP 5xx | Error del proveedor. Inténtalo más tarde o consulta el registro del servidor local. |
 | **Tiempo agotado** | Aumenta el [Tiempo de espera](#timeout). |
 | **Error de conexión** | Comprueba la conexión o verifica que el servidor local esté en marcha y coincida con la [dirección del servidor](#server-address). |

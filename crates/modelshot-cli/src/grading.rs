@@ -16,7 +16,7 @@ use modelshot_core::{
     },
 };
 use modelshot_engine::{
-    Error, asking, billing_note,
+    Control, Error, asking, billing_note,
     display::{counted, path as shown, typed, typed_path, unfinished},
     keys, library, sendable,
     storage::{Document, Home},
@@ -25,6 +25,7 @@ use modelshot_engine::{
 };
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 #[derive(Args)]
 pub struct Verify {
@@ -403,6 +404,19 @@ fn lost(e: Error, failed: bool) -> Box<dyn std::error::Error> {
     format!("{e}. {what}. The request can have cost money").into()
 }
 
+/// What the terminal tells and hears while a judge is asked.
+struct Waiting;
+
+impl Control for Waiting {
+    fn stopped(&self) -> bool {
+        stop::before_request()
+    }
+
+    fn waits(&self, time: Duration) {
+        stop::pause(time);
+    }
+}
+
 impl Judge {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Self { task, target, .. } = self;
@@ -466,7 +480,7 @@ impl Judge {
             model,
             target.allow_remote,
             key.as_ref(),
-            &stop::before_request,
+            &Waiting,
         )?;
         let failed = revised.run().kind == study::Kind::FailedJudgment;
         let path = home

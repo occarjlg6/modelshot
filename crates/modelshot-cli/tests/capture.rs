@@ -90,7 +90,7 @@ mod stopping {
     use super::*;
     use std::io::{BufRead, BufReader};
     use std::process::{Child, Stdio};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     const REPLY: &str = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
 
@@ -141,6 +141,48 @@ mod stopping {
         says(&String::from_utf8(output.stdout).unwrap(), &["Saved"]);
         says(&dir.cli(&["inspect", "latest"], true), &["Cancelled: 10"]);
         assert!(dir.pending().is_empty());
+    }
+
+    #[test]
+    fn ctrl_c_ends_the_wait_for_a_provider_that_limits_requests() {
+        let dir = Workspace::new();
+        dir.essays();
+        let to = ["--provider", "compatible", "--model", "m", "--endpoint"];
+        for (run, answered, last) in [
+            (
+                &["judge", "latest", "--task", "replay-007"][..],
+                0,
+                "the judge gave no verdict",
+            ),
+            (&["snapshot"], 2, "stopped with 2 of 12 answers."),
+        ] {
+            let server = Server::start(move |count, _| match count {
+                n if n < answered => (200, REPLY.into()),
+                _ => super::limited(60),
+            });
+            let mut child = dir
+                .command(&[run, &to, &[&server.address]].concat())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let lines = BufReader::new(child.stderr.take().unwrap()).lines();
+            let mut lines = lines.map(Result::unwrap);
+            let mut told = String::new();
+            while !told.ends_with("limits requests. Resuming in 60 s.\n") {
+                let line = lines.next().unwrap_or_else(|| panic!("{told}"));
+                told += &(line + "\n");
+            }
+            let start = Instant::now();
+            interrupt(&child);
+            // Nothing is under way that could still cost money.
+            let rest = Vec::from_iter(lines).join("\n");
+            assert!(!rest.contains("stopping after this request"), "{rest}");
+            says(&rest, &[last]);
+            assert_eq!(child.wait().unwrap().code(), Some(130));
+            assert!(start.elapsed() < Duration::from_secs(20));
+            assert_eq!(server.requests().len(), answered + 1);
+        }
     }
 
     #[test]
@@ -1010,12 +1052,44 @@ fn a_simulation_says_that_it_takes_no_settings_and_what_does() {
     dir.cli(&["snapshot", "--retries", "0", "--system", ""], true);
 }
 
+/// A refusal that names a time, in the body as Google does.
+fn limited(seconds: u8) -> (u16, String) {
+    let body = format!(r#"{{"error":{{"details":[{{"retryDelay":"{seconds}s"}}]}}}}"#);
+    (429, body)
+}
+
+#[test]
+fn a_run_waits_for_a_provider_that_limits_requests() {
+    let dir = Workspace::new();
+    let server = Server::start(|count, _| match count {
+        2 => limited(1),
+        _ => (200, Server::reply("x")),
+    });
+    let run = ["snapshot", "--provider", "compatible", "--model", "m"];
+    let run = [&run[..], &["--endpoint", &server.address]].concat();
+    let (code, _, told) = dir.all(&run);
+    assert_eq!(code, Some(0), "{told}");
+    let lines = Vec::from_iter(told.lines().map(str::trim));
+    let wait = lines
+        .iter()
+        .position(|line| line.starts_with("The provider"));
+    let wait = wait.unwrap_or_else(|| panic!("{told}"));
+    assert_eq!(
+        lines[wait],
+        "The provider limits requests. Resuming in 1 s."
+    );
+    says(lines[wait - 1], &["2/12 Complete"]);
+    says(lines[wait + 1], &["3/12 Complete"]);
+    says(&told, &["12/12 Complete"]);
+    assert_eq!(server.requests().len(), 13);
+}
+
 #[test]
 fn a_run_that_gives_up_says_why_and_how_to_go_on() {
     let dir = Workspace::new();
-    let server = Server::start(|count, _| match count % 7 {
+    let server = Server::start(|count, _| match count % 5 {
         0..4 => (200, Server::reply("x")),
-        _ => (429, "{}".into()),
+        _ => (429, r#"{"error":{"type":"insufficient_quota"}}"#.into()),
     });
     let run = ["snapshot", "--provider", "compatible", "--model", "m"];
     let run = [&run[..], &["--endpoint", &server.address]].concat();
@@ -1026,7 +1100,7 @@ fn a_run_that_gives_up_says_why_and_how_to_go_on() {
     says(
         last,
         &[
-            "The run stopped after earlier failures, so 5 of 12 requests were not sent. The provider’s rate limit rejected the request.",
+            "The run stopped after earlier failures, so 7 of 12 requests were not sent. The provider’s rate limit rejected the request.",
             "To ask every question, run the same command with --seed ",
             " and another name for --out.",
         ],

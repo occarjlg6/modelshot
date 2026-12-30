@@ -483,11 +483,13 @@ Im Terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Retries
 
-Bei Verbindungsfehlern, Zeitüberschreitungen, Ratenlimits oder Serverfehlern kann Modelshot die Anfrage wiederholen. Falsche Antworten lösen keinen Retry aus.
+Bei Verbindungsfehlern, Zeitüberschreitungen oder Serverfehlern kann Modelshot die Anfrage wiederholen. Falsche Antworten lösen keinen Retry aus.
 
 > Jeder Retry kann in Rechnung gestellt werden und zählt zu [Max. Anfragen](#max-requests).
 
 Modelshot wartet 0,5, 1 und 2 Sekunden oder länger, wenn der Anbieter es verlangt. Verlangt er mehr als 30 Sekunden oder mehr als das [Zeitlimit](#timeout), stoppt der Test. [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd) schaltet Retries aus.
+
+Ein Ratenlimit braucht keinen Retry, denn der Test [wartet und läuft dann weiter](#check-progress).
 
 Standard: 0. Bereich: 0 bis 3.
 
@@ -703,11 +705,14 @@ Anfragen werden einzeln nacheinander gesendet. Sie können einen Test stoppen un
 
 **Stoppen** wartet auf die laufende Anfrage, die in Rechnung gestellt werden kann, und kennzeichnet die übrigen als **Abgebrochen**.
 
+Begrenzt der Anbieter die Anfragen, wartet der Test so lange, wie der Anbieter angibt, oder 5 bis 60 Sekunden, und sendet die Frage erneut. Die Seite zeigt die verbleibende Zeit. Abgelehnte Anfragen zählen nicht zu [Max. Anfragen](#max-requests).
+
 Ein Test stoppt von selbst, wenn:
 
 - drei Anfragen nacheinander auf dieselbe Weise fehlschlagen, Retries eingeschlossen
 - der Anbieter den Schlüssel ablehnt oder eine Antwort ihn enthält
-- der Anbieter eine längere Wartezeit verlangt, als [Retries](#retries) zulassen
+- das Kontingent aufgebraucht ist oder eine Frage wegen eines Ratenlimits länger als fünf Minuten warten müsste
+- der Anbieter nach einem anderen Fehler eine längere Wartezeit verlangt, als [Retries](#retries) zulassen
 - [Max. Anfragen](#max-requests) oder [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd) erreicht ist
 
 Jede Antwort eines echten Modells wird beim Eintreffen auf den Datenträger geschrieben. Ein unterbrochener Test lässt sich deshalb [wiederherstellen](#interrupted-damaged-and-duplicate-files).
@@ -1094,7 +1099,7 @@ Vergleichen Sie die angeforderten Einstellungen mit den Angaben des Anbieters.
 
 **Angefordert** zeigt die Einstellungen des Tests. **Nicht festgelegt** kennzeichnet Einstellungen, die dem Anbieter überlassen waren.
 
-**Gemeldet** zeigt Modell, Version, Host und Token-Zahlen, die der Anbieter gemeldet hat. Bei Ollama kommen Digest und Quantisierung der Modelldatei hinzu. **Latenz** misst Modelshot selbst, Retries eingeschlossen. **Nicht gemeldet** bedeutet weder null noch ausgeschaltet.
+**Gemeldet** zeigt Modell, Version, Host und Token-Zahlen, die der Anbieter gemeldet hat. Bei Ollama kommen Digest und Quantisierung der Modelldatei hinzu. **Latenz** misst Modelshot selbst. Sie enthält Retries, aber nicht die Wartezeit bei einem Ratenlimit. **Nicht gemeldet** bedeutet weder null noch ausgeschaltet.
 
 Gleiche Namen und Versionen beweisen nicht, dass beide Tests dasselbe Modell verwendet haben.
 
@@ -1999,7 +2004,7 @@ Fehlgeschlagene Anfragen bleiben unbewertet. Öffnen Sie eine unbewertete Antwor
 | HTTP 400 | Das Modell lehnt eine Einstellung ab oder der Name ist falsch. Prüfen Sie die [Modell-ID](#model-identifier) und leeren Sie die Felder [Temperatur](#temperature), [Top-p](#top-p) und [Reasoning-Aufwand](#reasoning-effort). |
 | HTTP 401 oder 403 | Der Schlüssel ist falsch, widerrufen oder hat keinen Zugriff auf das Modell. Ein lokaler Server muss Anfragen ohne Schlüssel annehmen. |
 | HTTP 404 | Modell oder Adresse gibt es nicht. |
-| HTTP 429, **Ratenlimit** | Warten Sie, oder prüfen Sie Kontingent und Guthaben Ihres Kontos. |
+| HTTP 429, **Ratenlimit** | Das Kontingent ist aufgebraucht, oder das Limit hält länger als [fünf Minuten](#check-progress) an. Prüfen Sie Kontingent und Guthaben Ihres Kontos, oder versuchen Sie es später erneut. |
 | HTTP 5xx | Fehler beim Anbieter. Versuchen Sie es später erneut oder lesen Sie das Protokoll des lokalen Servers. |
 | **Zeitüberschreitung** | Erhöhen Sie das [Zeitlimit](#timeout). |
 | **Übertragungsfehler** | Prüfen Sie die Verbindung. Bei einem lokalen Server prüfen Sie, ob er unter der angegebenen [Serveradresse](#server-address) erreichbar ist. |

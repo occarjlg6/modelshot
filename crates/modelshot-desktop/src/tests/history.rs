@@ -143,6 +143,7 @@ fn a_scheduled_run_moves_nothing_on_the_page() {
         scheduled: true,
         progress: 3,
         total: 12,
+        waiting: None,
         base: None,
     });
     assert_eq!(place(&mut app, "Check again"), Some(quiet));
@@ -362,6 +363,7 @@ fn job(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
         scheduled,
         progress: 3,
         total: 12,
+        waiting: None,
         base: None,
     });
     sender

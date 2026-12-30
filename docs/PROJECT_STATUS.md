@@ -23,6 +23,19 @@ Private vulnerability reporting is on, the `website` environment accepts tags `v
 
 **Next steps.** Read what the first users report. A Developer ID would remove the block on macOS. Signing for Windows is a separate decision.
 
+## Waiting for a rate limit
+
+A check stopped at the first rate limit that did not pass within seconds. With the 20 requests a minute of the free models of OpenRouter, a check of 50 questions ended with 20 answers. [ADR 077](DECISIONS.md#adr-077--wait-when-the-provider-limits-requests) has the decisions.
+
+- After HTTP 429 a check waits and sends the same question again, for up to five minutes a question. It reads the wait that the provider names. A used-up quota still ends the check at once.
+- The app shows the time left on the page of the check and on the active schedule, in the six languages. The terminal prints a line for each wait, also for an AI judge. **Stop** and Ctrl+C end a wait at once.
+- Refused requests do not count toward **Max requests** and are not in the snapshot. The file format did not change.
+- [`docs/releases/v0.3.0-alpha.2.md`](releases/v0.3.0-alpha.2.md) has the notes of the next alpha. The owner decides when it is published.
+
+**Local verification.** On Linux, 1,144 Rust tests, formatting and Clippy with Rust 1.101.0 passed. Six of the tests are new. Against a local server that takes 20 requests a minute, the terminal answered 50 of 50 questions in 3 minutes and 10 seconds, and `v0.3.0-alpha.1` opened and verified the file. The real window under Xvfb, with 5 requests every 30 seconds, waited and finished in English. In Spanish, **Parar** ended a wait at once, kept the answers and sent nothing more. A free model of OpenRouter answered 38 questions through nine waits before the try was stopped after eight minutes. It cost nothing.
+
+**Not verified.** The limits of Anthropic, OpenAI and Gemini, and their used-up quotas, come from their documentation and were tested with fixtures only.
+
 ## Notes on the model beside the score
 
 A public analysis of a coding app led to two notes in a comparison. [ADR 076](DECISIONS.md#adr-076--tell-what-changed-in-the-model-beside-the-score) has the decisions.

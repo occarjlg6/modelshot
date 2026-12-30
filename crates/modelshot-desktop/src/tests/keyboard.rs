@@ -771,6 +771,7 @@ fn the_sidebar_collapses_during_a_run_but_not_below_a_dialog() {
         scheduled: false,
         progress: 1,
         total: 12,
+        waiting: None,
         base: None,
     });
     press_b(&mut app, &ctx, WINDOW, false);

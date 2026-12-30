@@ -222,6 +222,7 @@ fn a_model_that_is_being_checked_cannot_be_deleted() {
         scheduled: true,
         progress: 0,
         total: 10,
+        waiting: None,
         base: None,
     });
     let refused = app.perform(Action::Delete).unwrap_err().to_string();

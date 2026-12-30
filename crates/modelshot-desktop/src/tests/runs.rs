@@ -40,6 +40,7 @@ pub(super) fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
         scheduled,
         progress: 0,
         total: 12,
+        waiting: None,
         base: None,
     });
     sender
@@ -616,6 +617,48 @@ fn a_built_in_size_brings_its_extra_tasks_and_seed_back() {
 }
 
 #[test]
+fn a_run_says_how_long_the_provider_makes_it_wait() {
+    let w = Workspace::new("limited-run");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (sender, events) = mpsc::channel();
+    app.job = Some(Job {
+        events,
+        cancel: Arc::new(false.into()),
+        provider: Provider::Openrouter,
+        scheduled: false,
+        progress: 20,
+        total: 50,
+        waiting: None,
+        base: None,
+    });
+    let link = Link {
+        cancel: app.job.as_ref().unwrap().cancel.clone(),
+        events: sender.clone(),
+    };
+    let shown = |app: &mut App| {
+        app.poll(&ctx).unwrap();
+        visible(app, &ctx)
+    };
+    let waits = "The provider limits requests. Resuming in ";
+    assert!(!shown(&mut app).contains(waits));
+    link.waits(Duration::from_secs(90));
+    let page = shown(&mut app);
+    assert!(page.contains(&format!("{waits}1:")), "{page}");
+    assert!(page.contains("Answer 21 of 50"), "{page}");
+    // A wait that is over says nothing, and neither does one that was stopped.
+    link.waits(Duration::ZERO);
+    assert!(shown(&mut app).contains(" elapsed"));
+    link.waits(Duration::from_secs(90));
+    assert!(shown(&mut app).contains(waits));
+    sender.send(Event::Progress(21, 50)).unwrap();
+    assert!(!shown(&mut app).contains(waits));
+    link.waits(Duration::from_secs(90));
+    link.cancel.store(true, Ordering::Release);
+    assert!(link.stopped() && !shown(&mut app).contains(waits));
+}
+
+#[test]
 fn answers_that_a_stop_leaves_out_are_not_counted() {
     let w = Workspace::new("stopped-count");
     let mut app = w.app();
@@ -629,6 +672,7 @@ fn answers_that_a_stop_leaves_out_are_not_counted() {
     while path.is_none() {
         match job.events.recv().unwrap() {
             Event::Progress(i, _) => arrived = i,
+            Event::Waits(_) => {}
             Event::Done(result) => path = Some(result.unwrap()),
         }
     }

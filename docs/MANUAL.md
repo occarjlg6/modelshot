@@ -483,11 +483,13 @@ In the terminal: `modelshot snapshot --max-output-tokens 8192`.
 
 ### Retries
 
-Repeats a request after a connection failure, a timeout, a rate limit or a server error. Wrong answers are never retried.
+Repeats a request after a connection failure, a timeout or a server error. Wrong answers are never retried.
 
 > Every retry may be billed and counts toward [Max requests](#max-requests).
 
 Modelshot waits 0.5, 1 and 2 seconds, or longer if the provider asks for it. If the provider asks for more than 30 seconds or more than the [timeout](#timeout), the check stops. [Stop after reported USD](#stop-after-reported-usd) turns retries off.
+
+A rate limit needs no retry, because the check [waits and continues](#check-progress).
 
 Default: 0. Range: 0 to 3.
 
@@ -703,11 +705,14 @@ Requests are sent one at a time. You can stop a check and keep the answers recei
 
 **Stop** waits for the current request, which may be billed, and marks the rest **Cancelled**.
 
+When the provider limits requests, the check waits for the time that the provider names, or for 5 to 60 seconds, and sends the question again. The time left is on the page. Refused requests do not count toward [Max requests](#max-requests).
+
 A check stops by itself when:
 
 - three requests in a row fail in the same way, retries included
 - the provider rejects the key, or a response contains it
-- the provider asks for a longer wait than [Retries](#retries) allows
+- the quota is used up, or a question would wait more than five minutes for a rate limit
+- after another error, the provider asks for a longer wait than [Retries](#retries) allows
 - it reaches [Max requests](#max-requests) or [Stop after reported USD](#stop-after-reported-usd)
 
 Each answer from a real model is written to disk when it arrives, so an interrupted check can be [recovered](#interrupted-damaged-and-duplicate-files).
@@ -1094,7 +1099,7 @@ What was requested from the provider and what the provider reported back.
 
 **Requested** lists the settings of the check. **Not set** marks settings left to the provider.
 
-**Returned** lists the model, version, host and token counts that the provider reported. For Ollama it includes the digest and the quantization of the model file. **Latency** is measured by Modelshot and includes retries. **Not reported** does not mean zero or off.
+**Returned** lists the model, version, host and token counts that the provider reported. For Ollama it includes the digest and the quantization of the model file. **Latency** is measured by Modelshot and includes retries, but not the wait for a rate limit. **Not reported** does not mean zero or off.
 
 Identical names and versions do not prove that the same model served both checks.
 
@@ -1999,7 +2004,7 @@ A failed request leaves its question without a grade. Open an ungraded answer to
 | HTTP 400 | The model rejects a setting or its name is wrong. Check the [identifier](#model-identifier) and clear [temperature](#temperature), [top p](#top-p) and [reasoning effort](#reasoning-effort). |
 | HTTP 401 or 403 | The key is wrong, revoked or has no access to the model. A local server must accept requests without a key. |
 | HTTP 404 | The model or the address does not exist. |
-| HTTP 429, **Rate limited** | Wait, or check the quota and the credit of your account. |
+| HTTP 429, **Rate limited** | The quota is used up, or the limit lasts more than [five minutes](#check-progress). Check the quota and the credit of your account, or try again later. |
 | HTTP 5xx | An error at the provider. Try again later, or read the log of the local server. |
 | **Timeout** | Raise the [Timeout](#timeout). |
 | **Transport error** | Check the connection, or that the local server runs at the [server address](#server-address). |

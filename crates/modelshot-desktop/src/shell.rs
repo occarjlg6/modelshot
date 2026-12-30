@@ -1873,7 +1873,9 @@ impl App {
             ));
             let seconds = started.elapsed().as_secs();
             let time = format!("{}:{:02}", seconds / 60, seconds % 60);
-            small(ui, t!("{time} elapsed", time));
+            // In the same line, so the button below stays where it is.
+            let waits = job.waits();
+            small(ui, waits.unwrap_or_else(|| t!("{time} elapsed", time)));
             ui.add_space(space::M);
             let stopping = job.stopping();
             ui.add_enabled_ui(!stopping, |ui| {

@@ -1069,6 +1069,27 @@ fn forms_and_plans() -> Vec<Screen> {
             job(app, true);
             app.page = Page::Schedule;
         }),
+        screen(
+            "schedule, provider limits requests",
+            "Stop schedule",
+            |f, app, _| {
+                let model = Model::new(Provider::Mock, "perfect".into());
+                let day = Duration::from_secs(86_400);
+                let now = Instant::now();
+                let mut clock = Schedule::new(now, day, Some(7), &model, true).unwrap();
+                assert!(clock.start(now));
+                app.timer = Some(Timer {
+                    clock,
+                    key: None,
+                    model,
+                    permissions: Permissions::default(),
+                    base: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+                });
+                job(app, true);
+                limited(app);
+                app.page = Page::Schedule;
+            },
+        ),
         screen("schedule, ended early", "Review schedule", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             let why = || "The schedule stopped. A long reason. ".repeat(6);
@@ -1083,6 +1104,10 @@ fn forms_and_plans() -> Vec<Screen> {
                 app.page = Page::Schedule;
             },
         ),
+        screen("run, provider limits requests", "Stop", |_, app, _| {
+            job(app, false);
+            limited(app);
+        }),
         screen("run, 100 answers", "Stop", |_, app, _| {
             job(app, false);
             let job = app.job.as_mut().unwrap();
@@ -1094,6 +1119,12 @@ fn forms_and_plans() -> Vec<Screen> {
             (job.progress, job.total) = (612, 1000);
         }),
     ]
+}
+
+/// The longest wait of a run that is on screen.
+fn limited(app: &mut App) {
+    let long = Duration::from_secs(5 * 60);
+    app.job.as_mut().unwrap().waiting = Some(Instant::now() + long);
 }
 
 fn lists_and_menus() -> Vec<Screen> {

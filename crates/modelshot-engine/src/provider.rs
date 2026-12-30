@@ -2,7 +2,7 @@
 //! evaluation seeds are deliberately absent from the provider interface.
 
 use crate::{
-    Error, asking,
+    Control, Error, asking,
     budget::{Budget, from_generation, from_usage, tokens},
     keys, privacy,
 };
@@ -11,7 +11,7 @@ use modelshot_core::study::{
 };
 use reqwest::{
     blocking::{Client, RequestBuilder},
-    header::HeaderValue,
+    header::{HeaderName, HeaderValue},
     redirect::Policy,
 };
 use serde_json::{Value, json};
@@ -23,6 +23,13 @@ const MAX_HTTP: u64 = 2 * 1024 * 1024;
 /// The context that every version of Ollama gives a model. A question that
 /// fits in it needs no word about it.
 const USUAL_CONTEXT: u64 = 2048;
+
+/// The longest that one question waits for a provider that limits requests. A
+/// limit for each minute ends well within it, and one for a day does not.
+const PATIENCE: Duration = Duration::from_secs(5 * 60);
+
+/// The seconds between two tries where the provider does not name a time.
+const PAUSES: [u64; 5] = [5, 10, 20, 40, 60];
 
 /// The key of a hosted provider as a header value that is never logged. A key
 /// given for this operation goes before the environment. Local servers have
@@ -251,10 +258,10 @@ impl<'a> ClientSession<'a> {
 
     /// Wait until the provider takes requests again. False when the run was
     /// stopped meanwhile, so nothing more may be sent.
-    fn wait_for_provider(&mut self, cancelled: &dyn Fn() -> bool) -> bool {
+    fn wait_for_provider(&mut self, control: &dyn Control) -> bool {
         let deadline = self.resume_at.take().unwrap_or_else(Instant::now);
         loop {
-            if cancelled() {
+            if control.stopped() {
                 return false;
             }
             let left = deadline.saturating_duration_since(Instant::now());
@@ -267,11 +274,10 @@ impl<'a> ClientSession<'a> {
 
     /// Ask one question. A stop takes effect before the next request, also
     /// while waiting for the provider and between retries.
-    pub fn complete(
-        &mut self,
-        prompt: &str,
-        cancelled: &dyn Fn() -> bool,
-    ) -> Result<Response, Error> {
+    ///
+    /// A request that the provider refused because it limits requests was not
+    /// answered, so asking again is no retry and takes nothing from the budget.
+    pub fn complete(&mut self, prompt: &str, control: &dyn Control) -> Result<Response, Error> {
         privacy::check(&prompt)?;
 
         if self.failures.stopped {
@@ -280,18 +286,19 @@ impl<'a> ClientSession<'a> {
         if !self.budget.reserve() {
             return Ok(Response::unavailable(Status::BudgetSkipped));
         }
-        if !self.wait_for_provider(cancelled) {
+        if !self.wait_for_provider(control) {
             return Ok(Response::unavailable(Status::Cancelled));
         }
         let mut context = self.room(prompt);
         let before = self.local_weights();
         // The server takes up to two seconds for that, and a stop can come
         // meanwhile. The question itself was not sent yet.
-        if cancelled() {
+        if control.stopped() {
             return Ok(Response::unavailable(Status::Cancelled));
         }
-        let start = Instant::now();
+        let mut start = Instant::now();
         let mut failures = Vec::new();
+        let mut patience = Patience::default();
         loop {
             let (mut output, retry, delay, linked) =
                 receive(self.model, self.request(prompt, context));
@@ -299,7 +306,7 @@ impl<'a> ClientSession<'a> {
                 // A refusal produced nothing. A truncated answer still belongs
                 // in the snapshot if a stop prevents the next request.
                 let written = !failed(output.status);
-                if cancelled() {
+                if control.stopped() {
                     if !written {
                         return Ok(Response::unavailable(Status::Cancelled));
                     }
@@ -308,6 +315,16 @@ impl<'a> ClientSession<'a> {
                         self.failures.observe(&output, false);
                     }
                     context = Some(more);
+                    continue;
+                }
+            }
+            let limited = output.status == Status::RateLimited;
+            if limited && let Some(wait) = patience.next(delay) {
+                control.waits(wait);
+                self.resume_at = Instant::now().checked_add(wait);
+                if self.wait_for_provider(control) {
+                    // An answer took as long as the request that brought it.
+                    start = Instant::now();
                     continue;
                 }
             }
@@ -325,7 +342,10 @@ impl<'a> ClientSession<'a> {
             if raised && !failed(output.status) {
                 self.context = context;
             }
-            if let Some(wait) = delay {
+            if limited {
+                // The next question would meet the same limit.
+                self.failures.stopped = true;
+            } else if let Some(wait) = delay {
                 // A server cannot force an unbounded sleep. Stop this capture
                 // instead of dispatching another prompt before its deadline.
                 if wait > Duration::from_secs(u64::from(self.model.timeout_seconds.min(30))) {
@@ -349,7 +369,7 @@ impl<'a> ClientSession<'a> {
                 let pause = Duration::from_millis(500 << failures.len());
                 let ready = Instant::now() + pause;
                 self.resume_at = Some(self.resume_at.map_or(ready, |t| t.max(ready)));
-                if self.wait_for_provider(cancelled) {
+                if self.wait_for_provider(control) {
                     failures.push(output.status);
                     continue;
                 }
@@ -479,6 +499,31 @@ fn failed(status: Status) -> bool {
     )
 }
 
+/// How long a question has waited for a provider that limits requests.
+#[derive(Default)]
+struct Patience {
+    refusals: usize,
+    waited: Duration,
+}
+
+impl Patience {
+    /// How long to wait after one more refusal, or nothing when that is no use.
+    /// `named` is the time that the provider named.
+    fn next(&mut self, named: Option<Duration>) -> Option<Duration> {
+        let own = |n: usize| Duration::from_secs(PAUSES[n.min(PAUSES.len() - 1)]);
+        let wait = match (named, self.refusals) {
+            (None, n) => own(n),
+            (Some(time), 0) => time.max(Duration::from_secs(1)),
+            // The time that it named was too short.
+            (Some(time), n) => time.max(own(n - 1)),
+        };
+        let waited = self.waited.checked_add(wait);
+        self.waited = waited.filter(|time| *time <= PATIENCE)?;
+        self.refusals += 1;
+        Some(wait)
+    }
+}
+
 /// Count actual attempts, including retries, across adjacent prompts.
 #[derive(Default)]
 struct FailureLimit {
@@ -522,14 +567,68 @@ impl FailureLimit {
     }
 }
 
+fn http_date(value: &str) -> Option<time::OffsetDateTime> {
+    let format = &time::format_description::well_known::Rfc2822;
+    time::OffsetDateTime::parse(value.trim(), format).ok()
+}
+
 fn retry_after(value: &str, now: time::OffsetDateTime) -> Option<Duration> {
     let value = value.trim();
     if !value.is_empty() && value.bytes().all(|c| c.is_ascii_digit()) {
         return Some(Duration::from_secs(value.parse().unwrap_or(u64::MAX)));
     }
-    let at =
-        time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc2822).ok()?;
-    Some((at - now).try_into().unwrap_or(Duration::ZERO))
+    Some(until(http_date(value)?, now))
+}
+
+fn until(at: time::OffsetDateTime, now: time::OffsetDateTime) -> Duration {
+    (at - now).try_into().unwrap_or(Duration::ZERO)
+}
+
+/// When the free models of OpenRouter take requests again. It names the moment
+/// in milliseconds of Unix time, and no `Retry-After` beside it.
+fn router_reset(value: &str, now: time::OffsetDateTime) -> Option<Duration> {
+    let moment = value.trim().parse::<i64>().ok()?;
+    let at = time::OffsetDateTime::from_unix_timestamp(moment / 1000).ok()?;
+    // Seconds would be a moment in January 1970, which says nothing.
+    (moment > 1_000_000_000_000).then(|| until(at + Duration::from_secs(1), now))
+}
+
+/// The time that Google names in the body of a refusal, such as `34.07s`.
+fn google_delay(refusal: &Value) -> Option<Duration> {
+    let mut details = refusal["details"].as_array()?.iter();
+    let named = details.find_map(|detail| detail["retryDelay"].as_str())?;
+    let seconds = named.strip_suffix('s')?.parse().ok()?;
+    Duration::try_from_secs_f64(seconds).ok()
+}
+
+/// Whether a refusal comes from a quota or an amount of money that is used up.
+/// Providers send the same HTTP 429 for it, some with a time of a second.
+fn used_up(refusal: &Value) -> bool {
+    let codes = [
+        &refusal["type"],
+        &refusal["code"],
+        &refusal["details"]["error_code"],
+        // What the provider behind OpenRouter said.
+        &refusal["metadata"]["provider_code"],
+        &refusal["metadata"]["provider_error_code"],
+    ];
+    let mut codes = codes.iter().filter_map(|code| code.as_str());
+    let words = [
+        "insufficient_quota",
+        "credit_balance",
+        "spend_limit",
+        "usage_limit",
+    ];
+    let of_a_day = |violation: &Value| {
+        let id = violation["quotaId"].as_str();
+        id.is_some_and(|id| id.contains("PerDay"))
+    };
+    let mut google = refusal["details"].as_array().into_iter().flatten();
+    codes.any(|code| words.iter().any(|word| code.contains(word)))
+        || google.any(|detail| {
+            let violations = detail["violations"].as_array();
+            violations.is_some_and(|all| all.iter().any(of_a_day))
+        })
 }
 
 fn receive(
@@ -560,16 +659,29 @@ fn receive(
         };
         let mut failure = Response::unavailable(code);
         failure.finish_reason = Some(format!("HTTP {}", status.as_u16()));
-        let delay = resp
-            .headers()
-            .get(reqwest::header::RETRY_AFTER)
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| retry_after(v, time::OffsetDateTime::now_utc()));
-        if status.as_u16() == 400 {
+        let header = |name| resp.headers().get(name).and_then(|v| v.to_str().ok());
+        // The clock of this computer can be wrong.
+        let now = header(reqwest::header::DATE).and_then(http_date);
+        let now = now.unwrap_or_else(time::OffsetDateTime::now_utc);
+        let named = header(reqwest::header::RETRY_AFTER);
+        let mut delay = named.and_then(|v| retry_after(v, now));
+        if code == Status::RateLimited && model.provider == Provider::Openrouter {
+            let reset = header(HeaderName::from_static("x-ratelimit-reset"));
+            delay = delay.or_else(|| router_reset(reset?, now));
+        }
+        if matches!(status.as_u16(), 400 | 429) {
             let mut body = Vec::new();
             // Without a readable body the number has to do.
             let _ = resp.take(64 * 1024).read_to_end(&mut body);
-            if model.provider == Provider::Gemini && names_a_wrong_key(&body) {
+            if code == Status::RateLimited {
+                let body = serde_json::from_slice::<Value>(&body).unwrap_or_default();
+                let refusal = &body["error"];
+                delay = if used_up(refusal) {
+                    Some(Duration::MAX)
+                } else {
+                    delay.or_else(|| google_delay(refusal))
+                };
+            } else if model.provider == Provider::Gemini && names_a_wrong_key(&body) {
                 failure.finish_reason = Some("HTTP 400 API_KEY_INVALID".into());
             } else if names_a_long_question(&body) {
                 failure.finish_reason = Some(TOO_LONG.into());
@@ -577,7 +689,7 @@ fn receive(
         }
         return (
             failure,
-            status.is_server_error() || matches!(status.as_u16(), 408 | 429),
+            status.is_server_error() || status.as_u16() == 408,
             delay,
             None,
         );
@@ -910,6 +1022,109 @@ mod tests {
         );
         assert_eq!(retry_after("-3", now), None);
         assert!(retry_after("18446744073709551616", now).unwrap() > Duration::from_secs(30));
+    }
+
+    #[test]
+    fn a_question_waits_five_minutes_at_most() {
+        let waits = |named: Option<u64>| {
+            let mut patience = Patience::default();
+            let mut next = || patience.next(named.map(Duration::from_secs));
+            Vec::from_iter(std::iter::from_fn(|| next().map(|wait| wait.as_secs())))
+        };
+        assert_eq!(waits(None), [5, 10, 20, 40, 60, 60, 60]);
+        // A named time counts, and one that was too short only once.
+        assert_eq!(waits(Some(0)), [1, 5, 10, 20, 40, 60, 60, 60]);
+        assert_eq!(waits(Some(30)), [30, 30, 30, 30, 40, 60, 60]);
+        assert_eq!(waits(Some(300)), [300]);
+        for long in [301, 86_400, u64::MAX] {
+            assert!(waits(Some(long)).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_limit_says_how_long_it_lasts_in_the_way_of_its_provider() {
+        let date = "Date: Wed, 30 Dec 2026 13:25:32 GMT";
+        let reset = format!("{date}\r\nX-RateLimit-Reset: 1798637160000");
+        let google = |quota: &str, delay: &str| {
+            json!({"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[
+                {"violations":[{"quotaId":format!("GenerateRequests{quota}PerModel-FreeTier")}]},
+                {"retryDelay":delay}]}})
+        };
+        let code = |code: &str| json!({"error":{"type":"requests","code":code}});
+        let endless = Some(Duration::MAX);
+        let seconds = |n| Some(Duration::from_secs(n));
+        for (provider, headers, body, expected) in [
+            (Provider::Compatible, "", Value::Null, None),
+            (
+                Provider::Compatible,
+                "Retry-After: 7",
+                Value::Null,
+                seconds(7),
+            ),
+            // The clock of the provider counts, not the one of this computer.
+            (Provider::Openrouter, &*reset, code("429"), seconds(29)),
+            (
+                Provider::Openrouter,
+                &format!("{reset}\r\nRetry-After: 1"),
+                code("429"),
+                seconds(1),
+            ),
+            (
+                Provider::Openrouter,
+                "X-RateLimit-Reset: 60",
+                Value::Null,
+                None,
+            ),
+            // Only OpenRouter names the moment in this way.
+            (Provider::Openai, &*reset, code("rate_limit_exceeded"), None),
+            (
+                Provider::Gemini,
+                "",
+                google("PerMinute", "34.5s"),
+                Some(Duration::from_millis(34_500)),
+            ),
+            (Provider::Gemini, "", google("PerMinute", "soon"), None),
+            // Google names a second here too.
+            (Provider::Gemini, "", google("PerDay", "1s"), endless),
+            (
+                Provider::Openai,
+                "Retry-After: 1",
+                json!({"error":{"type":"insufficient_quota"}}),
+                endless,
+            ),
+            (
+                Provider::Openai,
+                "",
+                code("project_spend_limit_exceeded"),
+                endless,
+            ),
+            (
+                Provider::Anthropic,
+                "",
+                json!({"error":{"type":"rate_limit_error",
+                "details":{"error_code":"enforced_spend_limit_reached"}}}),
+                endless,
+            ),
+            (
+                Provider::Anthropic,
+                "Retry-After: 12",
+                json!({"error":{"type":"rate_limit_error",
+                "details":{"error_code":"ramp_limit_exceeded"}}}),
+                seconds(12),
+            ),
+        ] {
+            let status = format!("429 Too Many Requests\r\n{headers}");
+            let replies = vec![(status.trim_end(), body.to_string())];
+            let (origin, worker) = crate::model_list::tests::serve(replies);
+            let model = Model::new(provider, "synthetic".into());
+            let client = client(true, Duration::from_secs(5)).unwrap();
+            let (response, again, delay, _) = receive(&model, client.post(origin));
+            worker.join().unwrap();
+            assert_eq!(response.status, Status::RateLimited);
+            assert_eq!(response.finish_reason.as_deref(), Some("HTTP 429"));
+            assert_eq!(delay, expected, "{provider:?} {headers} {body}");
+            assert!(!again);
+        }
     }
 
     #[test]

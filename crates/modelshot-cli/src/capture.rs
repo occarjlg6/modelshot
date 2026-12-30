@@ -1154,8 +1154,10 @@ impl Saved {
 
     /// Whether somebody stopped it before every question was asked.
     fn cut(&self) -> bool {
-        let cancelled = |o: &study::Observation| o.response.status == Status::Cancelled;
-        stop::asked() && self.record.run().observations.iter().any(cancelled)
+        // A stop while the provider limits requests leaves the last one refused.
+        let unasked = [Status::Cancelled, Status::RateLimited];
+        let unasked = |o: &study::Observation| unasked.contains(&o.response.status);
+        stop::asked() && self.record.run().observations.iter().any(unasked)
     }
 
     /// Why there is not one answer, with the place of the evidence.
@@ -1214,6 +1216,10 @@ impl Control for Asking {
             self.requests,
             self.ending
         );
+    }
+
+    fn waits(&self, time: Duration) {
+        stop::pause(time);
     }
 }
 

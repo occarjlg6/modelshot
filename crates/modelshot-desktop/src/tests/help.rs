@@ -372,6 +372,7 @@ fn a_run_goes_on_beside_the_manual_with_its_stop_button() {
         scheduled: false,
         progress: 4,
         total: 12,
+        waiting: None,
         base: None,
     });
     for size in [WINDOW, SMALL] {
