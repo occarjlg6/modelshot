@@ -317,7 +317,7 @@ impl Manual {
             return Err("the manual is saved as a PDF file, so its name has to end in .pdf. Use a name such as manual.pdf".into());
         }
         preflight_output(Some(&path))?;
-        let pdf = modelshot_guide::pdf(modelshot_guide::manual(), env!("CARGO_PKG_VERSION"));
+        let pdf = modelshot_guide::pdf(modelshot_guide::manual(), modelshot_core::VERSION);
         study::write_new(&path, &pdf).map_err(|e| match e {
             study::Error::Io(e) => {
                 format!("could not save the manual to {}. {e}", shown(&path)).into()

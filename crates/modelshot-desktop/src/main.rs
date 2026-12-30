@@ -120,7 +120,7 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             return Ok(());
         }
         Some("--version" | "-V") => {
-            println!("modelshot-desktop {}", env!("CARGO_PKG_VERSION"));
+            println!("modelshot-desktop {}", modelshot_core::VERSION);
             return Ok(());
         }
         _ => {}

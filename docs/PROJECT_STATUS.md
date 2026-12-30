@@ -44,7 +44,7 @@ A person who tried the alpha found no way to take a model off **Your models**, a
 
 - The bin on a card and **More → Delete model…** in a result open a dialog. It names the model, the question set and the number of checks. Only **Delete model** deletes them, and the files do not go to the trash.
 - `modelshot delete MODEL` lists the snapshots, and `--yes` deletes them.
-- The manual and the five translations describe it. No native speaker has read the new sentences.
+- The manual and the five translations describe it.
 
 **Local verification.** On Linux, 1,111 Rust tests, formatting and Clippy with Rust 1.100.1 passed. 7 of the tests are new. In the real window under Xvfb, in Spanish and English and in the dark theme, Escape, Enter and **Keep it** left every file, and **Delete model** removed the three checks of one card and left the other card of the same model. The model stayed away after a restart, and the open window followed a deletion from the terminal. The checks were synthetic, and no provider was contacted.
 
@@ -62,9 +62,9 @@ The owner found snapshots hard to understand and the interface difficult, and ch
 - The home page and the marketplace pages of the website say the same words in the six languages, with new pictures, a new drawing and a new picture for shared links. They are online since the first public alpha.
 - The window says in plain words what is known about the cost with each provider. The terminal keeps the names of the fields that OpenRouter returns.
 
-**Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. No native speaker has read the new translations. Windows and macOS followed with the [first public alpha](#first-public-alpha).
+**Local verification.** On Linux, 1,104 Rust tests, formatting and Clippy with Rust 1.100.1 and 1.101 passed. 18 of the tests are new and cover the start page, the result and the three steps. The website passed its 96 tests and builds the manual in the six languages. In the real window under Xvfb, in Spanish and English, the example, a check of eight pasted questions against a local synthetic server, its repetition with worse answers, and the last step of a paid check with its empty box worked as described. No provider was contacted. Windows and macOS followed with the [first public alpha](#first-public-alpha).
 
-**Next steps for the owner.** Try the new screens, and have a speaker of each language read them. The terms and the privacy notice of the marketplace still say benchmark, because the text of a legal page is a separate decision.
+**Next steps for the owner.** Try the new screens. The terms and the privacy notice of the marketplace still say benchmark, because the text of a legal page is a separate decision.
 
 ## Clearer comparisons
 
@@ -78,7 +78,7 @@ A test user did not understand the result of the exact test, and the page did no
 
 - The line that asks for the final answer is now `The answer is: …`. The X of the former one could be taken for the X of a question. Finished benchmarks keep their line, and [ADR 073](DECISIONS.md#adr-073--leave-no-letter-in-the-line-that-asks-for-the-final-answer) has the reasons.
 
-No native speaker has read the new translations. The pictures of the website show these texts and are online since the first public alpha.
+The pictures of the website show these texts and are online since the first public alpha.
 
 **Local verification.** On Linux, 1,083 Rust tests, formatting and Clippy with Rust 1.101 passed. 432,913 saved replies were graded with the rule before and after: 50 differ, and all of them are right answers that count now. The comparison and the tour were tried in the window, in English and German.
 
@@ -92,7 +92,7 @@ A pilot with real models showed that Modelshot warned too often about nothing an
 - The default output token cap is 4,096. Saved defaults, profiles and rechecks keep theirs.
 - Every run of a schedule repeats the baseline and is compared with it.
 
-The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. No native speaker has read the new translations. The rule with a reference of several days is not part of this.
+The requests for `none` follow the documentation of each provider and were tested with fixtures, not with paid models. The rule with a reference of several days is not part of this.
 
 **Local verification.** In the real window on Linux, in Spanish, a comparison with 9 of 13 losses only for the format, a schedule of several runs, each with the baseline as its source, and the choice of `none` for Ollama worked against a synthetic server.
 
@@ -109,8 +109,6 @@ The owner found the manual far too long and not written like the manual of a dev
 - Ten sections were merged into the section where a reader looks for them. The addresses of the four that the website showed as pages lead to their new place.
 - The manual names every command. The options are in the [command reference](COMMANDS.md) and in `--help`.
 - A setting that only the window has needs no line about the terminal.
-
-No native speaker has read the translations.
 
 ## Lists that follow the data folder
 
@@ -152,11 +150,11 @@ The owner turned on the branch rule for `main` on 24 December 2026. It requires 
 - `curl -fsSL https://modelshot.dev/install.sh | sh` and `irm https://modelshot.dev/install.ps1 | iex` install, update and remove Modelshot for the current user. They work once a release is published. Until then they say that there is none.
 - The download page offers what `website/scripts/release.mjs` finds on GitHub. Without a published release it says so and leads to the source code.
 
-**Verification.** All texts exist in the six languages. An AI model wrote the translations and a second pass of the model read them on the real pages. No person who speaks those languages has read them yet. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The same browser went through the pages at their real address, together with the marketplace server. Still untested: the installers with a published release.
+**Verification.** All texts exist in the six languages. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The same browser went through the pages at their real address, together with the marketplace server. Still untested: the installers with a published release.
 
-**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The site builds the manual in the six languages from [its translations](#six-languages-under-review). A change in `main` is online after the next deployment.
+**Next steps for the owner.** Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The site builds the manual in the six languages from [its translations](#six-languages). A change in `main` is online after the next deployment.
 
-## Six languages under review
+## Six languages
 
 The owner asked for the application, the website and the marketplace in English with Spanish, French, German, Portuguese and Italian. The branch `claude/project-thread-5tj4qz` brings the languages of the application and of the manual, as described in [TRANSLATION.md](TRANSLATION.md) and [ADR 055](DECISIONS.md#adr-055--keep-english-in-the-code-and-translate-at-the-screen).
 
@@ -165,9 +163,9 @@ The owner asked for the application, the website and the marketplace in English 
 - Each language has the 2,161 texts of the window and of the messages of the engine, and the whole manual. The [glossary](glossary/README.md) holds the terms and the reasons for them.
 - The English of the window, of the terminal and of the manual follows [the writing guide](WRITING.md): conventional terms, short headings and no explanations that a developer does not need. The translations follow the new English.
 
-**Local verification.** Linux x86-64 passed 859 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. The layout tests read every page in each language at each window size and fail when a text does not fit, when a text has no translation or when a translation loses a part in braces, a number or the final sign. All 178 screens of each language were painted and looked at beside their texts, before the last corrections of the window joined. That found 112 faults, now corrected. A second reading of the manual corrected 355 paragraphs. The website passed its own checks and builds the manual in the six languages from these files.
+**Local verification.** Linux x86-64 passed 859 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. The layout tests read every page in each language at each window size and fail when a text does not fit, when a text has no translation or when a translation loses a part in braces, a number or the final sign. All 178 screens of each language were painted and looked at beside their texts, before the last corrections of the window joined. That found 112 faults, now corrected. The website passed its own checks and builds the manual in the six languages from these files.
 
-**Known limits.** **No native speaker has read the translations.** One model translated each language, a second one read every text beside the English and on the painted screens, and a third compared the texts about money, permission, privacy and deletion once more. Read them with somebody who speaks the language before calling a language finished. Texts that people wrote, such as a benchmark or its description in the marketplace, stay as they were written.
+**Known limits.** Texts that people wrote, such as a benchmark or its description in the marketplace, stay as they were written.
 
 ## Back and forward
 
@@ -228,7 +226,7 @@ The owner found the list of shared benchmarks too condensed and asked for the au
 
 **Local verification.** On Linux x86-64, with the work of `main`, all 874 Rust tests pass, and three are ignored because they write pictures, open the password store or use the clipboard. Strict Clippy with Rust 1.97 and 1.100.1, formatting, the 76 tests of the website, its build and the 13 tests of the built pages pass too. The screens were painted and looked at with the counts of the first day and with imagined ones of three months, in six languages and at sizes from 774 × 544 to 1440 × 952. The website was read in Chromium against a stand-in server with the same two lists.
 
-**Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. No native speaker has read the new texts in the five translations. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
+**Known limits.** Nobody has used the new pages yet, and nobody has rated a benchmark on the real server. The website shows the new pages after its next deployment, and they were not opened in Firefox or Safari.
 
 ## Sidebar button and keyboard layouts
 
@@ -284,7 +282,7 @@ Both reviews found right answers that got no credit because of the way they were
 
 **Local verification.** On Linux x86-64 the workspace passed 1071 Rust tests including 502 desktop tests, strict Clippy with Rust 1.97 and 1.100.1, formatting, the API documentation and the offline demo. Three more tests are ignored, because they use the password store or the clipboard of the system or only paint pictures. Three tables hold 13,007 replies: 7,196 that count and 5,811 that do not, 9,767 of them with a question. Every reference of the shared benchmarks and of the BBEH selection was written in 46 ways. Both rules accept 2,840 of these 6,532 replies and only the new one accepts the rest. Of 228,456 wrong replies that a program made from the same references, 3,177 get credit. 1,224 of those give the same value in another form, and most of the others have a line without meaning beside the right answer. More than a million real questions and replies with random changes found no other failure of the reader. A benchmark was written, tried, saved and answered by hand in the terminal and in the real window under X11, in Spanish.
 
-**Not verified.** Nothing was run by hand on Windows or macOS. No native speaker has read the new texts in the five translations. A snapshot with the new rule that a development build took before the last correction is refused if one of its answers would now get another grade.
+**Not verified.** Nothing was run by hand on Windows or macOS. A snapshot with the new rule that a development build took before the last correction is refused if one of its answers would now get another grade.
 
 **In the marketplace.** With the owner's approval, the server has accepted the new rule since 2026-12-23, and the six shared benchmarks that used BBEH v1 have a version 2 with it. The questions and answers are those of version 1, which stays available. The public files are the same as in `catalog/listings`. One was downloaded from the real server, and a simulated snapshot of it earned full credit. A preview from before this rule lists version 2 and cannot open it.
 

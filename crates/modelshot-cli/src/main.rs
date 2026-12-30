@@ -30,12 +30,10 @@ use std::error::Error;
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::process::ExitCode;
+use std::sync::LazyLock;
 
-#[derive(Parser)]
-#[command(
-    version,
-    long_version = concat!(
-        env!("CARGO_PKG_VERSION"),
+static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
+    let terms = concat!(
         "\nCopyright 2026 Jose Lopez Garcia",
         "\nOpen source. You can use, change and share it under the GNU Affero General Public License, version 3",
         "\nNo warranty, to the extent permitted by law",
@@ -44,7 +42,14 @@ use std::process::ExitCode;
         "/blob/main/LICENSE",
         "\nSource code: ",
         env!("CARGO_PKG_REPOSITORY")
-    ),
+    );
+    format!("{}{terms}", modelshot_core::VERSION)
+});
+
+#[derive(Parser)]
+#[command(
+    version = modelshot_core::VERSION,
+    long_version = LONG_VERSION.as_str(),
     about = "Ask language models questions, grade and save their answers, and see later what changed",
     after_help = "\
 Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.
