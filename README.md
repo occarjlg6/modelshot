@@ -1,93 +1,86 @@
 # Modelshot
 
-**Does your AI model answer worse than before?**
+Has your AI model gotten worse?
 
-Ask it your questions today. Ask them again another day and see whether it got worse, and on which ones. Modelshot is a desktop app and a command line for Linux, macOS and Windows, written in Rust. Your checks are ordinary files on your computer, there is no account or telemetry, and your questions are sent only to the provider that you select.
+Modelshot runs the same questions against a model at different times, grades the answers and shows which ones got worse or better. Each run is saved as a local `.modelshot` file containing the questions, answers, grading rules and scores.
 
-[**Download**](https://modelshot.dev/download/) · [Quickstart](https://modelshot.dev/docs/start/quickstart/) · [Manual](docs/MANUAL.md) · [Providers and costs](docs/PROVIDERS.md) · [How it grades and compares](docs/METHODOLOGY.md)
+The desktop app and CLI are written in Rust and run on Linux, macOS and Windows. Both use the same files.
 
-![The result of the simulated example. The first line says It got worse, with 22 of 25 questions right before and 15 now. Below stand the questions that it got right before and gets wrong now](docs/images/comparison.png)
+[Download](https://modelshot.dev/download/) · [Quickstart](https://modelshot.dev/docs/start/quickstart/) · [Manual](docs/MANUAL.md) · [Providers and costs](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md)
+
+![Modelshot comparing two runs of the same 25 questions. The model answered 22 correctly before and 15 now. The comparison lists the questions it got right before and wrong on the second run.](docs/images/comparison.png)
 
 *Simulated data.*
 
-Modelshot is an alpha version, and few people have used it. [Report a problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml) or read the [known limits](https://github.com/occarjlg6/modelshot/blob/main/docs/releases/v0.3.0-alpha.1.md#known-limits).
+Modelshot is in **alpha**. Commands and file formats may change. See the [known limits](https://github.com/occarjlg6/modelshot/blob/main/docs/releases/v0.3.0-alpha.1.md#known-limits) or [report a problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml).
 
-## Get started
+## Install
 
-The [download page](https://modelshot.dev/download/) has the packages and an install script. The [installation guide](docs/INSTALL.md) covers checksums, the message that macOS or Windows can show at the first start, and how to build from source.
+[Download Modelshot](https://modelshot.dev/download/) for Linux, macOS or Windows. Each package includes the desktop app and CLI.
 
-1. Open the app and choose **See an example**: two simulated checks of the same 25 questions. It works offline, without an account or an API key. **Take the tour** explains it.
-2. Choose **Add a model**. Pick the model, write or paste your questions with their right answers, and check. A cloud provider receives them only after you agree in the last step.
-3. Choose **Check again** another day. The start page shows whether each model got worse.
+The [installation guide](docs/INSTALL.md) covers checksums, operating system security warnings and building from source.
 
-The app and its manual are available in English, Spanish, French, German, Brazilian Portuguese and Italian. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. See the [user guide](docs/USAGE.md) and the [first-run guide](START_HERE.txt).
+## Quickstart
 
-## Command line
+To try Modelshot offline, open the desktop app and select **See an example**. Select a question to compare both answers with the expected answer. No account or API key is required.
 
-The `modelshot` command uses the same files as the app. It says snapshot, benchmark and baseline where the app says check, question set and before.
+To check your own model:
+
+1. Select **Add a model** and choose a provider and model.
+2. Enter your questions and expected answers.
+3. Review the requests and select **Check now**.
+4. Later, open the result and select **Check again** to repeat the questions and compare the answers.
+
+You can use a local model through Ollama or a compatible server, or a hosted model with your own API key. Hosted requests require your approval and may incur charges. See [providers and costs](docs/PROVIDERS.md).
+
+## CLI example
+
+Run the offline example:
 
 ```sh
 modelshot demo
 ```
 
-From the source code, use a recent stable Rust toolchain and run `cargo run --locked -- demo` from the repository root. The desktop app starts with `cargo run --release --locked -p modelshot-desktop`.
+**All demo results are simulated.** The command saves two snapshots under `modelshot-runs/`.
 
-**All demo results are simulated.** The example has 25 questions about the messages of an online shop, answered twice by a made-up model. Modelshot saves a baseline and a recheck in a new private folder under `modelshot-runs/`. Both work with the regular CLI and desktop. The score falls from 91.7% to 73.4%: 8 answers score lower, 2 higher and 15 the same. Three of them:
-
-| Replay task | Reference | First answer | Second answer | Points |
-| --- | --- | --- | --- | --- |
-| `replay-002` · Can this order be returned? | `No` | `No` | `Yes` | 1 → 0 of 1 |
-| `replay-001` · Read this order email. | `"quantity": 15` and three more fields | All correct | `"quantity": 12` | 5 → 4 of 5 |
-| `replay-003` · Which team handles this? | `"team": "billing"`, `"urgent": false` | Both fields wrong | All correct | 1 → 3 of 3 |
-
-Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
-
-### Take and compare snapshots
+To create and compare snapshots explicitly, use the built-in mock models:
 
 ```sh
-cargo install --path crates/modelshot-cli --locked
-modelshot init
 modelshot snapshot --model mock:perfect --preset standard --seed 42 --out before.modelshot
 modelshot recheck before.modelshot --model mock:regressed --fresh-seed 43 --out after.modelshot
 modelshot compare before.modelshot after.modelshot --failures
-modelshot inspect after.modelshot --task replay-001
-modelshot verify after.modelshot
-modelshot export after.modelshot --baseline before.modelshot --out comparison.html
-modelshot share after.modelshot --baseline before.modelshot --out comparison.png
 ```
 
-To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
+Inspect an individual answer or export an offline HTML report:
 
-Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. The standard example above has nine scripted replay losses and no gains.
+```sh
+modelshot inspect after.modelshot --task replay-001
+modelshot export after.modelshot --baseline before.modelshot --out comparison.html
+```
 
-## Features
+See the [CLI guide](docs/USAGE.md#terminal) for more examples.
 
-- **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
-- **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
-- **Share** makes an image of a result for a post, or copies it to the clipboard. It holds the scores, how they were measured and one sign for every answer, and never a question or an answer.
-- **Coverage** appears beside each score. `PARTIAL 16/25 graded` means nine responses are missing or ungraded. Inspect these separately from wrong answers. Incomplete runs stay out of trends. Strict formatting misses are flagged.
-- **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
-- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own key, entered in the desktop application or taken from the environment. The desktop fills the model identifier from the list of the provider. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
-- **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
-- **Safety** keeps submitted code inert by default. Rust execution requires explicit permission and a constrained Docker setup. Historical verification and regrading never run submitted code.
+## Limits
 
-## Marketplace
+- A lower score can result from random variation, different settings, provider routing or missing answers. It does not establish that the model itself changed.
+- Small question sets can miss real regressions. Repeated comparisons increase the chance of a false alarm.
+- The exact statistical test counts answers that gained or lost full credit. Changes in partial credit affect the score but may not affect the test.
+- Snapshots are stored locally without encryption. They can contain sensitive prompts and responses.
 
-Open **Menu → Marketplace** in the desktop app to search shared question sets, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need an account, with your GitHub sign-in. See the [marketplace guide](docs/MARKETPLACE.md).
+See [how Modelshot grades and compares answers](docs/METHODOLOGY.md) and [what has been tested](docs/PROJECT_STATUS.md).
 
 ## Documentation
 
-| Goal | Start here |
+| Topic | Documentation |
 | --- | --- |
-| Look up an option, a word or a problem | [Manual](docs/MANUAL.md), also in the app and with `modelshot manual` |
-| Write private benchmarks | [Author a pack](docs/BENCHMARK_PACKS.md) · [Example pack](examples/dispatch.json) |
-| Audit a score | [Snapshot format](docs/SNAPSHOT_FORMAT.md) · [Methodology](docs/METHODOLOGY.md) |
-| Understand the Rust design | [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/DECISIONS.md) |
-| Work on the website | [modelshot.dev](website/README.md) |
-| Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
-| Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
-
-[Project status](docs/PROJECT_STATUS.md) says what has been tested and on which systems.
+| Getting started | [First run](START_HERE.txt) · [Manual](docs/MANUAL.md) · [User guide](docs/USAGE.md) |
+| Models | [Providers and costs](docs/PROVIDERS.md) |
+| Benchmarks | [Write a benchmark](docs/BENCHMARK_PACKS.md) · [Example pack](examples/dispatch.json) · [Marketplace](docs/MARKETPLACE.md) |
+| Evaluation | [Methodology](docs/METHODOLOGY.md) · [Difficulty calibration](docs/USAGE.md#check-the-difficulty-levels) |
+| Files and verification | [Snapshot format](docs/SNAPSHOT_FORMAT.md) · [Independent Python checker for the CLI example](examples/check_pair.py) |
+| Security | [Security policy](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
+| Development | [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/DECISIONS.md) |
+| Project | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) · [Website](website/README.md) |
 
 ## License
 
