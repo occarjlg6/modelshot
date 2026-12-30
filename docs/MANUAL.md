@@ -12,6 +12,8 @@ Your own questions are the same in every check. In the terminal and in the files
 
 A lower result does not show that the model changed. Sampling, settings and missing answers also move it. See [Interpreting score changes](#interpreting-score-changes).
 
+Modelshot measures the model behind the API of a provider or a local server. It does not see a change that affects only an app, such as Claude Code, Codex or Antigravity, or only its subscription.
+
 Checks stay on this computer. Questions leave it only when you run a cloud model or a local server that forwards them. See [Data sent to providers](#data-sent-to-providers).
 
 ### Quickstart
@@ -914,6 +916,21 @@ With five answers that went wrong and none the other way, p = 0.0625. With six, 
 - If more than 85% of the answers of a check are right, whatever their format, Modelshot reports that. A weaker model could score the same, so a change can go unnoticed. Use a higher [difficulty](#difficulty) or, if the model takes it, the [reasoning effort](#reasoning-effort) **none**.
 
 In the terminal: `modelshot compare BASELINE LATEST` reports the verdict and, when available, the counts and p-value.
+
+### Model and reasoning changes
+
+Two notes below a result: the server named another model, or the model reasoned much less or more. They help to explain a change and do not count in the result.
+
+| Note | When it appears |
+| --- | --- |
+| Another model | You asked for the same model, and the server gave another name or version than before with some answers. The note counts them and shows the names. |
+| Less or more reasoning | You sent the same request, and the reasoning tokens for the same questions changed by at least 10%. More questions moved in that direction than random variation usually explains. |
+
+Less reasoning does not mean worse answers, and a smaller model can reason more than a larger one. Read the questions that changed before you draw a conclusion.
+
+The names and the tokens are the ones that the provider reports. Ollama and some local servers do not report reasoning tokens. With Anthropic, the note needs two checks made with a version later than 0.3.0-alpha.1.
+
+In the terminal: `modelshot compare BASELINE LATEST`.
 
 ### Answer map
 

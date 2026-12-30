@@ -1,6 +1,6 @@
-use super::{Coverage, Identity, Interval, identities, mean, stats};
+use super::{Coverage, Identity, Interval, OtherModel, Reasoning, clues, identities, mean, stats};
 use crate::bench::{Rubric, Track};
-use crate::study::{JudgeEvidence, Kind, Method, Model, Observation, Record, Response, Status};
+use crate::study::{JudgeEvidence, Kind, Method, Observation, Record, Response, Status};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,6 +19,13 @@ pub struct Comparison {
     /// What those are about, without a name or a value, for a summary that
     /// anybody may read.
     pub changed: Vec<&'static str>,
+    /// Those of `configuration_changes` that `other_model` does not tell.
+    #[serde(skip)]
+    pub other_changes: usize,
+    /// How much the model reasoned, if the request was the same.
+    pub reasoning: Option<Reasoning>,
+    /// Set when the server named another model for some of the answers.
+    pub other_model: Option<OtherModel>,
     pub warnings: Vec<String>,
     pub fresh_mix: BTreeMap<String, (usize, usize)>,
     pub old_gap: Option<f64>,
@@ -261,8 +268,9 @@ type Field = fn(&Identity) -> &Option<String>;
 
 /// The model that answered, as far as a server says.
 const MODEL: [Field; 3] = [|i| &i.returned, |i| &i.version, |i| &i.local_digest];
-/// Where and how it ran. This changes more often, also with one model.
-const BACKEND: [Field; 2] = [|i| &i.fingerprint, |i| &i.host];
+/// The rest: the file of a local model, and where and how it ran. The last two
+/// change more often, also with one model.
+const REST: [Field; 3] = [|i| &i.local_digest, |i| &i.fingerprint, |i| &i.host];
 
 // An absent revision or a failed request is no evidence of an identity change.
 fn differ(a: &BTreeSet<Identity>, b: &BTreeSet<Identity>, fields: &[Field]) -> bool {
@@ -357,17 +365,10 @@ impl Regraders {
     }
 }
 
-/// How long and how often to try leaves a verdict as it is. Compare known
-/// addresses separately because older snapshots can omit them.
+/// What a judge was asked with. Known addresses are compared separately,
+/// because older snapshots can omit them.
 fn asked(judge: &JudgeEvidence) -> String {
-    setting(&Model {
-        endpoint: None,
-        timeout_seconds: 0,
-        retries: 0,
-        max_requests: None,
-        stop_at_usd: None,
-        ..judge.model.clone()
-    })
+    setting(&clues::request(&judge.model))
 }
 
 fn setting(value: &impl Serialize) -> String {
@@ -376,6 +377,12 @@ fn setting(value: &impl Serialize) -> String {
         Ok(serde_json::Value::Null) | Err(_) => "unset".into(),
         Ok(value) => value.to_string(),
     }
+}
+
+/// Whether the server says something else about the answers of the second run.
+fn reported(a: &Record, b: &Record, fields: &[Field]) -> bool {
+    let (old, new) = (identities(answers(a)), identities(answers(b)));
+    differ(&old, &new, fields)
 }
 
 /// What is different, each with a name for it that tells no value.
@@ -420,8 +427,7 @@ fn config(a: &Record, b: &Record) -> Vec<(&'static str, String)> {
             "Modelshot application versions differ.",
         );
     }
-    let (old, new) = (identities(answers(a)), identities(answers(b)));
-    if differ(&old, &new, &MODEL) || differ(&old, &new, &BACKEND) {
+    if reported(a, b, &MODEL) || reported(a, b, &REST) {
         told(
             "what the server reports about the model",
             "Returned model identity, version, host, fingerprint or local digest changed. See per-answer metadata.",
@@ -707,12 +713,18 @@ pub fn compare(
         }
         configuration_changes.push(detail);
     }
+    let other_model = clues::other_model(a, b);
+    // The note about the server also stands for the names.
+    let told = other_model.is_some() && reported(a, b, &MODEL) && !reported(a, b, &REST);
     Ok(Comparison {
         regraded_copy: copy,
         paired,
         groups,
+        other_changes: configuration_changes.len() - usize::from(told),
         configuration_changes,
         changed,
+        reasoning: clues::reasoning(a, b),
+        other_model,
         warnings,
         fresh_mix,
         old_gap,

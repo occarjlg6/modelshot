@@ -389,6 +389,70 @@ fn a_comparison_is_short_and_names_the_command_for_the_rest() {
     }
 }
 
+/// The model can change without a different score. The comparison tells it, and
+/// a check for scripts still goes by the answers alone.
+#[test]
+fn another_model_and_less_reasoning_are_told_beside_the_result() {
+    let dir = Workspace::new();
+    let server = Server::start(|count, _| {
+        let (name, tokens) = match count {
+            0..12 => ("model-a", 200),
+            _ => ("model-b\n", 90),
+        };
+        let body = serde_json::json!({
+            "model": name,
+            "choices": [{"message": {"content": "1"}, "finish_reason": "stop"}],
+            "usage": {
+                "prompt_tokens": 10,
+                "completion_tokens": 250,
+                "completion_tokens_details": {"reasoning_tokens": tokens},
+            },
+        });
+        (200, body.to_string())
+    });
+    let own = ["--provider", "compatible", "--model", "m"];
+    let own = with(&own, &["--endpoint", &server.address, "--out"]);
+    dir.cli(&with(&["snapshot"], &with(&own, &["a.modelshot"])), true);
+    let again = with(&["recheck", "a.modelshot"], &with(&own, &["b.modelshot"]));
+    dir.cli(&again, true);
+    assert_eq!(server.requests().len(), 24);
+
+    let clues = [
+        r#"The server named another model than in the baseline for 12 of 12 answers. Baseline: "model-a". This snapshot: "model-b\n"."#,
+        "The model reasoned 55% less than in the baseline: 1200 → 540 tokens. 6 of 6 questions took fewer and 0 took more. The score and the exact test do not count this.",
+    ];
+    let pair = ["compare", "a.modelshot", "b.modelshot"];
+    for more in [&[][..], &["--details"], &["--fail-on-regression"]] {
+        let shown = dir.cli(&with(&pair, more), true);
+        for clue in clues {
+            assert!(shown.contains(&format!("  Note: {clue}\n")), "{shown}");
+        }
+        // The first note stands for what the server reports.
+        assert!(!shown.contains("of the two runs differ"), "{shown}");
+    }
+    // The way back is an increase.
+    let shown = dir.cli(&["compare", "b.modelshot", "a.modelshot"], true);
+    assert!(shown.contains("122% more than in the baseline: 540 → 1200 tokens"));
+
+    let export = ["export", "b.modelshot", "--baseline", "a.modelshot"];
+    let read = |more: &[&str], name: &str| {
+        dir.cli(&with(&export, &with(more, &["--out", name])), true);
+        fs::read_to_string(dir.0.join(name)).unwrap()
+    };
+    let page = read(&[], "own.html");
+    let json = read(&["--format", "json"], "own.json");
+    let own: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(own["comparison"]["other_model"]["answers"], 12);
+    assert_eq!(own["comparison"]["reasoning"]["shift"], "less");
+    let data = page.split_once("id=\"data\">").unwrap().1;
+    let data = data.split_once("</script>").unwrap().0;
+    let data: serde_json::Value = serde_json::from_str(data).unwrap();
+    assert_eq!(data["comparison"]["told"], serde_json::json!(clues));
+    // A summary for anybody has neither the names nor the tokens.
+    let summary = read(&["--redact"], "summary.html");
+    assert!(!summary.contains("model-a") && !summary.contains("\"told\""));
+}
+
 #[test]
 fn what_was_just_saved_comes_with_the_command_that_shows_what_matters() {
     let dir = Workspace::new();

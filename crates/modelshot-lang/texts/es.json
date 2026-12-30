@@ -1522,8 +1522,11 @@
   "The model and its checks were deleted.": "El modelo y sus comprobaciones se han eliminado.",
   "The model did not answer in time.": "El modelo no ha respondido a tiempo.",
   "The model did not answer in time. Check the server, or allow a longer timeout.": "El modelo no ha respondido a tiempo. Comprueba el servidor o permite un tiempo de espera más largo.",
+  "The model did not reason before and does now, with {after} tokens. This does not count in the result.": "Antes el modelo no razonaba y ahora sí, con {after} tokens. Esto no cuenta para el resultado.",
   "The model identifier looks like an API key. Type the name of a model before saving these defaults.": "El identificador del modelo parece una clave de API. Escribe el nombre de un modelo antes de guardar estos valores predeterminados.",
   "The model or the address was not found ({code}). Check the model identifier.": "No se ha encontrado el modelo o la dirección ({code}). Comprueba el identificador del modelo.",
+  "The model reasoned {change} less than before: {after} tokens instead of {before}. This does not count in the result.": "El modelo ha razonado un {change} menos que antes: {after} tokens en lugar de {before}. Esto no cuenta para el resultado.",
+  "The model reasoned {change} more than before: {after} tokens instead of {before}. This does not count in the result.": "El modelo ha razonado un {change} más que antes: {after} tokens en lugar de {before}. Esto no cuenta para el resultado.",
   "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1.": "Una vez publicado, el nombre es tuyo. Publica las correcciones con el mismo nombre y una versión superior, como 1.1 después de 1.",
   "The name {name} is taken. Choose another one.": "El nombre {name} ya está ocupado. Elige otro.",
   "The native clipboard is not accessible due to being held by another party.": "Otro programa está usando el portapapeles.",
@@ -1612,6 +1615,10 @@
   "The schedule you stopped has ended. Its last check is saved in {snapshots}.": "La programación que detuviste ha terminado. Su última comprobación está guardada en «{snapshots}».",
   "The second run is not a direct child of the first.": "La segunda comprobación no procede directamente de la primera.",
   "The selected clipboard is not supported with the current system configuration.": "La configuración actual del sistema no admite este portapapeles.",
+  "The server named another model than before in {n} of {total} answers. Before: {before}. Now: {after}.": {
+    "one": "El servidor indica otro modelo que antes en 1 de {total} respuestas. Antes: {before}. Ahora: {after}.",
+    "other": "El servidor indica otro modelo que antes en {n} de {total} respuestas. Antes: {before}. Ahora: {after}."
+  },
   "The sidebar also lists the latest checks.": "La barra lateral también muestra las últimas comprobaciones.",
   "The sidebar is on. To go back to the menu, change {navigation} in {settings}.": "La barra lateral está activada. Para volver al menú, cambia «{navigation}» en «{settings}».",
   "The sign-in was cancelled on GitHub.": "El inicio de sesión se ha cancelado en GitHub.",

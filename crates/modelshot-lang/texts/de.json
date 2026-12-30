@@ -1522,8 +1522,11 @@
   "The model and its checks were deleted.": "Das Modell und seine Tests wurden gelöscht.",
   "The model did not answer in time.": "Das Modell hat nicht rechtzeitig geantwortet.",
   "The model did not answer in time. Check the server, or allow a longer timeout.": "Das Modell hat nicht rechtzeitig geantwortet. Prüfen Sie den Server oder erhöhen Sie das Zeitlimit.",
+  "The model did not reason before and does now, with {after} tokens. This does not count in the result.": "Zuvor gab es kein Reasoning, jetzt sind es {after} Token. Das zählt nicht zum Ergebnis.",
   "The model identifier looks like an API key. Type the name of a model before saving these defaults.": "Die Modell-ID sieht wie ein API-Schlüssel aus. Geben Sie den Namen eines Modells ein, bevor Sie diese Werte als Standard speichern.",
   "The model or the address was not found ({code}). Check the model identifier.": "Das Modell oder die Adresse wurde nicht gefunden ({code}). Prüfen Sie die Modell-ID.",
+  "The model reasoned {change} less than before: {after} tokens instead of {before}. This does not count in the result.": "Das Modell hat {change} weniger Reasoning verwendet als zuvor: {after} Token statt {before}. Das zählt nicht zum Ergebnis.",
+  "The model reasoned {change} more than before: {after} tokens instead of {before}. This does not count in the result.": "Das Modell hat {change} mehr Reasoning verwendet als zuvor: {after} Token statt {before}. Das zählt nicht zum Ergebnis.",
   "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1.": "Der Name gehört Ihnen, sobald er veröffentlicht ist. Veröffentlichen Sie eine Korrektur unter demselben Namen und mit einer höheren Version, etwa 1.1 nach 1.",
   "The name {name} is taken. Choose another one.": "Der Name {name} ist vergeben. Wählen Sie einen anderen.",
   "The native clipboard is not accessible due to being held by another party.": "Ein anderes Programm belegt die Zwischenablage.",
@@ -1612,6 +1615,10 @@
   "The schedule you stopped has ended. Its last check is saved in {snapshots}.": "Der gestoppte Zeitplan ist beendet. Sein letzter Test ist unter „{snapshots}“ gespeichert.",
   "The second run is not a direct child of the first.": "Der zweite Test wurde nicht direkt aus dem ersten erstellt.",
   "The selected clipboard is not supported with the current system configuration.": "Die aktuelle Systemkonfiguration unterstützt diese Zwischenablage nicht.",
+  "The server named another model than before in {n} of {total} answers. Before: {before}. Now: {after}.": {
+    "one": "Der Server hat bei 1 von {total} Antworten ein anderes Modell genannt als zuvor. Vorher: {before}. Jetzt: {after}.",
+    "other": "Der Server hat bei {n} von {total} Antworten ein anderes Modell genannt als zuvor. Vorher: {before}. Jetzt: {after}."
+  },
   "The sidebar also lists the latest checks.": "Die Seitenleiste zeigt auch die neuesten Tests.",
   "The sidebar is on. To go back to the menu, change {navigation} in {settings}.": "Die Seitenleiste ist eingeschaltet. Um zum Menü zurückzukehren, ändern Sie „{navigation}“ in „{settings}“.",
   "The sign-in was cancelled on GitHub.": "Die Anmeldung wurde auf GitHub abgebrochen.",

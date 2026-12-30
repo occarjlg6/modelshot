@@ -202,6 +202,8 @@ fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
             "judging",
             "billing",
             "configuration_changes",
+            "other_model",
+            "told",
             "model_version",
             "answers",
             "replay_seed",
@@ -211,6 +213,7 @@ fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
         let obj: Value = serde_json::from_str(payload).unwrap();
         assert_eq!(obj["latest"]["summary"]["operations"]["responses"], 14);
         assert!(obj["comparison"]["groups"].as_array().unwrap().len() > 1);
+        assert_eq!(obj["comparison"].get("reasoning"), None);
     }
 }
 

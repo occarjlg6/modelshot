@@ -7,7 +7,7 @@ use crate::icons::{self, Icon};
 use crate::map;
 use eframe::egui::{self, Color32, Ui, vec2};
 use modelshot_core::{
-    analysis::{Coverage, Delta, Operations},
+    analysis::{Coverage, Delta, Operations, OtherModel, Reasoning, Shift},
     bench::Track,
 };
 use modelshot_engine::{
@@ -1041,12 +1041,58 @@ fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a
     help::about(ui, Topic::AnswerMap, |ui| card(ui, every))
 }
 
+/// What two checks say about the model besides the grades: who answered, and
+/// how much it reasoned.
+pub(super) fn clues(cmp: &Comparison) -> Vec<String> {
+    let other = cmp.other_model.as_ref().map(answered_by);
+    let reasoned = cmp.reasoning.as_ref().and_then(reasoned);
+    other.into_iter().chain(reasoned).collect()
+}
+
+fn answered_by(of: &OtherModel) -> String {
+    plural!(
+        of.answers,
+        "The server named another model than before in 1 of {total} answers. Before: {before}. Now: {after}.",
+        "The server named another model than before in {n} of {total} answers. Before: {before}. Now: {after}.",
+        total = of.known,
+        before = told::listed(&of.before),
+        after = told::listed(&of.after)
+    )
+}
+
+fn reasoned(of: &Reasoning) -> Option<String> {
+    let shift = of.shift?;
+    let (before, after) = (whole(of.before), whole(of.after));
+    let Some(change) = of.change() else {
+        return Some(t!(
+            "The model did not reason before and does now, with {after} tokens. This does not count in the result.",
+            after
+        ));
+    };
+    let change = percent(change, 0);
+    Some(match shift {
+        Shift::Less => t!(
+            "The model reasoned {change} less than before: {after} tokens instead of {before}. This does not count in the result.",
+            change,
+            before,
+            after
+        ),
+        Shift::More => t!(
+            "The model reasoned {change} more than before: {after} tokens instead of {before}. This does not count in the result.",
+            change,
+            before,
+            after
+        ),
+    })
+}
+
 /// What the numbers above do not show. True to see the settings that differ.
 fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
     let mut notes = Vec::new();
     if simulated {
         notes.push(say(SIMULATED));
     }
+    notes.extend(clues(cmp).into_iter().map(Into::into));
     // The rest of the engine's warnings already have a place above.
     notes.extend(
         cmp.warnings
@@ -1074,7 +1120,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
         for note in &notes {
             bullet(ui, note);
         }
-        let text = match cmp.configuration_changes.len() {
+        let text = match cmp.other_changes {
             0 => return,
             n => plural!(
                 n,

@@ -809,7 +809,10 @@ impl App {
         for note in notes {
             help::about(ui, Topic::Conclude, |ui| overview::bullet(ui, &note));
         }
-        let changed = cmp.map_or(0, |cmp| cmp.configuration_changes.len());
+        for clue in cmp.map(overview::clues).unwrap_or_default() {
+            help::about(ui, Topic::Clues, |ui| overview::bullet(ui, &clue));
+        }
+        let changed = cmp.map_or(0, |cmp| cmp.other_changes);
         if changed > 0 && sides.before.is_some() {
             let text = plural!(
                 changed,

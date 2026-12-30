@@ -2,7 +2,7 @@
 # docs/TRANSLATION.md says when to write this file again.
 modelshot-manual 5f50d3c911d952f2
 get-started 6b6272905fa46246
-overview 15d5292eca8773ab
+overview f5f97d061de4a3e9
 quickstart 3fc450466b7ad427
 guided-tour 4e8eab3b0a05b406
 first-steps 1f32436f7c5d94d9
@@ -74,6 +74,7 @@ fresh-score 7ec5127a105f1d0a
 graded-coverage 77b9da288df19b25
 format-only-answers a9de2a9edf35c97c
 interpreting-score-changes 1b9c2f5461960c6e
+model-and-reasoning-changes f93316d7e56221d0
 answer-map 5e0cfef2d1b01161
 answers c4d6ca3cd7518702
 answer-details 3483a2b6e727e878

@@ -1522,8 +1522,11 @@
   "The model and its checks were deleted.": "Le modèle et ses tests ont été supprimés.",
   "The model did not answer in time.": "Le modèle n’a pas répondu à temps.",
   "The model did not answer in time. Check the server, or allow a longer timeout.": "Le modèle n’a pas répondu à temps. Vérifiez le serveur, ou augmentez le délai d’attente.",
+  "The model did not reason before and does now, with {after} tokens. This does not count in the result.": "Le modèle ne raisonnait pas avant et raisonne maintenant, avec {after} tokens. Cela ne compte pas dans le résultat.",
   "The model identifier looks like an API key. Type the name of a model before saving these defaults.": "L’identifiant du modèle ressemble à une clé API. Saisissez le nom d’un modèle avant d’enregistrer ces valeurs par défaut.",
   "The model or the address was not found ({code}). Check the model identifier.": "Modèle ou adresse introuvable ({code}). Vérifiez l’identifiant du modèle.",
+  "The model reasoned {change} less than before: {after} tokens instead of {before}. This does not count in the result.": "Le modèle a raisonné {change} de moins qu’avant : {after} tokens au lieu de {before}. Cela ne compte pas dans le résultat.",
+  "The model reasoned {change} more than before: {after} tokens instead of {before}. This does not count in the result.": "Le modèle a raisonné {change} de plus qu’avant : {after} tokens au lieu de {before}. Cela ne compte pas dans le résultat.",
   "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1.": "Le nom vous appartient une fois qu’il est publié. Publiez une correction sous le même nom, avec un numéro de version supérieur, par exemple 1.1 après 1.",
   "The name {name} is taken. Choose another one.": "Le nom {name} est déjà pris. Choisissez-en un autre.",
   "The native clipboard is not accessible due to being held by another party.": "Un autre programme utilise le presse-papiers.",
@@ -1612,6 +1615,10 @@
   "The schedule you stopped has ended. Its last check is saved in {snapshots}.": "La planification que vous avez arrêtée est terminée. Son dernier test est enregistré dans {snapshots}.",
   "The second run is not a direct child of the first.": "Le second test n’a pas été créé directement à partir du premier.",
   "The selected clipboard is not supported with the current system configuration.": "La configuration actuelle du système ne prend pas en charge ce presse-papiers.",
+  "The server named another model than before in {n} of {total} answers. Before: {before}. Now: {after}.": {
+    "one": "Le serveur a indiqué un autre modèle qu’avant pour {n} réponse sur {total}. Avant : {before}. Maintenant : {after}.",
+    "other": "Le serveur a indiqué un autre modèle qu’avant pour {n} réponses sur {total}. Avant : {before}. Maintenant : {after}."
+  },
   "The sidebar also lists the latest checks.": "La barre latérale affiche aussi les derniers tests.",
   "The sidebar is on. To go back to the menu, change {navigation} in {settings}.": "La barre latérale est affichée. Pour revenir au menu, changez « {navigation} » dans {settings}.",
   "The sign-in was cancelled on GitHub.": "La connexion a été annulée sur GitHub.",

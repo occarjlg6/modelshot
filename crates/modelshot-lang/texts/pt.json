@@ -1522,8 +1522,11 @@
   "The model and its checks were deleted.": "O modelo e seus testes foram excluídos.",
   "The model did not answer in time.": "O modelo não respondeu a tempo.",
   "The model did not answer in time. Check the server, or allow a longer timeout.": "O modelo não respondeu a tempo. Verifique o servidor ou permita um tempo limite maior.",
+  "The model did not reason before and does now, with {after} tokens. This does not count in the result.": "Antes o modelo não raciocinava e agora raciocina, com {after} tokens. Isso não conta para o resultado.",
   "The model identifier looks like an API key. Type the name of a model before saving these defaults.": "O identificador do modelo parece uma chave de API. Digite o nome de um modelo antes de salvar como padrão.",
   "The model or the address was not found ({code}). Check the model identifier.": "O modelo ou o endereço não foi encontrado ({code}). Verifique o identificador do modelo.",
+  "The model reasoned {change} less than before: {after} tokens instead of {before}. This does not count in the result.": "O modelo raciocinou {change} menos do que antes: {after} tokens em vez de {before}. Isso não conta para o resultado.",
+  "The model reasoned {change} more than before: {after} tokens instead of {before}. This does not count in the result.": "O modelo raciocinou {change} mais do que antes: {after} tokens em vez de {before}. Isso não conta para o resultado.",
   "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1.": "O nome passa a ser seu depois da publicação. Publique uma correção com o mesmo nome e um número de versão maior, como 1.1 depois de 1.",
   "The name {name} is taken. Choose another one.": "O nome {name} já está em uso. Escolha outro.",
   "The native clipboard is not accessible due to being held by another party.": "Outro programa está usando a área de transferência.",
@@ -1612,6 +1615,10 @@
   "The schedule you stopped has ended. Its last check is saved in {snapshots}.": "O agendamento que você parou terminou. O último teste dele está salvo em {snapshots}.",
   "The second run is not a direct child of the first.": "O segundo teste não foi criado diretamente a partir do primeiro.",
   "The selected clipboard is not supported with the current system configuration.": "A configuração atual do sistema não é compatível com esta área de transferência.",
+  "The server named another model than before in {n} of {total} answers. Before: {before}. Now: {after}.": {
+    "one": "O servidor indicou um modelo diferente de antes em 1 de {total} respostas. Antes: {before}. Agora: {after}.",
+    "other": "O servidor indicou um modelo diferente de antes em {n} de {total} respostas. Antes: {before}. Agora: {after}."
+  },
   "The sidebar also lists the latest checks.": "A barra lateral também lista os testes mais recentes.",
   "The sidebar is on. To go back to the menu, change {navigation} in {settings}.": "A barra lateral está ativada. Para voltar ao menu, mude “{navigation}” em {settings}.",
   "The sign-in was cancelled on GitHub.": "A autorização foi cancelada no GitHub.",

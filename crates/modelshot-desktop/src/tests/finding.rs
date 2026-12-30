@@ -3,6 +3,7 @@
 use super::start::{answered, check, plan};
 use super::*;
 use crate::outcome::{Finding, Outcome};
+use modelshot_core::study::Observation;
 use modelshot_engine::{
     draft::{Draft, Grading},
     rows::Row,
@@ -120,6 +121,54 @@ fn another_model_is_worse_than_the_first_and_did_not_get_worse() {
     let page = side_by_side(&mut app, &ctx, &first, &other);
     assert!(page.contains("Worse than larger"), "{page}");
     assert!(!page.contains("It got worse"), "{page}");
+}
+
+/// The same answers from another model that reasons less. The result stays as
+/// it is, and two notes say what else moved.
+#[test]
+fn another_answering_model_and_less_reasoning_stand_beside_the_result() {
+    let w = Workspace::new("clues");
+    let (mut app, ctx) = (w.first(), test_context());
+    let plan = plan(&mut app, 10);
+    let with = |app: &mut App, name: &str, tokens: u64| {
+        let made = check(app, &plan, "example", 8, 0);
+        let rows = made.run().rows().map(|(task, seen)| {
+            let mut answer = seen.response.clone();
+            answer.returned_model = Some(name.into());
+            answer.usage.reasoning = Some(tokens);
+            Observation::new(task, 1, answer, None).unwrap()
+        });
+        let rows = rows.collect();
+        let record = Record::new(made.run().model.clone(), plan.clone(), None, rows).unwrap();
+        app.home.save(&record, None).unwrap();
+        app.perform(Action::Refresh).unwrap();
+        record
+    };
+    let before = with(&mut app, "model-a", 1_200);
+    let after = with(&mut app, "model-b", 420);
+    let clues = [
+        r#"The server named another model than before in 10 of 10 answers. Before: "model-a". Now: "model-b"."#,
+        "The model reasoned 65% less than before: 4,200 tokens instead of 12,000. This does not count in the result.",
+    ];
+    let page = side_by_side(&mut app, &ctx, &before, &after);
+    assert!(page.contains("No clear change"), "{page}");
+    assert!(!page.contains("was different"), "{page}");
+    for clue in clues {
+        assert!(page.contains(clue), "missing {clue:?} in {page}");
+    }
+    assert_eq!(outcome(&app).finding, Finding::Unclear);
+    app.reading.tab = Tab::Details;
+    let page = visible(&mut app, &ctx);
+    for clue in clues {
+        assert!(page.contains(clue), "missing {clue:?} in {page}");
+    }
+    // Nothing is said about the same model.
+    let again = with(&mut app, "model-b", 410);
+    let page = side_by_side(&mut app, &ctx, &after, &again);
+    assert!(
+        !page.contains("reasoned") && !page.contains("named another"),
+        "{page}"
+    );
 }
 
 /// Nothing was taken away: what the first page of a result does not show is

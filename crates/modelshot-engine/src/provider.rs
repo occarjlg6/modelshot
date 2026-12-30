@@ -727,6 +727,18 @@ fn text_blocks(v: &Value) -> Option<String> {
     output
 }
 
+/// Gemini leaves the count of its thoughts out, and without thoughts that is a
+/// zero. The total holds them, so it shows whether the count is only missing.
+fn no_thoughts(usage: &Value) -> Option<u64> {
+    let count = |name| usage[name].as_u64();
+    let answer = count("candidatesTokenCount")?;
+    let tools = count("toolUsePromptTokenCount").unwrap_or_default();
+    let known = count("promptTokenCount")?
+        .checked_add(answer)?
+        .checked_add(tools)?;
+    (count("totalTokenCount") == Some(known)).then_some(0)
+}
+
 fn parse_response(model: &Model, v: &Value) -> Response {
     let mut usage = Usage::default();
     let mut returned = v["model"].as_str();
@@ -745,12 +757,13 @@ fn parse_response(model: &Model, v: &Value) -> Response {
         Provider::Anthropic => {
             usage.input = v["usage"]["input_tokens"].as_u64();
             usage.output = v["usage"]["output_tokens"].as_u64();
+            usage.reasoning = v["usage"]["output_tokens_details"]["thinking_tokens"].as_u64();
             (text_blocks(&v["content"]), v["stop_reason"].as_str())
         }
         Provider::Gemini => {
             let u = &v["usageMetadata"];
             usage.input = u["promptTokenCount"].as_u64();
-            usage.reasoning = u["thoughtsTokenCount"].as_u64();
+            usage.reasoning = u["thoughtsTokenCount"].as_u64().or_else(|| no_thoughts(u));
             usage.output = u["candidatesTokenCount"]
                 .as_u64()
                 .and_then(|n| n.checked_add(usage.reasoning.unwrap_or_default()));
@@ -1423,7 +1436,7 @@ mod tests {
             ),
             (
                 Provider::Anthropic,
-                json!({"model":"actual","content":[{"type":"text","text":"1"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":8}}),
+                json!({"model":"actual","content":[{"type":"text","text":"1"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":8,"output_tokens_details":{"thinking_tokens":2}}}),
             ),
             (
                 Provider::Ollama,
@@ -1440,9 +1453,50 @@ mod tests {
             assert_eq!(r.raw.as_deref(), Some("1"));
             assert_eq!(r.usage.input, Some(10));
             assert_eq!(r.usage.output, Some(8));
+            // Ollama does not tell the reasoning apart.
+            let reasoning = (p != Provider::Ollama).then_some(2);
+            assert_eq!(r.usage.reasoning, reasoning, "{p:?}");
             assert_eq!(r.usage.charge, None);
             assert_eq!(r.status, Status::Complete);
         }
+    }
+
+    /// A count that is absent is unknown, and only a total can make it zero.
+    #[test]
+    fn reasoning_that_a_provider_does_not_count_is_unknown() {
+        let reasoning = |provider, reply: Value| {
+            let model = Model::new(provider, "m".into());
+            parse_response(&model, &reply).usage
+        };
+        let claude = |details: Value| {
+            let usage = json!({"output_tokens":8,"output_tokens_details":details});
+            reasoning(Provider::Anthropic, json!({ "usage": usage })).reasoning
+        };
+        assert_eq!(claude(json!({"thinking_tokens":0})), Some(0));
+        assert_eq!(claude(Value::Null), None);
+        let gemini = |usage: Value| {
+            let usage = reasoning(Provider::Gemini, json!({ "usageMetadata": usage }));
+            (usage.reasoning, usage.output)
+        };
+        for (usage, counted) in [
+            (json!({"totalTokenCount":16}), Some(0)),
+            (
+                json!({"totalTokenCount":20,"toolUsePromptTokenCount":4}),
+                Some(0),
+            ),
+            // Four tokens that no other count holds.
+            (json!({"totalTokenCount":20}), None),
+            (json!({}), None),
+        ] {
+            let mut all = json!({"promptTokenCount":10,"candidatesTokenCount":6});
+            let more = usage.as_object().unwrap().clone();
+            all.as_object_mut().unwrap().extend(more);
+            assert_eq!(gemini(all), (counted, Some(6)), "{usage}");
+        }
+        assert_eq!(
+            gemini(json!({"totalTokenCount":10,"promptTokenCount":10})),
+            (None, None)
+        );
     }
 
     #[test]
